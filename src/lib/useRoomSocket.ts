@@ -31,6 +31,36 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
   const reconnectTokenRef = useRef<string | null>(reconnectToken);
   reconnectTokenRef.current = reconnectToken;
 
+  // Join details live in refs so that typing a nickname, picking an avatar, or
+  // flipping autoJoin never tears down and re-opens the socket. Re-opening the
+  // socket mid-join is what used to create a second (ghost) player.
+  const playerNameRef = useRef(playerName);
+  playerNameRef.current = playerName;
+  const avatarIdRef = useRef(avatarId);
+  avatarIdRef.current = avatarId;
+  const autoJoinRef = useRef(autoJoin);
+  autoJoinRef.current = autoJoin;
+
+  const sendPlayerJoin = useCallback(
+    (ws: WebSocket, upperCode: string) => {
+      const savedPlayerId = window.sessionStorage.getItem(`tg_player_${upperCode}`);
+      const savedToken = window.sessionStorage.getItem(`tg_player_token_${upperCode}`);
+      const hasSession = Boolean(savedPlayerId && savedToken);
+      if (!hasSession && !playerNameRef.current) return;
+      ws.send(
+        JSON.stringify({
+          type: 'player:join',
+          roomCode: upperCode,
+          playerId: hasSession ? savedPlayerId : undefined,
+          reconnectToken: hasSession ? savedToken : undefined,
+          name: playerNameRef.current ?? 'Guest',
+          avatarId: avatarIdRef.current,
+        })
+      );
+    },
+    []
+  );
+
   const sendMessage = useCallback((payload: Record<string, unknown>) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -73,21 +103,8 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
               hostSecret,
             })
           );
-        } else if (role === 'player' && autoJoin) {
-          const savedPlayerId = window.sessionStorage.getItem(`tg_player_${upperCode}`);
-          const savedToken = window.sessionStorage.getItem(`tg_player_token_${upperCode}`);
-          if ((savedPlayerId && savedToken) || playerName) {
-            ws.send(
-              JSON.stringify({
-                type: 'player:join',
-                roomCode: upperCode,
-                playerId: savedPlayerId && savedToken ? savedPlayerId : undefined,
-                reconnectToken: savedPlayerId && savedToken ? savedToken : undefined,
-                name: playerName ?? 'Guest',
-                avatarId,
-              })
-            );
-          }
+        } else if (role === 'player' && autoJoinRef.current) {
+          sendPlayerJoin(ws, upperCode);
         }
       };
 
@@ -151,7 +168,17 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
         }
       }
     };
-  }, [roomCode, role, hostSecret, playerName, avatarId, autoJoin]);
+  }, [roomCode, role, hostSecret, sendPlayerJoin]);
+
+  // The player pressed "Enter Room" (autoJoin flipped to true). If the socket is
+  // already open, join on it now; if it is still connecting, onopen will join.
+  useEffect(() => {
+    if (role !== 'player' || !autoJoin || !roomCode) return;
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      sendPlayerJoin(ws, roomCode.toUpperCase());
+    }
+  }, [autoJoin, role, roomCode, sendPlayerJoin]);
 
   return {
     roomState,
