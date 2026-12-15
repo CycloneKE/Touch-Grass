@@ -78,6 +78,8 @@ function tokenJaccard(a: string, b: string): number {
 interface InternalPlayer extends PlayerPublic {
   socket: WebSocket | null;
   reconnectToken: string;
+  /** When this player's socket last closed; cleared on reconnect. */
+  disconnectedAt?: number;
 }
 
 interface SubmissionRecord {
@@ -158,6 +160,13 @@ function shuffleWithCorrectIndex(options: string[], correctIndex: number): {
 export class GameEngine {
   private firestore = new FirestoreStore();
   private rooms = new Map<string, InternalRoom>();
+  /**
+   * How long a player who disconnects in the LOBBY is kept before being
+   * removed. Long enough to forgive a phone sleeping or a page reload, short
+   * enough that abandoned tabs do not clutter the roster. After the game starts
+   * nobody is removed: their score must survive a reconnect.
+   */
+  public lobbyGhostGraceMs = 45_000;
   private contributors = new Map<string, ContributorProfile>();
   private songs: SongCatalogItem[] = MUSIC_CATALOG.map((s) => ({
     ...s,
@@ -909,6 +918,7 @@ export class GameEngine {
           }
           existing.socket = ws;
           existing.connected = true;
+          existing.disconnectedAt = undefined;
           if (cleanName) existing.name = cleanName;
           ws.send(
             JSON.stringify({
@@ -942,8 +952,13 @@ export class GameEngine {
           return;
         }
 
-        // Room mode player capacity enforcement
-        if (room.mode === 'couples' && room.players.size >= 2) {
+        // Room mode player capacity enforcement. Only CONNECTED players count:
+        // a phone that dropped (app switch, reload, link opened in a second
+        // browser) leaves a ghost behind, and counting ghosts locked real
+        // guests out of squads and couples. A verified reconnect (above)
+        // never reaches this check, so a dropped player can always return.
+        const connectedCount = Array.from(room.players.values()).filter((p) => p.connected).length;
+        if (room.mode === 'couples' && connectedCount >= 2) {
           ws.send(
             JSON.stringify({
               type: 'error',
@@ -952,7 +967,7 @@ export class GameEngine {
           );
           return;
         }
-        if (room.mode === 'squad' && room.players.size >= 8) {
+        if (room.mode === 'squad' && connectedCount >= 8) {
           ws.send(
             JSON.stringify({
               type: 'error',
@@ -962,7 +977,7 @@ export class GameEngine {
           return;
         }
 
-        const stagePlayerCount = Array.from(room.players.values()).filter((p) => !p.isAudience).length;
+        const stagePlayerCount = Array.from(room.players.values()).filter((p) => p.connected && !p.isAudience).length;
         const isAudience = room.mode === 'big_room' && stagePlayerCount >= 8;
         const playerId = `p-${crypto.randomBytes(4).toString('hex')}`;
         const reconnectToken = crypto.randomBytes(16).toString('hex');
@@ -1178,13 +1193,37 @@ export class GameEngine {
         if (player.socket === ws) {
           player.socket = null;
           player.connected = false;
+          player.disconnectedAt = Date.now();
           changed = true;
+          if (room.phase === 'LOBBY') {
+            const timer = setTimeout(
+              () => this.pruneLobbyGhost(room.code, player.id),
+              this.lobbyGhostGraceMs + 5
+            );
+            timer.unref?.();
+          }
         }
       }
       if (changed) {
         this.broadcastRoomState(room);
       }
     }
+  }
+
+  /**
+   * Remove a player who disconnected in the lobby and never came back. Checks
+   * the time of the LATEST disconnect, so a player who dropped, returned and
+   * dropped again is not removed by the first drop's timer.
+   */
+  private pruneLobbyGhost(roomCode: string, playerId: string) {
+    const room = this.rooms.get(roomCode);
+    if (!room || room.phase !== 'LOBBY') return;
+    const player = room.players.get(playerId);
+    if (!player || player.connected || player.disconnectedAt === undefined) return;
+    if (Date.now() - player.disconnectedAt < this.lobbyGhostGraceMs) return;
+    room.players.delete(playerId);
+    room.tegaReadyIds.delete(playerId);
+    this.broadcastRoomState(room);
   }
 
   private findVerifiedPlayer(
