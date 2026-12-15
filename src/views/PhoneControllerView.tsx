@@ -87,13 +87,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     if (!clean) return;
     window.localStorage.setItem('tg_nickname', clean);
     window.localStorage.setItem('tg_avatar', avatarId);
-    setHasSubmittedJoin(true);
     soundFx.playTap();
-    sendMessage({
-      type: 'player:join',
-      name: clean,
-      avatarId,
-    });
+    // useRoomSocket performs the join once autoJoin turns true; sending it here
+    // as well would register the same phone as two players.
+    setHasSubmittedJoin(true);
   };
 
   const handleSubmitRiddle = async (e: React.FormEvent) => {

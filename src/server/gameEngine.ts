@@ -921,6 +921,22 @@ export class GameEngine {
           return;
         }
 
+        // A socket that already owns a player must never create a second one
+        // (guards against a client sending player:join twice on one connection).
+        for (const existing of room.players.values()) {
+          if (existing.socket === ws) {
+            ws.send(
+              JSON.stringify({
+                type: 'player:assigned',
+                playerId: existing.id,
+                reconnectToken: existing.reconnectToken,
+              })
+            );
+            this.broadcastRoomState(room);
+            return;
+          }
+        }
+
         if (!cleanName) {
           ws.send(JSON.stringify({ type: 'error', message: 'Enter a nickname to join the room.' }));
           return;
