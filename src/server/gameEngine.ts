@@ -1,0 +1,1759 @@
+import crypto from 'node:crypto';
+import type { WebSocket } from 'ws';
+import { COUNTY_FACTS } from '../shared/countyFacts.ts';
+import { buildCuratedDeck, CURATED_DECK, formatPromptText } from '../shared/decks.ts';
+import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
+import { FirestoreStore } from './firestoreStore.ts';
+import { containsProfanity } from './moderation.ts';
+import {
+  AVATAR_OPTIONS,
+  COUNTY_FACT_CATEGORIES,
+  MUSIC_ERAS,
+  MUSIC_THEMES,
+  TIER_POINTS,
+  type AdminCommunityRiddleView,
+  type BluffOptionPublic,
+  type CommunityRiddlePublic,
+  type CommunityRiddleRecord,
+  type ContributorProfile,
+  type CountyFactItem,
+  type EnergyLevel,
+  type GamePhase,
+  type LanguageMix,
+  type MusicEraFilter,
+  type MusicThemeFilter,
+  type OccasionType,
+  type PlayMode,
+  type PlayerPublic,
+  type PromptItem,
+  type PublicRoomState,
+  type QuestionReportRecord,
+  type RoundRevealSummary,
+  type SongCatalogItem,
+} from '../shared/types.ts';
+
+export function validateContributorContact(raw: string): {
+  valid: boolean;
+  normalized: string;
+} {
+  const trimmed = raw.trim();
+  if (!trimmed) return { valid: false, normalized: '' };
+
+  // Kenyan phone number strictly in +254 format (+2547XXXXXXXX or +2541XXXXXXXX)
+  const phoneCompact = trimmed.replace(/[\s()-]/g, '');
+  if (/^\+254[17]\d{8}$/.test(phoneCompact)) {
+    return { valid: true, normalized: phoneCompact };
+  }
+
+  // Standard email format
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+    return { valid: true, normalized: trimmed.toLowerCase() };
+  }
+
+  return { valid: false, normalized: '' };
+}
+
+function normalizeRiddleForMatch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\bkitendawili\b/g, '')
+    .replace(/\btega\b/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenJaccard(a: string, b: string): number {
+  const wordsA = new Set(a.split(' ').filter((w) => w.length >= 3));
+  const wordsB = new Set(b.split(' ').filter((w) => w.length >= 3));
+  if (wordsA.size === 0 || wordsB.size === 0) return 0;
+  let intersection = 0;
+  for (const w of wordsA) {
+    if (wordsB.has(w)) intersection += 1;
+  }
+  const union = wordsA.size + wordsB.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+interface InternalPlayer extends PlayerPublic {
+  socket: WebSocket | null;
+  reconnectToken: string;
+}
+
+interface SubmissionRecord {
+  optionIndex?: number;
+  textAnswer?: string;
+  targetPlayerId?: string;
+  bluffOptionId?: string;
+  skipped?: boolean;
+  submittedAt: number;
+}
+
+interface InternalRoom {
+  code: string;
+  hostSecret: string;
+  hostSocket: WebSocket | null;
+  mode: PlayMode;
+  occasion: OccasionType;
+  energy: EnergyLevel;
+  languageMix: LanguageMix;
+  musicTheme: MusicThemeFilter;
+  musicEra: MusicEraFilter;
+  totalRounds: number;
+  roundIndex: number;
+  phase: GamePhase;
+  deck: PromptItem[];
+  customDeck: PromptItem[];
+  shuffledOptions: string[];
+  shuffledCorrectIndex: number;
+  bluffTexts: Map<string, string>; // playerId -> fake meaning
+  bluffOptionsInternal: Array<{
+    id: string;
+    text: string;
+    authorId: string;
+    authorName: string;
+    isReal: boolean;
+  }>;
+  tegaReadyIds: Set<string>;
+  players: Map<string, InternalPlayer>;
+  submissions: Map<string, SubmissionRecord>;
+  reveal: RoundRevealSummary | null;
+  timerEndsAt: number | null;
+  timerDurationMs: number;
+  roundStartedAt: number;
+  phaseTimeout: ReturnType<typeof setTimeout> | null;
+  lowAccuracyStreak: number;
+  aiGenerationCount: number;
+  lastActivityAt: number;
+}
+
+const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateRoomCode(existing: Map<string, InternalRoom>): string {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+    }
+    if (!existing.has(code)) return code;
+  }
+  return `EA${Math.floor(10 + Math.random() * 89)}`;
+}
+
+function shuffleWithCorrectIndex(options: string[], correctIndex: number): {
+  options: string[];
+  correctIndex: number;
+} {
+  const tagged = options.map((text, idx) => ({ text, isCorrect: idx === correctIndex }));
+  for (let i = tagged.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+  }
+  return {
+    options: tagged.map((t) => t.text),
+    correctIndex: tagged.findIndex((t) => t.isCorrect),
+  };
+}
+
+export class GameEngine {
+  private firestore = new FirestoreStore();
+  private rooms = new Map<string, InternalRoom>();
+  private contributors = new Map<string, ContributorProfile>();
+  private songs: SongCatalogItem[] = MUSIC_CATALOG.map((s) => ({
+    ...s,
+    options: [...s.options],
+  }));
+  private countyFacts: CountyFactItem[] = COUNTY_FACTS.map((f) => ({ ...f }));
+  private communityRiddles: CommunityRiddleRecord[] = [
+    {
+      id: 'comm-1',
+      riddle: 'Kitendawili! "Popoo mbili zavuka mto." (Two areca nuts cross a river.)',
+      answer: 'Macho (Eyes)',
+      culturalNote: 'Your two eyes look across any river without ever getting wet.',
+      authorName: 'Amina H.',
+      county: 'Lamu',
+      contributorId: 'contrib-seed-1',
+      originCommunity: 'Swahili coast',
+      sourceTeacher: 'Grandmother in Lamu Old Town',
+      consentConfirmed: true,
+      consentTimestamp: Date.now() - 86400000,
+      status: 'approved',
+      createdAt: Date.now() - 86400000,
+    },
+    {
+      id: 'comm-2',
+      riddle: 'Kitendawili! "Dada yangu mkubwa halali usiku wala mchana."',
+      answer: 'Mto wa maji (A flowing river)',
+      culturalNote: 'Rivers flow tirelessly day and night across the highlands.',
+      authorName: 'Kamau W.',
+      county: 'Nyeri',
+      contributorId: 'contrib-seed-2',
+      originCommunity: 'Kikuyu',
+      sourceTeacher: 'Evening elder riddles in Nyeri',
+      consentConfirmed: true,
+      consentTimestamp: Date.now() - 43200000,
+      status: 'approved',
+      createdAt: Date.now() - 43200000,
+    },
+  ];
+  private questionReports: QuestionReportRecord[] = [];
+
+  constructor() {
+    this.contributors.set('contrib-seed-1', {
+      id: 'contrib-seed-1',
+      deviceId: 'seed-device-lamu',
+      displayName: 'Amina H.',
+      county: 'Lamu',
+      contact: '+254700000101',
+      trustLevel: 'new',
+      contactedVerified: true,
+      internalNotes: 'Seeded coastal heritage contributor.',
+      stats: { totalSubmitted: 1, approvedCount: 1, rejectedCount: 0, reportsCount: 0 },
+      lastConsentAt: Date.now() - 86400000,
+      createdAt: Date.now() - 86400000,
+      updatedAt: Date.now() - 86400000,
+    });
+    this.contributors.set('contrib-seed-2', {
+      id: 'contrib-seed-2',
+      deviceId: 'seed-device-nyeri',
+      displayName: 'Kamau W.',
+      county: 'Nyeri',
+      contact: '+254700000102',
+      trustLevel: 'new',
+      contactedVerified: true,
+      internalNotes: 'Seeded highland heritage contributor.',
+      stats: { totalSubmitted: 1, approvedCount: 1, rejectedCount: 0, reportsCount: 0 },
+      lastConsentAt: Date.now() - 43200000,
+      createdAt: Date.now() - 43200000,
+      updatedAt: Date.now() - 43200000,
+    });
+
+    // Periodically clean up inactive rooms (> 45 mins)
+    setInterval(() => {
+      const cutoff = Date.now() - 45 * 60 * 1000;
+      for (const [code, room] of this.rooms.entries()) {
+        if (room.lastActivityAt < cutoff) {
+          if (room.phaseTimeout) clearTimeout(room.phaseTimeout);
+          this.rooms.delete(code);
+        }
+      }
+    }, 5 * 60 * 1000);
+  }
+
+  public async initPersistence(): Promise<void> {
+    const loaded = await this.firestore.bootstrapAndSeed({
+      songs: this.songs,
+      countyFacts: this.countyFacts,
+      communityRiddles: this.communityRiddles,
+      contributors: Array.from(this.contributors.values()),
+      questionReports: this.questionReports,
+    });
+    if (!loaded) return;
+
+    if (loaded.songs) {
+      this.songs = loaded.songs;
+    }
+    if (loaded.countyFacts) {
+      this.countyFacts = loaded.countyFacts;
+    }
+    if (loaded.communityRiddles) {
+      this.communityRiddles = loaded.communityRiddles;
+    }
+    if (loaded.contributors) {
+      this.contributors.clear();
+      for (const c of loaded.contributors) {
+        this.contributors.set(c.id, c);
+      }
+    }
+    if (loaded.questionReports) {
+      this.questionReports = loaded.questionReports;
+    }
+  }
+
+  public getPersistenceStatus() {
+    return this.firestore.getStatus();
+  }
+
+  public createRoom(params?: {
+    mode?: PlayMode;
+    occasion?: OccasionType;
+    energy?: EnergyLevel;
+    languageMix?: LanguageMix;
+    musicTheme?: MusicThemeFilter;
+    musicEra?: MusicEraFilter;
+    totalRounds?: number;
+  }): { code: string; hostSecret: string } {
+    const code = generateRoomCode(this.rooms);
+    const hostSecret = crypto.randomBytes(8).toString('hex');
+    const mode = params?.mode ?? 'squad';
+    const occasion = params?.occasion ?? (mode === 'couples' ? 'couples' : 'squad');
+    const energy = params?.energy ?? 'lit';
+    const languageMix = params?.languageMix ?? 'sheng_swahili_en';
+    const musicTheme =
+      params?.musicTheme && (params.musicTheme === 'all' || MUSIC_THEMES.includes(params.musicTheme))
+        ? params.musicTheme
+        : 'all';
+    const musicEra =
+      params?.musicEra && (params.musicEra === 'all' || MUSIC_ERAS.includes(params.musicEra))
+        ? params.musicEra
+        : 'all';
+    const totalRounds = Math.min(Math.max(params?.totalRounds ?? 7, 3), 12);
+
+    const room: InternalRoom = {
+      code,
+      hostSecret,
+      hostSocket: null,
+      mode,
+      occasion,
+      energy,
+      languageMix,
+      musicTheme,
+      musicEra,
+      totalRounds,
+      roundIndex: 0,
+      phase: 'LOBBY',
+      deck: [],
+      customDeck: [],
+      shuffledOptions: [],
+      shuffledCorrectIndex: 0,
+      bluffTexts: new Map(),
+      bluffOptionsInternal: [],
+      tegaReadyIds: new Set(),
+      players: new Map(),
+      submissions: new Map(),
+      reveal: null,
+      timerEndsAt: null,
+      timerDurationMs: 0,
+      roundStartedAt: 0,
+      phaseTimeout: null,
+      lowAccuracyStreak: 0,
+      aiGenerationCount: 0,
+      lastActivityAt: Date.now(),
+    };
+
+    this.rooms.set(code, room);
+    return { code, hostSecret };
+  }
+
+  public checkAndRecordRoomAiGeneration(
+    code: string,
+    hostSecret: string
+  ): { ok: boolean; status: number; error?: string } {
+    const room = this.rooms.get(String(code || '').toUpperCase().trim());
+    if (!room) {
+      return { ok: false, status: 404, error: 'Room not found.' };
+    }
+    if (!hostSecret || hostSecret !== room.hostSecret) {
+      return { ok: false, status: 403, error: 'Valid room hostSecret is required for AI round generation.' };
+    }
+    if (room.aiGenerationCount >= 5) {
+      return {
+        ok: false,
+        status: 429,
+        error: 'Limit reached: maximum 5 AI round generations per room.',
+      };
+    }
+    room.aiGenerationCount += 1;
+    room.lastActivityAt = Date.now();
+    return { ok: true, status: 200 };
+  }
+
+  public getRoomSummary(code: string) {
+    const room = this.rooms.get(code.toUpperCase());
+    if (!room) return null;
+    return {
+      code: room.code,
+      mode: room.mode,
+      occasion: room.occasion,
+      energy: room.energy,
+      phase: room.phase,
+      playerCount: room.players.size,
+    };
+  }
+
+  public approveAiPromptsForRoom(
+    code: string,
+    hostSecret: string,
+    prompts: PromptItem[]
+  ): { ok: boolean; error?: string; count?: number } {
+    const room = this.rooms.get(code.toUpperCase());
+    if (!room) return { ok: false, error: 'Room not found.' };
+    if (!hostSecret || hostSecret !== room.hostSecret) {
+      return { ok: false, error: 'Invalid host credentials.' };
+    }
+    const sanitized: PromptItem[] = prompts.slice(0, 6).map((p, idx) => ({
+      id: typeof p.id === 'string' && p.id ? p.id : `ai-${Date.now()}-${idx}`,
+      format: p.format,
+      tier: p.tier || 'kati',
+      modes: Array.isArray(p.modes) && p.modes.length > 0 ? p.modes : [room.mode],
+      occasions: Array.isArray(p.occasions) && p.occasions.length > 0 ? p.occasions : [room.occasion],
+      energies: Array.isArray(p.energies) && p.energies.length > 0 ? p.energies : [room.energy],
+      prompt: String(p.prompt || '').slice(0, 220),
+      options: Array.isArray(p.options) ? p.options.slice(0, 4).map((o) => String(o).slice(0, 120)) : [],
+      correctIndex: typeof p.correctIndex === 'number' ? p.correctIndex : 0,
+      answer: String(p.answer || (p.options?.[0] ?? '')).slice(0, 140),
+      culturalNote: String(p.culturalNote || '').slice(0, 240),
+      icebreakerSubType: p.icebreakerSubType,
+      isAiGenerated: true,
+      reviewed: true,
+    }));
+    room.customDeck = [...sanitized, ...room.customDeck];
+    room.lastActivityAt = Date.now();
+    this.broadcastRoomState(room);
+    return { ok: true, count: sanitized.length };
+  }
+
+  private findDuplicateWarning(riddleText: string, excludeId?: string): string | null {
+    const normNew = normalizeRiddleForMatch(riddleText);
+    if (!normNew || normNew.length < 6) return null;
+
+    for (const curated of CURATED_DECK) {
+      if (curated.format !== 'kitendawili') continue;
+      const normCur = normalizeRiddleForMatch(curated.prompt);
+      if (!normCur) continue;
+      const sim = tokenJaccard(normNew, normCur);
+      const contains =
+        normNew.length >= 12 &&
+        normCur.length >= 12 &&
+        (normCur.includes(normNew) || normNew.includes(normCur));
+      if (normNew === normCur || contains || sim >= 0.55) {
+        return `Close match with curated riddle (${curated.id}): "${curated.prompt}"`;
+      }
+    }
+
+    for (const existing of this.communityRiddles) {
+      if (existing.id === excludeId) continue;
+      const normEx = normalizeRiddleForMatch(existing.riddle);
+      if (!normEx) continue;
+      const sim = tokenJaccard(normNew, normEx);
+      const contains =
+        normNew.length >= 12 &&
+        normEx.length >= 12 &&
+        (normEx.includes(normNew) || normNew.includes(normEx));
+      if (normNew === normEx || contains || sim >= 0.55) {
+        return `Close match with ${existing.status} riddle (${existing.id}) by ${existing.authorName}: "${existing.riddle}"`;
+      }
+    }
+
+    return null;
+  }
+
+  private findOrCreateContributor(input: {
+    deviceId: string;
+    displayName: string;
+    county: string;
+    normalizedContact: string;
+    consentTimestamp: number;
+  }): ContributorProfile {
+    const cleanDevice = input.deviceId.trim().slice(0, 64);
+    for (const c of this.contributors.values()) {
+      if (
+        (cleanDevice && c.deviceId === cleanDevice) ||
+        c.contact.toLowerCase() === input.normalizedContact.toLowerCase()
+      ) {
+        return c;
+      }
+    }
+
+    const id = `contrib-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const created: ContributorProfile = {
+      id,
+      deviceId: cleanDevice || `anon-${id}`,
+      displayName: input.displayName,
+      county: input.county,
+      contact: input.normalizedContact,
+      trustLevel: 'new',
+      contactedVerified: false,
+      internalNotes: '',
+      stats: {
+        totalSubmitted: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+        reportsCount: 0,
+      },
+      lastConsentAt: input.consentTimestamp,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    this.contributors.set(id, created);
+    void this.firestore.saveContributor(created);
+    return created;
+  }
+
+  private recalculateContributorTrust(contributor: ContributorProfile) {
+    let approved = 0;
+    let rejected = 0;
+    for (const r of this.communityRiddles) {
+      if (r.contributorId !== contributor.id) continue;
+      if (r.status === 'approved') approved += 1;
+      else if (r.status === 'rejected') rejected += 1;
+    }
+    contributor.stats.approvedCount = approved;
+    contributor.stats.rejectedCount = rejected;
+    if (contributor.trustLevel !== 'banned') {
+      contributor.trustLevel = approved >= 5 && rejected === 0 ? 'trusted' : 'new';
+    }
+    contributor.updatedAt = Date.now();
+  }
+
+  public listCommunityRiddles(): CommunityRiddlePublic[] {
+    return this.communityRiddles
+      .filter((r) => r.status === 'approved')
+      .map((r) => ({
+        id: r.id,
+        riddle: r.riddle,
+        culturalNote: r.culturalNote,
+        authorName: r.authorName,
+        county: r.county,
+        originCommunity: r.originCommunity,
+        createdAt: r.createdAt,
+      }));
+  }
+
+  public listAllCommunityRiddlesForAdmin(): AdminCommunityRiddleView[] {
+    const statusOrder = { pending: 0, approved: 1, rejected: 2 };
+    return [...this.communityRiddles]
+      .map((r) => {
+        const contributor = r.contributorId ? this.contributors.get(r.contributorId) ?? null : null;
+        return {
+          ...r,
+          contributor: contributor
+            ? { ...contributor, stats: { ...contributor.stats } }
+            : null,
+          duplicateWarning: r.status === 'pending' ? this.findDuplicateWarning(r.riddle, r.id) : null,
+        };
+      })
+      .sort((a, b) => {
+        if (statusOrder[a.status] !== statusOrder[b.status]) {
+          return statusOrder[a.status] - statusOrder[b.status];
+        }
+        // Within pending queue, Trusted contributors appear first with a badge
+        if (a.status === 'pending') {
+          const aTrusted = a.contributor?.trustLevel === 'trusted' ? 0 : 1;
+          const bTrusted = b.contributor?.trustLevel === 'trusted' ? 0 : 1;
+          if (aTrusted !== bTrusted) return aTrusted - bTrusted;
+        }
+        return b.createdAt - a.createdAt;
+      });
+  }
+
+  public submitCommunityRiddle(input: {
+    riddle: string;
+    answer: string;
+    culturalNote: string;
+    authorName: string;
+    county: string;
+    deviceId: string;
+    normalizedContact: string;
+    originCommunity?: string;
+    sourceTeacher?: string;
+    consentConfirmed: boolean;
+    consentTimestamp?: number;
+  }): { blocked: boolean; riddle?: CommunityRiddlePublic } {
+    const now = input.consentTimestamp ?? Date.now();
+    const contributor = this.findOrCreateContributor({
+      deviceId: input.deviceId,
+      displayName: input.authorName || 'Guest',
+      county: input.county || 'Kenya',
+      normalizedContact: input.normalizedContact,
+      consentTimestamp: now,
+    });
+
+    // Silently block banned contributors without alerting them or exposing queue state
+    if (contributor.trustLevel === 'banned') {
+      return { blocked: true };
+    }
+
+    contributor.displayName = input.authorName || contributor.displayName;
+    contributor.county = input.county || contributor.county;
+    contributor.contact = input.normalizedContact;
+    contributor.lastConsentAt = now;
+    contributor.stats.totalSubmitted += 1;
+    contributor.updatedAt = Date.now();
+
+    const record: CommunityRiddleRecord = {
+      id: `comm-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      riddle: input.riddle.startsWith('Kitendawili')
+        ? input.riddle
+        : `Kitendawili! "${input.riddle}"`,
+      answer: input.answer,
+      culturalNote: input.culturalNote || 'Submitted by a Touch Grass community contributor.',
+      authorName: input.authorName || 'Guest',
+      county: input.county || 'Kenya',
+      contributorId: contributor.id,
+      originCommunity: input.originCommunity || undefined,
+      sourceTeacher: input.sourceTeacher || undefined,
+      consentConfirmed: input.consentConfirmed,
+      consentTimestamp: now,
+      status: 'pending',
+      createdAt: Date.now(),
+    };
+    this.communityRiddles.unshift(record);
+    void this.firestore.saveContributor(contributor);
+    void this.firestore.saveCommunityRiddle(record);
+    return {
+      blocked: false,
+      riddle: {
+        id: record.id,
+        riddle: record.riddle,
+        culturalNote: record.culturalNote,
+        authorName: record.authorName,
+        county: record.county,
+        originCommunity: record.originCommunity,
+        createdAt: record.createdAt,
+      },
+    };
+  }
+
+  public moderateCommunityRiddle(
+    id: string,
+    status: 'approved' | 'rejected'
+  ): CommunityRiddleRecord | null {
+    const found = this.communityRiddles.find((r) => r.id === id);
+    if (!found) return null;
+    found.status = status;
+    void this.firestore.saveCommunityRiddle(found);
+    if (found.contributorId) {
+      const contributor = this.contributors.get(found.contributorId);
+      if (contributor) {
+        this.recalculateContributorTrust(contributor);
+        void this.firestore.saveContributor(contributor);
+      }
+    }
+    return found;
+  }
+
+  public updateContributorAdminDetails(
+    contributorId: string,
+    patch: { contactedVerified?: boolean; internalNotes?: string }
+  ): ContributorProfile | null {
+    const contributor = this.contributors.get(contributorId);
+    if (!contributor) return null;
+    if (typeof patch.contactedVerified === 'boolean') {
+      contributor.contactedVerified = patch.contactedVerified;
+    }
+    if (typeof patch.internalNotes === 'string') {
+      contributor.internalNotes = patch.internalNotes.slice(0, 600);
+    }
+    contributor.updatedAt = Date.now();
+    void this.firestore.saveContributor(contributor);
+    return { ...contributor, stats: { ...contributor.stats } };
+  }
+
+  public setContributorBanned(contributorId: string, banned: boolean): ContributorProfile | null {
+    const contributor = this.contributors.get(contributorId);
+    if (!contributor) return null;
+    if (banned) {
+      contributor.trustLevel = 'banned';
+    } else {
+      contributor.trustLevel = 'new';
+      this.recalculateContributorTrust(contributor);
+    }
+    contributor.updatedAt = Date.now();
+    void this.firestore.saveContributor(contributor);
+    return { ...contributor, stats: { ...contributor.stats } };
+  }
+
+  public submitQuestionReport(input: {
+    questionId: string;
+    format: string;
+    promptText: string;
+    reason: string;
+    source: 'tv_host' | 'pass_and_play';
+    roomCode?: string;
+  }): QuestionReportRecord {
+    const record: QuestionReportRecord = {
+      id: `rep-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      questionId: input.questionId.slice(0, 80),
+      format: input.format.slice(0, 40),
+      promptText: input.promptText.slice(0, 220),
+      reason: input.reason.slice(0, 240),
+      source: input.source,
+      roomCode: input.roomCode ? input.roomCode.slice(0, 12) : undefined,
+      status: 'open',
+      createdAt: Date.now(),
+    };
+    this.questionReports.unshift(record);
+    void this.firestore.saveQuestionReport(record);
+
+    // Track reports against the community riddle contributor if applicable
+    const riddle = this.communityRiddles.find((r) => r.id === input.questionId);
+    if (riddle?.contributorId) {
+      const contributor = this.contributors.get(riddle.contributorId);
+      if (contributor) {
+        contributor.stats.reportsCount += 1;
+        contributor.updatedAt = Date.now();
+        void this.firestore.saveContributor(contributor);
+      }
+    }
+
+    return record;
+  }
+
+  public listQuestionReports(): QuestionReportRecord[] {
+    return [...this.questionReports].sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+      return b.createdAt - a.createdAt;
+    });
+  }
+
+  public resolveQuestionReport(id: string): QuestionReportRecord | null {
+    const found = this.questionReports.find((r) => r.id === id);
+    if (!found) return null;
+    found.status = 'resolved';
+    void this.firestore.saveQuestionReport(found);
+    return found;
+  }
+
+  public listAdminContent() {
+    const byTheme: Record<string, number> = {};
+    for (const t of MUSIC_THEMES) byTheme[t] = 0;
+    const byEra: Record<string, number> = {};
+    for (const e of MUSIC_ERAS) byEra[e] = 0;
+    for (const s of this.songs) {
+      byTheme[s.theme] = (byTheme[s.theme] ?? 0) + 1;
+      byEra[s.era] = (byEra[s.era] ?? 0) + 1;
+    }
+
+    const byCategory: Record<string, number> = {};
+    for (const c of COUNTY_FACT_CATEGORIES) byCategory[c] = 0;
+    for (const f of this.countyFacts) {
+      byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
+    }
+
+    return {
+      songs: this.songs,
+      countyFacts: this.countyFacts,
+      summary: {
+        totalSongs: this.songs.length,
+        reviewedSongs: this.songs.filter((s) => s.reviewed).length,
+        byTheme,
+        byEra,
+        totalCountyFacts: this.countyFacts.length,
+        reviewedCountyFacts: this.countyFacts.filter((f) => f.reviewed).length,
+        uniqueCounties: new Set(this.countyFacts.map((f) => f.countyCode)).size,
+        byCategory,
+      },
+    };
+  }
+
+  public getPublicCatalogs() {
+    return {
+      songs: this.songs.map(({ reviewerNote: _rn, source: _src, reviewed: _rev, ...gameplay }) => gameplay),
+      countyFacts: this.countyFacts.map(
+        ({ reviewerNote: _rn, source: _src, confidence: _conf, reviewed: _rev, ...gameplay }) => gameplay
+      ),
+    };
+  }
+
+  public updateSongAdmin(
+    id: string,
+    patch: Partial<
+      Pick<
+        SongCatalogItem,
+        | 'title'
+        | 'artist'
+        | 'year'
+        | 'country'
+        | 'theme'
+        | 'era'
+        | 'clue'
+        | 'options'
+        | 'culturalNote'
+        | 'source'
+        | 'reviewed'
+        | 'reviewerNote'
+      >
+    >
+  ): SongCatalogItem | null {
+    const song = this.songs.find((s) => s.id === id);
+    if (!song) return null;
+    if (typeof patch.title === 'string' && patch.title.trim()) song.title = patch.title.trim().slice(0, 120);
+    if (typeof patch.artist === 'string' && patch.artist.trim()) song.artist = patch.artist.trim().slice(0, 120);
+    if (typeof patch.year === 'number' && Number.isFinite(patch.year)) song.year = Math.round(patch.year);
+    if (typeof patch.country === 'string' && patch.country.trim()) song.country = patch.country.trim().slice(0, 60);
+    if (patch.theme && MUSIC_THEMES.includes(patch.theme)) song.theme = patch.theme;
+    if (patch.era && MUSIC_ERAS.includes(patch.era)) song.era = patch.era;
+    if (typeof patch.clue === 'string' && patch.clue.trim()) song.clue = patch.clue.trim().slice(0, 320);
+    if (Array.isArray(patch.options) && patch.options.length >= 2) {
+      song.options = patch.options.slice(0, 4).map((o) => String(o).trim().slice(0, 120));
+    }
+    if (typeof patch.culturalNote === 'string') song.culturalNote = patch.culturalNote.trim().slice(0, 320);
+    if (typeof patch.source === 'string') song.source = patch.source.trim().slice(0, 180);
+    if (typeof patch.reviewed === 'boolean') song.reviewed = patch.reviewed;
+    if (typeof patch.reviewerNote === 'string') song.reviewerNote = patch.reviewerNote.trim().slice(0, 240);
+    void this.firestore.saveSong(song);
+    return song;
+  }
+
+  public updateCountyFactAdmin(
+    id: string,
+    patch: Partial<
+      Pick<
+        CountyFactItem,
+        | 'category'
+        | 'fact'
+        | 'questionPrompt'
+        | 'answer'
+        | 'culturalNote'
+        | 'source'
+        | 'confidence'
+        | 'reviewed'
+        | 'reviewerNote'
+      >
+    >
+  ): CountyFactItem | null {
+    const fact = this.countyFacts.find((f) => f.id === id);
+    if (!fact) return null;
+    if (patch.category && COUNTY_FACT_CATEGORIES.includes(patch.category)) fact.category = patch.category;
+    if (typeof patch.fact === 'string' && patch.fact.trim()) fact.fact = patch.fact.trim().slice(0, 320);
+    if (typeof patch.questionPrompt === 'string' && patch.questionPrompt.trim()) {
+      fact.questionPrompt = patch.questionPrompt.trim().slice(0, 320);
+    }
+    if (typeof patch.answer === 'string' && patch.answer.trim()) fact.answer = patch.answer.trim().slice(0, 120);
+    if (typeof patch.culturalNote === 'string') fact.culturalNote = patch.culturalNote.trim().slice(0, 320);
+    if (typeof patch.source === 'string') fact.source = patch.source.trim().slice(0, 180);
+    if (patch.confidence === 'high' || patch.confidence === 'medium') fact.confidence = patch.confidence;
+    if (typeof patch.reviewed === 'boolean') fact.reviewed = patch.reviewed;
+    if (typeof patch.reviewerNote === 'string') fact.reviewerNote = patch.reviewerNote.trim().slice(0, 240);
+    void this.firestore.saveCountyFact(fact);
+    return fact;
+  }
+
+  public approveAllHighConfidenceCountyFacts(): { updatedCount: number } {
+    let updatedCount = 0;
+    for (const fact of this.countyFacts) {
+      if (fact.confidence === 'high' && !fact.reviewed) {
+        fact.reviewed = true;
+        updatedCount += 1;
+        void this.firestore.saveCountyFact(fact);
+      }
+    }
+    return { updatedCount };
+  }
+
+  public handleSocketMessage(ws: WebSocket, raw: string) {
+    let msg: { type: string; [key: string]: unknown };
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    const code = typeof msg.roomCode === 'string' ? msg.roomCode.toUpperCase().trim() : '';
+    const room = this.rooms.get(code);
+    if (!room) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Room not found. Check the 4-letter code.' }));
+      return;
+    }
+
+    room.lastActivityAt = Date.now();
+
+    switch (msg.type) {
+      case 'host:attach': {
+        if (msg.hostSecret !== room.hostSecret) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Invalid host credentials.' }));
+          return;
+        }
+        room.hostSocket = ws;
+        this.sendStateToSocket(room, ws);
+        break;
+      }
+
+      case 'host:update_config': {
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
+        if (msg.mode) room.mode = msg.mode as PlayMode;
+        if (msg.occasion) room.occasion = msg.occasion as OccasionType;
+        if (msg.energy) room.energy = msg.energy as EnergyLevel;
+        if (msg.languageMix) room.languageMix = msg.languageMix as LanguageMix;
+        if (typeof msg.musicTheme === 'string') {
+          room.musicTheme =
+            msg.musicTheme === 'all' || MUSIC_THEMES.includes(msg.musicTheme as (typeof MUSIC_THEMES)[number])
+              ? (msg.musicTheme as MusicThemeFilter)
+              : 'all';
+        }
+        if (typeof msg.musicEra === 'string') {
+          room.musicEra =
+            msg.musicEra === 'all' || MUSIC_ERAS.includes(msg.musicEra as (typeof MUSIC_ERAS)[number])
+              ? (msg.musicEra as MusicEraFilter)
+              : 'all';
+        }
+        if (typeof msg.totalRounds === 'number') {
+          room.totalRounds = Math.min(Math.max(msg.totalRounds, 3), 12);
+        }
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'player:join': {
+        const requestedId = typeof msg.playerId === 'string' ? msg.playerId : '';
+        const providedToken = typeof msg.reconnectToken === 'string' ? msg.reconnectToken : '';
+        const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
+        const cleanName = rawName && containsProfanity(rawName) ? 'Sunny Guest' : rawName;
+        const avatarId =
+          typeof msg.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === msg.avatarId)
+            ? msg.avatarId
+            : AVATAR_OPTIONS[room.players.size % AVATAR_OPTIONS.length].id;
+
+        // Verified reconnect using private reconnectToken only
+        if (requestedId && room.players.has(requestedId)) {
+          const existing = room.players.get(requestedId)!;
+          if (!providedToken || providedToken !== existing.reconnectToken) {
+            ws.send(
+              JSON.stringify({
+                type: 'error',
+                message: 'Reconnect token missing or invalid. Please re-enter with your nickname.',
+              })
+            );
+            return;
+          }
+          existing.socket = ws;
+          existing.connected = true;
+          if (cleanName) existing.name = cleanName;
+          ws.send(
+            JSON.stringify({
+              type: 'player:assigned',
+              playerId: existing.id,
+              reconnectToken: existing.reconnectToken,
+            })
+          );
+          this.broadcastRoomState(room);
+          return;
+        }
+
+        if (!cleanName) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Enter a nickname to join the room.' }));
+          return;
+        }
+
+        // Room mode player capacity enforcement
+        if (room.mode === 'couples' && room.players.size >= 2) {
+          ws.send(
+            JSON.stringify({
+              type: 'error',
+              message: 'Room is full (Couples mode holds 2 players max).',
+            })
+          );
+          return;
+        }
+        if (room.mode === 'squad' && room.players.size >= 8) {
+          ws.send(
+            JSON.stringify({
+              type: 'error',
+              message: 'Room is full (Squad mode holds 8 players max).',
+            })
+          );
+          return;
+        }
+
+        const stagePlayerCount = Array.from(room.players.values()).filter((p) => !p.isAudience).length;
+        const isAudience = room.mode === 'big_room' && stagePlayerCount >= 8;
+        const playerId = `p-${crypto.randomBytes(4).toString('hex')}`;
+        const reconnectToken = crypto.randomBytes(16).toString('hex');
+        const newPlayer: InternalPlayer = {
+          id: playerId,
+          reconnectToken,
+          name: cleanName,
+          avatarId,
+          score: 0,
+          streak: 0,
+          connected: true,
+          spiceOptIn: false,
+          hasResponded: false,
+          isAudience,
+          lastPointsDelta: 0,
+          stats: {
+            correctCount: 0,
+            riddlesSolved: 0,
+            bluffsFooled: 0,
+            skippedCount: 0,
+            fastestAnswerMs: null,
+          },
+          socket: ws,
+        };
+        room.players.set(playerId, newPlayer);
+        ws.send(JSON.stringify({ type: 'player:assigned', playerId, reconnectToken }));
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'player:toggle_spice': {
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player) return;
+        player.spiceOptIn = !player.spiceOptIn;
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'host:start_game': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        if (room.players.size < 1) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Need at least 1 player in the room.' }));
+          return;
+        }
+        this.startNewGame(room);
+        break;
+      }
+
+      case 'player:tega_ready': {
+        if (room.phase !== 'TEGA_RITUAL') return;
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player) return;
+        room.tegaReadyIds.add(player.id);
+        const activeCount = this.getActivePlayers(room).length;
+        if (room.tegaReadyIds.size >= Math.max(1, Math.ceil(activeCount * 0.6))) {
+          this.enterQuestionActive(room);
+        } else {
+          this.broadcastRoomState(room);
+        }
+        break;
+      }
+
+      case 'host:open_riddle': {
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'TEGA_RITUAL') return;
+        this.enterQuestionActive(room);
+        break;
+      }
+
+      case 'player:submit_bluff': {
+        if (room.phase !== 'BLUFF_WRITE') return;
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player || player.isAudience) return;
+        const rawBluff = typeof msg.text === 'string' ? msg.text.trim().slice(0, 80) : '';
+        if (!rawBluff) return;
+        const bluffText = containsProfanity(rawBluff)
+          ? 'Showing up late with mandazi to make peace'
+          : rawBluff;
+        // Idempotent overwrite if player submits again before phase closes
+        room.bluffTexts.set(player.id, bluffText);
+        player.hasResponded = true;
+
+        const activeNonAudience = this.getActivePlayers(room).filter((p) => !p.isAudience);
+        if (activeNonAudience.every((p) => p.hasResponded)) {
+          this.buildBluffChoicesAndStartVote(room);
+        } else {
+          this.broadcastRoomState(room);
+        }
+        break;
+      }
+
+      case 'player:submit_answer': {
+        if (room.phase !== 'QUESTION_ACTIVE') return;
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player) return;
+        // Idempotent guard: ignore duplicate answer in same round
+        if (room.submissions.has(player.id)) return;
+
+        const activePrompt = room.deck[room.roundIndex];
+        if (
+          activePrompt?.format === 'sheng_bluff' &&
+          room.bluffOptionsInternal.length > 0 &&
+          !msg.skipped
+        ) {
+          const chosen = room.bluffOptionsInternal.find((o) => o.id === msg.bluffOptionId);
+          if (!chosen) return;
+          if (chosen.authorId === player.id) {
+            ws.send(JSON.stringify({ type: 'error', message: 'You cannot vote for your own bluff!' }));
+            return;
+          }
+        }
+
+        room.submissions.set(player.id, {
+          optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
+          textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
+          targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
+          bluffOptionId: typeof msg.bluffOptionId === 'string' ? msg.bluffOptionId : undefined,
+          skipped: Boolean(msg.skipped),
+          submittedAt: Date.now(),
+        });
+        player.hasResponded = true;
+
+        const activePlayers = this.getActivePlayers(room);
+        if (activePlayers.length > 0 && activePlayers.every((p) => p.hasResponded)) {
+          this.resolveActiveRound(room);
+        } else {
+          this.broadcastRoomState(room);
+        }
+        break;
+      }
+
+      case 'host:skip_prompt': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        if (room.phase === 'BLUFF_WRITE') {
+          this.buildBluffChoicesAndStartVote(room);
+        } else if (room.phase === 'QUESTION_ACTIVE') {
+          this.resolveActiveRound(room);
+        }
+        break;
+      }
+
+      case 'host:next_step': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        if (room.phase === 'ROUND_REVEAL') {
+          if (room.roundIndex + 1 >= room.deck.length) {
+            this.clearRoomTimer(room);
+            room.phase = 'GAME_OVER';
+            this.broadcastRoomState(room);
+          } else {
+            this.clearRoomTimer(room);
+            room.phase = 'SCOREBOARD';
+            this.broadcastRoomState(room);
+          }
+        } else if (room.phase === 'SCOREBOARD') {
+          room.roundIndex += 1;
+          this.startRound(room);
+        }
+        break;
+      }
+
+      case 'host:play_again': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        this.clearRoomTimer(room);
+        for (const p of room.players.values()) {
+          p.score = 0;
+          p.streak = 0;
+          p.hasResponded = false;
+          p.lastPointsDelta = 0;
+          p.stats = {
+            correctCount: 0,
+            riddlesSolved: 0,
+            bluffsFooled: 0,
+            skippedCount: 0,
+            fastestAnswerMs: null,
+          };
+        }
+        room.roundIndex = 0;
+        room.lowAccuracyStreak = 0;
+        room.reveal = null;
+        room.phase = 'LOBBY';
+        this.broadcastRoomState(room);
+        break;
+      }
+    }
+  }
+
+  public handleSocketClose(ws: WebSocket) {
+    for (const room of this.rooms.values()) {
+      if (room.hostSocket === ws) {
+        room.hostSocket = null;
+      }
+      let changed = false;
+      for (const player of room.players.values()) {
+        if (player.socket === ws) {
+          player.socket = null;
+          player.connected = false;
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.broadcastRoomState(room);
+      }
+    }
+  }
+
+  private findVerifiedPlayer(
+    room: InternalRoom,
+    ws: WebSocket,
+    playerId?: string,
+    reconnectToken?: string
+  ): InternalPlayer | undefined {
+    // 1. Socket bound directly to an authenticated player
+    for (const p of room.players.values()) {
+      if (p.socket === ws) {
+        if (reconnectToken && reconnectToken !== p.reconnectToken) {
+          return undefined;
+        }
+        return p;
+      }
+    }
+    // 2. Fallback only when BOTH playerId and matching private reconnectToken are supplied
+    if (playerId && reconnectToken && room.players.has(playerId)) {
+      const p = room.players.get(playerId)!;
+      if (p.reconnectToken === reconnectToken) {
+        p.socket = ws;
+        p.connected = true;
+        return p;
+      }
+    }
+    return undefined;
+  }
+
+  private getActivePlayers(room: InternalRoom): InternalPlayer[] {
+    return Array.from(room.players.values()).filter((p) => p.connected);
+  }
+
+  private isSpiceEnabled(room: InternalRoom): boolean {
+    const players = Array.from(room.players.values());
+    if (room.mode === 'couples') {
+      const optedIn = players.filter((p) => p.spiceOptIn).length;
+      return players.length >= 2 ? optedIn >= 2 : optedIn >= 1;
+    }
+    return room.energy === 'savage';
+  }
+
+  private startNewGame(room: InternalRoom) {
+    this.clearRoomTimer(room);
+    for (const p of room.players.values()) {
+      p.score = 0;
+      p.streak = 0;
+      p.lastPointsDelta = 0;
+      p.hasResponded = false;
+    }
+    room.roundIndex = 0;
+    room.lowAccuracyStreak = 0;
+
+    // Include only approved community riddles dynamically
+    const approvedRiddles = this.communityRiddles.filter((cr) => cr.status === 'approved');
+    const communityPrompts: PromptItem[] = approvedRiddles.slice(0, 2).map((cr) => ({
+      id: cr.id,
+      format: 'kitendawili',
+      tier: 'kati',
+      modes: ['couples', 'squad', 'big_room'],
+      occasions: ['couples', 'squad', 'family', 'pub'],
+      energies: ['chill', 'lit'],
+      prompt: cr.riddle,
+      options: [cr.answer, 'Mwezi (The Moon)', 'Moto (Fire)', 'Samaki (Fish)'],
+      correctIndex: 0,
+      answer: cr.answer,
+      acceptedKeywords: [cr.answer.toLowerCase()],
+      culturalNote: cr.culturalNote,
+      credit: `${cr.authorName} · ${cr.county}`,
+      reviewed: true,
+    }));
+
+    room.deck = buildCuratedDeck({
+      mode: room.mode,
+      occasion: room.occasion,
+      energy: room.energy,
+      totalRounds: room.totalRounds,
+      spiceEnabled: this.isSpiceEnabled(room),
+      extraPrompts: [...room.customDeck, ...communityPrompts],
+      musicTheme: room.musicTheme,
+      musicEra: room.musicEra,
+      songCatalog: this.songs,
+      countyFacts: this.countyFacts,
+    });
+
+    this.startRound(room);
+  }
+
+  private startRound(room: InternalRoom) {
+    this.clearRoomTimer(room);
+    const prompt = room.deck[room.roundIndex];
+    if (!prompt) {
+      room.phase = 'GAME_OVER';
+      this.broadcastRoomState(room);
+      return;
+    }
+
+    room.submissions.clear();
+    room.bluffTexts.clear();
+    room.bluffOptionsInternal = [];
+    room.tegaReadyIds.clear();
+    room.reveal = null;
+    for (const p of room.players.values()) {
+      p.hasResponded = false;
+      p.lastPointsDelta = 0;
+    }
+
+    // Prepare shuffled options for multiple-choice trivia
+    if (prompt.options && typeof prompt.correctIndex === 'number') {
+      const shuffled = shuffleWithCorrectIndex(prompt.options, prompt.correctIndex);
+      room.shuffledOptions = shuffled.options;
+      room.shuffledCorrectIndex = shuffled.correctIndex;
+    } else {
+      room.shuffledOptions = prompt.options ? [...prompt.options] : [];
+      room.shuffledCorrectIndex = 0;
+    }
+
+    // Ritual opening for Kitendawili riddles!
+    if (prompt.format === 'kitendawili') {
+      room.phase = 'TEGA_RITUAL';
+      room.timerDurationMs = 12000;
+      room.timerEndsAt = Date.now() + room.timerDurationMs;
+      room.phaseTimeout = setTimeout(() => {
+        if (room.phase === 'TEGA_RITUAL') {
+          this.enterQuestionActive(room);
+        }
+      }, room.timerDurationMs);
+      this.broadcastRoomState(room);
+      return;
+    }
+
+    // Bluff writing phase for Sheng Dictionary when >= 3 active non-audience players (otherwise fallback to multiple choice)
+    const activeNonAudience = this.getActivePlayers(room).filter((p) => !p.isAudience);
+    if (prompt.format === 'sheng_bluff' && activeNonAudience.length >= 3) {
+      room.phase = 'BLUFF_WRITE';
+      room.timerDurationMs = 28000;
+      room.timerEndsAt = Date.now() + room.timerDurationMs;
+      room.phaseTimeout = setTimeout(() => {
+        if (room.phase === 'BLUFF_WRITE') {
+          this.buildBluffChoicesAndStartVote(room);
+        }
+      }, room.timerDurationMs);
+      this.broadcastRoomState(room);
+      return;
+    }
+
+    this.enterQuestionActive(room);
+  }
+
+  private enterQuestionActive(room: InternalRoom) {
+    this.clearRoomTimer(room);
+    for (const p of room.players.values()) {
+      p.hasResponded = false;
+    }
+    room.submissions.clear();
+    room.phase = 'QUESTION_ACTIVE';
+    room.roundStartedAt = Date.now();
+    const prompt = room.deck[room.roundIndex];
+    room.timerDurationMs = prompt?.format === 'icebreaker' ? 35000 : 25000;
+    room.timerEndsAt = Date.now() + room.timerDurationMs;
+
+    room.phaseTimeout = setTimeout(() => {
+      if (room.phase === 'QUESTION_ACTIVE') {
+        this.resolveActiveRound(room);
+      }
+    }, room.timerDurationMs);
+
+    this.broadcastRoomState(room);
+  }
+
+  private buildBluffChoicesAndStartVote(room: InternalRoom) {
+    this.clearRoomTimer(room);
+    const prompt = room.deck[room.roundIndex];
+    if (!prompt) return;
+
+    const options: InternalRoom['bluffOptionsInternal'] = [
+      {
+        id: 'real-meaning',
+        text: prompt.answer,
+        authorId: 'system',
+        authorName: 'Real Sheng Meaning',
+        isReal: true,
+      },
+    ];
+
+    for (const [playerId, text] of room.bluffTexts.entries()) {
+      const player = room.players.get(playerId);
+      if (!player) continue;
+      // Avoid exact duplicate of real answer
+      if (text.toLowerCase() === prompt.answer.toLowerCase()) continue;
+      options.push({
+        id: `bluff-${playerId}`,
+        text,
+        authorId: playerId,
+        authorName: player.name,
+        isReal: false,
+      });
+    }
+
+    // Pad with curated decoys if fewer than 2 player bluffs were submitted
+    if (options.length < 3 && prompt.options) {
+      for (let i = 1; i < prompt.options.length && options.length < 4; i++) {
+        options.push({
+          id: `decoy-${i}`,
+          text: prompt.options[i],
+          authorId: 'decoy',
+          authorName: 'Street Rumor',
+          isReal: false,
+        });
+      }
+    }
+
+    // Shuffle options
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+
+    room.bluffOptionsInternal = options;
+    this.enterQuestionActive(room);
+  }
+
+  private resolveActiveRound(room: InternalRoom) {
+    this.clearRoomTimer(room);
+    const prompt = room.deck[room.roundIndex];
+    if (!prompt) return;
+
+    const isDouble = room.roundIndex === room.deck.length - 1;
+    const multiplier = isDouble ? 2 : 1;
+    const basePoints = TIER_POINTS[prompt.tier] * multiplier;
+    const winners: RoundRevealSummary['winners'] = [];
+    let voteTallies: RoundRevealSummary['voteTallies'] = undefined;
+    let coupleMatched: boolean | undefined = undefined;
+    let bluffReveal: BluffOptionPublic[] | undefined = undefined;
+    let correctResponders = 0;
+
+    if (prompt.format === 'sheng_bluff' && room.bluffOptionsInternal.length > 0) {
+      const voterMap = new Map<string, string[]>();
+      for (const opt of room.bluffOptionsInternal) {
+        voterMap.set(opt.id, []);
+      }
+
+      for (const [playerId, sub] of room.submissions.entries()) {
+        const player = room.players.get(playerId);
+        if (!player) continue;
+        if (sub.skipped) {
+          player.stats.skippedCount += 1;
+          continue;
+        }
+        const chosen = room.bluffOptionsInternal.find((o) => o.id === sub.bluffOptionId);
+        if (!chosen) continue;
+        voterMap.get(chosen.id)?.push(playerId);
+
+        if (chosen.isReal) {
+          correctResponders += 1;
+          const pts = 300 * multiplier;
+          player.score += pts;
+          player.streak += 1;
+          player.lastPointsDelta += pts;
+          player.stats.correctCount += 1;
+          winners.push({ playerId, name: player.name, points: pts, reason: 'Spotted the real Sheng!' });
+        } else if (chosen.authorId !== 'decoy' && chosen.authorId !== playerId) {
+          // Author fooled another player!
+          const author = room.players.get(chosen.authorId);
+          if (author) {
+            const foolPts = 150 * multiplier;
+            author.score += foolPts;
+            author.lastPointsDelta += foolPts;
+            author.stats.bluffsFooled += 1;
+            winners.push({
+              playerId: author.id,
+              name: author.name,
+              points: foolPts,
+              reason: `Fooled ${player.name}`,
+            });
+          }
+          player.streak = 0;
+        }
+      }
+
+      bluffReveal = room.bluffOptionsInternal.map((opt) => ({
+        id: opt.id,
+        text: opt.text,
+        authorId: opt.authorId,
+        authorName: opt.authorName,
+        isReal: opt.isReal,
+        voterIds: voterMap.get(opt.id) ?? [],
+      }));
+    } else if (prompt.format === 'icebreaker') {
+      if (prompt.icebreakerSubType === 'couple_match') {
+        const entries = Array.from(room.submissions.entries()).filter(([, s]) => !s.skipped);
+        const picks = entries.map(([, s]) => s.optionIndex).filter((v) => typeof v === 'number');
+        const allSame = picks.length >= 2 && picks.every((p) => p === picks[0]);
+        coupleMatched = allSame;
+
+        if (allSame) {
+          for (const [pid] of entries) {
+            const player = room.players.get(pid);
+            if (!player) continue;
+            const pts = basePoints;
+            player.score += pts;
+            player.streak += 1;
+            player.lastPointsDelta = pts;
+            player.stats.correctCount += 1;
+            winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Couple Sync Match!' });
+          }
+        } else {
+          for (const [pid, sub] of room.submissions.entries()) {
+            const player = room.players.get(pid);
+            if (!player) continue;
+            if (sub.skipped) {
+              player.stats.skippedCount += 1;
+              continue;
+            }
+            const pts = 50 * multiplier;
+            player.score += pts;
+            player.lastPointsDelta = pts;
+          }
+        }
+        const counts = new Map<string, string[]>();
+        for (const [pid, sub] of entries) {
+          const p = room.players.get(pid);
+          const label =
+            typeof sub.optionIndex === 'number'
+              ? room.shuffledOptions[sub.optionIndex] ?? 'Choice'
+              : 'Answered';
+          if (!counts.has(label)) counts.set(label, []);
+          if (p) counts.get(label)!.push(p.name);
+        }
+        voteTallies = Array.from(counts.entries()).map(([label, voterNames]) => ({
+          label,
+          count: voterNames.length,
+          voterNames,
+          isWinner: allSame,
+        }));
+      } else if (prompt.icebreakerSubType === 'most_likely') {
+        const targetCounts = new Map<string, string[]>();
+        for (const [pid, sub] of room.submissions.entries()) {
+          const voter = room.players.get(pid);
+          if (!voter) continue;
+          if (sub.skipped) {
+            voter.stats.skippedCount += 1;
+            continue;
+          }
+          if (!sub.targetPlayerId) continue;
+          if (!targetCounts.has(sub.targetPlayerId)) targetCounts.set(sub.targetPlayerId, []);
+          targetCounts.get(sub.targetPlayerId)!.push(voter.name);
+        }
+
+        let maxVotes = 0;
+        let topTargetId = '';
+        for (const [tid, voters] of targetCounts.entries()) {
+          if (voters.length > maxVotes) {
+            maxVotes = voters.length;
+            topTargetId = tid;
+          }
+        }
+
+        voteTallies = Array.from(targetCounts.entries()).map(([tid, voterNames]) => ({
+          label: room.players.get(tid)?.name ?? 'Player',
+          count: voterNames.length,
+          voterNames,
+          isWinner: tid === topTargetId && maxVotes > 0,
+        }));
+
+        if (topTargetId) {
+          const chosen = room.players.get(topTargetId);
+          if (chosen) {
+            const pts = 150 * multiplier;
+            chosen.score += pts;
+            chosen.lastPointsDelta = pts;
+            winners.push({
+              playerId: chosen.id,
+              name: chosen.name,
+              points: pts,
+              reason: `Voted Most Likely (${maxVotes} votes)`,
+            });
+          }
+        }
+      } else {
+        // would_you_rather or dare_story
+        const counts = new Map<string, string[]>();
+        for (const [pid, sub] of room.submissions.entries()) {
+          const player = room.players.get(pid);
+          if (!player) continue;
+          if (sub.skipped || (typeof sub.optionIndex === 'number' && room.shuffledOptions[sub.optionIndex]?.toLowerCase().includes('skip'))) {
+            player.stats.skippedCount += 1;
+            continue;
+          }
+          const pts = 120 * multiplier;
+          player.score += pts;
+          player.lastPointsDelta = pts;
+          winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Joined the vibe' });
+
+          const label =
+            typeof sub.optionIndex === 'number'
+              ? room.shuffledOptions[sub.optionIndex] ?? 'Completed'
+              : 'Completed';
+          if (!counts.has(label)) counts.set(label, []);
+          counts.get(label)!.push(player.name);
+        }
+        voteTallies = Array.from(counts.entries()).map(([label, voterNames]) => ({
+          label,
+          count: voterNames.length,
+          voterNames,
+        }));
+      }
+    } else {
+      // Standard multiple-choice / kitendawili
+      for (const [playerId, sub] of room.submissions.entries()) {
+        const player = room.players.get(playerId);
+        if (!player) continue;
+        if (sub.skipped) {
+          player.stats.skippedCount += 1;
+          continue;
+        }
+        const elapsedMs = Math.max(200, sub.submittedAt - room.roundStartedAt);
+        let isCorrect = false;
+        if (typeof sub.optionIndex === 'number') {
+          isCorrect = sub.optionIndex === room.shuffledCorrectIndex;
+        } else if (sub.textAnswer && prompt.acceptedKeywords) {
+          const norm = sub.textAnswer.toLowerCase();
+          isCorrect = prompt.acceptedKeywords.some((kw) => norm.includes(kw));
+        }
+
+        if (isCorrect) {
+          correctResponders += 1;
+          const speedBonus = Math.max(0, Math.round(((room.timerDurationMs - elapsedMs) / room.timerDurationMs) * 80)) * multiplier;
+          const streakBonus = player.streak >= 2 ? 50 * multiplier : 0;
+          const pts = basePoints + speedBonus + streakBonus;
+          player.score += pts;
+          player.streak += 1;
+          player.lastPointsDelta = pts;
+          player.stats.correctCount += 1;
+          if (prompt.format === 'kitendawili') {
+            player.stats.riddlesSolved += 1;
+          }
+          if (player.stats.fastestAnswerMs === null || elapsedMs < player.stats.fastestAnswerMs) {
+            player.stats.fastestAnswerMs = elapsedMs;
+          }
+          winners.push({
+            playerId,
+            name: player.name,
+            points: pts,
+            reason: speedBonus >= 40 ? `Lightning fast (+${speedBonus} speed)` : 'Spot on!',
+          });
+        } else {
+          player.streak = 0;
+        }
+      }
+    }
+
+    // Adaptive host pacing check for non-icebreaker rounds
+    let adaptiveHint: string | undefined;
+    if (prompt.format !== 'icebreaker' && room.players.size > 0) {
+      const accuracy = correctResponders / Math.max(1, room.submissions.size || room.players.size);
+      if (accuracy < 0.35) {
+        room.lowAccuracyStreak += 1;
+        if (room.lowAccuracyStreak >= 1 && room.roundIndex + 1 < room.deck.length) {
+          // Look ahead for an easier Rahisi or Icebreaker prompt and swap it in
+          const nextIdx = room.roundIndex + 1;
+          const easierIdx = room.deck.findIndex(
+            (item, idx) => idx > nextIdx && (item.tier === 'rahisi' || item.format === 'icebreaker')
+          );
+          if (easierIdx > nextIdx) {
+            const temp = room.deck[nextIdx];
+            room.deck[nextIdx] = room.deck[easierIdx];
+            room.deck[easierIdx] = temp;
+            adaptiveHint = 'Host Pacing: Next round shifted toward a social / Rahisi crowd-pleaser!';
+          }
+        }
+      } else {
+        room.lowAccuracyStreak = 0;
+      }
+    }
+
+    room.phase = 'ROUND_REVEAL';
+    room.timerEndsAt = null;
+    room.reveal = {
+      correctAnswer: prompt.answer,
+      culturalNote: prompt.culturalNote,
+      category: prompt.category,
+      countyName: prompt.countyName,
+      winners: winners.sort((a, b) => b.points - a.points),
+      voteTallies,
+      coupleMatched,
+      bluffOptions: bluffReveal,
+      adaptiveHint,
+    };
+
+    this.broadcastRoomState(room);
+  }
+
+  private clearRoomTimer(room: InternalRoom) {
+    if (room.phaseTimeout) {
+      clearTimeout(room.phaseTimeout);
+      room.phaseTimeout = null;
+    }
+  }
+
+  private toPublicState(room: InternalRoom, viewerPlayerId?: string): PublicRoomState {
+    const prompt = room.deck[room.roundIndex];
+    const players: PlayerPublic[] = Array.from(room.players.values())
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        avatarId: p.avatarId,
+        score: p.score,
+        streak: p.streak,
+        connected: p.connected,
+        spiceOptIn: p.spiceOptIn,
+        hasResponded: p.hasResponded,
+        isAudience: p.isAudience,
+        lastPointsDelta: p.lastPointsDelta,
+        stats: p.stats,
+      }))
+      .sort((a, b) => b.score - a.score);
+
+    const bluffChoices: BluffOptionPublic[] =
+      room.phase === 'QUESTION_ACTIVE' && prompt?.format === 'sheng_bluff'
+        ? room.bluffOptionsInternal.map((b) => ({
+            id: b.id,
+            text: b.text,
+            isOwn: viewerPlayerId ? b.authorId === viewerPlayerId : false,
+          }))
+        : [];
+
+    return {
+      code: room.code,
+      mode: room.mode,
+      occasion: room.occasion,
+      energy: room.energy,
+      languageMix: room.languageMix,
+      musicTheme: room.musicTheme,
+      musicEra: room.musicEra,
+      totalRounds: room.deck.length > 0 ? room.deck.length : room.totalRounds,
+      roundIndex: room.roundIndex,
+      phase: room.phase,
+      isDoublePoints: room.roundIndex === (room.deck.length > 0 ? room.deck.length : room.totalRounds) - 1 && room.phase !== 'LOBBY',
+      spiceActive: this.isSpiceEnabled(room),
+      timerEndsAt: room.timerEndsAt,
+      timerDurationMs: room.timerDurationMs,
+      players,
+      tegaReadyIds: Array.from(room.tegaReadyIds),
+      currentPrompt: prompt
+        ? {
+            id: prompt.id,
+            format: prompt.format,
+            tier: prompt.tier,
+            prompt: formatPromptText(prompt, room.languageMix),
+            options:
+              room.phase === 'QUESTION_ACTIVE' || room.phase === 'ROUND_REVEAL'
+                ? room.shuffledOptions
+                : undefined,
+            icebreakerSubType: prompt.icebreakerSubType,
+            isSpicy: prompt.isSpicy,
+            credit: prompt.credit,
+            isAiGenerated: prompt.isAiGenerated,
+            category: prompt.category,
+            countyName: prompt.countyName,
+            musicTheme: prompt.musicTheme,
+            musicEra: prompt.musicEra,
+          }
+        : null,
+      bluffChoices,
+      reveal: room.phase === 'ROUND_REVEAL' ? room.reveal : null,
+      customDeckCount: room.customDeck.length,
+      communityRiddlesCount: this.communityRiddles.filter((r) => r.status === 'approved').length,
+    };
+  }
+
+  private sendStateToSocket(room: InternalRoom, ws: WebSocket, viewerPlayerId?: string) {
+    if (ws.readyState === ws.OPEN) {
+      ws.send(JSON.stringify({ type: 'room:state', state: this.toPublicState(room, viewerPlayerId) }));
+    }
+  }
+
+  private broadcastRoomState(room: InternalRoom) {
+    if (room.hostSocket && room.hostSocket.readyState === room.hostSocket.OPEN) {
+      this.sendStateToSocket(room, room.hostSocket);
+    }
+    for (const player of room.players.values()) {
+      if (player.socket && player.socket.readyState === player.socket.OPEN) {
+        this.sendStateToSocket(room, player.socket, player.id);
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+import { AdminView } from './views/AdminView';
+import { LandingHub } from './views/LandingHub';
+import { LegalView } from './views/LegalView';
+import { LitePassAndPlayView } from './views/LitePassAndPlayView';
+import { PhoneControllerView } from './views/PhoneControllerView';
+import { PhotoCreditsView } from './views/PhotoCreditsView';
+import { TvHostView } from './views/TvHostView';
+import type {
+  EnergyLevel,
+  LanguageMix,
+  MusicEraFilter,
+  MusicThemeFilter,
+  OccasionType,
+  PlayMode,
+} from './shared/types';
+
+type RouteState =
+  | { view: 'landing'; initialJoinCode?: string }
+  | { view: 'host'; roomCode: string; hostSecret: string }
+  | { view: 'play'; roomCode: string }
+  | { view: 'admin' }
+  | { view: 'privacy' }
+  | { view: 'terms' }
+  | { view: 'credits' }
+  | {
+      view: 'local';
+      config: {
+        mode: PlayMode;
+        occasion: OccasionType;
+        energy: EnergyLevel;
+        languageMix: LanguageMix;
+        musicTheme?: MusicThemeFilter;
+        musicEra?: MusicEraFilter;
+      };
+    };
+
+function resolveInitialRoute(): RouteState {
+  if (typeof window === 'undefined') return { view: 'landing' };
+
+  const params = new URLSearchParams(window.location.search);
+  const joinParam = params.get('join')?.toUpperCase().trim();
+  if (joinParam && joinParam.length >= 4) {
+    return { view: 'play', roomCode: joinParam };
+  }
+
+  const path = window.location.pathname;
+  if (path === '/admin') return { view: 'admin' };
+  if (path === '/privacy') return { view: 'privacy' };
+  if (path === '/terms') return { view: 'terms' };
+  if (path === '/credits') return { view: 'credits' };
+
+  if (path.startsWith('/host/')) {
+    const code = path.replace('/host/', '').toUpperCase().trim();
+    const secret = window.sessionStorage.getItem(`tg_host_secret_${code}`) ?? '';
+    if (code && secret) {
+      return { view: 'host', roomCode: code, hostSecret: secret };
+    }
+  }
+  if (path.startsWith('/play/')) {
+    const code = path.replace('/play/', '').toUpperCase().trim();
+    if (code) {
+      return { view: 'play', roomCode: code };
+    }
+  }
+  if (path === '/local') {
+    return {
+      view: 'local',
+      config: {
+        mode: 'squad',
+        occasion: 'squad',
+        energy: 'lit',
+        languageMix: 'sheng_swahili_en',
+        musicTheme: 'all',
+        musicEra: 'all',
+      },
+    };
+  }
+
+  return { view: 'landing', initialJoinCode: joinParam };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<RouteState>(resolveInitialRoute);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(resolveInitialRoute());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateHome = () => {
+    window.history.pushState({}, '', '/');
+    setRoute({ view: 'landing' });
+  };
+
+  const navigatePath = (path: string, nextRoute: RouteState) => {
+    window.history.pushState({}, '', path);
+    window.scrollTo({ top: 0 });
+    setRoute(nextRoute);
+  };
+
+  if (route.view === 'admin') {
+    return <AdminView onExitHome={navigateHome} />;
+  }
+
+  if (route.view === 'privacy' || route.view === 'terms') {
+    return (
+      <LegalView
+        doc={route.view}
+        onExitHome={navigateHome}
+        onSwitchDoc={(doc) => navigatePath(`/${doc}`, { view: doc })}
+        onOpenCredits={() => navigatePath('/credits', { view: 'credits' })}
+      />
+    );
+  }
+
+  if (route.view === 'credits') {
+    return (
+      <PhotoCreditsView
+        onExitHome={navigateHome}
+        onOpenLegal={(doc) => navigatePath(`/${doc}`, { view: doc })}
+      />
+    );
+  }
+
+  if (route.view === 'host') {
+    return (
+      <TvHostView
+        roomCode={route.roomCode}
+        hostSecret={route.hostSecret}
+        onExitHome={navigateHome}
+      />
+    );
+  }
+
+  if (route.view === 'play') {
+    return <PhoneControllerView roomCode={route.roomCode} onExitHome={navigateHome} />;
+  }
+
+  if (route.view === 'local') {
+    return <LitePassAndPlayView initialConfig={route.config} onExitHome={navigateHome} />;
+  }
+
+  return (
+    <LandingHub
+      initialJoinCode={route.initialJoinCode}
+      onHostCreated={(code, hostSecret) => {
+        window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
+        navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
+      }}
+      onJoinRoom={(code) => {
+        navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
+      }}
+      onOpenLocalPlay={(config) => {
+        navigatePath('/local', { view: 'local', config });
+      }}
+      onOpenLegal={(doc) => {
+        navigatePath(`/${doc}`, { view: doc });
+      }}
+      onOpenCredits={() => {
+        navigatePath('/credits', { view: 'credits' });
+      }}
+      onOpenAdmin={() => {
+        navigatePath('/admin', { view: 'admin' });
+      }}
+    />
+  );
+}

@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "CommunityRiddle": {
+      "title": "CommunityRiddle",
+      "description": "A community-submitted East African riddle with moderation status and contributor attribution.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "riddle": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "culturalNote": { "type": "string", "maxLength": 240 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "county": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contributorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originCommunity": { "type": "string", "maxLength": 40 },
+        "sourceTeacher": { "type": "string", "maxLength": 120 },
+        "consentConfirmed": { "type": "boolean" },
+        "consentTimestamp": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "maxLength": 16 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "riddle", "answer", "authorName", "county", "status", "createdAt"]
+    },
+    "ContributorProfile": {
+      "title": "ContributorProfile",
+      "description": "Contributor verification profile including private contact details and trust level.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "county": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contact": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "trustLevel": { "type": "string", "enum": ["new", "trusted", "banned"], "maxLength": 16 },
+        "contactedVerified": { "type": "boolean" },
+        "internalNotes": { "type": "string", "maxLength": 300 },
+        "stats": { "type": "object" },
+        "lastConsentAt": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "deviceId", "displayName", "county", "contact", "trustLevel", "contactedVerified", "stats", "createdAt", "updatedAt"]
+    },
+    "QuestionReport": {
+      "title": "QuestionReport",
+      "description": "In-game player/host content quality or accuracy report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "questionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "format": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "promptText": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "source": { "type": "string", "enum": ["tv_host", "pass_and_play"], "maxLength": 24 },
+        "roomCode": { "type": "string", "maxLength": 12 },
+        "status": { "type": "string", "enum": ["open", "resolved"], "maxLength": 16 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "questionId", "format", "promptText", "reason", "source", "status", "createdAt"]
+    },
+    "SongCatalogItem": {
+      "title": "SongCatalogItem",
+      "description": "Curated Name the Jam music clue record with editorial review metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "year": { "type": "number" },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "regionGroup": { "type": "string", "enum": ["kenya", "africa", "global"], "maxLength": 16 },
+        "theme": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "era": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "clue": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "options": { "type": "array" },
+        "culturalNote": { "type": "string", "maxLength": 360 },
+        "source": { "type": "string", "maxLength": 200 },
+        "reviewed": { "type": "boolean" },
+        "reviewerNote": { "type": "string", "maxLength": 260 }
+      },
+      "required": ["id", "title", "artist", "year", "country", "regionGroup", "theme", "era", "clue", "options", "culturalNote", "source", "reviewed", "reviewerNote"]
+    },
+    "CountyFactItem": {
+      "title": "CountyFactItem",
+      "description": "Curated County Clash trivia record across all 47 Kenyan counties.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countyCode": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "county": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "fact": { "type": "string", "minLength": 1, "maxLength": 340 },
+        "questionPrompt": { "type": "string", "minLength": 1, "maxLength": 340 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "answerGroup": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "culturalNote": { "type": "string", "maxLength": 340 },
+        "source": { "type": "string", "maxLength": 200 },
+        "confidence": { "type": "string", "enum": ["high", "medium"], "maxLength": 16 },
+        "reviewed": { "type": "boolean" },
+        "reviewerNote": { "type": "string", "maxLength": 260 }
+      },
+      "required": ["id", "countyCode", "county", "category", "fact", "questionPrompt", "answer", "answerGroup", "culturalNote", "source", "confidence", "reviewed"]
+    },
+    "CatalogSeedMeta": {
+      "title": "CatalogSeedMeta",
+      "description": "One-time initial Firestore seeding marker so admin edits persist across restarts.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "number" },
+        "songsCount": { "type": "number" },
+        "countyFactsCount": { "type": "number" },
+        "riddlesCount": { "type": "number" }
+      },
+      "required": ["seeded", "seededAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Allowlisted administrator account UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "grantedAt": { "type": "number" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/community_riddles/{riddleId}": {
+      "schema": { "$ref": "#/entities/CommunityRiddle" },
+      "description": "Moderated community-submitted riddles (pending, approved, rejected)."
+    },
+    "/contributors/{contributorId}": {
+      "schema": { "$ref": "#/entities/ContributorProfile" },
+      "description": "Contributor profiles with private verification contacts, trust levels, and bans (admin-only PII)."
+    },
+    "/question_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/QuestionReport" },
+      "description": "Player and host question accuracy/safety reports."
+    },
+    "/songs/{songId}": {
+      "schema": { "$ref": "#/entities/SongCatalogItem" },
+      "description": "Name the Jam song clues, editorial sources, and admin review status."
+    },
+    "/county_facts/{factId}": {
+      "schema": { "$ref": "#/entities/CountyFactItem" },
+      "description": "County Clash facts across 47 Kenyan counties, confidence, and admin review status."
+    },
+    "/system_meta/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogSeedMeta" },
+      "description": "First-run catalog seed sentinel document."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role allowlist documents."
+    }
+  }
+}
