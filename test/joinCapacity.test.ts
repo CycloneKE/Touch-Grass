@@ -153,6 +153,37 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     ok(engine.rooms.get(code).players.has(a.assigned.playerId), 'the other player is untouched');
   }
 
+  section('9. starting the game removes players who have already dropped');
+  {
+    engine.lobbyGhostGraceMs = 60_000; // long: prove START removes them, not the timer
+    const { code, secret } = makeRoom('squad');
+    const stays1 = join(code, 'Wanjiku');
+    const stays2 = join(code, 'Otieno');
+    const dropped = join(code, 'Zawadi');
+    engine.handleSocketClose(dropped.ws);
+    ok(playerCount(code) === 3, 'before start the dropped guest is still listed (grace period)');
+    sendMsg(fakeSocket(), code, { type: 'host:start_game', hostSecret: secret });
+    const room = engine.rooms.get(code);
+    ok(room.phase !== 'LOBBY', 'game started');
+    ok(!room.players.has(dropped.assigned.playerId), 'the dropped guest is not carried into the game');
+    ok(room.players.has(stays1.assigned.playerId) && room.players.has(stays2.assigned.playerId),
+      'connected players are all kept');
+    ok(playerCount(code) === 2, 'roster for the game is exactly the connected players');
+  }
+
+  section('10. starting with nobody connected is refused and removes nobody');
+  {
+    engine.lobbyGhostGraceMs = 60_000;
+    const { code, secret } = makeRoom('squad');
+    const only = join(code, 'Amina');
+    engine.handleSocketClose(only.ws);
+    const host = fakeSocket();
+    sendMsg(host, code, { type: 'host:start_game', hostSecret: secret });
+    ok(engine.rooms.get(code).phase === 'LOBBY', 'game does not start with zero connected players');
+    ok(host.sent.some((m: any) => m.type === 'error'), 'host is told why');
+    ok(engine.rooms.get(code).players.has(only.assigned.playerId), 'the dropped player keeps their seat so they can still return');
+  }
+
   console.log(`\nJOIN CAPACITY: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
   console.log('ALL GREEN');

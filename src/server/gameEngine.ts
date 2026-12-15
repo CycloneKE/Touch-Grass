@@ -1023,9 +1023,25 @@ export class GameEngine {
 
       case 'host:start_game': {
         if (msg.hostSecret !== room.hostSecret) return;
-        if (room.players.size < 1) {
-          ws.send(JSON.stringify({ type: 'error', message: 'Need at least 1 player in the room.' }));
+        // Someone must actually be connected to play. Checked BEFORE removing
+        // anyone, so a refused start never costs a dropped player their seat.
+        const connectedPlayers = Array.from(room.players.values()).filter((p) => p.connected);
+        if (connectedPlayers.length < 1) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Need at least 1 connected player in the room.' }));
           return;
+        }
+        // Leave dropped guests behind. Without this a guest who left during the
+        // lobby grace period would sit in the game's roster and scoreboard.
+        // Lobby only: once a game is under way nobody is removed, so scores
+        // survive a reconnect. A guest whose phone merely slept can still
+        // rejoin mid-game by entering their name again.
+        if (room.phase === 'LOBBY') {
+          for (const [id, p] of Array.from(room.players.entries())) {
+            if (!p.connected) {
+              room.players.delete(id);
+              room.tegaReadyIds.delete(id);
+            }
+          }
         }
         this.startNewGame(room);
         break;
