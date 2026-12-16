@@ -25,6 +25,7 @@ import {
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
 import { useRoomSocket } from '../lib/useRoomSocket';
+import { parseGuess } from '../shared/twistScoring';
 import {
   AVATAR_OPTIONS,
   FORMAT_META,
@@ -51,6 +52,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   });
 
   const [bluffInput, setBluffInput] = useState('');
+  const [guessInput, setGuessInput] = useState('');
+  const [guessError, setGuessError] = useState<string | null>(null);
   const [recapOpen, setRecapOpen] = useState(false);
 
   // Community riddle modal state & 18+ spice gate
@@ -79,7 +82,22 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
   useEffect(() => {
     setBluffInput('');
+    setGuessInput('');
+    setGuessError(null);
   }, [roomState?.roundIndex, roomState?.phase]);
+
+  const handleSubmitGuess = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!me) return;
+    const parsed = parseGuess(guessInput);
+    if (parsed === null) {
+      setGuessError('Type a number only, for example 1,250 or 47.6');
+      return;
+    }
+    setGuessError(null);
+    soundFx.playTap();
+    sendMessage({ type: 'player:submit_answer', playerId: me.id, numericGuess: parsed });
+  };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,6 +252,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
   const prompt = roomState?.currentPrompt;
   const formatMeta = prompt ? FORMAT_META[prompt.format] : null;
+  const isClosestGuess = prompt?.format === 'una_uhakika' && prompt.twistKind === 'closest_guess';
   const myRank = (roomState?.players.findIndex((p) => p.id === me.id) ?? 0) + 1;
   const countyLandmark =
     prompt?.format === 'county_clash'
@@ -485,8 +504,40 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               </div>
             ) : (
               <div className="mt-auto space-y-2.5">
-                {/* Sheng Bluff voting (Phase B when >= 3 players submitted bluffs) */}
-                {prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
+                {/* Una Uhakika? closest guess: type a number, nearest wins */}
+                {isClosestGuess ? (
+                  <form onSubmit={handleSubmitGuess} className="space-y-2.5">
+                    <label htmlFor="closest-guess" className="block text-xs text-[#a89f91]">
+                      Closest guess wins. Near misses still earn points.
+                    </label>
+                    <div className="flex items-stretch gap-2">
+                      <input
+                        id="closest-guess"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        autoFocus
+                        value={guessInput}
+                        onChange={(e) => setGuessInput(e.target.value.slice(0, 14))}
+                        placeholder="Your guess"
+                        className="flex-1 min-w-0 min-h-[56px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-xl font-bold font-mono-tabular text-[#f6f2ea] placeholder:text-[#a89f91]/60 focus:outline-none focus:border-[#e09f3e]"
+                      />
+                      {prompt.unit && (
+                        <span className="flex items-center text-sm font-semibold text-[#e09f3e] shrink-0 max-w-[110px] leading-tight">
+                          {prompt.unit}
+                        </span>
+                      )}
+                    </div>
+                    {guessError && <p className="text-xs text-[#c83e37] font-medium">{guessError}</p>}
+                    <button
+                      type="submit"
+                      disabled={!guessInput.trim()}
+                      className="w-full min-h-[56px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold flex items-center justify-center gap-2 disabled:opacity-45 active:scale-[0.98] transition-transform"
+                    >
+                      <Send className="w-4 h-4" /> Lock in my guess
+                    </button>
+                  </form>
+                ) : prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
                   <>
                     {roomState.bluffChoices.map((b, idx) => (
                       <button
