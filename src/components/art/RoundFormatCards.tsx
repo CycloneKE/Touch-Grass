@@ -20,12 +20,14 @@ const FORMAT_ALT_TEXT: Record<RoundFormat, string> = {
     'Sound system speaker stacks booming bass waves beside silhouetted dancers',
   county_clash:
     'Stylised Kenya map outline decorated with mountain, coastal, and wildlife landmark badges',
+  una_uhakika:
+    'Big golden question mark between a green Kweli tick tag and a red Uongo cross tag, with a hand-drawn number guess underneath',
   icebreaker:
     'Two glowing hearts alongside a bold illustrated party game die',
 };
 
 /**
- * Hand-coded inline SVG artwork for each of the 8 Touch Grass round formats.
+ * Hand-coded inline SVG artwork for each of the 9 Touch Grass round formats.
  * Bold East African flat illustration with thick outlines and warm palette.
  */
 export function RoundFormatIllustration({ format, className = '' }: FormatIllustrationProps) {
@@ -273,6 +275,30 @@ export function RoundFormatIllustration({ format, className = '' }: FormatIllust
           <circle cx="98" cy="48" r="4.5" fill="#2d936c" stroke="#13110f" strokeWidth="2.2" />
           <circle cx="116" cy="78" r="4.5" fill="#f26419" stroke="#13110f" strokeWidth="2.2" />
           <circle cx="143" cy="116" r="4.5" fill="#1b9aaa" stroke="#13110f" strokeWidth="2.2" />
+        </g>
+      )}
+
+      {format === 'una_uhakika' && (
+        <g>
+          <rect x="8" y="8" width="224" height="134" rx="12" fill="#1a1c22" />
+          {/* Kweli (fact) tag, tilted left */}
+          <g transform="translate(22, 30) rotate(-8)">
+            <rect x="0" y="0" width="66" height="30" rx="8" fill="#2d936c" stroke="#13110f" strokeWidth="3.5" />
+            <path d="M12 16 L19 23 L32 9" fill="none" stroke="#f6f2ea" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            <text x="38" y="20" fill="#f6f2ea" fontSize="10" fontWeight="800" fontFamily="monospace">KWELI</text>
+          </g>
+          {/* Uongo (myth) tag, tilted right */}
+          <g transform="translate(150, 62) rotate(7)">
+            <rect x="0" y="0" width="68" height="30" rx="8" fill="#c83e37" stroke="#13110f" strokeWidth="3.5" />
+            <path d="M12 9 L24 23 M24 9 L12 23" fill="none" stroke="#f6f2ea" strokeWidth="4" strokeLinecap="round" />
+            <text x="30" y="20" fill="#f6f2ea" fontSize="10" fontWeight="800" fontFamily="monospace">UONGO</text>
+          </g>
+          {/* Big golden question mark */}
+          <circle cx="120" cy="64" r="34" fill="#e09f3e" stroke="#13110f" strokeWidth="4" />
+          <text x="120" y="82" textAnchor="middle" fill="#13110f" fontSize="52" fontWeight="900" fontFamily="serif">?</text>
+          {/* Closest-guess number strip */}
+          <rect x="52" y="108" width="136" height="26" rx="7" fill="#f6f2ea" stroke="#13110f" strokeWidth="3" />
+          <text x="120" y="126" textAnchor="middle" fill="#13110f" fontSize="14" fontWeight="800" fontFamily="monospace">5,199 m ?</text>
         </g>
       )}
 

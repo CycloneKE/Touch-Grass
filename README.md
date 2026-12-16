@@ -2,6 +2,18 @@
 
 An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
+### Una Uhakika? (the twist round)
+
+"Are you sure?" takes questions every Kenyan thinks they already know and adds a catch, so players learn something at the reveal. It has three kinds of question:
+
+| Kind | How it plays |
+|---|---|
+| Trap | A normal four-option question where the obvious answer is wrong. |
+| Myth or Fact | Players vote Kweli (fact) or Uongo (myth) on a popular belief. |
+| Closest Guess | Players type a number on their phone. The nearest guess wins full points, and near misses earn partial points. |
+
+Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in `src/shared/twistDeck.ts`, and the scoring rules in `src/shared/twistScoring.ts`. All questions are marked `reviewed: false` until someone has checked the facts against a source. Lite pass-and-play has no number box, so Closest Guess questions fall back to four options there.
+
 ## Run locally
 
 ```bash
