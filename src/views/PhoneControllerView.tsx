@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { ArrowLeft, Check, Heart, PlusCircle, Send, Share2 } from 'lucide-react';
+import { ArrowLeft, Check, Crown, Heart, PlusCircle, Send, Share2 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
@@ -11,6 +11,9 @@ import { checkRoom, SERVER_UNREACHABLE_MESSAGE, type RoomCheckResult } from '../
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
 );
+const RoundFormatIllustration = lazy(() =>
+  import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
+);
 const RiddleAnswerArt = lazy(() =>
   import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
 );
@@ -20,14 +23,101 @@ import {
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
+import { OPTION_STYLES } from '../lib/optionStyles';
+import { rankByScore } from '../lib/tvControls';
+import {
+  myRoundOutcome,
+  optionLetter,
+  secondsLeft,
+  standingsWindow,
+  timerFraction,
+} from '../lib/phoneHelpers';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { parseGuess } from '../shared/twistScoring';
+import type { PlayerPublic } from '../shared/types';
 import {
   AVATAR_OPTIONS,
   FORMAT_META,
   RIDDLE_ORIGIN_OPTIONS,
   TIER_POINTS,
 } from '../shared/types';
+
+/** A tap sound plus a short buzz on phones that support it, so a press always feels registered. */
+function tap() {
+  soundFx.playTap();
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(12);
+  }
+}
+
+/** Countdown for the current question: seconds left and a bar that shrinks, red for the last five seconds. */
+function PhoneTimer({ endsAt, durationMs }: { endsAt: number | null; durationMs: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!endsAt) return;
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [endsAt]);
+  if (!endsAt) return null;
+  const left = secondsLeft(endsAt, now);
+  const urgent = left <= 5;
+  return (
+    <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
+      <div className="flex-1 h-2 rounded-full bg-[#f6f2ea]/10 overflow-hidden">
+        <div
+          className={`h-full rounded-full ${urgent ? 'bg-[#c83e37]' : 'bg-[#e09f3e]'}`}
+          style={{ width: `${timerFraction(endsAt, durationMs, now) * 100}%` }}
+        />
+      </div>
+      <span
+        className={`w-10 text-right font-mono-tabular text-base font-extrabold ${
+          urgent ? 'text-[#c83e37]' : 'text-[#e09f3e]'
+        }`}
+      >
+        {left}s
+      </span>
+    </div>
+  );
+}
+
+/** Top few players plus the viewer, so everyone can find themselves on a small screen. */
+function StandingsList({ players, meId }: { players: PlayerPublic[]; meId: string }) {
+  const { top, me } = standingsWindow(players, meId, 5);
+  const row = (r: { player: PlayerPublic; rank: number }) => {
+    const mine = r.player.id === meId;
+    return (
+      <li
+        key={r.player.id}
+        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border ${
+          mine ? 'bg-[#e09f3e]/15 border-[#e09f3e]/60' : 'bg-[#201d1a] border-[#f6f2ea]/10'
+        }`}
+      >
+        <span className="w-6 text-center font-mono-tabular font-extrabold text-[#e09f3e]">
+          {r.rank === 1 ? <Crown className="w-5 h-5 mx-auto" aria-label="Leader" /> : r.rank}
+        </span>
+        <AvatarMark avatarId={r.player.avatarId} size={28} />
+        <span className="flex-1 min-w-0 truncate text-base font-semibold">
+          {r.player.name}
+          {mine ? ' (you)' : ''}
+        </span>
+        <span className="font-mono-tabular font-bold text-base">{r.player.score}</span>
+      </li>
+    );
+  };
+  return (
+    <ul className="space-y-2">
+      {top.map(row)}
+      {me && (
+        <>
+          <li aria-hidden="true" className="text-center text-[#a89f91] leading-none">
+            ···
+          </li>
+          {row(me)}
+        </>
+      )}
+    </ul>
+  );
+}
 
 interface PhoneControllerViewProps {
   roomCode: string;
@@ -51,6 +141,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const [guessInput, setGuessInput] = useState('');
   const [guessError, setGuessError] = useState<string | null>(null);
   const [recapOpen, setRecapOpen] = useState(false);
+  // What this player picked or typed this round, so the locked-in and reveal screens can echo it back.
+  const [myPick, setMyPick] = useState<string | null>(null);
 
   // Community riddle modal state & 18+ spice gate
   const [showRiddleForm, setShowRiddleForm] = useState(false);
@@ -95,6 +187,13 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     setGuessError(null);
   }, [roomState?.roundIndex, roomState?.phase]);
 
+  // The pick lives from the moment it is made until the next round (or, in a bluff round,
+  // until the voting step begins), so it is still there on the reveal screen.
+  const pickScope = `${roomState?.roundIndex ?? -1}:${roomState?.phase === 'BLUFF_WRITE' ? 'write' : 'answer'}`;
+  useEffect(() => {
+    setMyPick(null);
+  }, [pickScope]);
+
   const handleSubmitGuess = (e: React.FormEvent) => {
     e.preventDefault();
     if (!me) return;
@@ -104,7 +203,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       return;
     }
     setGuessError(null);
-    soundFx.playTap();
+    tap();
+    setMyPick(`${guessInput.trim()}${roomState?.currentPrompt?.unit ? ` ${roomState.currentPrompt.unit}` : ''}`);
     sendMessage({ type: 'player:submit_answer', playerId: me.id, numericGuess: parsed });
   };
 
@@ -114,7 +214,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     if (!clean) return;
     window.localStorage.setItem('tg_nickname', clean);
     window.localStorage.setItem('tg_avatar', avatarId);
-    soundFx.playTap();
+    tap();
     // useRoomSocket performs the join once autoJoin turns true; sending it here
     // as well would register the same phone as two players.
     setHasSubmittedJoin(true);
@@ -175,7 +275,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   if (!hasSubmittedJoin || !me) {
     if (roomCheck === 'missing' || roomCheck === 'invalid') {
       return (
-        <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
+        <div className="min-h-dvh bg-[#13110f] text-[#f6f2ea] flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#e09f3e]">Room not found</p>
             <h1 className="text-3xl font-extrabold font-display">
@@ -195,7 +295,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       );
     }
     return (
-      <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between p-5 max-w-md mx-auto">
+      <div className="min-h-dvh bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between p-5 max-w-md mx-auto">
         <header className="flex items-center justify-between h-12">
           <button
             onClick={onExitHome}
@@ -292,14 +392,15 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const prompt = roomState?.currentPrompt;
   const formatMeta = prompt ? FORMAT_META[prompt.format] : null;
   const isClosestGuess = prompt?.format === 'una_uhakika' && prompt.twistKind === 'closest_guess';
-  const myRank = (roomState?.players.findIndex((p) => p.id === me.id) ?? 0) + 1;
+  const myRank = rankByScore(roomState?.players ?? []).find((r) => r.player.id === me.id)?.rank ?? 1;
+  const outcome = myRoundOutcome(roomState?.reveal, me.id, me.lastPointsDelta);
   const countyLandmark =
     prompt?.format === 'county_clash'
       ? matchCountyLandmark(prompt.countyName ?? roomState?.reveal?.countyName, prompt.id)
       : null;
 
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between max-w-md mx-auto">
+    <div className="min-h-dvh bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between max-w-md mx-auto">
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
       <header className="sticky top-0 z-30 h-14 px-4 bg-[#13110f]/95 backdrop-blur-md border-b border-[#f6f2ea]/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -330,21 +431,53 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <div className="my-auto text-center text-sm text-[#a89f91]">Syncing room state...</div>
         )}
 
+        {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
+        {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
+          <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-[#13110f]/95 backdrop-blur-md">
+            <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
+          </div>
+        )}
+
         {/* LOBBY */}
         {roomState?.phase === 'LOBBY' && (
           <>
             <div className="space-y-4 pt-2">
               <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-3">
                 <KitengeBorderStrip className="rounded-full overflow-hidden" />
-                <p className="text-xs font-medium text-[#e09f3e]">You are in!</p>
-                <h1 className="text-2xl font-bold font-display">
-                  Eyes on the shared screen
-                </h1>
+                <div className="flex items-center gap-3">
+                  <AvatarMark avatarId={me.avatarId} size={48} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#e09f3e]">You are in!</p>
+                    <h1 className="text-2xl font-bold font-display truncate">{me.name}</h1>
+                  </div>
+                </div>
+                <p className="flex items-start gap-2.5 text-base text-[#f6f2ea]">
+                  <span className="mt-2 w-2.5 h-2.5 shrink-0 rounded-full bg-[#e09f3e] animate-pulse" aria-hidden="true" />
+                  Waiting for the host to start. Eyes on the shared screen.
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
                 <p className="text-sm text-[#a89f91]">
-                  {roomState.players.length} player{roomState.players.length === 1 ? '' : 's'} connected ·{' '}
+                  {roomState.players.length} player{roomState.players.length === 1 ? '' : 's'} in the room ·{' '}
                   <span className="capitalize">{roomState.mode.replace('_', ' ')}</span> ·{' '}
                   <span className="capitalize">{roomState.energy}</span>
                 </p>
+                <ul className="flex flex-wrap gap-2">
+                  {roomState.players.map((p) => (
+                    <li
+                      key={p.id}
+                      className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border text-sm font-medium ${
+                        p.id === me.id
+                          ? 'bg-[#e09f3e]/15 border-[#e09f3e]/60'
+                          : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                      }`}
+                    >
+                      <AvatarMark avatarId={p.avatarId} size={24} />
+                      <span className="max-w-[8rem] truncate">{p.name}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {me.isAudience && (
@@ -363,7 +496,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       setAgeGateOpen(true);
                       return;
                     }
-                    soundFx.playTap();
+                    tap();
                     sendMessage({ type: 'player:toggle_spice', playerId: me.id });
                   }}
                   className={`w-full min-h-[52px] px-4 rounded-xl border font-semibold text-sm flex items-center justify-between transition-colors ${
@@ -407,7 +540,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
             <button
               onClick={() => {
-                soundFx.playTap();
+                tap();
                 sendMessage({ type: 'player:tega_ready', playerId: me.id });
               }}
               disabled={roomState.tegaReadyIds.includes(me.id)}
@@ -427,7 +560,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <div className="flex-1 flex flex-col justify-between gap-4">
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-[#e09f3e] font-semibold">Sheng Dictionary Bluff</p>
+                <p className="text-sm text-[#e09f3e] font-semibold">Sheng Dictionary Bluff</p>
                 {prompt.isAiGenerated && (
                   <span className="text-[11px] text-[#a89f91]">AI generated</span>
                 )}
@@ -438,15 +571,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             {me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#2d936c]/50 text-center space-y-2">
                 <Check className="w-7 h-7 text-[#2d936c] mx-auto" />
-                <p className="font-semibold">Bluff submitted!</p>
-                <p className="text-xs text-[#a89f91]">Waiting for the rest of the room...</p>
+                <p className="font-semibold text-lg">Bluff submitted!</p>
+                {myPick && <p className="text-sm text-[#f6f2ea]">“{myPick}”</p>}
+                <p className="text-sm text-[#a89f91]">Waiting for the rest of the room...</p>
               </div>
             ) : (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!bluffInput.trim()) return;
-                  soundFx.playTap();
+                  tap();
+                  setMyPick(bluffInput.trim());
                   sendMessage({
                     type: 'player:submit_bluff',
                     playerId: me.id,
@@ -485,15 +620,15 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'QUESTION_ACTIVE' && prompt && (
           <div className="flex-1 flex flex-col justify-between gap-4">
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#a89f91]">
-                <span className="text-[#e09f3e] font-semibold">
+              <div className="flex items-start justify-between gap-3 text-sm text-[#a89f91]">
+                <span className="text-[#e09f3e] font-semibold min-w-0">
                   {formatMeta?.label}
                   {prompt.category ? ` · ${prompt.category}` : ''}
                   {prompt.isAiGenerated && (
-                    <span className="ml-2 text-[11px] font-normal text-[#a89f91]">· AI generated</span>
+                    <span className="ml-2 text-xs font-normal text-[#a89f91]">· AI generated</span>
                   )}
                 </span>
-                <span className="capitalize">
+                <span className="capitalize shrink-0 whitespace-nowrap">
                   {prompt.tier} ·{' '}
                   {(prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0
                     ? 300
@@ -502,47 +637,56 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 </span>
               </div>
 
+              {prompt.format !== 'county_clash' && prompt.format !== 'name_the_jam' && (
+                <Suspense fallback={null}>
+                  <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
+                    <RoundFormatIllustration format={prompt.format} />
+                  </div>
+                </Suspense>
+              )}
+
               {(prompt.format === 'county_clash' || prompt.format === 'name_the_jam') && (
                 <Suspense fallback={null}>
-                  {prompt.format === 'county_clash' && (prompt.category || countyLandmark) && (
-                    <div className="flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {prompt.category && <CountyCategoryIcon category={prompt.category} size={34} />}
-                        {prompt.category && (
-                          <span className="text-xs text-[#a89f91] truncate">{prompt.category} Question</span>
-                        )}
-                      </div>
-                      {countyLandmark && (
-                        <div className="w-24 shrink-0">
-                          <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
-                        </div>
-                      )}
+                  {prompt.format === 'county_clash' && countyLandmark && (
+                    <div className="mx-auto w-full" style={{ maxWidth: '34dvh' }}>
+                      <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
+                    </div>
+                  )}
+                  {prompt.format === 'county_clash' && !countyLandmark && prompt.category && (
+                    <div className="flex items-center gap-2.5">
+                      <CountyCategoryIcon category={prompt.category} size={34} />
+                      <span className="text-sm text-[#a89f91]">{prompt.category} Question</span>
                     </div>
                   )}
                   {prompt.format === 'name_the_jam' && (
-                    <div className="w-40 rounded-xl overflow-hidden">
+                    <div className="w-56 [@media(max-height:700px)]:w-36 max-w-full rounded-xl overflow-hidden">
                       <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
                     </div>
                   )}
                 </Suspense>
               )}
 
-              <h2 className="text-lg font-bold font-display leading-snug">{prompt.prompt}</h2>
+              <h2 className="text-xl font-bold font-display leading-snug">{prompt.prompt}</h2>
               {errorMsg && <p className="text-xs text-[#c83e37] font-medium">{errorMsg}</p>}
             </div>
 
             {me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#2d936c]/50 text-center space-y-2">
                 <Check className="w-7 h-7 text-[#2d936c] mx-auto" />
-                <p className="font-semibold">Answer locked in!</p>
-                <p className="text-xs text-[#a89f91]">Look up at the shared screen for the reveal.</p>
+                <p className="font-semibold text-lg">Answer locked in!</p>
+                {myPick && (
+                  <p className="text-base text-[#f6f2ea]">
+                    You chose <span className="font-bold">{myPick}</span>
+                  </p>
+                )}
+                <p className="text-sm text-[#a89f91]">Look up at the shared screen for the reveal.</p>
               </div>
             ) : (
               <div className="mt-auto space-y-2.5">
                 {/* Una Uhakika? closest guess: type a number, nearest wins */}
                 {isClosestGuess ? (
                   <form onSubmit={handleSubmitGuess} className="space-y-2.5">
-                    <label htmlFor="closest-guess" className="block text-xs text-[#a89f91]">
+                    <label htmlFor="closest-guess" className="block text-sm text-[#a89f91]">
                       Closest guess wins. Near misses still earn points.
                     </label>
                     <div className="flex items-stretch gap-2">
@@ -580,27 +724,32 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                         disabled={Boolean(b.isOwn)}
                         onClick={() => {
                           if (b.isOwn) return;
-                          soundFx.playTap();
+                          tap();
+                          setMyPick(`${optionLetter(idx)}. ${b.text}`);
                           sendMessage({
                             type: 'player:submit_answer',
                             playerId: me.id,
                             bluffOptionId: b.id,
                           });
                         }}
-                        className={`w-full min-h-[56px] p-4 rounded-xl border text-left flex items-start justify-between gap-3 transition-transform ${
+                        className={`w-full min-h-[60px] p-3 rounded-xl border text-left flex items-start justify-between gap-3 transition-transform ${
                           b.isOwn
                             ? 'bg-[#1a1714] border-[#f6f2ea]/10 opacity-55 cursor-not-allowed'
                             : 'bg-[#201d1a] border-[#f6f2ea]/15 active:scale-[0.98] hover:border-[#e09f3e]'
                         }`}
                       >
                         <div className="flex items-start gap-3">
-                          <span className="font-mono-tabular font-bold text-[#e09f3e]">
-                            {String.fromCharCode(65 + idx)}.
+                          <span
+                            className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular font-extrabold text-base shrink-0 ${
+                              b.isOwn ? 'bg-[#f6f2ea]/15 text-[#a89f91]' : OPTION_STYLES[idx % OPTION_STYLES.length].chip
+                            }`}
+                          >
+                            {optionLetter(idx)}
                           </span>
-                          <span className="text-sm font-medium">{b.text}</span>
+                          <span className="text-base font-medium pt-1">{b.text}</span>
                         </div>
                         {b.isOwn && (
-                          <span className="text-[11px] text-[#a89f91] shrink-0">Your bluff</span>
+                          <span className="text-xs text-[#a89f91] shrink-0 pt-1.5">Your bluff</span>
                         )}
                       </button>
                     ))}
@@ -611,7 +760,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       <button
                         key={p.id}
                         onClick={() => {
-                          soundFx.playTap();
+                          tap();
+                          setMyPick(p.name);
                           sendMessage({
                             type: 'player:submit_answer',
                             playerId: me.id,
@@ -621,7 +771,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                         className="min-h-[54px] px-3 py-2.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-center gap-2.5 active:scale-[0.98] transition-transform hover:border-[#e09f3e]"
                       >
                         <AvatarMark avatarId={p.avatarId} size={28} />
-                        <span className="text-sm font-semibold truncate">{p.name}</span>
+                        <span className="text-base font-semibold truncate">{p.name}</span>
                       </button>
                     ))}
                   </div>
@@ -633,19 +783,26 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     <button
                       key={idx}
                       onClick={() => {
-                        soundFx.playTap();
+                        tap();
+                        setMyPick(`${optionLetter(idx)}. ${opt}`);
                         sendMessage({
                           type: 'player:submit_answer',
                           playerId: me.id,
                           optionIndex: idx,
                         });
                       }}
-                      className="w-full min-h-[56px] p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-left flex items-start gap-3 active:scale-[0.98] transition-transform hover:border-[#e09f3e]"
+                      className={`w-full min-h-[60px] p-3 rounded-xl bg-[#201d1a] border ${
+                        OPTION_STYLES[idx % OPTION_STYLES.length].ring
+                      } text-left flex items-center gap-3 active:scale-[0.98] transition-transform`}
                     >
-                      <span className="font-mono-tabular font-bold text-[#e09f3e]">
-                        {String.fromCharCode(65 + idx)}.
+                      <span
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular font-extrabold text-base shrink-0 ${
+                          OPTION_STYLES[idx % OPTION_STYLES.length].chip
+                        }`}
+                      >
+                        {optionLetter(idx)}
                       </span>
-                      <span className="text-sm font-medium">{opt}</span>
+                      <span className="text-base font-medium">{opt}</span>
                     </button>
                   ))
                 )}
@@ -654,14 +811,15 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {prompt.format === 'icebreaker' && (
                   <button
                     onClick={() => {
-                      soundFx.playTap();
+                      tap();
+                      setMyPick('Skipped');
                       sendMessage({
                         type: 'player:submit_answer',
                         playerId: me.id,
                         skipped: true,
                       });
                     }}
-                    className="w-full min-h-[44px] rounded-xl text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+                    className="w-full min-h-[44px] rounded-xl text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
                   >
                     Skip This Prompt (Zero Penalty)
                   </button>
@@ -671,57 +829,106 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </div>
         )}
 
-        {/* ROUND REVEAL / SCOREBOARD */}
-        {(roomState?.phase === 'ROUND_REVEAL' || roomState?.phase === 'SCOREBOARD') && (
-          <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-4 text-center">
-            <p className="text-xs font-semibold text-[#e09f3e]">
-              {roomState.reveal?.category
-                ? `${roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}${roomState.reveal.category}`
-                : 'Round Update'}
-            </p>
-            {prompt?.format === 'kitendawili' && roomState.reveal?.correctAnswer && (
-              <div className="flex justify-center">
-                <Suspense fallback={null}>
-                  <RiddleAnswerArt answer={roomState.reveal.correctAnswer} size={76} />
-                </Suspense>
-              </div>
-            )}
-            {prompt?.format === 'county_clash' && countyLandmark && (
-              <div className="flex justify-center">
-                <Suspense fallback={null}>
-                  <div className="w-32">
-                    <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
-                  </div>
-                </Suspense>
-              </div>
-            )}
-            <p className="text-4xl font-extrabold font-mono-tabular text-[#f6f2ea]">
-              {me.lastPointsDelta > 0 ? `+${me.lastPointsDelta} pts` : '0 pts'}
-            </p>
-            <p className="text-sm text-[#a89f91]">
-              Current Rank: <span className="text-[#f6f2ea] font-bold">#{myRank}</span> · Streak{' '}
-              <span className="text-[#f6f2ea] font-bold">{me.streak}</span>
-            </p>
-            {roomState.reveal?.culturalNote && (
-              <p className="text-xs text-[#a89f91] pt-3 border-t border-[#f6f2ea]/10 leading-relaxed">
-                {roomState.reveal.culturalNote}
+        {/* ROUND REVEAL: what happened to me, and the answer */}
+        {roomState?.phase === 'ROUND_REVEAL' && (
+          <div className="my-auto space-y-4">
+            <div
+              className={`p-5 rounded-2xl border text-center space-y-1.5 ${
+                outcome.kind === 'scored'
+                  ? 'bg-[#2d936c]/15 border-[#2d936c]/60'
+                  : 'bg-[#201d1a] border-[#f6f2ea]/10'
+              }`}
+            >
+              <p className="text-sm font-semibold text-[#e09f3e]">
+                {roomState.reveal?.category
+                  ? `${roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}${roomState.reveal.category}`
+                  : 'Round Update'}
               </p>
+              <p
+                className={`text-lg font-bold ${
+                  outcome.kind === 'scored' ? 'text-[#2d936c]' : 'text-[#a89f91]'
+                }`}
+              >
+                {outcome.kind === 'scored' ? outcome.reason || 'Nice one!' : 'No points this time'}
+              </p>
+              <p className="text-5xl font-extrabold font-mono-tabular text-[#f6f2ea]">
+                {outcome.kind === 'scored' ? `+${outcome.points}` : '0'}
+                <span className="text-xl font-bold text-[#a89f91]"> pts</span>
+              </p>
+              <p className="text-sm text-[#a89f91]">
+                Rank <span className="text-[#f6f2ea] font-bold">#{myRank}</span> · Streak{' '}
+                <span className="text-[#f6f2ea] font-bold">{me.streak}</span>
+              </p>
+            </div>
+
+            {(roomState.reveal?.correctAnswer || myPick) && (
+              <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
+                {prompt?.format === 'kitendawili' && roomState.reveal?.correctAnswer && (
+                  <div className="flex justify-center">
+                    <Suspense fallback={null}>
+                      <RiddleAnswerArt answer={roomState.reveal.correctAnswer} size={96} />
+                    </Suspense>
+                  </div>
+                )}
+                {prompt?.format === 'county_clash' && countyLandmark && (
+                  <Suspense fallback={null}>
+                    <div className="mx-auto w-full" style={{ maxWidth: '30dvh' }}>
+                      <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
+                    </div>
+                  </Suspense>
+                )}
+                {roomState.reveal?.correctAnswer && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#a89f91]">The answer</p>
+                    <p className="text-xl font-bold font-display leading-snug">{roomState.reveal.correctAnswer}</p>
+                  </div>
+                )}
+                {myPick && (
+                  <p className="text-sm text-[#a89f91]">
+                    You chose: <span className="text-[#f6f2ea] font-semibold">{myPick}</span>
+                  </p>
+                )}
+              </div>
             )}
+
+            {roomState.reveal?.culturalNote && (
+              <p className="text-sm text-[#a89f91] leading-relaxed px-1">{roomState.reveal.culturalNote}</p>
+            )}
+          </div>
+        )}
+
+        {/* SCOREBOARD: where I stand */}
+        {roomState?.phase === 'SCOREBOARD' && (
+          <div className="my-auto space-y-4">
+            <div className="text-center space-y-1">
+              <p className="text-sm font-semibold text-[#e09f3e]">Live Standings</p>
+              <h2 className="text-3xl font-extrabold font-display">You are #{myRank}</h2>
+              <p className="text-sm text-[#a89f91]">
+                {me.score} pts
+                {outcome.kind === 'scored' ? ` · +${outcome.points} this round` : ''}
+              </p>
+            </div>
+            <StandingsList players={roomState.players} meId={me.id} />
+            <p className="text-center text-sm text-[#a89f91]">The next round starts on the shared screen.</p>
           </div>
         )}
 
         {/* GAME OVER */}
         {roomState?.phase === 'GAME_OVER' && (
-          <div className="flex-1 flex flex-col justify-between py-4">
-            <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/40 text-center space-y-3">
-              <p className="text-xs font-semibold text-[#e09f3e]">Final Standing</p>
-              <h2 className="text-4xl font-extrabold font-display">Rank #{myRank}</h2>
+          <div className="flex-1 flex flex-col justify-between gap-4 py-2">
+            <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/40 text-center space-y-2">
+              <p className="text-sm font-semibold text-[#e09f3e]">
+                {myRank === 1 ? 'You won! Mshindi!' : 'Final Standing'}
+              </p>
+              <h2 className="text-5xl font-extrabold font-display">Rank #{myRank}</h2>
               <p className="text-2xl font-mono-tabular font-bold text-[#2d936c]">{me.score} pts</p>
             </div>
 
+            <StandingsList players={roomState.players} meId={me.id} />
+
             <button
               onClick={() => setRecapOpen(true)}
-              className="w-full min-h-[52px] rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center justify-center gap-2"
+              className="w-full min-h-[52px] rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-base flex items-center justify-center gap-2"
             >
               <Share2 className="w-4 h-4" />
               Save WhatsApp Recap Card
@@ -871,7 +1078,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           mark18PlusConfirmed();
           setAgeGateOpen(false);
           if (me) {
-            soundFx.playTap();
+            tap();
             sendMessage({ type: 'player:toggle_spice', playerId: me.id });
           }
         }}

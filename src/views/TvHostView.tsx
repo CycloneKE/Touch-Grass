@@ -23,6 +23,7 @@ import { KitengeBackdrop, KitengeBorderStrip } from '../components/art/EastAfric
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
+import { OPTION_STYLES } from '../lib/optionStyles';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
@@ -74,12 +75,6 @@ type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
 /** Visible ring for keyboard and TV-remote navigation. */
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f6f2ea]/80';
 
-const OPTION_STYLES = [
-  { chip: 'bg-[#e09f3e] text-[#13110f]', ring: 'border-[#e09f3e]/45' },
-  { chip: 'bg-[#1b9aaa] text-[#13110f]', ring: 'border-[#1b9aaa]/45' },
-  { chip: 'bg-[#f26419] text-[#13110f]', ring: 'border-[#f26419]/45' },
-  { chip: 'bg-[#2d936c] text-[#f6f2ea]', ring: 'border-[#2d936c]/45' },
-];
 
 /**
  * Keeps a screen's content inside the space available. A TV cannot scroll, so if
