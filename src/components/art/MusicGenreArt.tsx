@@ -38,6 +38,10 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
 
   const eraStyle = ERA_BAND[String(era)] ?? { bg: '#e09f3e', fg: '#13110f', short: String(era || 'Mix') };
   const alt = `${THEME_ALT[safeTheme]} (${eraStyle.short})`;
+  // The band is 204 units wide. Drop bracketed notes ("(Nigeria and Ghana)") and
+  // squeeze anything still too long so the label is never cut off at the edges.
+  const bandLabel = `${safeTheme.replace(/\s*\(.*\)\s*$/, '')} · ${eraStyle.short}`.toUpperCase();
+  const fitProps = bandLabel.length > 24 ? { textLength: 188, lengthAdjust: 'spacingAndGlyphs' as const } : {};
 
   return (
     <svg
@@ -197,8 +201,9 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
         fontSize="11"
         fontWeight="800"
         fontFamily="sans-serif"
+        {...fitProps}
       >
-        {safeTheme.toUpperCase()} · {eraStyle.short.toUpperCase()}
+        {bandLabel}
       </text>
     </svg>
   );

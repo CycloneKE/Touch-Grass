@@ -31,7 +31,13 @@ export function RoundIntroCard({
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const duration = prefersReduced ? 1400 : 2400;
     const timer = window.setTimeout(() => setVisible(false), duration);
-    return () => window.clearTimeout(timer);
+    // A key press (keyboard, clicker or TV remote) skips the intro, like a tap.
+    const onKey = () => setVisible(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [roundKey]);
 
   if (!visible) return null;
@@ -67,7 +73,7 @@ export function RoundIntroCard({
           <p className="text-sm text-[#a89f91]">{meta.tagline}</p>
         </div>
 
-        <p className="text-[11px] text-[#a89f91]/75">Tap anywhere to jump straight in</p>
+        <p className="text-sm text-[#a89f91]/75">Tap or press any key to jump straight in</p>
       </div>
     </div>
   );
