@@ -866,6 +866,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 ))}
               </div>
+            ) : prompt.format === 'una_uhakika' && prompt.twistKind === 'closest_guess' ? (
+              <div className="space-y-1">
+                <p className="text-2xl sm:text-3xl font-extrabold font-display text-[#e09f3e]">
+                  Type your best guess on your phone!
+                </p>
+                <p className="text-base text-[#a89f91]">
+                  {prompt.unit ? `Your answer is in ${prompt.unit}. ` : ''}Closest wins, and near misses still earn points.
+                </p>
+              </div>
             ) : (
               <p className="text-lg text-[#a89f91]">Tap your pick on your phone now!</p>
             )}

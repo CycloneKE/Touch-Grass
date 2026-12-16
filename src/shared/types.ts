@@ -12,7 +12,16 @@ export type RoundFormat =
   | 'mama_mboga'
   | 'name_the_jam'
   | 'county_clash'
+  | 'una_uhakika'
   | 'icebreaker';
+
+/**
+ * The three flavours of the "Una Uhakika?" (Are you sure?) twist round:
+ *  - trap: an easy-looking Kenya question where the obvious answer is wrong
+ *  - myth_fact: players call a popular belief Kweli (fact) or Uongo (myth)
+ *  - closest_guess: players type a number; the nearest guess wins
+ */
+export type TwistKind = 'trap' | 'myth_fact' | 'closest_guess';
 
 export type IcebreakerSubType =
   | 'couple_match'
@@ -152,6 +161,18 @@ export interface PromptItem {
   countyName?: string;
   musicTheme?: MusicTheme;
   musicEra?: MusicEra;
+  /** Una Uhakika? only: which twist this question uses. */
+  twistKind?: TwistKind;
+  /** closest_guess only: the true value players are guessing. */
+  numericAnswer?: number;
+  /** closest_guess only: what the number measures, e.g. "metres" or "km". */
+  unit?: string;
+  /**
+   * closest_guess only: the yardstick for "within 10%" and "within 25%".
+   * Leave unset to use the true value itself. Year questions set this to 30,
+   * so "within 10%" means within 3 years instead of within 190 years.
+   */
+  scoreScale?: number;
 }
 
 export type RiddleModerationStatus = 'pending' | 'approved' | 'rejected';
@@ -281,6 +302,9 @@ export interface PublicRoomState {
     countyName?: string;
     musicTheme?: MusicTheme;
     musicEra?: MusicEra;
+    twistKind?: TwistKind;
+    /** closest_guess only: unit label shown beside the number box. */
+    unit?: string;
   } | null;
   bluffChoices: BluffOptionPublic[];
   reveal: RoundRevealSummary | null;
@@ -343,6 +367,11 @@ export const FORMAT_META: Record<
     label: 'County Clash',
     tagline: 'All 47 counties across History, Geography, Tourism, Economy & Food',
     shortTag: 'Geography',
+  },
+  una_uhakika: {
+    label: 'Una Uhakika?',
+    tagline: 'Easy-looking Kenya questions with a catch: traps, myths and closest guesses',
+    shortTag: 'Twist',
   },
   icebreaker: {
     label: 'Vibe Check & Thubutu',

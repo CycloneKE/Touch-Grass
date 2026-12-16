@@ -3,6 +3,7 @@ import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
 import { buildCuratedDeck, CURATED_DECK, formatPromptText, RECENT_PROMPT_MEMORY } from '../shared/decks.ts';
 import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
+import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { containsProfanity } from './moderation.ts';
 import {
@@ -87,6 +88,8 @@ interface SubmissionRecord {
   textAnswer?: string;
   targetPlayerId?: string;
   bluffOptionId?: string;
+  /** Una Uhakika? closest-guess rounds: the number the player typed. */
+  numericGuess?: number;
   skipped?: boolean;
   submittedAt: number;
 }
@@ -140,6 +143,15 @@ function generateRoomCode(existing: Map<string, InternalRoom>): string {
     if (!existing.has(code)) return code;
   }
   return `EA${Math.floor(10 + Math.random() * 89)}`;
+}
+
+/** A typed-number question from the Una Uhakika? twist round. */
+function isClosestGuessPrompt(prompt: PromptItem | undefined): boolean {
+  return (
+    prompt?.format === 'una_uhakika' &&
+    prompt.twistKind === 'closest_guess' &&
+    typeof prompt.numericAnswer === 'number'
+  );
 }
 
 function shuffleWithCorrectIndex(options: string[], correctIndex: number): {
@@ -1127,7 +1139,18 @@ export class GameEngine {
           }
         }
 
+        let numericGuess: number | undefined;
+        if (isClosestGuessPrompt(activePrompt) && !msg.skipped) {
+          const parsed = parseGuess(msg.numericGuess);
+          if (parsed === null) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Type a number, for example 1,250.' }));
+            return;
+          }
+          numericGuess = parsed;
+        }
+
         room.submissions.set(player.id, {
+          numericGuess,
           optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
           textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
           targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
@@ -1352,7 +1375,15 @@ export class GameEngine {
     }
 
     // Prepare shuffled options for multiple-choice trivia
-    if (prompt.options && typeof prompt.correctIndex === 'number') {
+    if (isClosestGuessPrompt(prompt)) {
+      // Typed-number round: phones show a number box, so there are no answer buttons.
+      room.shuffledOptions = [];
+      room.shuffledCorrectIndex = 0;
+    } else if (prompt.twistKind === 'myth_fact' && prompt.options) {
+      // Keep "Kweli" above "Uongo" every time so players learn where each one is.
+      room.shuffledOptions = [...prompt.options];
+      room.shuffledCorrectIndex = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
+    } else if (prompt.options && typeof prompt.correctIndex === 'number') {
       const shuffled = shuffleWithCorrectIndex(prompt.options, prompt.correctIndex);
       room.shuffledOptions = shuffled.options;
       room.shuffledCorrectIndex = shuffled.correctIndex;
@@ -1651,6 +1682,65 @@ export class GameEngine {
           voterNames,
         }));
       }
+    } else if (isClosestGuessPrompt(prompt)) {
+      // Una Uhakika? closest guess: nearest number wins, near misses earn partial points.
+      const guessEntries: { playerId: string; guess: number; submittedAt: number }[] = [];
+      for (const [playerId, sub] of room.submissions.entries()) {
+        const player = room.players.get(playerId);
+        if (!player) continue;
+        if (sub.skipped || typeof sub.numericGuess !== 'number') {
+          player.stats.skippedCount += 1;
+          continue;
+        }
+        guessEntries.push({ playerId, guess: sub.numericGuess, submittedAt: sub.submittedAt });
+      }
+
+      const target = prompt.numericAnswer as number;
+      const unitSuffix = prompt.unit ? ` ${prompt.unit}` : '';
+      const results = scoreClosestGuesses(guessEntries, target, basePoints, prompt.scoreScale);
+      const tallyMap = new Map<number, string[]>();
+
+      for (const r of results) {
+        const player = room.players.get(r.playerId);
+        if (!player) continue;
+        const entry = guessEntries.find((g) => g.playerId === r.playerId);
+        const elapsedMs = Math.max(200, (entry?.submittedAt ?? room.roundStartedAt) - room.roundStartedAt);
+
+        if (r.counted) {
+          correctResponders += 1;
+          player.streak += 1;
+          player.stats.correctCount += 1;
+          if (player.stats.fastestAnswerMs === null || elapsedMs < player.stats.fastestAnswerMs) {
+            player.stats.fastestAnswerMs = elapsedMs;
+          }
+        } else {
+          player.streak = 0;
+        }
+
+        if (r.points > 0) {
+          player.score += r.points;
+          player.lastPointsDelta = r.points;
+          winners.push({
+            playerId: r.playerId,
+            name: player.name,
+            points: r.points,
+            reason: `${r.reason} (${formatGuess(r.guess)}${unitSuffix})`,
+          });
+        }
+
+        if (!tallyMap.has(r.guess)) tallyMap.set(r.guess, []);
+        tallyMap.get(r.guess)!.push(player.name);
+      }
+
+      const bestDiff = results.length > 0 ? Math.min(...results.map((r) => r.diff)) : null;
+      voteTallies = Array.from(tallyMap.entries())
+        .sort((a, b) => Math.abs(a[0] - target) - Math.abs(b[0] - target))
+        .map(([value, voterNames]) => ({
+          label: `Guessed ${formatGuess(value)}${unitSuffix}`,
+          count: voterNames.length,
+          voterNames,
+          isWinner: bestDiff !== null && Math.abs(value - target) === bestDiff,
+        }));
     } else {
       // Standard multiple-choice / kitendawili
       for (const [playerId, sub] of room.submissions.entries()) {
@@ -1806,6 +1896,8 @@ export class GameEngine {
             countyName: prompt.countyName,
             musicTheme: prompt.musicTheme,
             musicEra: prompt.musicEra,
+            twistKind: prompt.twistKind,
+            unit: isClosestGuessPrompt(prompt) ? prompt.unit : undefined,
           }
         : null,
       bluffChoices,

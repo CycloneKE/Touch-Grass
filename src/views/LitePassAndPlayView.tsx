@@ -175,6 +175,10 @@ function shuffleOptions(item: PromptItem): { options: string[]; correctIndex: nu
   if (typeof item.correctIndex !== 'number') {
     return { options: [...opts], correctIndex: 0 };
   }
+  // Una Uhakika? myth-or-fact keeps "Kweli" above "Uongo" every time.
+  if (item.twistKind === 'myth_fact') {
+    return { options: [...opts], correctIndex: item.correctIndex };
+  }
   const tagged = opts.map((text, i) => ({ text, isCorrect: i === item.correctIndex }));
   for (let i = tagged.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

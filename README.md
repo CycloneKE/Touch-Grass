@@ -2,6 +2,18 @@
 
 An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
+### Una Uhakika? (the twist round)
+
+"Are you sure?" takes questions every Kenyan thinks they already know and adds a catch, so players learn something at the reveal. It has three kinds of question:
+
+| Kind | How it plays |
+|---|---|
+| Trap | A normal four-option question where the obvious answer is wrong. |
+| Myth or Fact | Players vote Kweli (fact) or Uongo (myth) on a popular belief. |
+| Closest Guess | Players type a number on their phone. The nearest guess wins full points, and near misses earn partial points. |
+
+Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in `src/shared/twistDeck.ts`, and the scoring rules in `src/shared/twistScoring.ts`. All questions are marked `reviewed: false` until someone has checked the facts against a source. Lite pass-and-play has no number box, so Closest Guess questions fall back to four options there.
+
 ## Run locally
 
 ```bash
@@ -24,6 +36,18 @@ This is a long-running Node server with WebSockets, not a static site.
 | WebSockets | Must be enabled; the game uses the `/ws` path |
 | Health check path | `/api/health` |
 | HTTPS | Required for phones |
+
+### Deploy with Docker (Coolify, Murzak, or any container host)
+
+The repository includes a `Dockerfile`, so a host can build from it instead of guessing
+the build steps (useful because Nixpacks is no longer actively developed).
+
+- In Coolify, choose the **Dockerfile** build pack. Set the port to `3000` and add the
+  `ADMIN_PASSWORD` variable.
+- To try it by hand: `docker build -t touch-grass .` then
+  `docker run -p 3000:3000 -e ADMIN_PASSWORD=choose-a-password touch-grass`.
+- The image runs as an unprivileged user and reports health through `/api/health`.
+- Run exactly one container. Game rooms are held in memory.
 
 ### Environment variables
 

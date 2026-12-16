@@ -1,5 +1,6 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
+import { TWIST_DECK } from './twistDeck';
 import type {
   CountyFactItem,
   EnergyLevel,
@@ -672,7 +673,7 @@ export function formatPromptText(item: PromptItem, mix: LanguageMix): string {
 }
 
 const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga'],
+  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika'],
   squad: [
     'icebreaker',
     'name_the_jam',
@@ -682,6 +683,7 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'matatu_madness',
     'mama_mboga',
     'county_clash',
+    'una_uhakika',
   ],
   big_room: [
     'icebreaker',
@@ -692,6 +694,7 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'matatu_madness',
     'mama_mboga',
     'county_clash',
+    'una_uhakika',
   ],
 };
 
@@ -746,7 +749,7 @@ export function buildCuratedDeck(params: {
   const musicPrompts = activeSongs.map(songToPromptItem);
   const countyPrompts = buildCountyClashPrompts(params.countyFacts ?? COUNTY_FACTS);
 
-  const pool = [...allExtras, ...CURATED_DECK, ...musicPrompts, ...countyPrompts].filter((item) => {
+  const pool = [...allExtras, ...CURATED_DECK, ...TWIST_DECK, ...musicPrompts, ...countyPrompts].filter((item) => {
     if (item.isSpicy && !params.spiceEnabled) return false;
     if (!item.modes.includes(params.mode)) return false;
     if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
