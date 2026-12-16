@@ -475,6 +475,8 @@ async function bootstrap() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    // Landmark photos never change under the same name, so browsers may keep them for a week.
+    app.use('/photos', express.static(path.join(distDir, 'photos'), { maxAge: '7d' }));
     app.use(express.static(distDir));
     // An unknown /api address must answer with an error the app can read, never the home page.
     app.use('/api', (_req, res) => {
