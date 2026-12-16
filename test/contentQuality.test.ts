@@ -9,7 +9,9 @@ import { COUNTY_FACTS, buildCountyClashPrompts, mergeStoredCountyFacts } from '.
 import { buildCuratedDeck } from '../src/shared/decks.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
+import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
 import type { PlayerPublic } from '../src/shared/types.ts';
+import { readFileSync } from 'node:fs';
 
 let passed = 0;
 let failed = 0;
@@ -61,7 +63,19 @@ section('County photos');
   ok(matchCountyLandmark('Nakuru (032)', 'cf-032-tou')?.id === 'hells_gate', 'the Hell\'s Gate question shows Hell\'s Gate');
   ok(matchCountyLandmark('Nakuru (032)', 'cf-032-geo')?.id === 'lake_nakuru', 'other Nakuru questions show Lake Nakuru');
   ok(matchCountyLandmark(undefined, undefined) === null, 'missing county shows no photo');
-  // The 15 photographed places map only to counties that really contain them.
+  ok(matchCountyLandmark('Marsabit (010)', 'cf-010-geo')?.id === 'lake_paradise', 'Marsabit shows Lake Paradise');
+  ok(matchCountyLandmark('Samburu (025)', 'cf-025-tou')?.id === 'samburu_acacia', 'Samburu shows its acacia photo');
+  // Every photo is our own copy: a real JPEG on disk, served from /photos, with a credit.
+  const badPhotos = PLACE_PHOTOS_LIST.filter((p) => {
+    try {
+      const b = readFileSync(`public/photos/${p.id}.jpg`);
+      return !(b[0] === 0xff && b[1] === 0xd8) || b.length < 20000 || p.imageUrl !== `/photos/${p.id}.jpg` || !p.creator || !p.licenceUrl;
+    } catch {
+      return true;
+    }
+  });
+  ok(badPhotos.length === 0, `all ${PLACE_PHOTOS_LIST.length} photos are real local JPEGs with a creator and licence (${badPhotos.map((p) => p.id).join(', ') || 'none bad'})`);
+  // The 17 photographed places map only to counties that really contain them.
   const withPhoto = COUNTY_FACTS.filter((f) => matchCountyLandmark(`${f.county} (${f.countyCode})`, f.id));
   ok(withPhoto.length > 0 && withPhoto.length < COUNTY_FACTS.length, `${withPhoto.length} of ${COUNTY_FACTS.length} questions show a photo, the rest show none`);
 }

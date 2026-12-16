@@ -22,6 +22,7 @@ import { AvatarMark } from '../components/AvatarMark';
 import { KitengeBackdrop, KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
@@ -194,6 +195,20 @@ function OptionGrid({ options }: { options: string[] }) {
   );
 }
 
+/** County Clash question with no photo for its county: a big themed card instead of a generic picture. */
+function CountyThemePanel({ category }: { category: string }) {
+  return (
+    <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#2e2417] via-[#1f1a14] to-[#181512] border border-[#e09f3e]/30 flex flex-col items-center justify-center gap-4">
+      <KitengeBackdrop className="absolute inset-0 w-full h-full" opacity={0.16} />
+      <div className="relative rounded-[2rem] bg-[#181512]/80 border border-[#e09f3e]/40 p-5 shadow-xl">
+        <CountyCategoryIcon category={category} size={176} />
+      </div>
+      <p className="relative font-mono text-base uppercase tracking-[0.3em] text-[#e09f3e]">{category}</p>
+      <KitengeBorderStrip className="absolute bottom-0 left-0 right-0" />
+    </div>
+  );
+}
+
 /** Large picture panel: landmark photo, music card, riddle art or the round's own artwork. */
 function TvVisual({
   prompt,
@@ -215,6 +230,8 @@ function TvVisual({
       <Suspense fallback={<div className="aspect-[16/10] w-full rounded-2xl bg-[#181512]" />}>
         {prompt.format === 'county_clash' && landmark ? (
           <CountyLandmarkMedia landmarkId={landmark.id} alt={landmark.label} />
+        ) : prompt.format === 'county_clash' ? (
+          <CountyThemePanel category={prompt.category ?? 'Geography'} />
         ) : prompt.format === 'name_the_jam' ? (
           <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
         ) : prompt.format === 'kitendawili' && answer ? (
@@ -274,6 +291,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     return () => {
       aiAbortRef.current?.abort();
     };
+  }, []);
+
+  // Warm the browser cache with the county photos while players are joining, so they appear instantly in the game.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      PLACE_PHOTOS_LIST.forEach((photo) => {
+        const img = new Image();
+        img.src = photo.imageUrl;
+      });
+    }, 2500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -1224,7 +1252,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       prompt={prompt}
                       landmark={countyLandmark}
                       answer={roomState.reveal.correctAnswer}
-                      compact
+                      compact={roomState.reveal.winners.length > 2}
                     />
                   </div>
                 )}

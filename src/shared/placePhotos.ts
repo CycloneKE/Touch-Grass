@@ -13,7 +13,9 @@ export type CountyLandmarkId =
   | 'amboseli'
   | 'gedi_ruins'
   | 'nairobi_park'
-  | 'mount_elgon';
+  | 'mount_elgon'
+  | 'lake_paradise'
+  | 'samburu_acacia';
 
 export interface PlacePhotoMeta {
   id: CountyLandmarkId;
@@ -23,7 +25,12 @@ export interface PlacePhotoMeta {
   licence: string;
   licenceUrl: string;
   sourceUrl: string;
+  /** Our own copy of the photo (served from /photos), so a game never depends on Wikimedia being reachable. */
   imageUrl: string;
+  /** The photo's original address on Wikimedia Commons, kept for the credit link and for refreshing the copy. */
+  commonsUrl: string;
+  /** CSS object-position, for tall photos that would otherwise be cropped to the wrong part. */
+  focus?: string;
   alt: string;
 }
 
@@ -42,7 +49,8 @@ function makeEntry(
   creator: string,
   licence: string,
   licenceUrl: string,
-  alt: string
+  alt: string,
+  focus?: string
 ): PlacePhotoMeta {
   return {
     id,
@@ -52,7 +60,9 @@ function makeEntry(
     licence,
     licenceUrl,
     sourceUrl: buildCommonsSourceUrl(fileName),
-    imageUrl: buildCommonsImageUrl(fileName, 960),
+    imageUrl: `/photos/${id}.jpg`,
+    commonsUrl: buildCommonsImageUrl(fileName, 960),
+    focus,
     alt,
   };
 }
@@ -128,7 +138,8 @@ export const PLACE_PHOTOS: Record<CountyLandmarkId, PlacePhotoMeta> = {
     'Superchilum',
     'CC BY-SA 4.0',
     'https://creativecommons.org/licenses/by-sa/4.0/',
-    "Red-rock cliffs and canyon formations in Hell's Gate National Park, Kenya"
+    "Red-rock cliffs and canyon formations in Hell's Gate National Park, Kenya",
+    '50% 42%'
   ),
   thimlich_ohinga: makeEntry(
     'thimlich_ohinga',
@@ -146,7 +157,8 @@ export const PLACE_PHOTOS: Record<CountyLandmarkId, PlacePhotoMeta> = {
     'TimothyBaraka',
     'CC BY-SA 4.0',
     'https://creativecommons.org/licenses/by-sa/4.0/',
-    'Rolling emerald tea fields across the highlands of Kericho'
+    'Rolling emerald tea fields across the highlands of Kericho',
+    '50% 65%'
   ),
   lake_nakuru: makeEntry(
     'lake_nakuru',
@@ -192,6 +204,24 @@ export const PLACE_PHOTOS: Record<CountyLandmarkId, PlacePhotoMeta> = {
     'CC BY-SA 2.0',
     'https://creativecommons.org/licenses/by-sa/2.0/',
     'Highland ridge and moorland slopes of Mount Elgon'
+  ),
+  lake_paradise: makeEntry(
+    'lake_paradise',
+    'Lake Paradise, Marsabit',
+    'Lake Paradise.jpg',
+    'Nagarjun',
+    'CC BY 2.0',
+    'https://creativecommons.org/licenses/by/2.0/',
+    'A crater lake ringed by forest inside Marsabit National Park, with a buffalo grazing on the shore'
+  ),
+  samburu_acacia: makeEntry(
+    'samburu_acacia',
+    'Samburu National Reserve',
+    'Acacia tree with twisted roots, Samburu National Reserve, Kenya.jpg',
+    'Daniel Case',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+    'A wide acacia with twisted roots and weaver bird nests in Samburu National Reserve'
   ),
 };
 

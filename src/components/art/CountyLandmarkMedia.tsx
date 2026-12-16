@@ -60,7 +60,7 @@ export function CountyLandmarkMedia({
             ref={imgRef}
             src={imageSrc}
             alt={altText}
-            loading="lazy"
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
             onLoad={(e) => {
@@ -71,6 +71,7 @@ export function CountyLandmarkMedia({
               }
             }}
             onError={() => setStatus('failed')}
+            style={photo?.focus ? { objectPosition: photo.focus } : undefined}
             className={`inset-0 w-full h-full object-cover transition-opacity duration-200 ${
               status === 'loaded' ? 'relative opacity-100' : 'absolute opacity-0 pointer-events-none'
             }`}
@@ -80,7 +81,7 @@ export function CountyLandmarkMedia({
 
       {showCaption && photo && (
         <p
-          className={`mt-1 text-[10px] leading-tight text-[#a89f91] ${
+          className={`mt-1 text-[0.7rem] leading-tight text-[#a89f91] ${
             status === 'loaded' ? '' : 'invisible'
           }`}
           aria-hidden={status !== 'loaded'}

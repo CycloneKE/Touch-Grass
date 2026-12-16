@@ -24,11 +24,13 @@ const LANDMARK_LABELS: Record<CountyLandmarkId, string> = {
   gedi_ruins: 'Ancient coastal stone arches of Gedi Ruins',
   nairobi_park: 'Giraffe silhouette against Nairobi skyline at Nairobi National Park',
   mount_elgon: 'Highland caves and caldera ridge of Mount Elgon',
+  lake_paradise: 'Crater lake ringed by forest in Marsabit National Park',
+  samburu_acacia: 'Wide acacia tree with twisted roots in Samburu National Reserve',
 };
 
 /**
  * Photo for each county, by official county code. Only counties that genuinely contain
- * one of the 15 photographed landmarks are listed; every other county shows no photo
+ * one of the 17 photographed landmarks are listed; every other county shows no photo
  * (the category icon is used instead). Never guess from words in the question text.
  */
 const COUNTY_LANDMARK_BY_CODE: Record<string, CountyLandmarkId> = {
@@ -37,10 +39,12 @@ const COUNTY_LANDMARK_BY_CODE: Record<string, CountyLandmarkId> = {
   '005': 'lamu_dhow', // Lamu
   '012': 'mount_kenya', // Meru
   '013': 'mount_kenya', // Tharaka-Nithi
+  '010': 'lake_paradise', // Marsabit
   '014': 'mount_kenya', // Embu
   '019': 'mount_kenya', // Nyeri
   '020': 'mount_kenya', // Kirinyaga
   '023': 'lake_turkana', // Turkana
+  '025': 'samburu_acacia', // Samburu
   '032': 'lake_nakuru', // Nakuru
   '033': 'maasai_mara', // Narok
   '034': 'amboseli', // Kajiado
@@ -374,6 +378,30 @@ export function CountyLandmarkArt({
           <path d="M14 88 L46 34 L114 34 L146 88 Z" fill="#2d936c" stroke="#13110f" strokeWidth="3" />
           <ellipse cx="80" cy="68" rx="18" ry="14" fill="#13110f" />
           <circle cx="122" cy="24" r="9" fill="#e09f3e" />
+        </g>
+      )}
+      {landmarkId === 'lake_paradise' && (
+        <g>
+          <rect x="7" y="7" width="146" height="86" rx="10" fill="#1d2c3b" />
+          <circle cx="128" cy="24" r="9" fill="#e09f3e" />
+          {/* Forested crater rim around a round lake */}
+          <path d="M7 62 Q30 30 56 40 Q80 28 104 40 Q132 30 153 60 V93 H7 Z" fill="#237556" stroke="#13110f" strokeWidth="3" />
+          <ellipse cx="80" cy="68" rx="38" ry="12" fill="#1b9aaa" stroke="#13110f" strokeWidth="3" />
+          <path d="M60 68 Q70 65 80 68 M82 71 Q92 68 102 71" fill="none" stroke="#f6f2ea" strokeOpacity="0.55" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      )}
+
+      {landmarkId === 'samburu_acacia' && (
+        <g>
+          <rect x="7" y="7" width="146" height="86" rx="10" fill="#e09f3e" opacity="0.55" />
+          <circle cx="124" cy="26" r="10" fill="#ffd166" />
+          <rect x="7" y="72" width="146" height="21" fill="#a8672f" />
+          {/* Flat-topped acacia with twisted trunk and weaver nests */}
+          <path d="M78 76 Q70 62 80 50 Q86 44 82 36" fill="none" stroke="#13110f" strokeWidth="6" strokeLinecap="round" />
+          <ellipse cx="80" cy="34" rx="44" ry="13" fill="#2d936c" stroke="#13110f" strokeWidth="3.2" />
+          <ellipse cx="102" cy="40" rx="24" ry="8" fill="#1f6b4e" stroke="#13110f" strokeWidth="2.6" />
+          <circle cx="108" cy="48" r="3.2" fill="#c9a24a" stroke="#13110f" strokeWidth="1.5" />
+          <circle cx="116" cy="44" r="3" fill="#c9a24a" stroke="#13110f" strokeWidth="1.5" />
         </g>
       )}
     </svg>
