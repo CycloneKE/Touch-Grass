@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { COUNTY_FACTS } from '../shared/countyFacts.ts';
-import { buildCuratedDeck, CURATED_DECK, formatPromptText } from '../shared/decks.ts';
+import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
+import { buildCuratedDeck, CURATED_DECK, formatPromptText, RECENT_PROMPT_MEMORY } from '../shared/decks.ts';
 import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { containsProfanity } from './moderation.ts';
@@ -173,6 +173,8 @@ export class GameEngine {
     options: [...s.options],
   }));
   private countyFacts: CountyFactItem[] = COUNTY_FACTS.map((f) => ({ ...f }));
+  /** Ids of the most recently dealt questions, so the next game prefers fresh ones. */
+  private recentPromptIds: string[] = [];
   private communityRiddles: CommunityRiddleRecord[] = [
     {
       id: 'comm-1',
@@ -263,7 +265,7 @@ export class GameEngine {
       this.songs = loaded.songs;
     }
     if (loaded.countyFacts) {
-      this.countyFacts = loaded.countyFacts;
+      this.countyFacts = mergeStoredCountyFacts(COUNTY_FACTS, loaded.countyFacts);
     }
     if (loaded.communityRiddles) {
       this.communityRiddles = loaded.communityRiddles;
@@ -1323,7 +1325,9 @@ export class GameEngine {
       musicEra: room.musicEra,
       songCatalog: this.songs,
       countyFacts: this.countyFacts,
+      recentIds: this.recentPromptIds,
     });
+    this.recentPromptIds = [...this.recentPromptIds, ...room.deck.map((d) => d.id)].slice(-RECENT_PROMPT_MEMORY);
 
     this.startRound(room);
   }

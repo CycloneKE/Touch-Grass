@@ -27,73 +27,55 @@ const LANDMARK_LABELS: Record<CountyLandmarkId, string> = {
 };
 
 /**
- * Matches a County Clash fact/question/answer/county string to one of 15 iconic illustrated landmarks.
+ * Photo for each county, by official county code. Only counties that genuinely contain
+ * one of the 15 photographed landmarks are listed; every other county shows no photo
+ * (the category icon is used instead). Never guess from words in the question text.
  */
-export function matchCountyLandmark(
-  countyName?: string,
-  questionText = '',
-  answerText = ''
-): LandmarkMeta | null {
-  const county = (countyName ?? '').toLowerCase();
-  const hay = `${county} ${questionText} ${answerText}`.toLowerCase();
+const COUNTY_LANDMARK_BY_CODE: Record<string, CountyLandmarkId> = {
+  '001': 'fort_jesus', // Mombasa
+  '003': 'gedi_ruins', // Kilifi
+  '005': 'lamu_dhow', // Lamu
+  '012': 'mount_kenya', // Meru
+  '013': 'mount_kenya', // Tharaka-Nithi
+  '014': 'mount_kenya', // Embu
+  '019': 'mount_kenya', // Nyeri
+  '020': 'mount_kenya', // Kirinyaga
+  '023': 'lake_turkana', // Turkana
+  '032': 'lake_nakuru', // Nakuru
+  '033': 'maasai_mara', // Narok
+  '034': 'amboseli', // Kajiado
+  '035': 'kericho_tea', // Kericho
+  '037': 'kakamega_forest', // Kakamega
+  '039': 'mount_elgon', // Bungoma
+  '042': 'lake_victoria', // Kisumu
+  '044': 'thimlich_ohinga', // Migori
+  '047': 'nairobi_park', // Nairobi
+};
 
-  // Direct county matches for the 5 key landmark circuits so generic words never hijack them
-  if (county.includes('migori') || hay.includes('thimlich') || hay.includes('migori')) {
-    return { id: 'thimlich_ohinga', label: LANDMARK_LABELS.thimlich_ohinga };
-  }
-  if (county.includes('kericho') || hay.includes('kericho') || hay.includes('tea')) {
-    return { id: 'kericho_tea', label: LANDMARK_LABELS.kericho_tea };
-  }
-  if (county.includes('kajiado') || hay.includes('amboseli') || hay.includes('kajiado') || hay.includes('kilimanjaro')) {
-    return { id: 'amboseli', label: LANDMARK_LABELS.amboseli };
-  }
-  if (county.includes('kilifi') || hay.includes('gedi') || hay.includes('kilifi') || hay.includes('malindi') || hay.includes('watamu')) {
-    return { id: 'gedi_ruins', label: LANDMARK_LABELS.gedi_ruins };
-  }
-  if (county.includes('nairobi') || hay.includes('nairobi') || hay.includes('karura')) {
-    return { id: 'nairobi_park', label: LANDMARK_LABELS.nairobi_park };
-  }
+/** Per-question exceptions, keyed by County Clash question id. `null` means show no photo. */
+const QUESTION_LANDMARK_OVERRIDES: Record<string, CountyLandmarkId | null> = {
+  'cf-032-tou': 'hells_gate', // Hell's Gate National Park question
+  'cf-032-eco': 'hells_gate', // Olkaria geothermal sits beside Hell's Gate
+};
 
-  if (hay.includes('mount kenya') || hay.includes('nyeri') || hay.includes('kirinyaga') || hay.includes('meru') || hay.includes('tharaka')) {
-    return { id: 'mount_kenya', label: LANDMARK_LABELS.mount_kenya };
+function extractCountyCode(countyName?: string): string | null {
+  const m = /\((\d{3})\)\s*$/.exec((countyName ?? '').trim());
+  return m ? m[1] : null;
+}
+
+/**
+ * Returns the landmark photo for a County Clash question, or null when no photo
+ * of that county is available. Matches on the county code, never on question words.
+ */
+export function matchCountyLandmark(countyName?: string, promptId?: string): LandmarkMeta | null {
+  let id: CountyLandmarkId | null | undefined;
+  if (promptId && Object.prototype.hasOwnProperty.call(QUESTION_LANDMARK_OVERRIDES, promptId)) {
+    id = QUESTION_LANDMARK_OVERRIDES[promptId];
+  } else {
+    const code = extractCountyCode(countyName);
+    id = code ? COUNTY_LANDMARK_BY_CODE[code] : null;
   }
-  if (hay.includes('victoria') || hay.includes('kisumu') || hay.includes('siaya') || hay.includes('homa bay') || hay.includes('kisii')) {
-    return { id: 'lake_victoria', label: LANDMARK_LABELS.lake_victoria };
-  }
-  if (hay.includes('fort jesus') || hay.includes('mombasa') || hay.includes('kwale') || hay.includes('diani')) {
-    return { id: 'fort_jesus', label: LANDMARK_LABELS.fort_jesus };
-  }
-  if (hay.includes('mara') || hay.includes('narok') || hay.includes('samburu')) {
-    return { id: 'maasai_mara', label: LANDMARK_LABELS.maasai_mara };
-  }
-  if (hay.includes('lamu') || hay.includes('dhow') || hay.includes('tana river')) {
-    return { id: 'lamu_dhow', label: LANDMARK_LABELS.lamu_dhow };
-  }
-  if (hay.includes('kakamega') || hay.includes('vihiga') || hay.includes('nyandiwa') || hay.includes('forest')) {
-    return { id: 'kakamega_forest', label: LANDMARK_LABELS.kakamega_forest };
-  }
-  if (hay.includes('turkana') || hay.includes('marsabit') || hay.includes('chalbi')) {
-    return { id: 'lake_turkana', label: LANDMARK_LABELS.lake_turkana };
-  }
-  if (hay.includes('hell') || hay.includes('naivasha') || hay.includes('nyandarua') || hay.includes('rift')) {
-    return { id: 'hells_gate', label: LANDMARK_LABELS.hells_gate };
-  }
-  if (hay.includes('bomet') || hay.includes('nandi') || hay.includes('nyamira')) {
-    return { id: 'kericho_tea', label: LANDMARK_LABELS.kericho_tea };
-  }
-  if (hay.includes('nakuru') || hay.includes('bogoria') || hay.includes('baringo') || hay.includes('flamingo')) {
-    return { id: 'lake_nakuru', label: LANDMARK_LABELS.lake_nakuru };
-  }
-  if (hay.includes('taita') || hay.includes('tsavo')) {
-    return { id: 'amboseli', label: LANDMARK_LABELS.amboseli };
-  }
-  if (hay.includes('kiambu') || hay.includes('machakos')) {
-    return { id: 'nairobi_park', label: LANDMARK_LABELS.nairobi_park };
-  }
-  if (hay.includes('elgon') || hay.includes('bungoma') || hay.includes('trans nzoia') || hay.includes('kitale') || hay.includes('uasin gishu')) {
-    return { id: 'mount_elgon', label: LANDMARK_LABELS.mount_elgon };
-  }
-  return null;
+  return id ? { id, label: LANDMARK_LABELS[id] } : null;
 }
 
 const CATEGORY_LABELS: Record<CountyFactCategory, string> = {

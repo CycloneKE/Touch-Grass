@@ -12,30 +12,81 @@ interface RecapCardModalProps {
   players: PlayerPublic[];
 }
 
+export interface EarnedAward {
+  key: 'riddle' | 'sheng' | 'fastest';
+  title: string;
+  name: string;
+  detail: string;
+}
+
+/**
+ * Final standings and awards. An award appears only if someone actually earned it
+ * (for example "Riddle Master" needs at least one riddle solved), and players tied on
+ * points share a rank (600, 600, 400 is 1st, 1st, 3rd).
+ */
 export function computeAwards(players: PlayerPublic[]) {
   const sorted = [...players].sort((a, b) => b.score - a.score);
+  const ranks = sorted.map((p) => 1 + sorted.filter((o) => o.score > p.score).length);
+  const champions = sorted.filter((p) => p.score === sorted[0]?.score);
   const champion = sorted[0];
 
-  const riddleMaster = [...players].sort(
+  const topRiddle = [...players].sort(
     (a, b) => b.stats.riddlesSolved - a.stats.riddlesSolved || b.score - a.score
   )[0];
+  const riddleMaster = topRiddle && topRiddle.stats.riddlesSolved > 0 ? topRiddle : undefined;
 
-  const shengBoss = [...players].sort(
+  const topSheng = [...players].sort(
     (a, b) => b.stats.bluffsFooled - a.stats.bluffsFooled || b.stats.correctCount - a.stats.correctCount
   )[0];
+  const shengBoss = topSheng && topSheng.stats.bluffsFooled > 0 ? topSheng : undefined;
 
   const fastest = [...players]
     .filter((p) => p.stats.fastestAnswerMs !== null)
     .sort((a, b) => (a.stats.fastestAnswerMs ?? 99999) - (b.stats.fastestAnswerMs ?? 99999))[0];
 
-  return { champion, riddleMaster, shengBoss, fastest, sorted };
+  const awards: EarnedAward[] = [];
+  if (riddleMaster) {
+    awards.push({
+      key: 'riddle',
+      title: 'Riddle Master',
+      name: riddleMaster.name,
+      detail: `${riddleMaster.stats.riddlesSolved} ${riddleMaster.stats.riddlesSolved === 1 ? 'kitendawili' : 'vitendawili'} solved`,
+    });
+  }
+  if (shengBoss) {
+    awards.push({
+      key: 'sheng',
+      title: 'Sheng Boss',
+      name: shengBoss.name,
+      detail: `${shengBoss.stats.bluffsFooled} ${shengBoss.stats.bluffsFooled === 1 ? 'friend' : 'friends'} fooled`,
+    });
+  }
+  if (fastest && fastest.stats.fastestAnswerMs) {
+    awards.push({
+      key: 'fastest',
+      title: 'Fastest Finger',
+      name: fastest.name,
+      detail: `${(fastest.stats.fastestAnswerMs / 1000).toFixed(1)}s reaction`,
+    });
+  }
+
+  return { champion, champions, riddleMaster, shengBoss, fastest, sorted, ranks, awards };
+}
+
+/** "Amina Wins!" or, for a tie on top, "Amina and Otieno tie!" */
+export function championHeadline(champions: PlayerPublic[], winSuffix = 'Wins!'): string {
+  if (champions.length === 0) return 'Final Podium';
+  if (champions.length === 1) return `${champions[0].name} ${winSuffix}`;
+  const names = champions.map((c) => c.name);
+  const last = names.pop();
+  return `${names.join(', ')} and ${last} tie!`;
 }
 
 export function RecapCardModal({ open, onClose, roomCode, mode, players }: RecapCardModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   if (!open) return null;
-  const { champion, riddleMaster, shengBoss, fastest, sorted } = computeAwards(players);
+  const { champion, sorted, ranks, awards: earnedAwards } = computeAwards(players);
 
   const handleDownloadPng = () => {
     const canvas = document.createElement('canvas');
@@ -144,15 +195,7 @@ export function RecapCardModal({ open, onClose, roomCode, mode, players }: Recap
     ctx.textAlign = 'left';
 
     // Awards
-    const awards = [
-      { title: 'RIDDLE MASTER', name: riddleMaster?.name ?? '—', detail: `${riddleMaster?.stats.riddlesSolved ?? 0} vitendawili solved` },
-      { title: 'SHENG BOSS', name: shengBoss?.name ?? '—', detail: `${shengBoss?.stats.bluffsFooled ?? 0} friends fooled` },
-      {
-        title: 'FASTEST FINGER',
-        name: fastest?.name ?? '—',
-        detail: fastest?.stats.fastestAnswerMs ? `${(fastest.stats.fastestAnswerMs / 1000).toFixed(1)}s reaction` : 'Steady pace',
-      },
-    ];
+    const awards = earnedAwards.map((aw) => ({ title: aw.title.toUpperCase(), name: aw.name, detail: aw.detail }));
 
     awards.forEach((aw, i) => {
       const y = 720 + i * 162;
@@ -178,7 +221,7 @@ export function RecapCardModal({ open, onClose, roomCode, mode, players }: Recap
       const y = 1315 + idx * 88;
       ctx.fillStyle = '#F6F2EA';
       ctx.font = '600 36px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${idx + 1}. ${p.name}`, 64, y);
+      ctx.fillText(`${ranks[idx]}. ${p.name}`, 64, y);
       ctx.fillStyle = '#E09F3E';
       ctx.font = '700 36px "JetBrains Mono", monospace';
       ctx.fillText(`${p.score} pts`, 800, y);
@@ -237,20 +280,16 @@ export function RecapCardModal({ open, onClose, roomCode, mode, players }: Recap
               </div>
             )}
             <div className="kanga-divider" />
-            <div className="grid grid-cols-1 gap-2.5 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[#a89f91]">Riddle Master</span>
-                <span className="font-semibold text-[#f6f2ea]">{riddleMaster?.name ?? '—'}</span>
+            {earnedAwards.length > 0 && (
+              <div className="grid grid-cols-1 gap-2.5 text-sm">
+                {earnedAwards.map((aw) => (
+                  <div key={aw.key} className="flex items-center justify-between">
+                    <span className="text-[#a89f91]">{aw.title}</span>
+                    <span className="font-semibold text-[#f6f2ea]">{aw.name}</span>
+                  </div>
+                ))}
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#a89f91]">Sheng Boss</span>
-                <span className="font-semibold text-[#f6f2ea]">{shengBoss?.name ?? '—'}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#a89f91]">Fastest Finger</span>
-                <span className="font-semibold text-[#f6f2ea]">{fastest?.name ?? '—'}</span>
-              </div>
-            </div>
+            )}
           </div>
 
           <canvas ref={canvasRef} className="hidden" />

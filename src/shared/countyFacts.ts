@@ -77,7 +77,10 @@ export function countyFactToPromptItem(
     prompt: fact.questionPrompt,
     options,
     correctIndex: 0,
-    answer: `${fact.answer} (${fact.county} · ${fact.countyCode})`,
+    answer:
+      fact.answer.trim().toLowerCase() === fact.county.trim().toLowerCase()
+        ? `${fact.answer} (County ${fact.countyCode})`
+        : `${fact.answer} (${fact.county} · ${fact.countyCode})`,
     culturalNote: fact.culturalNote,
     category: fact.category,
     countyName: `${fact.county} (${fact.countyCode})`,
@@ -95,4 +98,39 @@ export function buildCountyClashPrompts(
       ? facts.filter((f) => f.category === categoryFilter)
       : facts;
   return filtered.map((fact) => countyFactToPromptItem(fact, facts));
+}
+
+/**
+ * Combines the facts bundled with the app and the copy saved in the database.
+ *
+ * The bundled file is the source of truth for wording, so a corrected question
+ * reaches players even when the database was seeded with an older version.
+ * The database stays the source of truth for review status: if the wording of a
+ * fact changed, it goes back to "not reviewed"; otherwise the saved review is kept.
+ * Facts that exist only in the database are kept as they are.
+ */
+export function mergeStoredCountyFacts(
+  bundled: CountyFactItem[],
+  stored: CountyFactItem[] | undefined
+): CountyFactItem[] {
+  if (!stored || stored.length === 0) return bundled.map((f) => ({ ...f }));
+  const storedById = new Map(stored.map((f) => [f.id, f]));
+  const bundledIds = new Set(bundled.map((f) => f.id));
+  const merged: CountyFactItem[] = bundled.map((fact) => {
+    const saved = storedById.get(fact.id);
+    if (!saved) return { ...fact };
+    const wordingChanged =
+      saved.questionPrompt !== fact.questionPrompt ||
+      saved.answer !== fact.answer ||
+      saved.answerGroup !== fact.answerGroup;
+    return {
+      ...fact,
+      reviewed: wordingChanged ? false : saved.reviewed,
+      reviewerNote: wordingChanged ? fact.reviewerNote : saved.reviewerNote ?? fact.reviewerNote,
+    };
+  });
+  for (const saved of stored) {
+    if (!bundledIds.has(saved.id)) merged.push(saved);
+  }
+  return merged;
 }

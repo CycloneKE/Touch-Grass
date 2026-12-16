@@ -3,6 +3,7 @@ import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
 import { LegalView } from './views/LegalView';
 import { LitePassAndPlayView } from './views/LitePassAndPlayView';
+import { NotFoundView } from './views/NotFoundView';
 import { PhoneControllerView } from './views/PhoneControllerView';
 import { PhotoCreditsView } from './views/PhotoCreditsView';
 import { TvHostView } from './views/TvHostView';
@@ -23,6 +24,7 @@ type RouteState =
   | { view: 'privacy' }
   | { view: 'terms' }
   | { view: 'credits' }
+  | { view: 'not_found'; title?: string; message?: string }
   | {
       view: 'local';
       config: {
@@ -51,14 +53,20 @@ function resolveInitialRoute(): RouteState {
   if (path === '/credits') return { view: 'credits' };
 
   if (path.startsWith('/host/')) {
-    const code = path.replace('/host/', '').toUpperCase().trim();
+    const code = path.replace('/host/', '').replace(/\/+$/, '').toUpperCase().trim();
     const secret = window.sessionStorage.getItem(`tg_host_secret_${code}`) ?? '';
     if (code && secret) {
       return { view: 'host', roomCode: code, hostSecret: secret };
     }
+    return {
+      view: 'not_found',
+      title: 'Host link not available here',
+      message:
+        'A host link only works in the browser that created the room. Open the home page and choose Host Shared Screen to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
+    };
   }
-  if (path.startsWith('/play/')) {
-    const code = path.replace('/play/', '').toUpperCase().trim();
+  if (path.startsWith('/play/') || path.startsWith('/join/')) {
+    const code = path.replace(/^\/(play|join)\//, '').replace(/\/+$/, '').toUpperCase().trim();
     if (code) {
       return { view: 'play', roomCode: code };
     }
@@ -75,6 +83,10 @@ function resolveInitialRoute(): RouteState {
         musicEra: 'all',
       },
     };
+  }
+
+  if (path !== '/' && path !== '') {
+    return { view: 'not_found' };
   }
 
   return { view: 'landing', initialJoinCode: joinParam };
@@ -102,6 +114,10 @@ export default function App() {
 
   if (route.view === 'admin') {
     return <AdminView onExitHome={navigateHome} />;
+  }
+
+  if (route.view === 'not_found') {
+    return <NotFoundView title={route.title} message={route.message} onExitHome={navigateHome} />;
   }
 
   if (route.view === 'privacy' || route.view === 'terms') {

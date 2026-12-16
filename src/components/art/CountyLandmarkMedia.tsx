@@ -7,7 +7,6 @@ interface CountyLandmarkMediaProps {
   alt?: string;
   className?: string;
   showCaption?: boolean;
-  timeoutMs?: number;
   srcOverride?: string;
 }
 
@@ -16,7 +15,6 @@ export function CountyLandmarkMedia({
   alt,
   className = '',
   showCaption = true,
-  timeoutMs = 6000,
   srcOverride,
 }: CountyLandmarkMediaProps) {
   const photo = getPlacePhoto(landmarkId);
@@ -42,19 +40,10 @@ export function CountyLandmarkMedia({
     setStatus('loading');
   }, [landmarkId, imageSrc]);
 
-  // Silent fallback after 6 seconds if the image has not finished loading
-  useEffect(() => {
-    if (status !== 'loading' || !imageSrc) return;
-    const timer = window.setTimeout(() => {
-      setStatus((prev) => (prev === 'loading' ? 'failed' : prev));
-    }, timeoutMs);
-    return () => window.clearTimeout(timer);
-  }, [status, imageSrc, timeoutMs]);
-
   return (
     <div className={`flex flex-col ${className}`}>
       <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden bg-[#181512]">
-        {/* Existing SVG illustration renders immediately while loading and serves as automatic fallback */}
+        {/* The drawing shows straight away and stays until the photo arrives, however slowly; only a real load error keeps it for good. The frame has a fixed aspect ratio, so nothing below it shifts. */}
         {status !== 'loaded' && (
           <div className="w-full h-full flex items-center justify-center">
             <CountyLandmarkArt
@@ -89,13 +78,19 @@ export function CountyLandmarkMedia({
         )}
       </div>
 
-      {showCaption && status === 'loaded' && photo && (
-        <p className="mt-1 text-[10px] leading-tight text-[#a89f91]">
+      {showCaption && photo && (
+        <p
+          className={`mt-1 text-[10px] leading-tight text-[#a89f91] ${
+            status === 'loaded' ? '' : 'invisible'
+          }`}
+          aria-hidden={status !== 'loaded'}
+        >
           Photo: {photo.creator},{' '}
           <a
             href={photo.licenceUrl}
             target="_blank"
             rel="noopener noreferrer"
+            tabIndex={status === 'loaded' ? 0 : -1}
             className="underline hover:text-[#f6f2ea]"
           >
             {photo.licence}
