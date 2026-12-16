@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Volume2,
@@ -13,6 +13,9 @@ import {
   Flag,
   Heart,
   Trash2,
+  Maximize2,
+  Minimize2,
+  Crown,
 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
@@ -23,6 +26,14 @@ import { RecapCardModal, championHeadline, computeAwards } from '../components/R
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
+import {
+  ignoreKeysForMs,
+  isNextKey,
+  primaryActionForPhase,
+  primaryActionHint,
+  rankByScore,
+  scoreBarPercent,
+} from '../lib/tvControls';
 import { useRoomSocket } from '../lib/useRoomSocket';
 
 const RoundIntroCard = lazy(() =>
@@ -33,6 +44,9 @@ const MusicGenreArt = lazy(() =>
 );
 const RiddleAnswerArt = lazy(() =>
   import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
+);
+const RoundFormatIllustration = lazy(() =>
+  import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
 );
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
@@ -47,9 +61,171 @@ import {
   type MusicEraFilter,
   type MusicThemeFilter,
   type OccasionType,
+  type GamePhase,
+  type PlayerPublic,
   type PlayMode,
   type PromptItem,
+  type PublicRoomState,
 } from '../shared/types';
+
+type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
+
+/** Visible ring for keyboard and TV-remote navigation. */
+const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f6f2ea]/80';
+
+const OPTION_STYLES = [
+  { chip: 'bg-[#e09f3e] text-[#13110f]', ring: 'border-[#e09f3e]/45' },
+  { chip: 'bg-[#1b9aaa] text-[#13110f]', ring: 'border-[#1b9aaa]/45' },
+  { chip: 'bg-[#f26419] text-[#13110f]', ring: 'border-[#f26419]/45' },
+  { chip: 'bg-[#2d936c] text-[#f6f2ea]', ring: 'border-[#2d936c]/45' },
+];
+
+/**
+ * Keeps a screen's content inside the space available. A TV cannot scroll, so if
+ * the content is taller than its area (long question, many players, a small
+ * display) it is scaled down just enough to fit. When it already fits it is
+ * simply centred and left at full size.
+ */
+function FitToHeight({ children }: { children: ReactNode }) {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, top: 0 });
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      const available = outer.clientHeight;
+      const needed = inner.offsetHeight;
+      if (!available || !needed) return;
+      const scale = needed > available ? Math.max(0.45, available / needed) : 1;
+      const top = scale === 1 ? Math.floor((available - needed) / 2) : 0;
+      setFit((prev) => (prev.scale === scale && prev.top === top ? prev : { scale, top }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={outerRef} className="flex-1 min-h-0 overflow-hidden">
+      <div
+        ref={innerRef}
+        style={{
+          transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
+          transformOrigin: 'top center',
+          marginTop: fit.top,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Small "Press Space or →" line under the main button (large screens only). */
+function KeyHint({ phase }: { phase: GamePhase }) {
+  const hint = primaryActionHint(phase);
+  if (!hint) return null;
+  return <p className="hidden lg:block text-sm text-[#a89f91]/80">Press {hint}</p>;
+}
+
+/** One player: avatar, full name, and a clear done / still-working marker. */
+function PlayerStatusChip({
+  player,
+  doneLabel = 'Answered',
+  waitLabel = 'Thinking',
+  compact = false,
+}: {
+  player: Pick<PlayerPublic, 'id' | 'name' | 'avatarId' | 'hasResponded'>;
+  doneLabel?: string;
+  waitLabel?: string;
+  /** Tighter chip, used when many players share one row. */
+  compact?: boolean;
+}) {
+  const done = player.hasResponded;
+  return (
+    <div
+      className={`flex items-center gap-2 pl-1.5 rounded-full border font-semibold ${
+        compact ? 'pr-2.5 py-1 text-sm' : 'pr-3.5 py-1.5 text-base'
+      } ${
+        done
+          ? 'bg-[#2d936c]/20 border-[#2d936c] text-[#f6f2ea]'
+          : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91]'
+      }`}
+    >
+      <AvatarMark avatarId={player.avatarId} size={compact ? 22 : 28} />
+      <span className={`${compact ? 'max-w-[6.5rem]' : 'max-w-[10rem]'} truncate`}>{player.name}</span>
+      {done ? (
+        <CheckCircle2 className="w-4 h-4 text-[#2d936c]" aria-label={doneLabel} />
+      ) : (
+        <span className="w-2 h-2 rounded-full bg-[#e09f3e] animate-pulse" aria-label={waitLabel} />
+      )}
+    </div>
+  );
+}
+
+/** The answer choices as large colour-coded tiles. */
+function OptionGrid({ options }: { options: string[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 text-left">
+      {options.map((text, i) => {
+        const style = OPTION_STYLES[i % OPTION_STYLES.length];
+        return (
+          <div
+            key={i}
+            className={`p-4 rounded-2xl bg-[#201d1a] border ${style.ring} flex items-center gap-4`}
+          >
+            <span
+              className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono-tabular font-extrabold text-xl shrink-0 ${style.chip}`}
+            >
+              {String.fromCharCode(65 + i)}
+            </span>
+            <span className="text-xl lg:text-2xl font-semibold text-[#f6f2ea] leading-snug line-clamp-3">
+              {text}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Large picture panel: landmark photo, music card, riddle art or the round's own artwork. */
+function TvVisual({
+  prompt,
+  landmark,
+  answer,
+  compact = false,
+}: {
+  prompt: TvPrompt;
+  landmark: ReturnType<typeof matchCountyLandmark>;
+  answer?: string;
+  /** Smaller panel, so a long list of results below it still fits without scrolling. */
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className="w-full mx-auto rounded-3xl bg-[#201d1a] border border-[#f6f2ea]/10 p-3.5 shadow-xl"
+      style={compact ? { maxWidth: '40vh' } : undefined}
+    >
+      <Suspense fallback={<div className="aspect-[16/10] w-full rounded-2xl bg-[#181512]" />}>
+        {prompt.format === 'county_clash' && landmark ? (
+          <CountyLandmarkMedia landmarkId={landmark.id} alt={landmark.label} />
+        ) : prompt.format === 'name_the_jam' ? (
+          <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
+        ) : prompt.format === 'kitendawili' && answer ? (
+          <RiddleAnswerArt answer={answer} size={220} className="w-full max-w-[18rem] mx-auto h-auto" />
+        ) : (
+          <RoundFormatIllustration format={prompt.format} />
+        )}
+      </Suspense>
+    </div>
+  );
+}
 
 interface TvHostViewProps {
   roomCode: string;
@@ -89,6 +265,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const prevPlayerCount = useRef(0);
   const prevPhase = useRef<string | null>(null);
   const lastTickSec = useRef<number>(-1);
+  const phaseChangedAt = useRef<number>(Date.now());
   const aiAbortRef = useRef<AbortController | null>(null);
 
   const joinUrl = `${window.location.origin}/?join=${roomCode}`;
@@ -110,6 +287,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       if (roomState.phase === 'ROUND_REVEAL') soundFx.playReveal();
       if (roomState.phase === 'GAME_OVER') soundFx.playVictory();
       prevPhase.current = roomState.phase;
+      phaseChangedAt.current = Date.now();
     }
   }, [roomState]);
 
@@ -135,6 +313,75 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     const next = soundFx.toggleMute();
     setMuted(next);
   };
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  };
+
+  // Scale the whole screen to the display. Everything on this page is sized in
+  // rem, so changing the root font size makes text, spacing and widths grow
+  // together on a TV and shrink back to normal on a laptop. The height limb of
+  // the formula stops it growing past what fits on a short window.
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.fontSize;
+    root.style.fontSize = 'clamp(16px, min(1.15vw, 2.05vh), 44px)';
+    return () => {
+      root.style.fontSize = previous;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // Keyboard, presentation clicker and TV remote control. See src/lib/tvControls.ts.
+  const currentPhase = roomState?.phase ?? null;
+  const playerCount = roomState?.players.length ?? 0;
+  const modalOpen = ageGateOpen || reportOpen || recapOpen;
+  useEffect(() => {
+    if (!currentPhase) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (modalOpen) return;
+      const target = e.target as HTMLElement | null;
+      const info = {
+        key: e.key,
+        repeat: e.repeat,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        targetTag: target?.tagName ?? '',
+        targetEditable: Boolean(target?.isContentEditable),
+      };
+      const typing =
+        info.targetEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(info.targetTag);
+      const plain = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing;
+      if (plain && (e.key === 'f' || e.key === 'F')) {
+        toggleFullscreen();
+        return;
+      }
+      if (plain && (e.key === 'm' || e.key === 'M')) {
+        handleToggleMute();
+        return;
+      }
+      if (!isNextKey(info)) return;
+      if (Date.now() - phaseChangedAt.current < ignoreKeysForMs(currentPhase)) return;
+      const action = primaryActionForPhase(currentPhase, playerCount);
+      if (!action) return;
+      e.preventDefault();
+      sendMessage({ type: `host:${action}`, hostSecret } as Parameters<typeof sendMessage>[0]);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentPhase, playerCount, modalOpen, hostSecret, sendMessage]);
 
   const requestAiDrafts = async (
     topicText: string,
@@ -330,9 +577,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <span className="text-[#e09f3e] font-bold tracking-widest">{roomState.code}</span>
           </div>
           <button
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+            title="Full screen (F)"
+            className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea] ${FOCUS_RING}`}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+          <button
             onClick={handleToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]"
+            title="Mute (M)"
+            className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea] ${FOCUS_RING}`}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -352,14 +608,20 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <div className="lg:col-span-5 bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="p-3 bg-[#f6f2ea] rounded-xl shrink-0">
-                <QRCodeSVG value={joinUrl} size={136} bgColor="#f6f2ea" fgColor="#13110f" />
+                <QRCodeSVG
+                  value={joinUrl}
+                  size={256}
+                  bgColor="#f6f2ea"
+                  fgColor="#13110f"
+                  className="w-[11rem] h-[11rem]"
+                />
               </div>
               <div className="space-y-2 text-center sm:text-left">
                 <p className="text-xs font-medium text-[#e09f3e]">Scan or enter code on your phone</p>
                 <p className="text-5xl font-bold font-mono-tabular tracking-[0.18em] text-[#f6f2ea]">
                   {roomState.code}
                 </p>
-                <p className="text-xs text-[#a89f91] break-all">{joinUrl}</p>
+                <p className="text-sm text-[#a89f91] break-all">{joinUrl}</p>
               </div>
             </div>
 
@@ -628,8 +890,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
               {roomState.players.length === 0 ? (
                 <div className="py-16 text-center space-y-2 border border-dashed border-[#f6f2ea]/15 rounded-xl">
-                  <p className="text-lg font-semibold text-[#f6f2ea]">Waiting for the first player</p>
-                  <p className="text-sm text-[#a89f91]">
+                  <p className="text-2xl font-semibold text-[#f6f2ea]">Waiting for the first player</p>
+                  <p className="text-lg text-[#a89f91]">
                     Scan the QR code or open this site on a phone and enter code{' '}
                     <span className="font-mono-tabular text-[#e09f3e]">{roomState.code}</span>
                   </p>
@@ -641,10 +903,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={p.id}
                       className="flex items-center gap-3 p-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/10"
                     >
-                      <AvatarMark avatarId={p.avatarId} size={40} />
+                      <AvatarMark avatarId={p.avatarId} size={48} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#f6f2ea] truncate">{p.name}</p>
-                        <p className="text-xs text-[#a89f91]">
+                        <p className="text-lg font-semibold text-[#f6f2ea] truncate">{p.name}</p>
+                        <p className="text-sm text-[#a89f91]">
                           {p.connected ? (p.spiceOptIn ? 'Ready · Spice On' : 'Ready') : 'Reconnecting'}
                         </p>
                       </div>
@@ -658,14 +920,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               <div className="text-xs text-[#a89f91]">
                 {roomState.totalRounds} rounds · {roomState.communityRiddlesCount} community riddles active
               </div>
-              <button
-                onClick={() => sendMessage({ type: 'host:start_game', hostSecret })}
-                disabled={roomState.players.length < 1}
-                className="min-h-[52px] px-8 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center gap-2 hover:bg-[#ebb156] transition-colors disabled:opacity-40 whitespace-nowrap shrink-0"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                Start Game Night
-              </button>
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <button
+                  onClick={() => sendMessage({ type: 'host:start_game', hostSecret })}
+                  disabled={roomState.players.length < 1}
+                  className={`min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors disabled:opacity-40 whitespace-nowrap ${FOCUS_RING}`}
+                >
+                  <Play className="w-5 h-5 fill-current" />
+                  Start Game Night
+                </button>
+                {roomState.players.length >= 1 && <KeyHint phase={roomState.phase} />}
+              </div>
             </div>
           </div>
         </main>
@@ -673,77 +938,80 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
       {/* TEGA RITUAL (Kitendawili! -> Tega!) */}
       {roomState.phase === 'TEGA_RITUAL' && (
-        <main className="flex-1 flex flex-col items-center justify-center text-center space-y-8 py-12">
-          <p className="text-sm font-semibold text-[#e09f3e]">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-8 py-8">
+          <p className="text-lg font-semibold text-[#e09f3e]">
             Round {roomState.roundIndex + 1} · Kitendawili Call &amp; Response
           </p>
-          <h1 className="text-5xl sm:text-7xl font-extrabold font-display text-[#f6f2ea]">
+          <h1 className="text-6xl sm:text-8xl font-extrabold font-display text-[#f6f2ea]">
             “Kitendawili!”
           </h1>
-          <p className="text-xl text-[#a89f91] max-w-xl">
+          <p className="text-2xl text-[#a89f91] max-w-[44rem] leading-relaxed">
             Shout <span className="text-[#f6f2ea] font-bold">“TEGA!”</span> in the room and tap{' '}
             <span className="text-[#e09f3e] font-semibold">Tega!</span> on your phone to unlock the riddle.
           </p>
-          <div className="font-mono-tabular text-lg text-[#2d936c]">
+          <div className="flex flex-wrap justify-center gap-3">
+            {roomState.players.map((p) => {
+              const ready = roomState.tegaReadyIds.includes(p.id);
+              return <PlayerStatusChip key={p.id} player={{ ...p, hasResponded: ready }} />;
+            })}
+          </div>
+          <div className="font-mono-tabular text-2xl text-[#2d936c]">
             {roomState.tegaReadyIds.length} / {roomState.players.length} phones ready · {secondsLeft}s
           </div>
-          <button
-            onClick={() => sendMessage({ type: 'host:open_riddle', hostSecret })}
-            className="min-h-[48px] px-6 py-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-sm font-semibold text-[#f6f2ea] hover:bg-[#2a2622] whitespace-nowrap"
-          >
-            Open Riddle Now
-          </button>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              onClick={() => sendMessage({ type: 'host:open_riddle', hostSecret })}
+              className={`min-h-[3.25rem] px-8 py-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-base font-semibold text-[#f6f2ea] hover:bg-[#2a2622] whitespace-nowrap ${FOCUS_RING}`}
+            >
+              Open Riddle Now
+            </button>
+            <KeyHint phase={roomState.phase} />
+          </div>
         </main>
       )}
 
       {/* BLUFF WRITE PHASE (Sheng Dictionary) */}
       {roomState.phase === 'BLUFF_WRITE' && prompt && (
-        <main className="flex-1 min-h-0 flex flex-col items-center justify-center text-center space-y-5 py-4 max-w-4xl mx-auto w-full">
-          <div className="text-sm text-[#e09f3e] font-medium">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-6 py-4 max-w-[64rem] mx-auto w-full">
+          <div className="text-lg text-[#e09f3e] font-semibold">
             {formatMeta?.label} · Phase A: Write a Bluff (300 pts real / 150 pts per fool)
             {prompt.isAiGenerated && (
-              <span className="ml-2 text-[11px] text-[#a89f91] font-normal">· AI generated</span>
+              <span className="ml-2 text-sm text-[#a89f91] font-normal">· AI generated</span>
             )}
           </div>
           <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
             {prompt.prompt}
           </h1>
-          <p className="text-base sm:text-lg text-[#a89f91]">
+          <p className="text-xl text-[#a89f91]">
             Look at your phones and type a fake but believable meaning (max 80 chars)!
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             {roomState.players.map((p) => (
-              <div
-                key={p.id}
-                className={`px-4 py-2 rounded-xl border text-sm font-medium ${
-                  p.hasResponded
-                    ? 'bg-[#2d936c]/20 border-[#2d936c] text-[#f6f2ea]'
-                    : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91]'
-                }`}
-              >
-                {p.name} {p.hasResponded ? '· Submitted' : '· Writing...'}
-              </div>
+              <PlayerStatusChip key={p.id} player={p} doneLabel="Submitted" waitLabel="Writing" />
             ))}
           </div>
-          <div className="flex items-center gap-4">
-            <span className="font-mono-tabular text-2xl font-bold text-[#e09f3e]">{secondsLeft}s</span>
-            <button
-              onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap"
-            >
-              Skip to Voting
-            </button>
+          <div className="flex items-center gap-6">
+            <span className="font-mono-tabular text-5xl font-extrabold text-[#e09f3e]">{secondsLeft}s</span>
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
+                className={`min-h-[2.75rem] px-5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap ${FOCUS_RING}`}
+              >
+                Skip to Voting
+              </button>
+              <KeyHint phase={roomState.phase} />
+            </div>
           </div>
         </main>
       )}
 
       {/* QUESTION ACTIVE PHASE */}
       {roomState.phase === 'QUESTION_ACTIVE' && prompt && (
-        <main className="flex-1 min-h-0 flex flex-col justify-between gap-4 max-w-6xl mx-auto w-full py-2">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-4 max-w-[84rem] mx-auto w-full py-2">
           <div className="space-y-2.5 shrink-0">
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-3 text-[#a89f91]">
-                <span className="text-[#e09f3e] font-semibold">
+            <div className="flex items-end justify-between gap-6">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-[#a89f91]">
+                <span className="text-[#e09f3e] font-bold">
                   {formatMeta?.label}
                   {prompt.category ? ` · ${prompt.category}` : ''}
                 </span>
@@ -762,20 +1030,21 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 {prompt.isAiGenerated && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[11px] text-[#a89f91]">AI generated</span>
+                    <span className="text-sm text-[#a89f91]">AI generated</span>
                   </>
                 )}
               </div>
               <span
-                className={`font-mono-tabular text-2xl font-bold ${
-                  secondsLeft <= 5 ? 'text-[#c83e37]' : 'text-[#e09f3e]'
+                className={`font-mono-tabular text-5xl font-extrabold leading-none ${
+                  secondsLeft <= 5 ? 'text-[#c83e37] animate-pulse' : 'text-[#e09f3e]'
                 }`}
               >
-                {secondsLeft}s
+                {secondsLeft}
+                <span className="text-2xl">s</span>
               </span>
             </div>
 
-            <div className="h-2 w-full bg-[#201d1a] rounded-full overflow-hidden">
+            <div className="h-3 w-full bg-[#201d1a] rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
                   secondsLeft <= 5 ? 'bg-[#c83e37]' : 'bg-[#e09f3e]'
@@ -785,329 +1054,323 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             </div>
           </div>
 
-          <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-center gap-4 text-center">
-            {prompt.isSpicy && (
-              <p className="text-xs font-semibold text-[#e09f3e] flex items-center justify-center gap-1.5">
-                <Heart className="w-3.5 h-3.5" /> Mutual Spice Dial Prompt · Zero-penalty skip available
-              </p>
-            )}
-
-            {/* Format-specific East African visual artwork */}
-            {(prompt.format === 'county_clash' || prompt.format === 'name_the_jam') && (
-              <div className="flex items-center justify-center gap-4">
-                <Suspense fallback={null}>
-                  {prompt.format === 'county_clash' && prompt.category && (
-                    <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#201d1a]/90 border border-[#e09f3e]/30">
-                      <CountyCategoryIcon category={prompt.category} size={42} />
-                      <div className="text-left">
-                        <p className="text-[11px] uppercase tracking-wider text-[#e09f3e] font-semibold">
-                          County Clash · {prompt.category}
-                        </p>
-                        {countyLandmark && (
-                          <p className="text-xs text-[#a89f91]">Landmark Clue</p>
-                        )}
-                      </div>
-                      {countyLandmark && (
-                        <div className="w-28 sm:w-44 shrink-0">
-                          <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {prompt.format === 'name_the_jam' && (
-                    <div className="w-52 rounded-2xl overflow-hidden shadow-md">
-                      <MusicGenreArt
-                        theme={prompt.musicTheme ?? prompt.category}
-                        era={prompt.musicEra}
-                      />
-                    </div>
-                  )}
-                </Suspense>
-              </div>
-            )}
-
-            <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
-              {prompt.prompt}
-            </h1>
-            {prompt.credit && (
-              <p className="text-xs sm:text-sm text-[#a89f91]">Submitted by {prompt.credit}</p>
-            )}
-
-            {/* Show Options on TV in strict 2x2 grid for 720p/1080p fit */}
-            {prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 text-left">
-                {roomState.bluffChoices.map((b, i) => (
-                  <div
-                    key={b.id}
-                    className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-start gap-3"
-                  >
-                    <span className="font-mono-tabular font-bold text-[#e09f3e] text-base sm:text-lg shrink-0">
-                      {String.fromCharCode(65 + i)}.
-                    </span>
-                    <span className="text-base sm:text-lg lg:text-xl font-medium text-[#f6f2ea] leading-snug line-clamp-3">
-                      {b.text}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : prompt.options && prompt.options.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 text-left">
-                {prompt.options.map((opt, i) => (
-                  <div
-                    key={i}
-                    className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-start gap-3"
-                  >
-                    <span className="font-mono-tabular font-bold text-[#e09f3e] text-base sm:text-lg shrink-0">
-                      {String.fromCharCode(65 + i)}.
-                    </span>
-                    <span className="text-base sm:text-lg lg:text-xl font-medium text-[#f6f2ea] leading-snug line-clamp-3">
-                      {opt}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : prompt.format === 'una_uhakika' && prompt.twistKind === 'closest_guess' ? (
-              <div className="space-y-1">
-                <p className="text-2xl sm:text-3xl font-extrabold font-display text-[#e09f3e]">
-                  Type your best guess on your phone!
-                </p>
-                <p className="text-base text-[#a89f91]">
-                  {prompt.unit ? `Your answer is in ${prompt.unit}. ` : ''}Closest wins, and near misses still earn points.
-                </p>
-              </div>
-            ) : (
-              <p className="text-lg text-[#a89f91]">Tap your pick on your phone now!</p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#f6f2ea]/10 shrink-0">
-            <div className="flex flex-wrap gap-2">
-              {roomState.players.map((p) => (
-                <span
-                  key={p.id}
-                  className={`text-xs font-medium px-3 py-1 rounded-lg border ${
-                    p.hasResponded
-                      ? 'bg-[#2d936c]/20 border-[#2d936c] text-[#f6f2ea]'
-                      : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91]'
-                  }`}
-                >
-                  {p.name} {p.hasResponded ? '✓' : '...'}
-                </span>
-              ))}
+          <FitToHeight>
+          <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-10 items-center">
+            <div className="hidden lg:block">
+              <TvVisual prompt={prompt} landmark={countyLandmark} />
             </div>
-            <button
-              onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap"
-            >
-              Reveal Early
-            </button>
+
+            <div className="min-w-0 flex flex-col gap-5 text-center lg:text-left">
+              {prompt.isSpicy && (
+                <p className="text-sm font-semibold text-[#e09f3e] flex items-center gap-1.5">
+                  <Heart className="w-4 h-4" /> Mutual Spice Dial Prompt · Zero-penalty skip available
+                </p>
+              )}
+
+              {prompt.format === 'county_clash' && prompt.category && (
+                <div className="inline-flex self-center lg:self-start items-center gap-3 px-4 py-2 rounded-2xl bg-[#201d1a]/90 border border-[#e09f3e]/30">
+                  <Suspense fallback={null}>
+                    <CountyCategoryIcon category={prompt.category} size={40} />
+                  </Suspense>
+                  <p className="text-sm uppercase tracking-wider text-[#e09f3e] font-semibold">
+                    County Clash · {prompt.category}
+                    {countyLandmark ? ' · Landmark clue' : ''}
+                  </p>
+                </div>
+              )}
+
+              <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
+                {prompt.prompt}
+              </h1>
+              {prompt.credit && (
+                <p className="text-base text-[#a89f91]">Submitted by {prompt.credit}</p>
+              )}
+
+              {prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
+                <OptionGrid options={roomState.bluffChoices.map((b) => b.text)} />
+              ) : prompt.options && prompt.options.length > 0 ? (
+                <OptionGrid options={prompt.options} />
+              ) : prompt.format === 'una_uhakika' && prompt.twistKind === 'closest_guess' ? (
+                <div className="space-y-2">
+                  <p className="text-4xl font-extrabold font-display text-[#e09f3e]">
+                    Type your best guess on your phone!
+                  </p>
+                  <p className="text-xl text-[#a89f91]">
+                    {prompt.unit ? `Your answer is in ${prompt.unit}. ` : ''}Closest wins, and near misses still earn points.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-2xl text-[#a89f91]">Tap your pick on your phone now!</p>
+              )}
+            </div>
+          </div>
+          </FitToHeight>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#f6f2ea]/10 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              {roomState.players.map((p) => (
+                <PlayerStatusChip key={p.id} player={p} compact={roomState.players.length > 5} />
+              ))}
+              <span className="font-mono-tabular text-base text-[#a89f91] ml-1">
+                {roomState.players.filter((p) => p.hasResponded).length}/{roomState.players.length} answered
+              </span>
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              <button
+                onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
+                className={`min-h-[2.75rem] px-5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap ${FOCUS_RING}`}
+              >
+                Reveal Early
+              </button>
+              <KeyHint phase={roomState.phase} />
+            </div>
           </div>
         </main>
       )}
 
       {/* ROUND REVEAL */}
       {roomState.phase === 'ROUND_REVEAL' && roomState.reveal && prompt && (
-        <main className="relative z-10 flex-1 min-h-0 flex flex-col justify-between gap-3 max-w-5xl mx-auto w-full py-2">
-          <div className="bg-[#201d1a] border border-[#2d936c]/50 rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-5 shrink-0">
-            <div className="space-y-2 min-w-0 flex-1">
-              <div className="flex items-center justify-between text-xs text-[#2d936c] font-semibold">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" /> Round Answer &amp; Cultural Note
-                  {roomState.reveal.category && (
-                    <span className="ml-1 text-[#e09f3e]">
-                      · {roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}
-                      {roomState.reveal.category}
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-4 max-w-[84rem] mx-auto w-full py-2">
+          <FitToHeight>
+            <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] gap-8 items-center">
+              <div className="min-w-0 space-y-5">
+                <div className="bg-[#201d1a] border border-[#2d936c]/50 rounded-3xl p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#2d936c] font-semibold">
+                    <span className="flex items-center gap-2">
+                      <CheckCircle2 className="w-5 h-5" /> The answer
+                      {roomState.reveal.category && (
+                        <span className="ml-1 text-[#e09f3e]">
+                          · {roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}
+                          {roomState.reveal.category}
+                        </span>
+                      )}
+                      {prompt.isAiGenerated && (
+                        <span className="ml-2 text-xs font-normal text-[#a89f91]">· AI generated</span>
+                      )}
                     </span>
+                    {roomState.reveal.coupleMatched !== undefined && (
+                      <span>
+                        {roomState.reveal.coupleMatched ? 'Couple Sync Match!' : 'Different Picks. Talk It Out!'}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2
+                    className={`${
+                      (roomState.reveal.bluffOptions?.length ?? 0) > 4
+                        ? 'text-3xl lg:text-4xl'
+                        : getTvPromptFontClass(roomState.reveal.correctAnswer)
+                    } font-extrabold font-display text-[#f6f2ea]`}
+                  >
+                    {roomState.reveal.correctAnswer}
+                  </h2>
+
+                  <p className="text-xl text-[#a89f91] leading-relaxed">{roomState.reveal.culturalNote}</p>
+
+                  {roomState.reveal.adaptiveHint && (
+                    <p className="text-base text-[#e09f3e] font-medium">{roomState.reveal.adaptiveHint}</p>
                   )}
-                  {prompt.isAiGenerated && (
-                    <span className="ml-2 text-[11px] font-normal text-[#a89f91]">· AI generated</span>
-                  )}
-                </span>
-                {roomState.reveal.coupleMatched !== undefined && (
-                  <span>
-                    {roomState.reveal.coupleMatched ? 'Couple Sync Match!' : 'Different Picks — Talk It Out!'}
-                  </span>
+                </div>
+
+                {roomState.reveal.bluffOptions && (
+                  <div
+                    className={`grid gap-3 ${
+                      roomState.reveal.bluffOptions.length > 6 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                    }`}
+                  >
+                    {roomState.reveal.bluffOptions.map((b) => (
+                      <div
+                        key={b.id}
+                        className={`${
+                          roomState.reveal!.bluffOptions!.length > 6 ? 'p-3' : 'p-4'
+                        } rounded-2xl border ${
+                          b.isReal ? 'bg-[#2d936c]/15 border-[#2d936c]' : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                        }`}
+                      >
+                        <div className="text-lg font-semibold text-[#f6f2ea] leading-snug">{b.text}</div>
+                        <div className="text-sm text-[#a89f91] mt-1.5">
+                          {b.isReal ? 'True Meaning' : `Bluff by ${b.authorName}`} ·{' '}
+                          <span className="font-mono-tabular">{b.voterIds?.length ?? 0} votes</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {roomState.reveal.voteTallies.map((vt, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-4 rounded-2xl border ${
+                          vt.isWinner ? 'bg-[#e09f3e]/15 border-[#e09f3e]' : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-lg text-[#f6f2ea]">{vt.label}</span>
+                          <span className="font-mono-tabular text-base text-[#e09f3e] shrink-0">{vt.count} votes</span>
+                        </div>
+                        <p className="text-sm text-[#a89f91] mt-1.5">{vt.voterNames.join(', ')}</p>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
-              <h2 className={`${getTvPromptFontClass(roomState.reveal.correctAnswer)} font-extrabold font-display text-[#f6f2ea]`}>
-                {roomState.reveal.correctAnswer}
-              </h2>
+              <div className="min-w-0 space-y-5">
+                {roomState.reveal.winners.length <= 4 && (
+                  <div className="hidden lg:block">
+                    <TvVisual
+                      prompt={prompt}
+                      landmark={countyLandmark}
+                      answer={roomState.reveal.correctAnswer}
+                      compact
+                    />
+                  </div>
+                )}
 
-              <p className="text-sm sm:text-base text-[#a89f91] leading-snug">
-                {roomState.reveal.culturalNote}
-              </p>
-
-              {roomState.reveal.adaptiveHint && (
-                <p className="text-xs text-[#e09f3e] font-medium">
-                  {roomState.reveal.adaptiveHint}
-                </p>
-              )}
+                <div className="space-y-2.5">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[#a89f91]">
+                    Points this round
+                  </h3>
+                  {roomState.reveal.winners.length > 0 ? (
+                    <div className={roomState.reveal.winners.length > 4 ? 'grid grid-cols-2 gap-2' : 'space-y-2'}>
+                      {roomState.reveal.winners.slice(0, 8).map((w, idx) => {
+                        const who = roomState.players.find((p) => p.id === w.playerId);
+                        return (
+                          <div
+                            key={`${w.playerId}-${idx}`}
+                            className="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10"
+                          >
+                            {who && <AvatarMark avatarId={who.avatarId} size={32} />}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-lg font-semibold text-[#f6f2ea] truncate leading-tight">{w.name}</p>
+                              <p className="text-sm text-[#a89f91] truncate leading-tight">{w.reason}</p>
+                            </div>
+                            <span className="font-mono-tabular text-2xl font-extrabold text-[#2d936c] shrink-0">
+                              +{w.points}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-lg text-[#a89f91]">Nobody scored this time. On to the next one!</p>
+                  )}
+                </div>
+              </div>
             </div>
+          </FitToHeight>
 
-            <Suspense fallback={null}>
-              {prompt.format === 'kitendawili' && (
-                <RiddleAnswerArt answer={roomState.reveal.correctAnswer} size={96} />
-              )}
-              {prompt.format === 'county_clash' && (
-                <div className="flex items-center gap-2.5 shrink-0">
-                  {roomState.reveal.category && (
-                    <CountyCategoryIcon category={roomState.reveal.category} size={52} />
-                  )}
-                  {countyLandmark && (
-                    <div className="w-36 sm:w-48 shrink-0">
-                      <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
-                    </div>
-                  )}
-                </div>
-              )}
-              {prompt.format === 'name_the_jam' && (
-                <div className="w-44 rounded-xl overflow-hidden shrink-0 hidden sm:block">
-                  <MusicGenreArt
-                    theme={prompt.musicTheme ?? prompt.category}
-                    era={prompt.musicEra}
-                  />
-                </div>
-              )}
-            </Suspense>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
-            {/* Bluff Reveal or Vote Tallies or Winners */}
-            {roomState.reveal.bluffOptions && (
-              <div className="grid grid-cols-2 gap-2.5">
-                {roomState.reveal.bluffOptions.map((b) => (
-                  <div
-                    key={b.id}
-                    className={`p-3 rounded-xl border ${
-                      b.isReal
-                        ? 'bg-[#2d936c]/15 border-[#2d936c]'
-                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
-                    }`}
-                  >
-                    <div className="text-sm font-semibold text-[#f6f2ea] leading-snug">{b.text}</div>
-                    <div className="text-xs text-[#a89f91] mt-1">
-                      {b.isReal ? 'True Meaning' : `Bluff by ${b.authorName}`} ·{' '}
-                      <span className="font-mono-tabular">{b.voterIds?.length ?? 0} votes</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
-              <div className="grid grid-cols-2 gap-2.5">
-                {roomState.reveal.voteTallies.map((vt, idx) => (
-                  <div
-                    key={idx}
-                    className={`p-3 rounded-xl border ${
-                      vt.isWinner
-                        ? 'bg-[#e09f3e]/15 border-[#e09f3e]'
-                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm text-[#f6f2ea]">{vt.label}</span>
-                      <span className="font-mono-tabular text-xs text-[#e09f3e] shrink-0">{vt.count} votes</span>
-                    </div>
-                    <p className="text-xs text-[#a89f91] mt-1">{vt.voterNames.join(', ')}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {roomState.reveal.winners.length > 0 && (
-              <div className="flex flex-wrap gap-2.5">
-                {roomState.reveal.winners.slice(0, 6).map((w, idx) => (
-                  <div
-                    key={`${w.playerId}-${idx}`}
-                    className="px-3.5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm"
-                  >
-                    <span className="font-semibold text-[#f6f2ea]">{w.name}</span>{' '}
-                    <span className="font-mono-tabular text-[#2d936c] font-bold">+{w.points}</span>{' '}
-                    <span className="text-xs text-[#a89f91]">· {w.reason}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-1 shrink-0">
+          <div className="flex items-center justify-between gap-4 pt-1 shrink-0">
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+              className={`min-h-[2.75rem] px-4 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-2 whitespace-nowrap ${FOCUS_RING}`}
             >
-              <Flag className="w-3.5 h-3.5 text-[#e09f3e]" />
+              <Flag className="w-4 h-4 text-[#e09f3e]" />
               {reportedQuestionIds[prompt.id] ? 'Reported ✓' : 'Report this question'}
             </button>
 
-            <button
-              onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
-              className="min-h-[52px] px-8 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center gap-2 hover:bg-[#ebb156] whitespace-nowrap"
-            >
-              {roomState.roundIndex + 1 >= roomState.totalRounds ? 'See Final Podium' : 'View Standings'}
-              <SkipForward className="w-4 h-4" />
-            </button>
+            <div className="flex flex-col items-end gap-1.5">
+              <button
+                autoFocus
+                onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
+                className={`min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg flex items-center gap-2.5 hover:bg-[#ebb156] whitespace-nowrap ${FOCUS_RING}`}
+              >
+                {roomState.roundIndex + 1 >= roomState.totalRounds ? 'See Final Podium' : 'View Standings'}
+                <SkipForward className="w-5 h-5" />
+              </button>
+              <KeyHint phase={roomState.phase} />
+            </div>
           </div>
         </main>
       )}
 
       {/* SCOREBOARD */}
-      {roomState.phase === 'SCOREBOARD' && (
-        <main className="flex-1 min-h-0 max-w-5xl mx-auto w-full flex flex-col justify-between gap-4 py-2">
-          <div className="flex items-center justify-between shrink-0">
-            <h2 className="text-3xl font-bold font-display text-[#f6f2ea]">Live Standings</h2>
-            <span className="text-sm text-[#a89f91] font-mono-tabular">
-              Next: Round {roomState.roundIndex + 2}/{roomState.totalRounds}
-              {roomState.roundIndex + 2 === roomState.totalRounds ? ' (2× Comeback!)' : ''}
-            </span>
-          </div>
+      {roomState.phase === 'SCOREBOARD' && (() => {
+        const ranked = rankByScore(roomState.players);
+        const topScore = ranked[0]?.player.score ?? 0;
+        // With 6 or more players the rows tighten so the whole table fits on a TV.
+        const dense = ranked.length > 5;
+        return (
+          <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-4 max-w-[72rem] mx-auto w-full py-2">
+            <div className="flex items-end justify-between gap-4 shrink-0">
+              <h2 className="text-5xl font-extrabold font-display text-[#f6f2ea]">Live Standings</h2>
+              <span className="text-lg text-[#a89f91] font-mono-tabular">
+                Next: Round {roomState.roundIndex + 2}/{roomState.totalRounds}
+                {roomState.roundIndex + 2 === roomState.totalRounds ? ' (2× Comeback!)' : ''}
+              </span>
+            </div>
 
-          <div className="grid sm:grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto content-start pr-1">
-            {roomState.players.map((p, idx) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono-tabular text-lg font-bold text-[#e09f3e] w-6 shrink-0">
-                    {idx + 1}
-                  </span>
-                  <AvatarMark avatarId={p.avatarId} size={38} />
-                  <div className="min-w-0">
-                    <p className="text-base font-bold text-[#f6f2ea] truncate">{p.name}</p>
-                    <p className="text-xs text-[#a89f91]">
-                      Streak {p.streak} · {p.stats.correctCount} correct
-                    </p>
+            <FitToHeight>
+              <div className={`flex flex-col ${dense ? 'gap-2' : 'gap-3'}`}>
+                {ranked.map(({ player: p, rank }) => (
+                  <div
+                    key={p.id}
+                    className={`relative overflow-hidden rounded-2xl border ${
+                      rank === 1 && topScore > 0
+                        ? 'bg-[#201d1a] border-[#e09f3e]/60'
+                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                    }`}
+                  >
+                    <div
+                      className={`absolute inset-y-0 left-0 transition-[width] duration-700 ${
+                        rank === 1 && topScore > 0 ? 'bg-[#e09f3e]/25' : 'bg-[#1b9aaa]/15'
+                      }`}
+                      style={{ width: `${scoreBarPercent(p.score, topScore)}%` }}
+                      aria-hidden="true"
+                    />
+                    <div className={`relative flex items-center gap-5 px-5 ${dense ? 'py-1.5' : 'py-3.5'}`}>
+                      <span className="w-12 flex items-center justify-center font-mono-tabular text-3xl font-extrabold text-[#e09f3e] shrink-0">
+                        {rank === 1 && topScore > 0 ? <Crown className="w-8 h-8" aria-label="Leader" /> : rank}
+                      </span>
+                      <AvatarMark avatarId={p.avatarId} size={dense ? 40 : 56} />
+                      <div className="min-w-0 flex-1">
+                        <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-[#f6f2ea] truncate leading-tight`}>
+                          {p.name}
+                        </p>
+                        <p className="text-base text-[#a89f91] leading-tight">
+                          Streak {p.streak} · {p.stats.correctCount} correct
+                        </p>
+                      </div>
+                      {p.lastPointsDelta > 0 && (
+                        <span className="font-mono-tabular text-xl font-bold text-[#2d936c] shrink-0">
+                          +{p.lastPointsDelta}
+                        </span>
+                      )}
+                      <span
+                        className={`font-mono-tabular ${dense ? 'text-3xl' : 'text-4xl'} font-extrabold text-[#f6f2ea] min-w-[5.5rem] text-right shrink-0`}
+                      >
+                        {p.score}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <div className="text-right shrink-0 ml-2">
-                  <p className="text-xl font-bold font-mono-tabular text-[#f6f2ea]">{p.score}</p>
-                  {p.lastPointsDelta > 0 && (
-                    <p className="text-xs font-mono-tabular text-[#2d936c]">+{p.lastPointsDelta}</p>
-                  )}
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </FitToHeight>
 
-          <div className="flex justify-end shrink-0">
-            <button
-              onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
-              className="min-h-[52px] px-8 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base hover:bg-[#ebb156] whitespace-nowrap"
-            >
-              Launch Next Round
-            </button>
-          </div>
-        </main>
-      )}
+            <div className="flex justify-end shrink-0">
+              <div className="flex flex-col items-end gap-1.5">
+                <button
+                  autoFocus
+                  onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
+                  className={`min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg hover:bg-[#ebb156] whitespace-nowrap ${FOCUS_RING}`}
+                >
+                  Launch Next Round
+                </button>
+                <KeyHint phase={roomState.phase} />
+              </div>
+            </div>
+          </main>
+        );
+      })()}
 
       {/* GAME OVER */}
       {roomState.phase === 'GAME_OVER' && (() => {
         const { champions, sorted, ranks, awards } = computeAwards(roomState.players);
         return (
-          <main className="relative z-10 flex-1 max-w-5xl mx-auto w-full flex flex-col justify-center space-y-6 py-4">
+          <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold text-[#e09f3e]">Game Night Complete</p>
               <h1 className="text-4xl sm:text-6xl font-extrabold font-display text-[#f6f2ea]">
