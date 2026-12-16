@@ -40,7 +40,7 @@ section('1. content: every twist question is well formed');
   const traps = TWIST_DECK.filter((q) => q.twistKind === 'trap');
   const myths = TWIST_DECK.filter((q) => q.twistKind === 'myth_fact');
   const guesses = TWIST_DECK.filter((q) => q.twistKind === 'closest_guess');
-  ok(traps.length >= 8 && myths.length >= 8 && guesses.length >= 6, `healthy mix: ${traps.length} traps, ${myths.length} myth/fact, ${guesses.length} closest guess`);
+  ok(traps.length >= 16 && myths.length >= 17 && guesses.length >= 13, `healthy mix: ${traps.length} traps, ${myths.length} myth/fact, ${guesses.length} closest guess`);
   ok(traps.length + myths.length + guesses.length === TWIST_DECK.length, 'every item has a known twist kind');
 
   ok(traps.every((q) => q.options?.length === 4 && q.options[q.correctIndex!] === q.answer && new Set(q.options).size === 4),
@@ -49,6 +49,10 @@ section('1. content: every twist question is well formed');
     'myth/fact: options are exactly Kweli then Uongo and the answer matches');
   ok(myths.some((q) => q.correctIndex === 0) && myths.some((q) => q.correctIndex === 1), 'myth/fact has both facts and myths so "always Kweli" does not work');
   ok(guesses.every((q) => Number.isFinite(q.numericAnswer) && !!q.unit), 'closest guess: numeric answer and unit are set');
+  ok(guesses.filter((q) => q.unit === 'year').length >= 5 && guesses.filter((q) => q.unit === 'year').every((q) => q.scoreScale === 30),
+    'every year question measures "close" in years (scale 30), not in percent of the year');
+  ok(guesses.filter((q) => q.unit !== 'year').every((q) => q.scoreScale === undefined),
+    'non-year questions keep the default percent-based scoring');
   ok(guesses.every((q) => q.options?.length === 4 && q.correctIndex === 0 && q.options[0] === q.answer),
     'closest guess: Lite-mode fallback options include the answer first');
   ok(traps.every((q) => !!q.englishPrompt) && guesses.every((q) => !!q.englishPrompt) && myths.every((q) => !!q.englishPrompt),
@@ -87,6 +91,17 @@ section('3. closest-guess scoring rules');
 
   r = run([900, 1100]);
   ok(r[0].points === 200 && r[1].points === 200, 'a tie for nearest gives both players the full points');
+
+  // Year questions: 10% of 1899 is 190 years, so they score against a scale of 30 instead.
+  const years = (guesses: number[], scale?: number) =>
+    scoreClosestGuesses(guesses.map((g, i) => ({ playerId: `y${i}`, guess: g, submittedAt: i })), 1899, 300, scale);
+  r = years([1899, 1897, 1892, 1950], 30);
+  ok(r[0].points === 300 + BULLSEYE_BONUS, 'year: the exact year is a bullseye');
+  ok(r[1].points === 150, 'year: 2 years out earns half');
+  ok(r[2].points === 75, 'year: 7 years out earns a quarter');
+  ok(r[3].points === 0, 'year: 51 years out earns nothing');
+  r = years([1899, 1950]);
+  ok(r[1].points === 150, 'without a scale a 51 year miss on 1899 would wrongly earn half (this is why years need one)');
 
   r = scoreClosestGuesses([{ playerId: 'a', guess: 1899, submittedAt: 1 }], 1899, 300);
   ok(r[0].points === 300 + BULLSEYE_BONUS, 'a lone bullseye scores');

@@ -167,6 +167,12 @@ export interface PromptItem {
   numericAnswer?: number;
   /** closest_guess only: what the number measures, e.g. "metres" or "km". */
   unit?: string;
+  /**
+   * closest_guess only: the yardstick for "within 10%" and "within 25%".
+   * Leave unset to use the true value itself. Year questions set this to 30,
+   * so "within 10%" means within 3 years instead of within 190 years.
+   */
+  scoreScale?: number;
 }
 
 export type RiddleModerationStatus = 'pending' | 'approved' | 'rejected';

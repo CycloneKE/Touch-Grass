@@ -1693,7 +1693,7 @@ export class GameEngine {
 
       const target = prompt.numericAnswer as number;
       const unitSuffix = prompt.unit ? ` ${prompt.unit}` : '';
-      const results = scoreClosestGuesses(guessEntries, target, basePoints);
+      const results = scoreClosestGuesses(guessEntries, target, basePoints, prompt.scoreScale);
       const tallyMap = new Map<number, string[]>();
 
       for (const r of results) {

@@ -9,6 +9,7 @@
  *  - A bullseye (exactly right) earns an extra 100 points.
  *  - Players who miss the top spot still earn something if they were close:
  *    within 10% of the true value earns half the points, within 25% earns a quarter.
+ *    (Year questions measure 10% and 25% against a scale of 30 instead, see scoreScale.)
  *  - Anyone who finished first or within 10% counts as "correct" for streaks.
  */
 
@@ -52,15 +53,22 @@ export function formatGuess(n: number): string {
 export function scoreClosestGuesses(
   entries: GuessEntry[],
   target: number,
-  basePoints: number
+  basePoints: number,
+  /**
+   * What "10%" and "25%" are measured against. Defaults to the true value.
+   * Years need a small scale (for example 30), because 10% of the year 1899
+   * is 190 years, which would make almost any guess look close.
+   */
+  scale?: number
 ): GuessResult[] {
   if (entries.length === 0) return [];
 
+  const yardstick = scale && scale > 0 ? scale : Math.abs(target);
   const withDiff = entries.map((e) => ({ ...e, diff: Math.abs(e.guess - target) }));
   const best = Math.min(...withDiff.map((e) => e.diff));
 
   return withDiff.map((e) => {
-    const relative = target === 0 ? e.diff : e.diff / Math.abs(target);
+    const relative = yardstick === 0 ? e.diff : e.diff / yardstick;
 
     if (e.diff === best) {
       const bullseye = e.diff === 0;
