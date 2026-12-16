@@ -1,0 +1,18 @@
+# Tells Nixpacks (the build tool Coolify uses) exactly how to build and run Touch Grass,
+# so it cannot guess that this is a static site.
+#
+# Touch Grass is a long-running Node.js server with WebSockets. It must be started with
+# `npm start`; publishing only the built files would leave rooms, phones and AI prompts
+# without a server.
+
+[variables]
+NIXPACKS_NODE_VERSION = "22"
+
+[phases.install]
+cmds = ["npm install"]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+cmd = "npm start"

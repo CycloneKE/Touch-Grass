@@ -1,3 +1,4 @@
+import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
@@ -66,6 +67,7 @@ export function LandingHub({
   const [joinCode, setJoinCode] = useState(initialJoinCode.toUpperCase());
   const [creatingRoom, setCreatingRoom] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [hostError, setHostError] = useState<string | null>(null);
   const [checkingJoin, setCheckingJoin] = useState(false);
 
   const [communityRiddles, setCommunityRiddles] = useState<CommunityRiddlePublic[]>([]);
@@ -100,26 +102,20 @@ export function LandingHub({
 
   const handleCreateRoom = async () => {
     setCreatingRoom(true);
-    setJoinError(null);
+    setHostError(null);
     try {
-      const res = await fetch('/api/rooms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode,
-          occasion,
-          energy,
-          languageMix,
-          musicTheme,
-          musicEra,
-          totalRounds: 7,
-        }),
+      const data = await createRoomRequest({
+        mode,
+        occasion,
+        energy,
+        languageMix,
+        musicTheme,
+        musicEra,
+        totalRounds: 7,
       });
-      if (!res.ok) throw new Error('Could not create game room.');
-      const data = await res.json();
       onHostCreated(data.code, data.hostSecret);
     } catch (err) {
-      setJoinError(err instanceof Error ? err.message : 'Unable to start host room.');
+      setHostError(err instanceof Error ? err.message : SERVER_UNREACHABLE_MESSAGE);
     } finally {
       setCreatingRoom(false);
     }
@@ -135,14 +131,16 @@ export function LandingHub({
     setCheckingJoin(true);
     setJoinError(null);
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(cleaned)}`);
-      if (!res.ok) {
+      const result = await checkRoom(cleaned);
+      if (result === 'invalid') {
+        setJoinError('Room codes use only letters and numbers. Check the code on the shared screen.');
+      } else if (result === 'missing') {
         setJoinError(`Room "${cleaned}" was not found. Confirm the code on the shared screen.`);
-        return;
+      } else if (result === 'unreachable') {
+        setJoinError(SERVER_UNREACHABLE_MESSAGE);
+      } else {
+        onJoinRoom(cleaned);
       }
-      onJoinRoom(cleaned);
-    } catch {
-      setJoinError('Network issue checking room. Try again.');
     } finally {
       setCheckingJoin(false);
     }
@@ -291,6 +289,15 @@ export function LandingHub({
                   Lite Pass &amp; Play
                 </button>
               </div>
+
+              {hostError && (
+                <p
+                  role="alert"
+                  className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-sm text-[#f6f2ea] font-medium max-w-xl"
+                >
+                  {hostError}
+                </p>
+              )}
 
               <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#a89f91]">
                 <span>Free for guests</span>
@@ -536,6 +543,14 @@ export function LandingHub({
               >
                 {creatingRoom ? 'Launching Host Lobby...' : 'Launch With These Settings'}
               </button>
+              {hostError && (
+                <p
+                  role="alert"
+                  className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-sm text-[#f6f2ea] font-medium"
+                >
+                  {hostError}
+                </p>
+              )}
             </div>
           </div>
         </section>

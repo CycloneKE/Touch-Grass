@@ -572,7 +572,7 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Who in this room is MOST LIKELY to say "Niko hapo Town, five minutes" while still in the shower?',
     englishPrompt: 'Who is most likely to claim they are "five minutes away" while still getting ready?',
     answer: 'Majority vote wins!',
-    culturalNote: 'Kenyan Standard Time (KST) strikes again—vote on your phones now!',
+    culturalNote: 'Kenyan Standard Time (KST) strikes again. Everyone votes for the person who fits best!',
     reviewed: false,
     reviewerNote: 'Verify safe group banter.',
   },
@@ -720,6 +720,9 @@ export function filterSongCatalog(
   return songs;
 }
 
+/** How many recently dealt questions a device or server remembers between games. */
+export const RECENT_PROMPT_MEMORY = 60;
+
 export function buildCuratedDeck(params: {
   mode: PlayMode;
   occasion: OccasionType;
@@ -731,7 +734,10 @@ export function buildCuratedDeck(params: {
   musicEra?: MusicEraFilter;
   songCatalog?: SongCatalogItem[];
   countyFacts?: CountyFactItem[];
+  /** Ids dealt in recent games. They are held back unless nothing fresh is left. */
+  recentIds?: Iterable<string>;
 }): PromptItem[] {
+  const recent = new Set(params.recentIds ?? []);
   const allExtras = params.extraPrompts ?? [];
   const enabledFormatSet = new Set(MODE_ENABLED_FORMATS[params.mode]);
 
@@ -757,6 +763,9 @@ export function buildCuratedDeck(params: {
       if (item.occasions.includes(params.occasion)) relevance += 4;
       if (item.energies.includes(params.energy)) relevance += 3;
       if (item.isAiGenerated) relevance += 8;
+      // Seen in a recent game: sort it behind every fresh question, but keep it
+      // available so a small format (a handful of items) never runs dry.
+      if (recent.has(item.id)) relevance -= 100;
       return { item, relevance };
     })
     .sort((a, b) => b.relevance - a.relevance)

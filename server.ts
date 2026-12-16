@@ -476,8 +476,16 @@ async function bootstrap() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    // An unknown /api address must answer with an error the app can read, never the home page.
+    app.use('/api', (_req, res) => {
+      res.status(404).json({ error: 'Not found' });
+    });
+    // Real pages get the app shell. Any other address gets the same shell with a 404 status,
+    // and the app then shows its "page not found" screen.
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|(?:host|play|join)\/[^/]+)\/?$/;
+    app.get('*', (req, res) => {
+      const known = req.path === '/' || SPA_PATHS.test(req.path);
+      res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));
     });
   }
 

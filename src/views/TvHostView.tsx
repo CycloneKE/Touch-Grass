@@ -17,8 +17,9 @@ import {
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { KitengeBackdrop, KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
-import { matchCountyLandmark } from '../components/art/CountyClashArt';
-import { RecapCardModal, computeAwards } from '../components/RecapCardModal';
+import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
+import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
@@ -26,12 +27,6 @@ import { useRoomSocket } from '../lib/useRoomSocket';
 
 const RoundIntroCard = lazy(() =>
   import('../components/art/RoundIntroCard').then((m) => ({ default: m.RoundIntroCard }))
-);
-const CountyCategoryIcon = lazy(() =>
-  import('../components/art/CountyClashArt').then((m) => ({ default: m.CountyCategoryIcon }))
-);
-const CountyLandmarkMedia = lazy(() =>
-  import('../components/art/CountyLandmarkMedia').then((m) => ({ default: m.CountyLandmarkMedia }))
 );
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
@@ -275,11 +270,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       roomState.phase === 'QUESTION_ACTIVE');
   const countyLandmark =
     prompt?.format === 'county_clash'
-      ? matchCountyLandmark(
-          prompt.countyName ?? roomState.reveal?.countyName,
-          prompt.prompt,
-          roomState.reveal?.correctAnswer ?? ''
-        )
+      ? matchCountyLandmark(prompt.countyName ?? roomState.reveal?.countyName, prompt.id)
       : null;
 
   return (
@@ -1114,13 +1105,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
       {/* GAME OVER */}
       {roomState.phase === 'GAME_OVER' && (() => {
-        const { champion, riddleMaster, shengBoss, fastest, sorted } = computeAwards(roomState.players);
+        const { champions, sorted, ranks, awards } = computeAwards(roomState.players);
         return (
           <main className="relative z-10 flex-1 max-w-5xl mx-auto w-full flex flex-col justify-center space-y-6 py-4">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold text-[#e09f3e]">Game Night Complete</p>
               <h1 className="text-4xl sm:text-6xl font-extrabold font-display text-[#f6f2ea]">
-                {champion ? `${champion.name} takes the crown!` : 'Final Podium'}
+                {championHeadline(champions, 'takes the crown!')}
               </h1>
             </div>
 
@@ -1128,35 +1119,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               <PodiumIllustration players={roomState.players} />
             </Suspense>
 
-            <div className="grid sm:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Riddle Master</p>
-                <p className="text-xl font-bold font-display text-[#f6f2ea]">
-                  {riddleMaster?.name ?? '—'}
-                </p>
-                <p className="text-xs text-[#e09f3e]">
-                  {riddleMaster?.stats.riddlesSolved ?? 0} vitendawili solved
-                </p>
+            {awards.length > 0 && (
+              <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
+                {awards.map((aw) => (
+                  <div key={aw.key} className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
+                    <p className="text-xs text-[#a89f91]">{aw.title}</p>
+                    <p className="text-xl font-bold font-display text-[#f6f2ea]">{aw.name}</p>
+                    <p className="text-xs text-[#e09f3e]">{aw.detail}</p>
+                  </div>
+                ))}
               </div>
-              <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Sheng Boss</p>
-                <p className="text-xl font-bold font-display text-[#f6f2ea]">
-                  {shengBoss?.name ?? '—'}
-                </p>
-                <p className="text-xs text-[#e09f3e]">
-                  {shengBoss?.stats.bluffsFooled ?? 0} friends fooled
-                </p>
-              </div>
-              <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Fastest Finger</p>
-                <p className="text-xl font-bold font-display text-[#f6f2ea]">{fastest?.name ?? '—'}</p>
-                <p className="text-xs text-[#e09f3e]">
-                  {fastest?.stats.fastestAnswerMs
-                    ? `${(fastest.stats.fastestAnswerMs / 1000).toFixed(1)}s reaction`
-                    : 'Steady hands'}
-                </p>
-              </div>
-            </div>
+            )}
 
             <div className="grid sm:grid-cols-2 gap-3">
               {sorted.map((p, i) => (
@@ -1165,7 +1138,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   className="flex items-center justify-between p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{i + 1}</span>
+                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
                     <AvatarMark avatarId={p.avatarId} size={36} />
                     <span className="font-semibold text-[#f6f2ea]">{p.name}</span>
                   </div>

@@ -14,21 +14,16 @@ import {
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
-import { matchCountyLandmark } from '../components/art/CountyClashArt';
-import { RecapCardModal, computeAwards } from '../components/RecapCardModal';
+import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
+import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
-import { buildCuratedDeck, formatPromptText } from '../shared/decks';
+import { buildCuratedDeck, formatPromptText, RECENT_PROMPT_MEMORY } from '../shared/decks';
 
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
-);
-const CountyCategoryIcon = lazy(() =>
-  import('../components/art/CountyClashArt').then((m) => ({ default: m.CountyCategoryIcon }))
-);
-const CountyLandmarkMedia = lazy(() =>
-  import('../components/art/CountyLandmarkMedia').then((m) => ({ default: m.CountyLandmarkMedia }))
 );
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
@@ -80,6 +75,101 @@ type LocalStage =
 
 type BluffSubPhase = 'write' | 'vote' | null;
 
+const MIN_PLAYERS: Record<PlayMode, number> = { couples: 2, squad: 3, big_room: 3 };
+const DEFAULT_SQUAD_NAMES = ['Wanjiku', 'Otieno', 'Amina'];
+const SAVED_GAME_KEY = 'tg_lite_game_v1';
+const RECENT_KEY = 'tg_recent_prompts_v1';
+const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+/** Points for one correct answer in this round, before the 2x final-round multiplier. */
+function pointsPerCorrect(prompt: PromptItem): number {
+  if (prompt.format === 'sheng_bluff') return 300;
+  if (prompt.format === 'icebreaker') {
+    if (prompt.icebreakerSubType === 'most_likely') return 150;
+    if (prompt.icebreakerSubType === 'couple_match') return TIER_POINTS[prompt.tier];
+    return 120;
+  }
+  return TIER_POINTS[prompt.tier];
+}
+
+function normalizeText(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Returns a message if the list of names cannot start a game, otherwise null. */
+function validatePlayerNames(names: string[], minPlayers: number): string | null {
+  if (names.some((n) => !n.trim())) return 'Every player needs a name. Fill in or remove the empty one.';
+  const seen = new Set<string>();
+  for (const name of names) {
+    const key = normalizeText(name);
+    if (seen.has(key)) return `Two players are both called "${name.trim()}". Give each player a different name.`;
+    seen.add(key);
+  }
+  if (names.length < minPlayers) {
+    return `This mode needs at least ${minPlayers} players. Add ${minPlayers - names.length} more.`;
+  }
+  return null;
+}
+
+function loadRecentPromptIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberPromptIds(ids: string[]) {
+  try {
+    const next = [...loadRecentPromptIds(), ...ids].slice(-RECENT_PROMPT_MEMORY);
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // Private browsing or a full disk: repeat protection is a nicety, never required.
+  }
+}
+
+interface SavedLiteGame {
+  savedAt: number;
+  mode: PlayMode;
+  occasion: OccasionType;
+  energy: EnergyLevel;
+  languageMix: LanguageMix;
+  musicTheme: MusicThemeFilter;
+  musicEra: MusicEraFilter;
+  spiceConsent: boolean;
+  playerNames: string[];
+  stage: LocalStage;
+  players: PlayerPublic[];
+  deck: PromptItem[];
+  roundIdx: number;
+  turnPlayerIdx: number;
+  shuffledOpts: string[];
+  shuffledCorrect: number;
+  turnPicks: Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean }>;
+  bluffSubPhase: BluffSubPhase;
+  localBluffTexts: Record<string, string>;
+  localBluffChoices: BluffOptionPublic[];
+  localBluffReveal: BluffOptionPublic[] | null;
+}
+
+function loadSavedGame(): SavedLiteGame | null {
+  try {
+    const raw = window.sessionStorage.getItem(SAVED_GAME_KEY);
+    if (!raw) return null;
+    const g = JSON.parse(raw) as SavedLiteGame;
+    if (!g || typeof g.savedAt !== 'number' || Date.now() - g.savedAt > SAVED_GAME_MAX_AGE_MS) return null;
+    if (g.stage === 'SETUP' || g.stage === 'GAME_OVER') return null;
+    if (!Array.isArray(g.players) || !Array.isArray(g.deck) || g.deck.length === 0) return null;
+    // A refresh in the middle of a private turn must not show the prompt to whoever is holding the screen.
+    if (g.stage === 'PLAYER_TURN') g.stage = 'PASS_CURTAIN';
+    return g;
+  } catch {
+    return null;
+  }
+}
+
 function shuffleOptions(item: PromptItem): { options: string[]; correctIndex: number } {
   const opts = item.options ?? ['Completed (+150 pts)', 'Skip (Zero Penalty)'];
   if (typeof item.correctIndex !== 'number') {
@@ -101,19 +191,29 @@ function shuffleOptions(item: PromptItem): { options: string[]; correctIndex: nu
 }
 
 export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPlayViewProps) {
-  const [mode, setMode] = useState<PlayMode>(initialConfig.mode);
-  const [energy, setEnergy] = useState<EnergyLevel>(initialConfig.energy);
-  const [languageMix, setLanguageMix] = useState<LanguageMix>(initialConfig.languageMix);
-  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(initialConfig.musicTheme ?? 'all');
-  const [musicEra, setMusicEra] = useState<MusicEraFilter>(initialConfig.musicEra ?? 'all');
+  // A refresh must not wipe a game in progress: pick it up from this tab's session storage.
+  const [saved] = useState<SavedLiteGame | null>(loadSavedGame);
+  const [resumedNotice, setResumedNotice] = useState(saved !== null);
+  // The welcome-back banner belongs to the screen the player came back to; it goes once play moves on.
+  const [resumeKey] = useState(saved ? `${saved.stage}-${saved.roundIdx}-${saved.turnPlayerIdx}` : null);
+
+  const [mode, setMode] = useState<PlayMode>(saved?.mode ?? initialConfig.mode);
+  const [occasion] = useState<OccasionType>(saved?.occasion ?? initialConfig.occasion);
+  const [energy, setEnergy] = useState<EnergyLevel>(saved?.energy ?? initialConfig.energy);
+  const [languageMix, setLanguageMix] = useState<LanguageMix>(saved?.languageMix ?? initialConfig.languageMix);
+  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? 'all');
+  const [musicEra, setMusicEra] = useState<MusicEraFilter>(saved?.musicEra ?? initialConfig.musicEra ?? 'all');
   const [liveSongs, setLiveSongs] = useState<SongCatalogItem[] | undefined>(undefined);
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
-  const [spiceConsent, setSpiceConsent] = useState(false);
+  const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
   const [playerNames, setPlayerNames] = useState<string[]>(
-    initialConfig.mode === 'couples' ? ['Partner 1', 'Partner 2'] : ['Wanjiku', 'Otieno', 'Amina']
+    saved?.playerNames ??
+      (initialConfig.mode === 'couples' ? ['Partner 1', 'Partner 2'] : DEFAULT_SQUAD_NAMES)
   );
   const [newName, setNewName] = useState('');
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [bluffError, setBluffError] = useState<string | null>(null);
 
   // Optional AI custom round (preview + host approval required)
   const [aiTopic, setAiTopic] = useState('');
@@ -130,23 +230,23 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
 
   // Active game state
-  const [stage, setStage] = useState<LocalStage>('SETUP');
-  const [players, setPlayers] = useState<PlayerPublic[]>([]);
-  const [deck, setDeck] = useState<PromptItem[]>([]);
-  const [roundIdx, setRoundIdx] = useState(0);
-  const [turnPlayerIdx, setTurnPlayerIdx] = useState(0);
-  const [shuffledOpts, setShuffledOpts] = useState<string[]>([]);
-  const [shuffledCorrect, setShuffledCorrect] = useState(0);
+  const [stage, setStage] = useState<LocalStage>(saved?.stage ?? 'SETUP');
+  const [players, setPlayers] = useState<PlayerPublic[]>(saved?.players ?? []);
+  const [deck, setDeck] = useState<PromptItem[]>(saved?.deck ?? []);
+  const [roundIdx, setRoundIdx] = useState(saved?.roundIdx ?? 0);
+  const [turnPlayerIdx, setTurnPlayerIdx] = useState(saved?.turnPlayerIdx ?? 0);
+  const [shuffledOpts, setShuffledOpts] = useState<string[]>(saved?.shuffledOpts ?? []);
+  const [shuffledCorrect, setShuffledCorrect] = useState(saved?.shuffledCorrect ?? 0);
   const [turnPicks, setTurnPicks] = useState<
     Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean }>
-  >({});
+  >(saved?.turnPicks ?? {});
 
   // Fibbage-style Sheng Bluff state in Pass & Play (when players.length >= 3)
-  const [bluffSubPhase, setBluffSubPhase] = useState<BluffSubPhase>(null);
+  const [bluffSubPhase, setBluffSubPhase] = useState<BluffSubPhase>(saved?.bluffSubPhase ?? null);
   const [localBluffInput, setLocalBluffInput] = useState('');
-  const [localBluffTexts, setLocalBluffTexts] = useState<Record<string, string>>({});
-  const [localBluffChoices, setLocalBluffChoices] = useState<BluffOptionPublic[]>([]);
-  const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(null);
+  const [localBluffTexts, setLocalBluffTexts] = useState<Record<string, string>>(saved?.localBluffTexts ?? {});
+  const [localBluffChoices, setLocalBluffChoices] = useState<BluffOptionPublic[]>(saved?.localBluffChoices ?? []);
+  const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(saved?.localBluffReveal ?? null);
 
   const [recapOpen, setRecapOpen] = useState(false);
   const aiAbortRef = useRef<AbortController | null>(null);
@@ -168,11 +268,69 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const currentPrompt = deck[roundIdx] ?? null;
   const isDouble = deck.length > 0 && roundIdx === deck.length - 1;
 
+  // Keep the game in this tab's session storage so a refresh resumes it.
+  useEffect(() => {
+    try {
+      if (stage === 'SETUP' || stage === 'GAME_OVER') {
+        window.sessionStorage.removeItem(SAVED_GAME_KEY);
+        return;
+      }
+      const snapshot: SavedLiteGame = {
+        savedAt: Date.now(),
+        mode,
+        occasion,
+        energy,
+        languageMix,
+        musicTheme,
+        musicEra,
+        spiceConsent,
+        playerNames,
+        stage,
+        players,
+        deck,
+        roundIdx,
+        turnPlayerIdx,
+        shuffledOpts,
+        shuffledCorrect,
+        turnPicks,
+        bluffSubPhase,
+        localBluffTexts,
+        localBluffChoices,
+        localBluffReveal,
+      };
+      window.sessionStorage.setItem(SAVED_GAME_KEY, JSON.stringify(snapshot));
+    } catch {
+      // Storage full or blocked: the game still works, it just cannot resume after a refresh.
+    }
+  }, [
+    stage, mode, occasion, energy, languageMix, musicTheme, musicEra, spiceConsent, playerNames, players, deck,
+    roundIdx, turnPlayerIdx, shuffledOpts, shuffledCorrect, turnPicks, bluffSubPhase, localBluffTexts,
+    localBluffChoices, localBluffReveal,
+  ]);
+
+  const handleExit = () => {
+    try {
+      window.sessionStorage.removeItem(SAVED_GAME_KEY);
+    } catch {
+      // ignore
+    }
+    onExitHome();
+  };
+
   const handleAddPlayer = (e: React.FormEvent) => {
     e.preventDefault();
     const maxAllowed = mode === 'couples' ? 2 : 8;
     const clean = newName.trim().slice(0, 18);
-    if (!clean || playerNames.length >= maxAllowed) return;
+    if (playerNames.length >= maxAllowed) return;
+    if (!clean) {
+      setSetupError('Type a name before pressing Add.');
+      return;
+    }
+    if (playerNames.some((n) => normalizeText(n) === normalizeText(clean))) {
+      setSetupError(`"${clean}" is already in the game. Use a different name.`);
+      return;
+    }
+    setSetupError(null);
     setPlayerNames((prev) => [...prev, clean]);
     setNewName('');
   };
@@ -314,9 +472,16 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   };
 
   const handleStartLocalGame = () => {
+    const problem = validatePlayerNames(playerNames, MIN_PLAYERS[mode]);
+    if (problem) {
+      setSetupError(problem);
+      return;
+    }
+    setSetupError(null);
+    setResumedNotice(false);
     const initialPlayers: PlayerPublic[] = playerNames.map((name, i) => ({
       id: `local-${i}`,
-      name,
+      name: name.trim(),
       avatarId: AVATAR_OPTIONS[i % AVATAR_OPTIONS.length].id,
       score: 0,
       streak: 0,
@@ -335,7 +500,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
     const generatedDeck = buildCuratedDeck({
       mode,
-      occasion: mode === 'couples' ? 'couples' : 'squad',
+      occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
       energy,
       totalRounds: 7,
       spiceEnabled: spiceConsent,
@@ -344,7 +509,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       musicEra,
       songCatalog: liveSongs,
       countyFacts: liveCountyFacts,
+      recentIds: loadRecentPromptIds(),
     });
+    rememberPromptIds(generatedDeck.map((d) => d.id));
 
     soundFx.playJoin();
     setPlayers(initialPlayers);
@@ -355,7 +522,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const resolveLocalRound = (finalPicks: typeof turnPicks) => {
     if (!currentPrompt) return;
     const multiplier = isDouble ? 2 : 1;
-    const basePts = TIER_POINTS[currentPrompt.tier] * multiplier;
+    const basePts = pointsPerCorrect(currentPrompt) * multiplier;
 
     const updated = players.map((p) => ({
       ...p,
@@ -375,7 +542,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         voterMap.get(chosen.id)?.push(p.id);
 
         if (chosen.isReal) {
-          const pts = 300 * multiplier;
+          const pts = basePts;
           p.score += pts;
           p.streak += 1;
           p.lastPointsDelta += pts;
@@ -417,20 +584,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       Object.values(finalPicks).forEach((pk) => {
         if (pk.targetId) tally.set(pk.targetId, (tally.get(pk.targetId) ?? 0) + 1);
       });
-      let bestId = '';
-      let maxV = 0;
-      for (const [id, c] of tally.entries()) {
-        if (c > maxV) {
-          maxV = c;
-          bestId = id;
-        }
-      }
-      const winner = updated.find((p) => p.id === bestId);
-      if (winner) {
-        const pts = 150 * multiplier;
-        winner.score += pts;
-        winner.lastPointsDelta = pts;
-      }
+      const maxV = Math.max(0, ...tally.values());
+      // Everyone tied on the most votes shares the win, and each gets the full award.
+      updated
+        .filter((p) => maxV > 0 && (tally.get(p.id) ?? 0) === maxV)
+        .forEach((winner) => {
+          winner.score += basePts;
+          winner.lastPointsDelta = basePts;
+        });
     } else if (currentPrompt.format === 'icebreaker') {
       updated.forEach((p) => {
         const pk = finalPicks[p.id];
@@ -443,7 +604,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           p.stats.skippedCount += 1;
           return;
         }
-        const pts = 120 * multiplier;
+        const pts = basePts;
         p.score += pts;
         p.lastPointsDelta = pts;
       });
@@ -476,6 +637,20 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     const activePlayer = players[turnPlayerIdx];
     const clean = localBluffInput.trim().slice(0, 80);
     if (!activePlayer || !clean || !currentPrompt) return;
+
+    const cleanKey = normalizeText(clean);
+    if (cleanKey === normalizeText(currentPrompt.answer)) {
+      setBluffError('That is too close to the real meaning. Write a different bluff.');
+      return;
+    }
+    const duplicateOf = players.find(
+      (p) => p.id !== activePlayer.id && localBluffTexts[p.id] && normalizeText(localBluffTexts[p.id]) === cleanKey
+    );
+    if (duplicateOf) {
+      setBluffError('Another player already wrote that bluff. Write a different one.');
+      return;
+    }
+    setBluffError(null);
 
     soundFx.playTap();
     const nextTexts = { ...localBluffTexts, [activePlayer.id]: clean };
@@ -545,11 +720,25 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     return activePicks.length >= 2 && activePicks.every((p) => p.optionIndex === activePicks[0].optionIndex);
   }, [currentPrompt, turnPicks]);
 
+  // "Most Likely To": who got the votes, so the reveal can name the person and show the count.
+  const mostLikelyResult = useMemo(() => {
+    if (currentPrompt?.icebreakerSubType !== 'most_likely') return null;
+    const counts = new Map<string, number>();
+    Object.values(turnPicks).forEach((pk) => {
+      if (pk.targetId) counts.set(pk.targetId, (counts.get(pk.targetId) ?? 0) + 1);
+    });
+    const tally = players
+      .map((p) => ({ player: p, votes: counts.get(p.id) ?? 0 }))
+      .sort((a, b) => b.votes - a.votes);
+    const top = tally[0]?.votes ?? 0;
+    return { tally, winners: top > 0 ? tally.filter((t) => t.votes === top).map((t) => t.player) : [] };
+  }, [currentPrompt, turnPicks, players]);
+
   return (
     <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
       <header className="flex items-center justify-between gap-4 pb-4 border-b border-[#f6f2ea]/10">
         <button
-          onClick={onExitHome}
+          onClick={handleExit}
           className="min-h-[42px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -560,6 +749,19 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           {stage === 'SETUP' ? 'Single device' : `${roundIdx + 1}/${deck.length}`}
         </span>
       </header>
+
+      {resumedNotice && resumeKey === `${stage}-${roundIdx}-${turnPlayerIdx}` && (
+        <p className="p-3 rounded-xl bg-[#2d936c]/15 border border-[#2d936c]/40 text-xs text-[#f6f2ea] flex items-center justify-between gap-3">
+          <span>Welcome back. Your game was picked up where you left off.</span>
+          <button
+            type="button"
+            onClick={() => setResumedNotice(false)}
+            className="min-h-[44px] px-3 text-[#a89f91] font-semibold"
+          >
+            Dismiss
+          </button>
+        </p>
+      )}
 
       {/* SETUP */}
       {stage === 'SETUP' && (
@@ -587,8 +789,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => {
                       setMode(m.id);
+                      setSetupError(null);
                       if (m.id === 'couples') {
                         setPlayerNames(['Partner 1', 'Partner 2']);
+                      } else {
+                        // Squad needs 3 to 8 players: keep who is there and top up with defaults.
+                        setPlayerNames((prev) => {
+                          const kept = prev.filter((n) => !/^Partner \d$/.test(n));
+                          if (kept.length >= 3) return kept;
+                          const fill = DEFAULT_SQUAD_NAMES.filter((n) => !kept.includes(n));
+                          return [...kept, ...fill].slice(0, Math.max(3, kept.length));
+                        });
                       }
                     }}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
@@ -707,17 +918,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="text"
                     value={name}
                     maxLength={18}
-                    onChange={(e) =>
-                      setPlayerNames((prev) => prev.map((n, i) => (i === idx ? e.target.value : n)))
-                    }
-                    className="flex-1 bg-transparent text-sm font-medium focus:outline-none"
+                    aria-label={`Player ${idx + 1} name`}
+                    onChange={(e) => {
+                      setSetupError(null);
+                      setPlayerNames((prev) => prev.map((n, i) => (i === idx ? e.target.value : n)));
+                    }}
+                    className="flex-1 min-w-0 bg-transparent text-sm font-medium focus:outline-none"
                   />
-                  {playerNames.length > 2 && (
+                  {playerNames.length > MIN_PLAYERS[mode] && (
                     <button
                       type="button"
-                      onClick={() => setPlayerNames((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#a89f91] hover:text-[#c83e37]"
-                      aria-label="Remove player"
+                      onClick={() => {
+                        setSetupError(null);
+                        setPlayerNames((prev) => prev.filter((_, i) => i !== idx));
+                      }}
+                      className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#a89f91] hover:text-[#c83e37]"
+                      aria-label={`Remove ${name.trim() || 'player'}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -731,7 +947,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 <input
                   type="text"
                   value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
+                  onChange={(e) => {
+                    setNewName(e.target.value);
+                    setSetupError(null);
+                  }}
                   placeholder="Add player name..."
                   className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm"
                 />
@@ -861,6 +1080,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             )}
           </div>
 
+          {setupError && (
+            <p
+              role="alert"
+              className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-sm text-[#f6f2ea] font-medium"
+            >
+              {setupError}
+            </p>
+          )}
+
           <button
             type="button"
             onClick={handleStartLocalGame}
@@ -956,17 +1184,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 {bluffSubPhase === 'write'
                   ? 'Write Fake Meaning'
                   : bluffSubPhase === 'vote'
-                  ? `Spot Truth (300 pts${isDouble ? ' × 2' : ''})`
-                  : `${currentPrompt.tier} · ${TIER_POINTS[currentPrompt.tier] * (isDouble ? 2 : 1)} pts${
-                      isDouble ? ' (2× Final)' : ''
-                    }`}
+                  ? `Spot Truth (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} pts${isDouble ? ', 2× Final' : ''})`
+                  : `${currentPrompt.format === 'icebreaker' ? 'Vibe Check' : currentPrompt.tier} · ${
+                      pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)
+                    } pts${isDouble ? ' (2× Final)' : ''}`}
               </span>
             </div>
 
             {(currentPrompt.format === 'county_clash' || currentPrompt.format === 'name_the_jam') && (() => {
               const landmark =
                 currentPrompt.format === 'county_clash'
-                  ? matchCountyLandmark(currentPrompt.countyName, currentPrompt.prompt, currentPrompt.answer)
+                  ? matchCountyLandmark(currentPrompt.countyName, currentPrompt.id)
                   : null;
               return (
                 <Suspense fallback={null}>
@@ -1005,13 +1233,21 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   maxLength={80}
                   required
                   value={localBluffInput}
-                  onChange={(e) => setLocalBluffInput(e.target.value)}
+                  onChange={(e) => {
+                    setLocalBluffInput(e.target.value);
+                    setBluffError(null);
+                  }}
                   placeholder="Write a fake but believable meaning (max 80 chars)..."
                   className="w-full p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
                 />
                 <div className="text-right text-[11px] font-mono-tabular text-[#a89f91]">
                   {localBluffInput.length}/80
                 </div>
+                {bluffError && (
+                  <p role="alert" className="text-sm text-[#c83e37] font-medium">
+                    {bluffError}
+                  </p>
+                )}
               </div>
               <button
                 type="submit"
@@ -1116,7 +1352,26 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <span className="text-[11px] text-[#a89f91]">AI generated</span>
                 )}
               </div>
-              <h2 className="text-2xl font-extrabold font-display">{currentPrompt.answer}</h2>
+              {mostLikelyResult ? (
+                <>
+                  <h2 className="text-2xl font-extrabold font-display">
+                    {mostLikelyResult.winners.length === 0
+                      ? 'Nobody got a vote'
+                      : mostLikelyResult.winners.length === 1
+                      ? `Most likely: ${mostLikelyResult.winners[0].name}`
+                      : `A tie: ${mostLikelyResult.winners.map((w) => w.name).join(' and ')}`}
+                  </h2>
+                  <ul className="text-sm text-[#a89f91] space-y-0.5">
+                    {mostLikelyResult.tally.map(({ player, votes }) => (
+                      <li key={player.id}>
+                        {player.name}: <span className="font-mono-tabular">{votes}</span> {votes === 1 ? 'vote' : 'votes'}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <h2 className="text-2xl font-extrabold font-display">{currentPrompt.answer}</h2>
+              )}
               <p className="text-sm text-[#a89f91] leading-relaxed">{currentPrompt.culturalNote}</p>
             </div>
             <Suspense fallback={null}>
@@ -1124,11 +1379,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 <RiddleAnswerArt answer={currentPrompt.answer} size={88} />
               )}
               {currentPrompt.format === 'county_clash' && (() => {
-                const landmark = matchCountyLandmark(
-                  currentPrompt.countyName,
-                  currentPrompt.prompt,
-                  currentPrompt.answer
-                );
+                const landmark = matchCountyLandmark(currentPrompt.countyName, currentPrompt.id);
                 return (
                   <div className="flex items-start gap-2.5 shrink-0">
                     {currentPrompt.category && (
@@ -1217,13 +1468,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
       {/* GAME OVER */}
       {stage === 'GAME_OVER' && (() => {
-        const { champion, riddleMaster, shengBoss, fastest, sorted } = computeAwards(players);
+        const { champions, sorted, ranks, awards } = computeAwards(players);
         return (
           <main className="my-auto space-y-6">
             <div className="text-center space-y-2">
               <p className="text-xs font-semibold text-[#e09f3e]">Pass &amp; Play Complete</p>
               <h1 className="text-4xl font-extrabold font-display">
-                {champion?.name} Wins!
+                {championHeadline(champions)}
               </h1>
             </div>
 
@@ -1231,29 +1482,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               <PodiumIllustration players={players} />
             </Suspense>
 
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Riddle Master</p>
-                <p className="text-base font-bold font-display">{riddleMaster?.name ?? '—'}</p>
-                <p className="text-xs text-[#e09f3e]">
-                  {riddleMaster?.stats.riddlesSolved ?? 0} vitendawili solved
-                </p>
+            {awards.length > 0 && (
+              <div className={`grid gap-3 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
+                {awards.map((aw) => (
+                  <div key={aw.key} className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
+                    <p className="text-xs text-[#a89f91]">{aw.title}</p>
+                    <p className="text-base font-bold font-display">{aw.name}</p>
+                    <p className="text-xs text-[#e09f3e]">{aw.detail}</p>
+                  </div>
+                ))}
               </div>
-              <div className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Sheng Boss</p>
-                <p className="text-base font-bold font-display">{shengBoss?.name ?? '—'}</p>
-                <p className="text-xs text-[#e09f3e]">
-                  {shengBoss?.stats.bluffsFooled ?? 0} friends fooled
-                </p>
-              </div>
-              <div className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                <p className="text-xs text-[#a89f91]">Fastest Finger</p>
-                <p className="text-base font-bold font-display">{fastest?.name ?? '—'}</p>
-                <p className="text-xs text-[#e09f3e]">
-                  {fastest?.stats.correctCount ?? 0} spots nailed
-                </p>
-              </div>
-            </div>
+            )}
 
             <div className="space-y-2.5">
               {sorted.map((p, i) => (
@@ -1262,7 +1501,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   className="flex items-center justify-between p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{i + 1}</span>
+                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
                     <AvatarMark avatarId={p.avatarId} size={34} />
                     <span className="font-semibold">{p.name}</span>
                   </div>
@@ -1280,7 +1519,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 Download Recap Card
               </button>
               <button
-                onClick={() => setStage('SETUP')}
+                onClick={() => {
+                  setSetupError(null);
+                  setResumedNotice(false);
+                  setStage('SETUP');
+                }}
                 className="min-h-[48px] rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />

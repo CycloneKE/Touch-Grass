@@ -3,15 +3,11 @@ import { ArrowLeft, Check, Heart, PlusCircle, Send, Share2 } from 'lucide-react'
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
-import { matchCountyLandmark } from '../components/art/CountyClashArt';
+import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
+import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { RecapCardModal } from '../components/RecapCardModal';
+import { checkRoom, SERVER_UNREACHABLE_MESSAGE, type RoomCheckResult } from '../lib/roomApi';
 
-const CountyCategoryIcon = lazy(() =>
-  import('../components/art/CountyClashArt').then((m) => ({ default: m.CountyCategoryIcon }))
-);
-const CountyLandmarkMedia = lazy(() =>
-  import('../components/art/CountyLandmarkMedia').then((m) => ({ default: m.CountyLandmarkMedia }))
-);
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
 );
@@ -79,6 +75,19 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   });
 
   const me = roomState?.players.find((p) => p.id === playerId) ?? null;
+
+  // Ask the server whether this room exists before the player types a nickname.
+  const [roomCheck, setRoomCheck] = useState<RoomCheckResult | 'checking'>('checking');
+  useEffect(() => {
+    let cancelled = false;
+    setRoomCheck('checking');
+    checkRoom(roomCode).then((result) => {
+      if (!cancelled) setRoomCheck(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [roomCode]);
 
   useEffect(() => {
     setBluffInput('');
@@ -164,6 +173,27 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
   // Pre-Join Nickname + Avatar Picker (Zero PII, < 10s entry)
   if (!hasSubmittedJoin || !me) {
+    if (roomCheck === 'missing' || roomCheck === 'invalid') {
+      return (
+        <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#e09f3e]">Room not found</p>
+            <h1 className="text-3xl font-extrabold font-display">
+              {roomCheck === 'invalid' ? 'That is not a room code' : `No room "${roomCode.toUpperCase()}"`}
+            </h1>
+            <p className="text-sm text-[#a89f91]">
+              Check the code on the TV or laptop. The host may also have closed the room.
+            </p>
+          </div>
+          <button
+            onClick={onExitHome}
+            className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
+          >
+            Back to home
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between p-5 max-w-md mx-auto">
         <header className="flex items-center justify-between h-12">
@@ -226,6 +256,15 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             </div>
           </div>
 
+          {roomCheck === 'unreachable' && (
+            <p
+              role="alert"
+              className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-sm text-[#f6f2ea] font-medium"
+            >
+              {SERVER_UNREACHABLE_MESSAGE}
+            </p>
+          )}
+
           {errorMsg && (
             <p
               role="alert"
@@ -256,11 +295,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const myRank = (roomState?.players.findIndex((p) => p.id === me.id) ?? 0) + 1;
   const countyLandmark =
     prompt?.format === 'county_clash'
-      ? matchCountyLandmark(
-          prompt.countyName ?? roomState?.reveal?.countyName,
-          prompt.prompt,
-          roomState?.reveal?.correctAnswer ?? ''
-        )
+      ? matchCountyLandmark(prompt.countyName ?? roomState?.reveal?.countyName, prompt.id)
       : null;
 
   return (
