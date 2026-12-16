@@ -25,6 +25,18 @@ This is a long-running Node server with WebSockets, not a static site.
 | Health check path | `/api/health` |
 | HTTPS | Required for phones |
 
+### Deploy with Docker (Coolify, Murzak, or any container host)
+
+The repository includes a `Dockerfile`, so a host can build from it instead of guessing
+the build steps (useful because Nixpacks is no longer actively developed).
+
+- In Coolify, choose the **Dockerfile** build pack. Set the port to `3000` and add the
+  `ADMIN_PASSWORD` variable.
+- To try it by hand: `docker build -t touch-grass .` then
+  `docker run -p 3000:3000 -e ADMIN_PASSWORD=choose-a-password touch-grass`.
+- The image runs as an unprivileged user and reports health through `/api/health`.
+- Run exactly one container. Game rooms are held in memory.
+
 ### Environment variables
 
 | Variable | Required | Purpose |
