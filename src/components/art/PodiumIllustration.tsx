@@ -62,14 +62,14 @@ export function PodiumIllustration({ players, className = '' }: PodiumIllustrati
         </div>
 
         {/* 1st Place Champion */}
-        <div className="flex flex-col items-center w-28 sm:w-36">
+        <div className="flex flex-col items-center w-28 sm:w-36 relative">
           {/* Illustrated Crown */}
           <svg
-            width="36"
-            height="22"
+            width="38"
+            height="24"
             viewBox="0 0 40 24"
             aria-hidden="true"
-            className="mb-1"
+            className="mb-1.5 crown-float-anim"
             xmlns="http://www.w3.org/2000/svg"
           >
             <polygon
@@ -82,14 +82,16 @@ export function PodiumIllustration({ players, className = '' }: PodiumIllustrati
           </svg>
           {first && (
             <>
-              <AvatarMark avatarId={first.avatarId} size={58} className="mb-2 ring-2 ring-[#e09f3e] rounded-2xl" />
+              <div className="mb-2 rounded-2xl p-0.5 ring-2 ring-[#e09f3e] winner-golden-aura">
+                <AvatarMark avatarId={first.avatarId} size={58} />
+              </div>
               <p className="text-sm sm:text-base font-extrabold text-[#e09f3e] truncate max-w-full">
                 {first.name}
               </p>
               <p className="text-xs font-mono-tabular text-[#f6f2ea] mb-2">{first.score} pts</p>
             </>
           )}
-          <div className="w-full h-28 rounded-t-xl bg-[#e09f3e] border-2 border-[#13110f] flex flex-col items-center justify-center">
+          <div className="w-full h-28 rounded-t-xl bg-[#e09f3e] border-2 border-[#13110f] flex flex-col items-center justify-center winner-golden-aura">
             <span className="font-mono-tabular font-extrabold text-2xl text-[#13110f]">1</span>
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#13110f]/80">
               Champion

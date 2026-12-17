@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
+import { AuthProvider } from './lib/authContext';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
 import { LegalView } from './views/LegalView';
@@ -7,6 +9,7 @@ import { NotFoundView } from './views/NotFoundView';
 import { PhoneControllerView } from './views/PhoneControllerView';
 import { PhotoCreditsView } from './views/PhotoCreditsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { DailyChallengeView } from './views/DailyChallengeView';
 import { TvHostView } from './views/TvHostView';
 import type {
   EnergyLevel,
@@ -27,6 +30,12 @@ type RouteState =
   | { view: 'credits' }
   | { view: 'not_found'; title?: string; message?: string }
   | {
+      view: 'daily';
+      initialLang?: LanguageMix;
+      initialTab?: 'daily' | 'leaderboard' | 'kamusi';
+      initialFriendCode?: string;
+    }
+  | {
       view: 'local';
       config: {
         mode: PlayMode;
@@ -46,8 +55,19 @@ function resolveInitialRoute(): RouteState {
   if (joinParam && joinParam.length >= 4) {
     return { view: 'play', roomCode: joinParam };
   }
+  const rawTab = params.get('tab');
+  const initialTab: 'daily' | 'leaderboard' | 'kamusi' | undefined =
+    rawTab === 'leaderboard' || rawTab === 'kamusi' || rawTab === 'daily' ? rawTab : undefined;
+  const rawFriend = params.get('friend')?.trim().toUpperCase();
+  const initialFriendCode =
+    rawFriend && /^TG-[A-Z0-9]{4}$/.test(rawFriend) ? rawFriend : undefined;
+
+  if (params.get('daily') === '1') {
+    return { view: 'daily', initialTab, initialFriendCode };
+  }
 
   const path = window.location.pathname;
+  if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
   if (path === '/admin') return { view: 'admin' };
   if (path === '/privacy') return { view: 'privacy' };
   if (path === '/terms') return { view: 'terms' };
@@ -156,6 +176,17 @@ export default function App() {
       return <PhoneControllerView roomCode={route.roomCode} onExitHome={navigateHome} />;
     }
 
+    if (route.view === 'daily') {
+      return (
+        <DailyChallengeView
+          initialLang={route.initialLang}
+          initialTab={route.initialTab}
+          initialFriendCode={route.initialFriendCode}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
     if (route.view === 'local') {
       return <LitePassAndPlayView initialConfig={route.config} onExitHome={navigateHome} />;
     }
@@ -173,6 +204,9 @@ export default function App() {
         onOpenLocalPlay={(config) => {
           navigatePath('/local', { view: 'local', config });
         }}
+        onOpenDailyChallenge={(initialLang) => {
+          navigatePath('/daily', { view: 'daily', initialLang });
+        }}
         onOpenLegal={(doc) => {
           navigatePath(`/${doc}`, { view: doc });
         }}
@@ -187,9 +221,10 @@ export default function App() {
   };
 
   return (
-    <>
+    <AuthProvider>
       {renderRoute()}
+      <AuthModal />
       <OfflineIndicator />
-    </>
+    </AuthProvider>
   );
 }

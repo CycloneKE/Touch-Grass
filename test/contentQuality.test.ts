@@ -13,11 +13,33 @@ import {
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
+  getShengDictionaryWords,
 } from '../src/shared/decks.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
+import {
+  applyCompletedDailyAttempt,
+  buildDailyChallenge,
+  buildDailyEmojiGrid,
+  buildDailyWhatsAppHref,
+  formatDailyShareText,
+  getChallengeNumber,
+  getEffectiveStreak,
+  getLocalizedDailyQuestion,
+} from '../src/lib/dailyChallenge.ts';
+import {
+  buildWhatsAppChatHref,
+  buildWinnerQuotes,
+  formatWhatsAppSummaryText,
+} from '../src/lib/whatsappShare.ts';
+import {
+  buildFriendCode,
+  filterLeaderboardEntries,
+  sortLeaderboardEntries,
+  type DailyLeaderboardEntry,
+} from '../src/shared/leaderboard.ts';
 import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
 import { normalizeLanguageMix, type PlayerPublic } from '../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
@@ -204,6 +226,291 @@ section('English & Kiswahili parity, Pub Nostalgia, and difficulty');
   ok(
     badBilingualOptions.length === 0,
     `every item has distinct, matching English and Kiswahili options (${badBilingualOptions.map((x) => x.id).join(', ') || 'none bad'})`
+  );
+
+  const shengCards = CURATED_DECK.filter((item) => item.format === 'sheng_bluff');
+  ok(
+    shengCards.length >= 25 &&
+      shengCards.some((c) => c.credit === 'Lugha Yangu Sheng Dictionary') &&
+      shengCards.some((c) => c.credit === 'Go Sheng Kamusi'),
+    `sheng dictionary deck has ${shengCards.length} cards including Lugha Yangu and Go Sheng Kamusi entries`
+  );
+}
+
+section('WhatsApp group chat sharing and winner quotes');
+{
+  const mkPlayer = (name: string, score: number, solved = 0, fooled = 0): PlayerPublic => ({
+    id: name,
+    name,
+    avatarId: 'simba',
+    score,
+    streak: 0,
+    connected: true,
+    spiceOptIn: false,
+    hasResponded: false,
+    lastPointsDelta: 0,
+    stats: {
+      correctCount: 0,
+      riddlesSolved: solved,
+      bluffsFooled: fooled,
+      skippedCount: 0,
+      fastestAnswerMs: null,
+    },
+  });
+  const players = [mkPlayer('Amina', 1400, 2, 0), mkPlayer('Otieno', 850, 0, 2), mkPlayer('Baraka', 400)];
+  const enQuotes = buildWinnerQuotes({
+    champions: [players[0]],
+    runnerUp: players[1],
+    mode: 'squad',
+    languageMix: 'english',
+    hasShengBoss: true,
+    shengBossName: 'Otieno',
+    hasRiddleMaster: true,
+    riddleMasterName: 'Amina',
+  });
+  ok(enQuotes.length >= 4 && enQuotes.every((q) => !q.includes('{name}')), 'generates multiple personalized English winner quotes');
+
+  const swQuotes = buildWinnerQuotes({
+    champions: [players[0]],
+    runnerUp: players[1],
+    mode: 'squad',
+    languageMix: 'swahili',
+  });
+  ok(swQuotes.length >= 2 && swQuotes.some((q) => /Amina/.test(q)), 'generates personalized Kiswahili winner quotes');
+
+  const summary = formatWhatsAppSummaryText({
+    roomCode: 'NBO4',
+    mode: 'squad',
+    players,
+    quote: enQuotes[0],
+    languageMix: 'english',
+    shareUrl: 'https://touchgrass.example',
+  });
+  ok(
+    summary.includes('*TOUCH GRASS') &&
+      summary.includes('Amina') &&
+      summary.includes(enQuotes[0]) &&
+      summary.includes('1,400 pts') &&
+      summary.includes('https://touchgrass.example'),
+    'WhatsApp summary includes title, winner quote, formatted scores, and share URL'
+  );
+
+  const href = buildWhatsAppChatHref(summary);
+  ok(href.startsWith('https://wa.me/?text=') && decodeURIComponent(href.split('?text=')[1]) === summary, 'builds valid wa.me group-chat share link');
+}
+
+section('Daily solo Sheng & Trivia challenge + easiness ratings');
+{
+  const words = getShengDictionaryWords();
+  ok(words.length >= 50, `Sheng Kamusi includes ${words.length} rated words (target >= 50)`);
+  const scoreSet = new Set(words.map((w) => w.easiness.score));
+  ok(
+    [1, 2, 3, 4, 5].every((s) => scoreSet.has(s as 1 | 2 | 3 | 4 | 5)),
+    'Sheng words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
+  );
+  ok(
+    words.every((w) => w.word.length > 0 && w.meaningEn.length > 0 && w.meaningSw.length > 0),
+    'every Sheng dictionary word has clean English and Kiswahili meanings'
+  );
+
+  const dayA1 = buildDailyChallenge('2026-12-17');
+  const dayA2 = buildDailyChallenge('2026-12-17');
+  const dayB = buildDailyChallenge('2026-12-18');
+  ok(
+    dayA1.length === 6 &&
+      dayA1.filter((q) => q.kind === 'sheng').length === 3 &&
+      dayA1.filter((q) => q.kind === 'trivia').length === 3,
+    'daily challenge always deals 3 Sheng + 3 Trivia rounds (6 total)'
+  );
+  ok(
+    dayA1.map((q) => `${q.id}:${q.correctDisplayIndex}`).join(',') ===
+      dayA2.map((q) => `${q.id}:${q.correctDisplayIndex}`).join(','),
+    'daily challenge is deterministic for a given calendar date'
+  );
+  ok(
+    dayA1.map((q) => q.id).join(',') !== dayB.map((q) => q.id).join(','),
+    'different dates deal fresh daily question sets'
+  );
+  ok(
+    dayA1.every((q) => {
+      const en = getLocalizedDailyQuestion(q, 'english');
+      const sw = getLocalizedDailyQuestion(q, 'swahili');
+      return en.options.length >= 2 && sw.options.length === en.options.length;
+    }),
+    'every daily question supports aligned English and Kiswahili options'
+  );
+
+  // Streak tracking across consecutive and skipped days
+  const mkAttempt = (dateKey: string, correct: number) => ({
+    dateKey,
+    challengeNumber: getChallengeNumber(dateKey),
+    completedAt: Date.now(),
+    score: correct * 150,
+    correctCount: correct,
+    totalQuestions: 6,
+    shengCorrect: Math.min(3, correct),
+    shengTotal: 3,
+    triviaCorrect: Math.max(0, correct - 3),
+    triviaTotal: 3,
+    answers: dayA1.map((q, idx) => ({
+      questionId: q.id,
+      kind: q.kind,
+      wordTag: q.wordTag,
+      easinessScore: q.easiness.score,
+      selectedIndex: idx < correct ? q.correctDisplayIndex : (q.correctDisplayIndex + 1) % 2,
+      correctIndex: q.correctDisplayIndex,
+      isCorrect: idx < correct,
+      pointsEarned: idx < correct ? q.pointsWorth : 0,
+    })),
+  });
+
+  let store = {
+    currentStreak: 0,
+    bestStreak: 0,
+    totalDaysPlayed: 0,
+    totalCorrect: 0,
+    lastCompletedDate: null as string | null,
+    history: {},
+  };
+  store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-15', 5));
+  store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-16', 6));
+  ok(store.currentStreak === 2 && store.bestStreak === 2, 'consecutive days increment daily streak');
+  // Duplicate completion on same date is ignored
+  store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-16', 6));
+  ok(store.currentStreak === 2 && store.totalDaysPlayed === 2, 'replaying same date does not double-count streak');
+  // Missing 2026-12-17 means effective streak on 2026-12-18 drops to 0 while bestStreak stays 2
+  ok(getEffectiveStreak(store, '2026-12-18') === 0, 'missing a day expires current effective streak');
+  store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-18', 4));
+  ok(store.currentStreak === 1 && store.bestStreak === 2, 'completing after a gap restarts streak at 1 while preserving bestStreak');
+
+  const sampleAttempt = mkAttempt('2026-12-17', 5);
+  const grid = buildDailyEmojiGrid(sampleAttempt.answers);
+  ok(grid.length > 0 && grid.includes('🟩') && grid.includes('🟨') && grid.includes('🟥'), 'builds Wordle-style emoji grid for Sheng, Trivia, and misses');
+
+  const dailyMsg = formatDailyShareText({
+    attempt: sampleAttempt,
+    streak: 4,
+    bestStreak: 7,
+    languageMix: 'english',
+    shareUrl: 'https://touchgrass.example/?daily=1',
+  });
+  ok(
+    dailyMsg.includes('DAILY CHALLENGE #') &&
+      dailyMsg.includes(grid) &&
+      dailyMsg.includes('Streak: 4 days') &&
+      buildDailyWhatsAppHref(dailyMsg).startsWith('https://wa.me/?text='),
+    'formats shareable Daily Challenge emoji-grid text and WhatsApp link'
+  );
+}
+
+section('Approachable KNBS 2025 & Wikipedia Kenya trivia cards');
+{
+  const keCards = CURATED_DECK.filter((c) => /^ke-\d+$/.test(c.id));
+  ok(keCards.length === 18, `all 18 new Kenya trivia cards (ke-1..ke-18) exist (found ${keCards.length})`);
+  ok(
+    keCards.every((c) => typeof c.easinessScore === 'number' && c.easinessScore >= 3),
+    'all KNBS 2025 & Wikipedia Kenya facts stay approachable (easiness >= 3)'
+  );
+  ok(
+    keCards.filter((c) => c.credit === 'KNBS Kenya Facts & Figures 2025').length === 9 &&
+      keCards.filter((c) => c.credit === 'Wikipedia · Kenya').length === 9,
+    'splits cleanly between 9 KNBS Kenya Facts & Figures 2025 and 9 Wikipedia · Kenya cards'
+  );
+}
+
+section('Global Daily Streak Leaderboard (Kenya & Diaspora)');
+{
+  const codeA1 = buildFriendCode('dl_user_nairobi');
+  const codeA2 = buildFriendCode('dl_user_nairobi');
+  const codeB = buildFriendCode('dl_user_london');
+  ok(
+    /^TG-[A-Z0-9]{4}$/.test(codeA1) && codeA1 === codeA2 && codeA1 !== codeB,
+    'buildFriendCode generates deterministic TG-XXXX codes'
+  );
+
+  const todayKey = '2026-12-17';
+  const sampleEntries: DailyLeaderboardEntry[] = [
+    {
+      id: 'dl_nbo',
+      displayName: 'Wanjiku',
+      avatarId: 'simba',
+      regionGroup: 'kenya',
+      regionLabel: 'Nairobi',
+      friendCode: 'TG-NBO1',
+      currentStreak: 5,
+      bestStreak: 9,
+      totalDaysPlayed: 12,
+      lastCompletedDate: '2026-12-17',
+      lastScore: 680,
+      lastCorrectCount: 5,
+      lastTotalQuestions: 6,
+      updatedAt: 1000,
+    },
+    {
+      id: 'dl_ldn',
+      displayName: 'OtienoUK',
+      avatarId: 'tai',
+      regionGroup: 'diaspora',
+      regionLabel: 'London · UK',
+      friendCode: 'TG-LDN2',
+      currentStreak: 8,
+      bestStreak: 8,
+      totalDaysPlayed: 10,
+      lastCompletedDate: '2026-12-17',
+      lastScore: 540,
+      lastCorrectCount: 4,
+      lastTotalQuestions: 6,
+      updatedAt: 2000,
+    },
+    {
+      id: 'dl_dallas',
+      displayName: 'KamauTX',
+      avatarId: 'nyati',
+      regionGroup: 'diaspora',
+      regionLabel: 'Dallas · Texas · USA',
+      friendCode: 'TG-TX03',
+      currentStreak: 3,
+      bestStreak: 14,
+      totalDaysPlayed: 20,
+      lastCompletedDate: '2026-12-16',
+      lastScore: 900,
+      lastCorrectCount: 6,
+      lastTotalQuestions: 6,
+      updatedAt: 1500,
+    },
+  ];
+
+  const byStreak = sortLeaderboardEntries(sampleEntries, 'streak', todayKey);
+  ok(
+    byStreak.map((e) => e.id).join(',') === 'dl_ldn,dl_nbo,dl_dallas',
+    'sorts global board by active current streak descending'
+  );
+
+  const byTodayScore = sortLeaderboardEntries(sampleEntries, 'today_score', todayKey);
+  ok(
+    byTodayScore.map((e) => e.id).join(',') === 'dl_nbo,dl_ldn,dl_dallas',
+    'prioritizes today completions over older high scores when ranking by today_score'
+  );
+
+  const byBest = sortLeaderboardEntries(sampleEntries, 'best_streak', todayKey);
+  ok(
+    byBest[0].id === 'dl_dallas',
+    'ranks best_streak accurately across Kenya & diaspora'
+  );
+
+  const kenyaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'kenya' });
+  const diasporaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'diaspora' });
+  const friendsOnly = filterLeaderboardEntries(sampleEntries, {
+    scope: 'friends',
+    pinnedFriendCodes: ['TG-TX03'],
+    ownEntryId: 'dl_nbo',
+  });
+  ok(
+    kenyaOnly.length === 1 &&
+      kenyaOnly[0].id === 'dl_nbo' &&
+      diasporaOnly.length === 2 &&
+      friendsOnly.map((e) => e.id).sort().join(',') === 'dl_dallas,dl_nbo',
+    'filters accurately by Kenya, Diaspora, and Friends (own entry + pinned friend codes)'
   );
 }
 

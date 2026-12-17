@@ -11,6 +11,13 @@ import {
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks.ts';
 import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
+import {
+  buildFriendCode,
+  normalizeRegionGroup,
+  normalizeRegionLabel,
+  sortLeaderboardEntries,
+  type DailyLeaderboardEntry,
+} from '../shared/leaderboard.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { containsProfanity } from './moderation.ts';
@@ -229,6 +236,7 @@ export class GameEngine {
     },
   ];
   private questionReports: QuestionReportRecord[] = [];
+  private dailyLeaderboard = new Map<string, DailyLeaderboardEntry>();
 
   constructor() {
     this.contributors.set('contrib-seed-1', {
@@ -299,6 +307,14 @@ export class GameEngine {
     }
     if (loaded.questionReports) {
       this.questionReports = loaded.questionReports;
+    }
+    if (loaded.dailyLeaderboard) {
+      this.dailyLeaderboard.clear();
+      for (const entry of loaded.dailyLeaderboard) {
+        if (entry?.id) {
+          this.dailyLeaderboard.set(entry.id, entry);
+        }
+      }
     }
   }
 
@@ -735,6 +751,111 @@ export class GameEngine {
     found.status = 'resolved';
     void this.firestore.saveQuestionReport(found);
     return found;
+  }
+
+  public listDailyLeaderboard(todayKey?: string): DailyLeaderboardEntry[] {
+    const effectiveToday =
+      todayKey && /^\d{4}-\d{2}-\d{2}$/.test(todayKey)
+        ? todayKey
+        : new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date());
+    return sortLeaderboardEntries(
+      Array.from(this.dailyLeaderboard.values()),
+      'streak',
+      effectiveToday
+    );
+  }
+
+  public upsertDailyLeaderboardEntry(input: {
+    ownerKey: string;
+    displayName: unknown;
+    avatarId: unknown;
+    regionGroup: unknown;
+    regionLabel: unknown;
+    currentStreak: unknown;
+    bestStreak: unknown;
+    totalDaysPlayed: unknown;
+    lastCompletedDate: unknown;
+    lastScore: unknown;
+    lastCorrectCount: unknown;
+    lastTotalQuestions: unknown;
+  }): { entry?: DailyLeaderboardEntry; error?: string } {
+    const rawName = typeof input.displayName === 'string' ? input.displayName.trim().slice(0, 24) : '';
+    if (rawName.length < 2) {
+      return { error: 'Enter a display name of at least 2 characters.' };
+    }
+
+    const regionLabel = normalizeRegionLabel(input.regionLabel, normalizeRegionGroup(input.regionGroup));
+    const regionGroup = normalizeRegionGroup(input.regionGroup, regionLabel);
+
+    if (containsProfanity(rawName, regionLabel)) {
+      return { error: 'Please keep leaderboard names and regions clean and respectful.' };
+    }
+
+    const dateStr = typeof input.lastCompletedDate === 'string' ? input.lastCompletedDate.trim() : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      return { error: 'Complete today’s Daily Challenge before posting to the leaderboard.' };
+    }
+
+    const totalQuestionsRaw = Number(input.lastTotalQuestions);
+    const lastTotalQuestions = Number.isFinite(totalQuestionsRaw)
+      ? Math.min(12, Math.max(1, Math.round(totalQuestionsRaw)))
+      : 6;
+
+    const correctRaw = Number(input.lastCorrectCount);
+    const lastCorrectCount = Number.isFinite(correctRaw)
+      ? Math.min(lastTotalQuestions, Math.max(0, Math.round(correctRaw)))
+      : 0;
+
+    const scoreRaw = Number(input.lastScore);
+    const lastScore = Number.isFinite(scoreRaw)
+      ? Math.min(2000, Math.max(0, Math.round(scoreRaw)))
+      : 0;
+
+    const streakRaw = Number(input.currentStreak);
+    const currentStreak = Number.isFinite(streakRaw)
+      ? Math.min(3650, Math.max(0, Math.round(streakRaw)))
+      : 0;
+
+    const bestRaw = Number(input.bestStreak);
+    const bestStreak = Math.max(
+      currentStreak,
+      Number.isFinite(bestRaw) ? Math.min(3650, Math.max(0, Math.round(bestRaw))) : currentStreak
+    );
+
+    const daysRaw = Number(input.totalDaysPlayed);
+    const totalDaysPlayed = Number.isFinite(daysRaw)
+      ? Math.min(3650, Math.max(1, Math.round(daysRaw)))
+      : 1;
+
+    const avatarId =
+      typeof input.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === input.avatarId)
+        ? input.avatarId
+        : 'simba';
+
+    const id = `dl_${crypto.createHash('sha256').update(input.ownerKey).digest('hex').slice(0, 20)}`;
+    const existing = this.dailyLeaderboard.get(id);
+    const friendCode = existing?.friendCode || buildFriendCode(id);
+
+    const entry: DailyLeaderboardEntry = {
+      id,
+      friendCode,
+      displayName: rawName,
+      avatarId,
+      regionGroup,
+      regionLabel,
+      currentStreak,
+      bestStreak,
+      totalDaysPlayed,
+      lastCompletedDate: dateStr,
+      lastScore,
+      lastCorrectCount,
+      lastTotalQuestions,
+      updatedAt: Date.now(),
+    };
+
+    this.dailyLeaderboard.set(id, entry);
+    void this.firestore.saveDailyLeaderboardEntry(entry);
+    return { entry };
   }
 
   public listAdminContent() {

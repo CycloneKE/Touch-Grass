@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
@@ -8,6 +9,23 @@ import { WebSocketServer } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { containsProfanity, DailyDeviceRateLimiter } from './src/server/moderation.ts';
+import {
+  SESSION_COOKIE_NAME,
+  SOCIAL_PROVIDERS,
+  STATE_COOKIE_NAME,
+  consumeOAuthState,
+  createOAuthState,
+  deleteSocialSession,
+  fetchSocialUserProfile,
+  getProviderCredentials,
+  getRedirectUri,
+  getSocialSession,
+  isAllowedRequestOrigin,
+  isSocialProvider,
+  renderOAuthCallbackHtml,
+  saveSocialSession,
+  type SocialProviderId,
+} from './src/server/oauthHelpers.ts';
 import { normalizeLanguageMix, RIDDLE_ORIGIN_OPTIONS } from './src/shared/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -17,6 +35,7 @@ async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
 
   const engine = new GameEngine();
   await Promise.race([
@@ -26,6 +45,7 @@ async function bootstrap() {
   const riddleRateLimiter = new DailyDeviceRateLimiter(3, 15);
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
+  const dailyLeaderboardLimiter = new DailyDeviceRateLimiter(30, 40);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
@@ -76,6 +96,159 @@ async function bootstrap() {
     res.json({ ok: true, service: 'touch-grass' });
   });
 
+  // Social Media OAuth 2.0 Endpoints (Discord, Twitch, GitHub)
+  const BASE_OAUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/',
+  };
+
+  const STATE_OAUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/auth/callback',
+  };
+
+  app.get('/api/auth/providers', (_req, res) => {
+    const list = (Object.keys(SOCIAL_PROVIDERS) as SocialProviderId[]).map((id) => {
+      const creds = getProviderCredentials(id);
+      return {
+        id,
+        label: creds.config.label,
+        configured: creds.configured,
+        callbackPath: `/auth/callback/${id}`,
+        envVars: [creds.config.clientIdEnv, creds.config.clientSecretEnv],
+      };
+    });
+    res.json({ providers: list });
+  });
+
+  app.get('/api/auth/url/:provider', (req, res) => {
+    const provider = req.params.provider;
+    if (!isSocialProvider(provider)) {
+      res.status(400).json({ error: 'Unsupported social login provider.' });
+      return;
+    }
+    const { config, clientId, configured } = getProviderCredentials(provider);
+    if (!configured) {
+      res.status(400).json({
+        error: `${config.label} OAuth is not configured yet. Add ${config.clientIdEnv} and ${config.clientSecretEnv} in AI Studio Secrets.`,
+      });
+      return;
+    }
+
+    const { state, nonce } = createOAuthState(provider);
+    res.cookie(STATE_COOKIE_NAME, nonce, {
+      ...STATE_OAUTH_COOKIE_OPTIONS,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: getRedirectUri(`/auth/callback/${provider}`),
+      response_type: 'code',
+      scope: config.scope,
+      state,
+    });
+    res.json({ url: `${config.authorizeUrl}?${params.toString()}` });
+  });
+
+  app.get(['/auth/callback/:provider', '/auth/callback/:provider/'], async (req, res) => {
+    const provider = req.params.provider;
+    if (!isSocialProvider(provider)) {
+      res.status(400).type('html').send(renderOAuthCallbackHtml(false, 'Unsupported provider'));
+      return;
+    }
+
+    const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+    const stateNonce = req.cookies?.[STATE_COOKIE_NAME] as string | undefined;
+
+    res.clearCookie(STATE_COOKIE_NAME, STATE_OAUTH_COOKIE_OPTIONS);
+
+    if (error || !code || !consumeOAuthState(state, stateNonce, provider)) {
+      res
+        .status(400)
+        .type('html')
+        .send(renderOAuthCallbackHtml(false, error || 'Invalid or expired OAuth state'));
+      return;
+    }
+
+    const { config, clientId, clientSecret, configured } = getProviderCredentials(provider);
+    if (!configured) {
+      res
+        .status(500)
+        .type('html')
+        .send(renderOAuthCallbackHtml(false, `${config.label} OAuth credentials missing`));
+      return;
+    }
+
+    try {
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      };
+      const bodyParams = new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        redirect_uri: getRedirectUri(`/auth/callback/${provider}`),
+      });
+
+      const tokenResp = await fetch(config.tokenUrl, {
+        method: 'POST',
+        headers,
+        body: bodyParams,
+      });
+
+      const tokenData = (await tokenResp.json()) as {
+        access_token?: string;
+        error?: string;
+        error_description?: string;
+      };
+      if (!tokenResp.ok || !tokenData.access_token) {
+        throw new Error(tokenData.error_description || tokenData.error || 'Token exchange failed');
+      }
+
+      const profile = await fetchSocialUserProfile(provider, tokenData.access_token, clientId);
+      const sessionId = crypto.randomBytes(32).toString('hex');
+      saveSocialSession(sessionId, tokenData.access_token, profile);
+      res.cookie(SESSION_COOKIE_NAME, sessionId, {
+        ...BASE_OAUTH_COOKIE_OPTIONS,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.type('html').send(renderOAuthCallbackHtml(true));
+    } catch (err) {
+      console.error(`OAuth callback error (${provider}):`, err);
+      // Avoid 502/503/504 (intercepted by AI Studio proxy warmup)
+      res.status(500).type('html').send(renderOAuthCallbackHtml(false, 'Token exchange failed'));
+    }
+  });
+
+  app.get('/api/auth/status', (req, res) => {
+    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const profile = getSocialSession(sid);
+    res.json({
+      connected: Boolean(profile),
+      user: profile,
+    });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    deleteSocialSession(sid);
+    res.clearCookie(SESSION_COOKIE_NAME, BASE_OAUTH_COOKIE_OPTIONS);
+    res.json({ ok: true });
+  });
+
   app.get('/favicon.ico', (_req, res) => {
     res.setHeader('Content-Type', 'image/svg+xml');
     res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -113,6 +286,91 @@ async function bootstrap() {
 
   app.get('/api/community-riddles', (_req, res) => {
     res.json({ riddles: engine.listCommunityRiddles() });
+  });
+
+  app.get('/api/daily-leaderboard', (req, res) => {
+    const todayParam = typeof req.query['today'] === 'string' ? req.query['today'] : undefined;
+    const persistence = engine.getPersistenceStatus();
+    res.json({
+      entries: engine.listDailyLeaderboard(todayParam),
+      persistence: {
+        connected: persistence.connected,
+        mode: persistence.mode,
+      },
+    });
+  });
+
+  app.post('/api/daily-leaderboard', (req, res) => {
+    const ip = getClientIp(req);
+    const {
+      clientToken,
+      displayName,
+      avatarId,
+      regionGroup,
+      regionLabel,
+      currentStreak,
+      bestStreak,
+      totalDaysPlayed,
+      lastCompletedDate,
+      lastScore,
+      lastCorrectCount,
+      lastTotalQuestions,
+    } = req.body ?? {};
+
+    const cleanClientToken =
+      typeof clientToken === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(clientToken.trim())
+        ? clientToken.trim()
+        : '';
+
+    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const socialProfile = getSocialSession(sid);
+
+    if (!socialProfile && !cleanClientToken) {
+      res.status(400).json({ error: 'Valid client leaderboard token is required.' });
+      return;
+    }
+
+    const rate = dailyLeaderboardLimiter.checkAndRecord(cleanClientToken || ip, ip);
+    if (!rate.allowed) {
+      res.status(429).json({
+        error: 'Daily leaderboard update limit reached for today. Try again tomorrow.',
+      });
+      return;
+    }
+
+    const ownerKey = socialProfile
+      ? `social:${socialProfile.provider}:${socialProfile.id}`
+      : `client:${cleanClientToken}`;
+
+    const result = engine.upsertDailyLeaderboardEntry({
+      ownerKey,
+      displayName,
+      avatarId,
+      regionGroup,
+      regionLabel,
+      currentStreak,
+      bestStreak,
+      totalDaysPlayed,
+      lastCompletedDate,
+      lastScore,
+      lastCorrectCount,
+      lastTotalQuestions,
+    });
+
+    if (result.error || !result.entry) {
+      res.status(400).json({ error: result.error || 'Could not update leaderboard entry.' });
+      return;
+    }
+
+    const persistence = engine.getPersistenceStatus();
+    res.json({
+      entry: result.entry,
+      entries: engine.listDailyLeaderboard(result.entry.lastCompletedDate),
+      persistence: {
+        connected: persistence.connected,
+        mode: persistence.mode,
+      },
+    });
   });
 
   app.post('/api/community-riddles', (req, res) => {
@@ -484,7 +742,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|(?:host|play|join)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|(?:host|play|join)\/[^/]+)\/?$/;
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
       res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));

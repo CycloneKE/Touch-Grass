@@ -1480,7 +1480,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         return (
           <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
             <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
-            <div className="text-center space-y-2 p-6 rounded-3xl bg-[#201d1a]/90 border border-[#e09f3e]/60 leader-pulse-glow">
+            <div className="text-center space-y-2 p-6 rounded-3xl bg-gradient-to-b from-[#e09f3e]/18 via-[#201d1a]/95 to-[#201d1a]/95 border border-[#e09f3e] winner-golden-aura">
+              <Crown className="w-9 h-9 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
               <p className="text-sm font-semibold text-[#e09f3e]">Game Night Complete</p>
               <h1 className="text-4xl sm:text-6xl font-extrabold font-display text-[#f6f2ea]">
                 {championHeadline(champions, 'takes the crown!')}
@@ -1504,19 +1505,35 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             )}
 
             <div className="grid sm:grid-cols-2 gap-3">
-              {sorted.map((p, i) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
-                    <AvatarMark avatarId={p.avatarId} size={36} />
-                    <span className="font-semibold text-[#f6f2ea]">{p.name}</span>
+              {sorted.map((p, i) => {
+                const isWinner = ranks[i] === 1 && p.score > 0;
+                return (
+                  <div
+                    key={p.id}
+                    className={`relative flex items-center justify-between p-4 rounded-xl border transition-all ${
+                      isWinner
+                        ? 'bg-gradient-to-r from-[#e09f3e]/20 via-[#201d1a] to-[#e09f3e]/10 border-[#e09f3e] winner-golden-aura'
+                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {isWinner ? (
+                        <Crown
+                          className="w-5 h-5 text-[#e09f3e] shrink-0 crown-float-anim"
+                          aria-label="Winner"
+                        />
+                      ) : (
+                        <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
+                      )}
+                      <AvatarMark avatarId={p.avatarId} size={36} />
+                      <span className="font-semibold text-[#f6f2ea] truncate">{p.name}</span>
+                    </div>
+                    <span className="font-mono-tabular font-bold text-[#f6f2ea] shrink-0">
+                      {p.score} pts
+                    </span>
                   </div>
-                  <span className="font-mono-tabular font-bold text-[#f6f2ea]">{p.score} pts</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -1525,10 +1542,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 className="min-h-[48px] px-6 py-3 rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center gap-2 hover:bg-[#36a87d] whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4" />
-                Download WhatsApp Status Recap
+                Share Score &amp; Quote to WhatsApp
               </button>
               <button
-                onClick={() => sendMessage({ type: 'host:play_again', hostSecret })}
+                onClick={() => {
+                  soundFx.startPartyBeat();
+                  sendMessage({ type: 'host:play_again', hostSecret });
+                }}
                 className="min-h-[48px] px-6 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center gap-2 hover:bg-[#ebb156] whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -1542,6 +1562,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               roomCode={roomState.code}
               mode={roomState.mode}
               players={roomState.players}
+              languageMix={roomState.languageMix}
             />
           </main>
         );

@@ -1,11 +1,14 @@
 import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen } from 'lucide-react';
+import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen, UserCircle2, Flame } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { HeroIllustration } from '../components/art/HeroIllustration';
+import { useAuth } from '../lib/authContext';
+import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import {
   getOrCreateDeviceId,
   hasConfirmed18Plus,
@@ -44,6 +47,7 @@ interface LandingHubProps {
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
   }) => void;
+  onOpenDailyChallenge: (lang: LanguageMix) => void;
   onOpenLegal: (doc: 'privacy' | 'terms') => void;
   onOpenCredits: () => void;
   onOpenAdmin: () => void;
@@ -54,6 +58,7 @@ export function LandingHub({
   onHostCreated,
   onJoinRoom,
   onOpenLocalPlay,
+  onOpenDailyChallenge,
   onOpenLegal,
   onOpenCredits,
   onOpenAdmin,
@@ -83,6 +88,24 @@ export function LandingHub({
   const [consentConfirmed, setConsentConfirmed] = useState(false);
   const [riddleNotice, setRiddleNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
+
+  const { activeUser, openAuthModal } = useAuth();
+  const [dailyStreak] = useState(() => {
+    const s = loadDailyStorage();
+    return {
+      streak: getEffectiveStreak(s, getLocalDateKey()),
+      completedToday: Boolean(s.history[getLocalDateKey()]),
+    };
+  });
+
+  useEffect(() => {
+    if (activeUser) {
+      setRiddleAuthor((prev) => prev || activeUser.displayName);
+      if (activeUser.email) {
+        setRiddleContact((prev) => prev || activeUser.email || '');
+      }
+    }
+  }, [activeUser]);
 
   useEffect(() => {
     fetch('/api/community-riddles')
@@ -230,6 +253,13 @@ export function LandingHub({
         </a>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#a89f91]">
+          <button
+            type="button"
+            onClick={() => onOpenDailyChallenge(languageMix)}
+            className="hover:text-[#f6f2ea] transition-colors whitespace-nowrap shrink-0"
+          >
+            Daily Solo
+          </button>
           <a href="#vibe-setup" className="hover:text-[#f6f2ea] transition-colors whitespace-nowrap shrink-0">
             Play Modes
           </a>
@@ -292,7 +322,40 @@ export function LandingHub({
                   Lite Pass &amp; Play
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => onOpenDailyChallenge(languageMix)}
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-[#201d1a] border border-[#2d936c]/50 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2 hover:bg-[#2d936c]/15 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Flame className="w-4 h-4 text-[#f26419]" />
+                  <span>
+                    {dailyStreak.streak > 0
+                      ? `Daily Solo · ${dailyStreak.streak}d Streak`
+                      : dailyStreak.completedToday
+                      ? 'Daily Solo · View Today'
+                      : 'Daily Solo Challenge'}
+                  </span>
+                </button>
+
                 <PWAInstallButton className="min-h-[48px] px-5" />
+
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2.5 hover:border-[#e09f3e]/60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {activeUser ? (
+                    <>
+                      <AvatarMark avatarId={activeUser.avatarId} size={24} />
+                      <span className="max-w-[140px] truncate">{activeUser.displayName}</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCircle2 className="w-4 h-4 text-[#e09f3e]" />
+                      <span>Sign in · Google &amp; Social</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {hostError && (
@@ -309,7 +372,7 @@ export function LandingHub({
                 <span aria-hidden="true">·</span>
                 <span>Works in any phone browser</span>
                 <span aria-hidden="true">·</span>
-                <span>No app download</span>
+                <span>{activeUser ? `Synced with ${activeUser.providerLabel}` : 'Optional Google & social sign-in'}</span>
               </div>
             </div>
 
@@ -364,9 +427,15 @@ export function LandingHub({
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#f6f2ea]/10 text-xs text-[#a89f91] flex items-center justify-between">
-              <span>Nickname only · No account needed</span>
-              <span className="text-[#f6f2ea]">Free for guests</span>
+            <div className="pt-4 border-t border-[#f6f2ea]/10 text-xs text-[#a89f91] flex items-center justify-between gap-3">
+              <span>{activeUser ? `Ready as ${activeUser.displayName}` : 'Nickname only · Optional account'}</span>
+              <button
+                type="button"
+                onClick={openAuthModal}
+                className="text-[#e09f3e] font-semibold hover:underline whitespace-nowrap"
+              >
+                {activeUser ? 'Profile' : 'Sign in'}
+              </button>
             </div>
           </div>
           </div>

@@ -123,6 +123,45 @@
         "grantedAt": { "type": "number" }
       },
       "required": ["email", "grantedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Signed-in player profile storing Google account display name, favorite animal emblem, and game summary stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "avatarId": { "type": "string", "enum": ["simba", "twiga", "kifaru", "nyati", "chui", "tai", "ndovu", "kiboko"], "minLength": 1, "maxLength": 16 },
+        "authProvider": { "type": "string", "enum": ["google"], "minLength": 1, "maxLength": 24 },
+        "gamesPlayed": { "type": "number" },
+        "winsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "avatarId", "authProvider", "gamesPlayed", "winsCount", "createdAt", "updatedAt"]
+    },
+    "DailyLeaderboardEntry": {
+      "title": "DailyLeaderboardEntry",
+      "description": "Global Daily Solo Sheng & Trivia Challenge streak and score entry across Kenya and the diaspora.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "friendCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["simba", "nyati", "tai", "twiga", "kifaru", "chui", "kobe", "punda"], "minLength": 1, "maxLength": 16 },
+        "regionGroup": { "type": "string", "enum": ["kenya", "diaspora"], "maxLength": 16 },
+        "regionLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "totalDaysPlayed": { "type": "number" },
+        "lastCompletedDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "lastScore": { "type": "number" },
+        "lastCorrectCount": { "type": "number" },
+        "lastTotalQuestions": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "friendCode", "displayName", "avatarId", "regionGroup", "regionLabel", "currentStreak", "bestStreak", "totalDaysPlayed", "lastCompletedDate", "lastScore", "lastCorrectCount", "lastTotalQuestions", "updatedAt"]
     }
   },
   "firestore": {
@@ -153,6 +192,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin role allowlist documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated player profiles (strictly owner-only read/write)."
+    },
+    "/daily_leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyLeaderboardEntry" },
+      "description": "Global Daily Solo Challenge streak & score leaderboard managed via Express API."
     }
   }
 }

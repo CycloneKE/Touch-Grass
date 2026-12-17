@@ -10,6 +10,11 @@ import {
   timerFraction,
 } from '../src/lib/phoneHelpers.ts';
 import { getUiCopy } from '../src/lib/uiCopy.ts';
+import {
+  ALL_EAST_AFRICAN_NICKNAMES,
+  MAX_NICKNAME_LENGTH,
+  generateEastAfricanNickname,
+} from '../src/lib/nicknameGenerator.ts';
 import type { RoundRevealSummary } from '../src/shared/types.ts';
 
 let passed = 0;
@@ -81,6 +86,20 @@ section('Bilingual UI copy');
   ok(/\bskip\b/i.test(en.skipPromptZeroPenalty), 'english skip text matches skip pattern');
   ok(/\bruka\b/i.test(sw.skipPromptZeroPenalty), 'swahili skip text matches Ruka pattern');
   ok(/\bskip\b|\bruka\b/i.test(sw.fallbackIcebreakerOptions[1]), 'swahili fallback skip option matches Ruka');
+}
+
+section('East African nickname generator');
+{
+  ok(ALL_EAST_AFRICAN_NICKNAMES.length >= 40, 'provides a rich pool of Sheng and pop-culture combos');
+  ok(
+    ALL_EAST_AFRICAN_NICKNAMES.every(
+      (n) => n.trim().length > 0 && n.length <= MAX_NICKNAME_LENGTH
+    ),
+    'every generated team nickname fits inside the 18-character room limit'
+  );
+  const first = generateEastAfricanNickname({ random: () => 0 });
+  const second = generateEastAfricanNickname({ exclude: [first], random: () => 0 });
+  ok(first !== second, 'exclude list prevents repeating the currently shown nickname');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

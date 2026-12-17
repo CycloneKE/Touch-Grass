@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Crown, Heart, PlusCircle, Send, Share2 } from 'lucide-react';
+import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
@@ -9,6 +9,8 @@ import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { RecapCardModal } from '../components/RecapCardModal';
+import { useAuth } from '../lib/authContext';
+import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { checkRoom, SERVER_UNREACHABLE_MESSAGE, type RoomCheckResult } from '../lib/roomApi';
 
 const MusicGenreArt = lazy(() =>
@@ -96,15 +98,24 @@ function StandingsList({
   const { top, me } = standingsWindow(players, meId, 5);
   const row = (r: { player: PlayerPublic; rank: number }) => {
     const mine = r.player.id === meId;
+    const isLeader = r.rank === 1 && r.player.score > 0;
     return (
       <li
         key={r.player.id}
-        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border ${
-          mine ? 'bg-[#e09f3e]/15 border-[#e09f3e]/60' : 'bg-[#201d1a] border-[#f6f2ea]/10'
+        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all ${
+          isLeader
+            ? 'bg-gradient-to-r from-[#e09f3e]/20 via-[#201d1a] to-[#e09f3e]/10 border-[#e09f3e] winner-golden-aura'
+            : mine
+            ? 'bg-[#e09f3e]/15 border-[#e09f3e]/60'
+            : 'bg-[#201d1a] border-[#f6f2ea]/10'
         }`}
       >
         <span className="w-6 text-center font-mono-tabular font-extrabold text-[#e09f3e]">
-          {r.rank === 1 ? <Crown className="w-5 h-5 mx-auto" aria-label="Leader" /> : r.rank}
+          {r.rank === 1 ? (
+            <Crown className="w-5 h-5 mx-auto crown-float-anim" aria-label="Leader" />
+          ) : (
+            r.rank
+          )}
         </span>
         <AvatarMark avatarId={r.player.avatarId} size={28} />
         <span className="flex-1 min-w-0 truncate text-base font-semibold">
@@ -141,12 +152,22 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const savedAvatar =
     typeof window !== 'undefined' ? window.localStorage.getItem('tg_avatar') ?? 'simba' : 'simba';
 
+  const { activeUser, openAuthModal } = useAuth();
   const [nickname, setNickname] = useState(savedName);
   const [avatarId, setAvatarId] = useState(savedAvatar);
   const [hasSubmittedJoin, setHasSubmittedJoin] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.sessionStorage.getItem(`tg_player_${roomCode.toUpperCase()}`));
   });
+
+  useEffect(() => {
+    if (!hasSubmittedJoin && activeUser) {
+      setNickname((prev) => prev || activeUser.displayName.slice(0, 18));
+      if (activeUser.avatarId) {
+        setAvatarId(activeUser.avatarId);
+      }
+    }
+  }, [activeUser, hasSubmittedJoin]);
 
   const [bluffInput, setBluffInput] = useState('');
   const [guessInput, setGuessInput] = useState('');
@@ -361,24 +382,61 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             <p className="text-xs font-medium text-[#e09f3e]">Join Game Night</p>
             <h1 className="text-3xl font-extrabold font-display">Pick your nickname</h1>
             <p className="text-sm text-[#a89f91]">
-              Nickname only—no email, no phone number, zero app install.
+              Play as a guest anytime, or sign in with Google or social media to sync your emblem.
             </p>
           </div>
 
-          <div>
-            <label htmlFor="nickname-input" className="block text-xs text-[#a89f91] mb-1.5">
+          <button
+            type="button"
+            onClick={openAuthModal}
+            className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-center justify-between gap-3 text-left hover:border-[#e09f3e]/60 transition-colors"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              {activeUser ? (
+                <AvatarMark avatarId={activeUser.avatarId} size={26} />
+              ) : (
+                <UserCircle2 className="w-5 h-5 text-[#e09f3e] shrink-0" />
+              )}
+              <span className="text-xs font-semibold text-[#f6f2ea] truncate">
+                {activeUser
+                  ? `Signed in with ${activeUser.providerLabel} · ${activeUser.displayName}`
+                  : 'Quick fill with Google, Discord, Twitch or GitHub'}
+              </span>
+            </span>
+            <span className="text-xs font-semibold text-[#e09f3e] shrink-0">
+              {activeUser ? 'Edit' : 'Sign in'}
+            </span>
+          </button>
+
+          <div className="space-y-1.5">
+            <label htmlFor="nickname-input" className="block text-xs text-[#a89f91]">
               Your Name on the TV
             </label>
-            <input
-              id="nickname-input"
-              type="text"
-              required
-              maxLength={18}
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="e.g. Otieno or Wanjiku"
-              className="w-full min-h-[52px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
-            />
+            <div className="flex items-stretch gap-2">
+              <input
+                id="nickname-input"
+                type="text"
+                required
+                maxLength={18}
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                placeholder="e.g. Wazito wa Rongai"
+                className="flex-1 min-w-0 min-h-[52px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  tap();
+                  setNickname((prev) => generateEastAfricanNickname({ exclude: [prev] }));
+                }}
+                title="Generate random East African team nickname"
+                aria-label="Generate random East African team nickname"
+                className="min-h-[52px] px-3.5 rounded-xl bg-[#201d1a] border border-[#e09f3e]/50 text-xs font-semibold text-[#e09f3e] hover:bg-[#2a2622] flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.97] transition-all whitespace-nowrap"
+              >
+                <Dices className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Sheng Name</span>
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -942,7 +1000,16 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {/* GAME OVER */}
         {roomState?.phase === 'GAME_OVER' && (
           <div className="flex-1 flex flex-col justify-between gap-4 py-2">
-            <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/40 text-center space-y-2">
+            <div
+              className={`p-5 rounded-2xl border text-center space-y-2 ${
+                myRank === 1
+                  ? 'bg-gradient-to-b from-[#e09f3e]/20 via-[#201d1a] to-[#201d1a] border-[#e09f3e] winner-golden-aura'
+                  : 'bg-[#201d1a] border-[#e09f3e]/40'
+              }`}
+            >
+              {myRank === 1 && (
+                <Crown className="w-8 h-8 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
+              )}
               <p className="text-sm font-semibold text-[#e09f3e]">
                 {myRank === 1 ? copy.finalStandingWon : copy.finalStandingLabel}
               </p>
@@ -972,6 +1039,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               roomCode={roomState.code}
               mode={roomState.mode}
               players={roomState.players}
+              languageMix={roomState.languageMix}
             />
           </div>
         )}

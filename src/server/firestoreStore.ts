@@ -1,5 +1,6 @@
 import { cert, getApp, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
 import type {
   CommunityRiddleRecord,
   ContributorProfile,
@@ -23,6 +24,7 @@ const COLLECTIONS = {
   reports: 'question_reports',
   songs: 'songs',
   countyFacts: 'county_facts',
+  dailyLeaderboard: 'daily_leaderboard',
   meta: 'system_meta',
 } as const;
 
@@ -152,6 +154,7 @@ export class FirestoreStore {
     communityRiddles?: CommunityRiddleRecord[];
     contributors?: ContributorProfile[];
     questionReports?: QuestionReportRecord[];
+    dailyLeaderboard?: DailyLeaderboardEntry[];
   } | null> {
     const db = this.initDb();
     if (!db) return null;
@@ -161,13 +164,15 @@ export class FirestoreStore {
       const seedSnap = await seedRef.get();
 
       if (seedSnap.exists && seedSnap.data()?.seeded === true) {
-        const [songsSnap, factsSnap, riddlesSnap, contribSnap, reportsSnap] = await Promise.all([
-          db.collection(COLLECTIONS.songs).get(),
-          db.collection(COLLECTIONS.countyFacts).get(),
-          db.collection(COLLECTIONS.riddles).get(),
-          db.collection(COLLECTIONS.contributors).get(),
-          db.collection(COLLECTIONS.reports).get(),
-        ]);
+        const [songsSnap, factsSnap, riddlesSnap, contribSnap, reportsSnap, leaderboardSnap] =
+          await Promise.all([
+            db.collection(COLLECTIONS.songs).get(),
+            db.collection(COLLECTIONS.countyFacts).get(),
+            db.collection(COLLECTIONS.riddles).get(),
+            db.collection(COLLECTIONS.contributors).get(),
+            db.collection(COLLECTIONS.reports).get(),
+            db.collection(COLLECTIONS.dailyLeaderboard).get(),
+          ]);
 
         this.status = 'connected';
         const songs = songsSnap.docs.map((d) => d.data() as SongCatalogItem);
@@ -179,9 +184,12 @@ export class FirestoreStore {
         const questionReports = reportsSnap.docs
           .map((d) => d.data() as QuestionReportRecord)
           .sort((a, b) => b.createdAt - a.createdAt);
+        const dailyLeaderboard = leaderboardSnap.docs.map(
+          (d) => d.data() as DailyLeaderboardEntry
+        );
 
         console.log(
-          `[FirestoreStore] Connected to touch-grass-cddd5 (default) and loaded ${songs.length} songs, ${countyFacts.length} county facts, ${communityRiddles.length} riddles, ${contributors.length} contributors, ${questionReports.length} reports.`
+          `[FirestoreStore] Connected to touch-grass-cddd5 (default) and loaded ${songs.length} songs, ${countyFacts.length} county facts, ${communityRiddles.length} riddles, ${contributors.length} contributors, ${questionReports.length} reports, ${dailyLeaderboard.length} daily leaderboard entries.`
         );
 
         return {
@@ -190,6 +198,7 @@ export class FirestoreStore {
           communityRiddles: communityRiddles.length > 0 ? communityRiddles : undefined,
           contributors: contributors.length > 0 ? contributors : undefined,
           questionReports,
+          dailyLeaderboard,
         };
       }
 
@@ -304,6 +313,19 @@ export class FirestoreStore {
       this.status = 'connected';
     } catch {
       this.handleError('saveCountyFact');
+    }
+  }
+
+  public async saveDailyLeaderboardEntry(entry: DailyLeaderboardEntry): Promise<void> {
+    if (!this.db) return;
+    try {
+      await this.db
+        .collection(COLLECTIONS.dailyLeaderboard)
+        .doc(entry.id)
+        .set(stripUndefined({ ...entry }));
+      this.status = 'connected';
+    } catch {
+      this.handleError('saveDailyLeaderboardEntry');
     }
   }
 }

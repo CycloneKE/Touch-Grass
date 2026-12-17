@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Crown,
+  Dices,
   Eye,
   Flag,
   Heart,
@@ -11,6 +13,7 @@ import {
   Share2,
   Sparkles,
   Trash2,
+  UserCircle2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -25,7 +28,9 @@ import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/Count
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
+import { useAuth } from '../lib/authContext';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
+import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
 import { getUiCopy } from '../lib/uiCopy';
 import {
@@ -229,6 +234,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
+  const { activeUser, openAuthModal } = useAuth();
   const [playerNames, setPlayerNames] = useState<string[]>(
     saved?.playerNames ??
       (initialConfig.mode === 'couples' ? ['Partner 1', 'Partner 2'] : DEFAULT_SQUAD_NAMES)
@@ -968,9 +974,33 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
           {/* Local Players */}
           <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-4">
-            <span className="text-xs text-[#a89f91] block">
-              Players ({playerNames.length}/{mode === 'couples' ? 2 : 8})
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-[#a89f91]">
+                Players ({playerNames.length}/{mode === 'couples' ? 2 : 8})
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeUser && playerNames[0] !== activeUser.displayName.slice(0, 18)) {
+                    setSetupError(null);
+                    setPlayerNames((prev) => [
+                      activeUser.displayName.slice(0, 18),
+                      ...prev.slice(1),
+                    ]);
+                  } else {
+                    openAuthModal();
+                  }
+                }}
+                className="text-xs font-semibold text-[#e09f3e] hover:underline flex items-center gap-1.5"
+              >
+                <UserCircle2 className="w-3.5 h-3.5" />
+                {activeUser
+                  ? playerNames[0] === activeUser.displayName.slice(0, 18)
+                    ? `${activeUser.providerLabel} Profile`
+                    : `Fill Player 1 (${activeUser.displayName.slice(0, 18)})`
+                  : 'Sign in · Google / Social'}
+              </button>
+            </div>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {playerNames.map((name, idx) => (
                 <div
@@ -1011,16 +1041,32 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 <input
                   type="text"
                   value={newName}
+                  maxLength={18}
                   onChange={(e) => {
                     setNewName(e.target.value);
                     setSetupError(null);
                   }}
-                  placeholder="Add player name..."
-                  className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm"
+                  placeholder="Add player or squad name..."
+                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm"
                 />
                 <button
+                  type="button"
+                  onClick={() => {
+                    soundFx.playTap();
+                    setSetupError(null);
+                    setNewName(
+                      generateEastAfricanNickname({ exclude: [...playerNames, newName] })
+                    );
+                  }}
+                  title="Generate random East African team nickname"
+                  aria-label="Generate random East African team nickname"
+                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-[#e09f3e] hover:border-[#e09f3e] flex items-center justify-center shrink-0"
+                >
+                  <Dices className="w-4 h-4" />
+                </button>
+                <button
                   type="submit"
-                  className="min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold flex items-center gap-1"
+                  className="min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -1529,7 +1575,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         return (
           <main className="my-auto space-y-6">
             <CelebrationConfetti variant="victory" triggerKey={`local-go-${deck.length}`} />
-            <div className="text-center space-y-2 p-5 rounded-2xl bg-[#201d1a]/90 border border-[#e09f3e]/60 leader-pulse-glow">
+            <div className="text-center space-y-2 p-5 rounded-2xl bg-gradient-to-b from-[#e09f3e]/18 via-[#201d1a]/95 to-[#201d1a]/95 border border-[#e09f3e] winner-golden-aura">
+              <Crown className="w-8 h-8 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
               <p className="text-xs font-semibold text-[#e09f3e]">{copy.passPlayComplete}</p>
               <h1 className="text-4xl font-extrabold font-display">
                 {championHeadline(champions)}
@@ -1553,19 +1600,35 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             )}
 
             <div className="space-y-2.5">
-              {sorted.map((p, i) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
-                    <AvatarMark avatarId={p.avatarId} size={34} />
-                    <span className="font-semibold">{p.name}</span>
+              {sorted.map((p, i) => {
+                const isWinner = ranks[i] === 1 && p.score > 0;
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
+                      isWinner
+                        ? 'bg-gradient-to-r from-[#e09f3e]/20 via-[#201d1a] to-[#e09f3e]/10 border-[#e09f3e] winner-golden-aura'
+                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {isWinner ? (
+                        <Crown
+                          className="w-5 h-5 text-[#e09f3e] shrink-0 crown-float-anim"
+                          aria-label="Winner"
+                        />
+                      ) : (
+                        <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
+                      )}
+                      <AvatarMark avatarId={p.avatarId} size={34} />
+                      <span className="font-semibold truncate">{p.name}</span>
+                    </div>
+                    <span className="font-mono-tabular font-bold shrink-0">
+                      {p.score} {copy.ptsUnit}
+                    </span>
                   </div>
-                  <span className="font-mono-tabular font-bold">{p.score} {copy.ptsUnit}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3">
@@ -1595,6 +1658,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               roomCode="LITE"
               mode={mode}
               players={players}
+              languageMix={languageMix}
             />
           </main>
         );
