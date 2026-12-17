@@ -54,6 +54,9 @@ const RiddleAnswerArt = lazy(() =>
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
 );
+const PubNostalgiaMedia = lazy(() =>
+  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+);
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
 );
@@ -214,11 +217,13 @@ function TvVisual({
   prompt,
   landmark,
   answer,
+  languageMix,
   compact = false,
 }: {
   prompt: TvPrompt;
   landmark: ReturnType<typeof matchCountyLandmark>;
   answer?: string;
+  languageMix?: LanguageMix;
   /** Smaller panel, so a long list of results below it still fits without scrolling. */
   compact?: boolean;
 }) {
@@ -234,6 +239,8 @@ function TvVisual({
           <CountyThemePanel category={prompt.category ?? 'Geography'} />
         ) : prompt.format === 'name_the_jam' ? (
           <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
+        ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId ? (
+          <PubNostalgiaMedia artId={prompt.nostalgiaArtId} languageMix={languageMix} compact={compact} />
         ) : prompt.format === 'kitendawili' && answer ? (
           <RiddleAnswerArt answer={answer} size={220} className="w-full max-w-[18rem] mx-auto h-auto" />
         ) : (
@@ -1159,7 +1166,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <FitToHeight>
           <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-10 items-center">
             <div className="hidden lg:block">
-              <TvVisual prompt={prompt} landmark={countyLandmark} />
+              <TvVisual
+                prompt={prompt}
+                landmark={countyLandmark}
+                languageMix={roomState.languageMix}
+              />
             </div>
 
             <div className="min-w-0 flex flex-col gap-5 text-center lg:text-left">
@@ -1326,6 +1337,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       prompt={prompt}
                       landmark={countyLandmark}
                       answer={roomState.reveal.correctAnswer}
+                      languageMix={roomState.languageMix}
                       compact={roomState.reveal.winners.length > 2}
                     />
                   </div>

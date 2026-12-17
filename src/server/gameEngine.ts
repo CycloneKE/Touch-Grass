@@ -2031,6 +2031,7 @@ export class GameEngine {
             isAiGenerated: prompt.isAiGenerated,
             category: prompt.category,
             countyName: prompt.countyName,
+            nostalgiaArtId: prompt.nostalgiaArtId,
             musicTheme: prompt.musicTheme,
             musicEra: prompt.musicEra,
             twistKind: prompt.twistKind,

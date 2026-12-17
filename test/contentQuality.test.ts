@@ -16,6 +16,7 @@ import {
   getShengDictionaryWords,
 } from '../src/shared/decks.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
+import { NOSTALGIA_ART_CATALOG, getNostalgiaArt } from '../src/shared/pubNostalgiaArt.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
@@ -42,7 +43,8 @@ import {
 } from '../src/shared/leaderboard.ts';
 import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
 import { normalizeLanguageMix, type PlayerPublic } from '../src/shared/types.ts';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 let passed = 0;
 let failed = 0;
@@ -511,6 +513,88 @@ section('Global Daily Streak Leaderboard (Kenya & Diaspora)');
       diasporaOnly.length === 2 &&
       friendsOnly.map((e) => e.id).sort().join(',') === 'dl_dallas,dl_nbo',
     'filters accurately by Kenya, Diaspora, and Friends (own entry + pinned friend codes)'
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 11. Pub Nostalgia visual character clues & childhood cartoon trivia
+// ---------------------------------------------------------------------------
+section('Pub Nostalgia visual character clues & childhood cartoon trivia');
+{
+  ok(
+    PUB_NOSTALGIA_DECK.length >= 45,
+    `expanded PUB_NOSTALGIA_DECK has at least 45 items (got ${PUB_NOSTALGIA_DECK.length})`
+  );
+
+  const visualCards = PUB_NOSTALGIA_DECK.filter((p) => Boolean(p.nostalgiaArtId));
+  ok(
+    visualCards.length >= 12,
+    `PUB_NOSTALGIA_DECK has at least 12 visual character-ID cards (got ${visualCards.length})`
+  );
+
+  let resolvedImageCards = 0;
+  let resolvedSvgCards = 0;
+  for (const item of visualCards) {
+    const art = getNostalgiaArt(item.nostalgiaArtId);
+    ok(Boolean(art), `nostalgiaArtId ${item.nostalgiaArtId} resolves cleanly for ${item.id}`);
+    if (art?.kind === 'image') resolvedImageCards += 1;
+    if (art?.kind === 'svg') resolvedSvgCards += 1;
+
+    const enPromptLower = item.prompt.toLowerCase();
+    const swPromptLower = (item.swahiliPrompt ?? '').toLowerCase();
+    const enAnswerLower = item.answer.toLowerCase();
+    const swAnswerLower = (item.swahiliAnswer ?? '').toLowerCase();
+    ok(
+      !enPromptLower.includes(enAnswerLower) &&
+        (!swAnswerLower || !swPromptLower.includes(swAnswerLower)),
+      `visual card ${item.id} does not leak the answer in its prompt`
+    );
+  }
+
+  ok(
+    resolvedImageCards >= 6 && resolvedSvgCards >= 6,
+    `visual cards include >= 6 generated image clues (${resolvedImageCards}) and >= 6 SVG clues (${resolvedSvgCards})`
+  );
+
+  for (const meta of Object.values(NOSTALGIA_ART_CATALOG)) {
+    ok(
+      Boolean(meta.alt && meta.swahiliAlt && meta.clueLabel && meta.swahiliClueLabel),
+      `NOSTALGIA_ART_CATALOG entry ${meta.id} has complete English & Kiswahili clue metadata`
+    );
+    if (meta.kind === 'image') {
+      ok(Boolean(meta.imageUrl), `image art ${meta.id} defines imageUrl`);
+      const diskPath = path.join(process.cwd(), (meta.imageUrl ?? '').replace(/^\//, ''));
+      ok(existsSync(diskPath), `generated character image exists on disk at ${meta.imageUrl}`);
+    }
+  }
+
+  for (const item of PUB_NOSTALGIA_DECK) {
+    const opts = item.options ?? [];
+    const swOpts = item.swahiliOptions ?? [];
+    ok(
+      opts.length === 4 && new Set(opts.map((o) => o.trim().toLowerCase())).size === 4,
+      `pub_nostalgia item ${item.id} has 4 unique English options`
+    );
+    ok(
+      swOpts.length === 4 && new Set(swOpts.map((o) => o.trim().toLowerCase())).size === 4,
+      `pub_nostalgia item ${item.id} has 4 unique Kiswahili options`
+    );
+    ok(
+      Boolean(item.swahiliPrompt && item.swahiliAnswer && item.swahiliCulturalNote),
+      `pub_nostalgia item ${item.id} has complete Kiswahili translation fields`
+    );
+  }
+
+  const builtVisualDeck = buildCuratedDeck({
+    mode: 'big_room',
+    occasion: 'pub',
+    energy: 'lit',
+    totalRounds: 46,
+    spiceEnabled: false,
+  });
+  ok(
+    builtVisualDeck.some((p) => p.format === 'pub_nostalgia' && Boolean(p.nostalgiaArtId)),
+    'buildCuratedDeck preserves nostalgiaArtId on pub_nostalgia prompts'
   );
 }
 

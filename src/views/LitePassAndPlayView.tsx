@@ -51,6 +51,9 @@ const MusicGenreArt = lazy(() =>
 const RiddleAnswerArt = lazy(() =>
   import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
 );
+const PubNostalgiaMedia = lazy(() =>
+  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+);
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
 );
@@ -1302,6 +1305,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               </span>
             </div>
 
+            {currentPrompt.format === 'pub_nostalgia' && currentPrompt.nostalgiaArtId && (
+              <Suspense fallback={null}>
+                <div className="w-56 sm:w-64 max-w-full rounded-xl overflow-hidden">
+                  <PubNostalgiaMedia artId={currentPrompt.nostalgiaArtId} languageMix={languageMix} />
+                </div>
+              </Suspense>
+            )}
+
             {(currentPrompt.format === 'county_clash' || currentPrompt.format === 'name_the_jam') && (() => {
               const landmark =
                 currentPrompt.format === 'county_clash'
@@ -1499,6 +1510,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <MusicGenreArt
                     theme={currentPrompt.musicTheme ?? currentPrompt.category}
                     era={currentPrompt.musicEra}
+                  />
+                </div>
+              )}
+              {currentPrompt.format === 'pub_nostalgia' && currentPrompt.nostalgiaArtId && (
+                <div className="w-32 sm:w-40 rounded-xl overflow-hidden shrink-0 hidden sm:block">
+                  <PubNostalgiaMedia
+                    artId={currentPrompt.nostalgiaArtId}
+                    languageMix={languageMix}
+                    compact
                   />
                 </div>
               )}

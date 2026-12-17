@@ -18,6 +18,7 @@ import {
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
+import { PubNostalgiaMedia } from '../components/art/PubNostalgiaMedia';
 import { useAuth } from '../lib/authContext';
 import {
   applyCompletedDailyAttempt,
@@ -798,6 +799,16 @@ export function DailyChallengeView({
                           </span>
                         </div>
 
+                        {q.sourcePrompt.nostalgiaArtId && (
+                          <div className="w-40 max-w-full">
+                            <PubNostalgiaMedia
+                              artId={q.sourcePrompt.nostalgiaArtId}
+                              languageMix={lang}
+                              compact
+                            />
+                          </div>
+                        )}
+
                         <p className="text-sm font-semibold text-[#f6f2ea] leading-snug">
                           {loc.prompt}
                         </p>
@@ -876,6 +887,15 @@ export function DailyChallengeView({
                         {currentQ.credit ? ` · ${currentQ.credit}` : ''}
                       </div>
                     </div>
+
+                    {currentQ.sourcePrompt.nostalgiaArtId && (
+                      <div className="w-full max-w-md">
+                        <PubNostalgiaMedia
+                          artId={currentQ.sourcePrompt.nostalgiaArtId}
+                          languageMix={lang}
+                        />
+                      </div>
+                    )}
 
                     <h2 className="text-2xl sm:text-3xl font-bold font-display text-[#f6f2ea] leading-snug text-balance">
                       {loc.prompt}

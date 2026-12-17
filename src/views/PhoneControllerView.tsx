@@ -22,6 +22,9 @@ const RoundFormatIllustration = lazy(() =>
 const RiddleAnswerArt = lazy(() =>
   import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
 );
+const PubNostalgiaMedia = lazy(() =>
+  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+);
 import {
   getOrCreateDeviceId,
   hasConfirmed18Plus,
@@ -740,10 +743,23 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 </span>
               </div>
 
-              {prompt.format !== 'county_clash' && prompt.format !== 'name_the_jam' && (
+              {prompt.format !== 'county_clash' &&
+                prompt.format !== 'name_the_jam' &&
+                !(prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId) && (
+                  <Suspense fallback={null}>
+                    <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
+                      <RoundFormatIllustration format={prompt.format} />
+                    </div>
+                  </Suspense>
+                )}
+
+              {prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
                 <Suspense fallback={null}>
-                  <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
-                    <RoundFormatIllustration format={prompt.format} />
+                  <div className="mx-auto w-full" style={{ maxWidth: '34dvh' }}>
+                    <PubNostalgiaMedia
+                      artId={prompt.nostalgiaArtId}
+                      languageMix={roomState.languageMix}
+                    />
                   </div>
                 </Suspense>
               )}
@@ -951,6 +967,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   <Suspense fallback={null}>
                     <div className="mx-auto w-full" style={{ maxWidth: '30dvh' }}>
                       <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
+                    </div>
+                  </Suspense>
+                )}
+                {prompt?.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
+                  <Suspense fallback={null}>
+                    <div className="mx-auto w-full" style={{ maxWidth: '28dvh' }}>
+                      <PubNostalgiaMedia
+                        artId={prompt.nostalgiaArtId}
+                        languageMix={roomState.languageMix}
+                        compact
+                      />
                     </div>
                   </Suspense>
                 )}

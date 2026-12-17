@@ -171,6 +171,7 @@ export interface PromptItem {
   easinessScore?: 1 | 2 | 3 | 4 | 5;
   category?: string;
   countyName?: string;
+  nostalgiaArtId?: string;
   musicTheme?: MusicTheme;
   musicEra?: MusicEra;
   /** Una Uhakika? only: which twist this question uses. */
@@ -312,6 +313,7 @@ export interface PublicRoomState {
     isAiGenerated?: boolean;
     category?: string;
     countyName?: string;
+    nostalgiaArtId?: string;
     musicTheme?: MusicTheme;
     musicEra?: MusicEra;
     twistKind?: TwistKind;
