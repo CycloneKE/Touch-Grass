@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
+import { BrandLogo } from '../components/BrandMark';
 import {
   COUNTY_FACT_CATEGORIES,
   MUSIC_THEMES,
@@ -494,7 +495,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
             <ArrowLeft className="w-3.5 h-3.5" />
             Home
           </button>
-          <span className="text-lg font-bold font-display">Touch Grass · Admin Moderation</span>
+          <BrandLogo size="sm" />
+          <span className="text-sm font-medium text-[#a89f91] hidden sm:inline">Admin Moderation</span>
           {!statusLoading && persistenceConnected !== null && (
             <span
               className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${

@@ -6,11 +6,20 @@
  * merge for databases seeded with older wording, and the final-standings logic.
  */
 import { COUNTY_FACTS, buildCountyClashPrompts, mergeStoredCountyFacts } from '../src/shared/countyFacts.ts';
-import { buildCuratedDeck } from '../src/shared/decks.ts';
+import {
+  CURATED_DECK,
+  buildCuratedDeck,
+  formatPromptAnswer,
+  formatPromptCulturalNote,
+  formatPromptOptions,
+  formatPromptText,
+} from '../src/shared/decks.ts';
+import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
+import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
 import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
-import type { PlayerPublic } from '../src/shared/types.ts';
+import { normalizeLanguageMix, type PlayerPublic } from '../src/shared/types.ts';
 import { readFileSync } from 'node:fs';
 
 let passed = 0;
@@ -131,6 +140,71 @@ section('Standings and awards');
   const t = computeAwards([mk('Amina', 500), mk('Otieno', 500), mk('Wanjiku', 100)]);
   ok(championHeadline(t.champions) === 'Amina and Otieno tie!', 'a tie on top is announced as a tie');
   ok(championHeadline(a.champions) === 'Amina Wins!', 'a single winner is announced normally');
+}
+
+section('English & Kiswahili parity, Pub Nostalgia, and difficulty');
+{
+  ok(normalizeLanguageMix('swahili') === 'swahili', 'normalizeLanguageMix keeps swahili');
+  ok(normalizeLanguageMix('english') === 'english', 'normalizeLanguageMix keeps english');
+  ok(normalizeLanguageMix('sheng_swahili_en') === 'english', 'legacy sheng_swahili_en normalizes to english');
+  ok(normalizeLanguageMix('swahili_en') === 'english', 'legacy swahili_en normalizes to english');
+  ok(normalizeLanguageMix(undefined) === 'english', 'missing languageMix defaults to english');
+
+  ok(PUB_NOSTALGIA_DECK.length >= 20, `pub nostalgia deck has ${PUB_NOSTALGIA_DECK.length} items`);
+  ok(
+    PUB_NOSTALGIA_DECK.every((p) => p.format === 'pub_nostalgia'),
+    'every pub nostalgia card uses pub_nostalgia format'
+  );
+  const pubBlob = PUB_NOSTALGIA_DECK.map((p) => `${p.prompt} ${p.answer} ${p.culturalNote}`).join(' ');
+  ok(
+    /Cartoon Network|Dexter|Ben 10/i.test(pubBlob) &&
+      /Disney Channel|Kim Possible|Suite Life|Phineas/i.test(pubBlob) &&
+      /Nickelodeon|SpongeBob|Avatar/i.test(pubBlob) &&
+      /Omo Pick a Box|Redykulass|Tausi|Tahidi High/i.test(pubBlob),
+    'pub nostalgia covers Kenyan TV classics plus Cartoon Network, Disney Channel, and Nickelodeon'
+  );
+
+  const pubDeck = buildCuratedDeck({
+    mode: 'big_room',
+    occasion: 'pub',
+    energy: 'lit',
+    totalRounds: 7,
+    spiceEnabled: false,
+  });
+  ok(pubDeck.some((q) => q.format === 'pub_nostalgia'), 'pub / big_room deck guarantees a pub_nostalgia round');
+
+  const allBilingualItems = [...CURATED_DECK, ...PUB_NOSTALGIA_DECK, ...TWIST_DECK];
+  const ids = new Set(allBilingualItems.map((i) => i.id));
+  ok(ids.size === allBilingualItems.length, 'all curated, pub nostalgia, and twist IDs are unique');
+
+  const missingSwahili = allBilingualItems.filter(
+    (item) =>
+      !item.swahiliPrompt ||
+      !item.swahiliCulturalNote ||
+      !formatPromptText(item, 'swahili') ||
+      !formatPromptAnswer(item, 'swahili') ||
+      !formatPromptCulturalNote(item, 'swahili')
+  );
+  ok(
+    missingSwahili.length === 0,
+    `every curated, pub nostalgia, and twist card has full Kiswahili text (${missingSwahili.map((x) => x.id).join(', ') || 'none missing'})`
+  );
+
+  const badBilingualOptions = allBilingualItems
+    .filter((item) => item.icebreakerSubType !== 'most_likely')
+    .filter((item) => {
+      const enOpts = formatPromptOptions(item, 'english');
+      const swOpts = formatPromptOptions(item, 'swahili');
+      if (!enOpts || !swOpts) return true;
+      if (enOpts.length !== swOpts.length) return true;
+      if (new Set(enOpts.map((o) => o.toLowerCase())).size !== enOpts.length) return true;
+      if (new Set(swOpts.map((o) => o.toLowerCase())).size !== swOpts.length) return true;
+      return false;
+    });
+  ok(
+    badBilingualOptions.length === 0,
+    `every item has distinct, matching English and Kiswahili options (${badBilingualOptions.map((x) => x.id).join(', ') || 'none bad'})`
+  );
 }
 
 console.log(`\nCONTENT QUALITY: ${passed} passed, ${failed} failed`);

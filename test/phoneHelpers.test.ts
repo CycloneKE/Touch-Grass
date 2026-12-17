@@ -9,6 +9,7 @@ import {
   standingsWindow,
   timerFraction,
 } from '../src/lib/phoneHelpers.ts';
+import { getUiCopy } from '../src/lib/uiCopy.ts';
 import type { RoundRevealSummary } from '../src/shared/types.ts';
 
 let passed = 0;
@@ -69,6 +70,17 @@ section('Standings window');
 section('Option letters');
 {
   ok(optionLetter(0) === 'A' && optionLetter(3) === 'D', 'options are lettered A to D');
+}
+
+section('Bilingual UI copy');
+{
+  const en = getUiCopy('english');
+  const sw = getUiCopy('swahili');
+  ok(en.lang === 'english' && sw.lang === 'swahili', 'returns correct language key');
+  ok(en.lockedTitle !== sw.lockedTitle, 'english and swahili lock-in titles differ');
+  ok(/\bskip\b/i.test(en.skipPromptZeroPenalty), 'english skip text matches skip pattern');
+  ok(/\bruka\b/i.test(sw.skipPromptZeroPenalty), 'swahili skip text matches Ruka pattern');
+  ok(/\bskip\b|\bruka\b/i.test(sw.fallbackIcebreakerOptions[1]), 'swahili fallback skip option matches Ruka');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,7 +1,12 @@
 export type PlayMode = 'couples' | 'squad' | 'big_room';
 export type OccasionType = 'couples' | 'squad' | 'family' | 'icebreaker' | 'pub';
 export type EnergyLevel = 'chill' | 'lit' | 'savage';
-export type LanguageMix = 'sheng_swahili_en' | 'swahili_en' | 'english';
+export type LanguageMix = 'english' | 'swahili';
+
+export function normalizeLanguageMix(raw: unknown): LanguageMix {
+  return raw === 'swahili' ? 'swahili' : 'english';
+}
+
 export type DifficultyTier = 'rahisi' | 'kati' | 'ngumu';
 
 export type RoundFormat =
@@ -13,6 +18,7 @@ export type RoundFormat =
   | 'name_the_jam'
   | 'county_clash'
   | 'una_uhakika'
+  | 'pub_nostalgia'
   | 'icebreaker';
 
 /**
@@ -146,11 +152,15 @@ export interface PromptItem {
   prompt: string;
   shengPrompt?: string;
   englishPrompt?: string;
+  swahiliPrompt?: string;
   options?: string[];
+  swahiliOptions?: string[];
   correctIndex?: number;
   answer: string;
+  swahiliAnswer?: string;
   acceptedKeywords?: string[];
   culturalNote: string;
+  swahiliCulturalNote?: string;
   icebreakerSubType?: IcebreakerSubType;
   isSpicy?: boolean;
   credit?: string;
@@ -334,33 +344,33 @@ export const FORMAT_META: Record<
   { label: string; tagline: string; shortTag: string }
 > = {
   kitendawili: {
-    label: 'Kitendawili! Tega!',
-    tagline: 'Traditional & modern Swahili call-and-response riddles',
+    label: 'Kitendawili & Methali',
+    tagline: 'Advanced Swahili riddles and deep methali wisdom with razor-close decoys',
     shortTag: 'Riddle',
   },
   sheng_bluff: {
     label: 'Sheng Dictionary',
-    tagline: 'Bluff fake meanings for real street slang & fool your friends',
+    tagline: 'Deep native Kenyan Sheng—bluff street meanings & catch out the crew',
     shortTag: 'Bluff',
   },
   kcpe_revenge: {
     label: 'KCPE & KCSE Revenge',
-    tagline: 'Nostalgic primary & high-school exam questions under pressure',
-    shortTag: 'Nostalgia',
+    tagline: 'Sharp primary & high-school exam questions with tricky near-miss choices',
+    shortTag: 'Exam',
   },
   matatu_madness: {
     label: 'Matatu Madness',
-    tagline: 'Routes, stages, fare logic & iconic matatu slogans',
+    tagline: 'Real Nairobi routes, sacco lore & commuter street smarts',
     shortTag: 'Transit',
   },
   mama_mboga: {
     label: 'Mama Mboga Market',
-    tagline: 'Everyday Kenyan prices, food wisdom & kitchen debates',
+    tagline: 'Kenyan kitchen secrets, market realities & regional food debates',
     shortTag: 'Market',
   },
   name_the_jam: {
     label: 'Name the Jam',
-    tagline: '66+ Kenyan, African & global hits across 11 themes and 4 eras—described in words',
+    tagline: 'Kenyan, African & global hits across 11 themes and 4 eras—described in words',
     shortTag: 'Music',
   },
   county_clash: {
@@ -373,9 +383,14 @@ export const FORMAT_META: Record<
     tagline: 'Easy-looking Kenya questions with a catch: traps, myths and closest guesses',
     shortTag: 'Twist',
   },
+  pub_nostalgia: {
+    label: 'Pub Nostalgia',
+    tagline: 'Classic Kenyan TV, adverts, Cartoon Network, Disney & Nickelodeon showdowns',
+    shortTag: 'Pub Quiz',
+  },
   icebreaker: {
     label: 'Vibe Check & Thubutu',
-    tagline: 'Couples sync, Most Likely To, and zero-penalty dares',
+    tagline: 'Real Kenyan conversations on love, family, friendship, money & bold dares',
     shortTag: 'Icebreaker',
   },
 };

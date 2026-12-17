@@ -1,7 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Crown, Heart, PlusCircle, Send, Share2 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
+import { BrandLogo, BrandMark } from '../components/BrandMark';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
@@ -23,7 +26,7 @@ import {
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
-import { OPTION_STYLES } from '../lib/optionStyles';
+import { getUiCopy } from '../lib/uiCopy';
 import { rankByScore } from '../lib/tvControls';
 import {
   myRoundOutcome,
@@ -81,7 +84,15 @@ function PhoneTimer({ endsAt, durationMs }: { endsAt: number | null; durationMs:
 }
 
 /** Top few players plus the viewer, so everyone can find themselves on a small screen. */
-function StandingsList({ players, meId }: { players: PlayerPublic[]; meId: string }) {
+function StandingsList({
+  players,
+  meId,
+  youLabel = 'you',
+}: {
+  players: PlayerPublic[];
+  meId: string;
+  youLabel?: string;
+}) {
   const { top, me } = standingsWindow(players, meId, 5);
   const row = (r: { player: PlayerPublic; rank: number }) => {
     const mine = r.player.id === meId;
@@ -98,7 +109,7 @@ function StandingsList({ players, meId }: { players: PlayerPublic[]; meId: strin
         <AvatarMark avatarId={r.player.avatarId} size={28} />
         <span className="flex-1 min-w-0 truncate text-base font-semibold">
           {r.player.name}
-          {mine ? ' (you)' : ''}
+          {mine ? ` (${youLabel})` : ''}
         </span>
         <span className="font-mono-tabular font-bold text-base">{r.player.score}</span>
       </li>
@@ -194,12 +205,47 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     setMyPick(null);
   }, [pickScope]);
 
+  const lastPhaseCueRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!roomState || !me) return;
+    const key = `${roomState.roundIndex}:${roomState.phase}`;
+    if (lastPhaseCueRef.current === key) return;
+    const prev = lastPhaseCueRef.current;
+    lastPhaseCueRef.current = key;
+    if (!prev && roomState.phase === 'LOBBY') return;
+
+    if (
+      roomState.phase === 'TEGA_RITUAL' ||
+      roomState.phase === 'BLUFF_WRITE' ||
+      roomState.phase === 'QUESTION_ACTIVE' ||
+      roomState.phase === 'SCOREBOARD'
+    ) {
+      soundFx.playTransition();
+    } else if (roomState.phase === 'ROUND_REVEAL') {
+      const roundResult = myRoundOutcome(roomState.reveal, me.id, me.lastPointsDelta);
+      if (roundResult.kind === 'scored') {
+        soundFx.playCorrect();
+      } else {
+        soundFx.playWrong();
+      }
+    } else if (roomState.phase === 'GAME_OVER') {
+      const rank = rankByScore(roomState.players).find((r) => r.player.id === me.id)?.rank ?? 2;
+      if (rank === 1) {
+        soundFx.playVictory();
+      } else {
+        soundFx.playScoreboardFanfare();
+      }
+    }
+  }, [roomState, me]);
+
+  const copy = getUiCopy(roomState?.languageMix);
+
   const handleSubmitGuess = (e: React.FormEvent) => {
     e.preventDefault();
     if (!me) return;
     const parsed = parseGuess(guessInput);
     if (parsed === null) {
-      setGuessError('Type a number only, for example 1,250 or 47.6');
+      setGuessError(copy.closestGuessError);
       return;
     }
     setGuessError(null);
@@ -304,10 +350,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="font-mono-tabular text-sm font-bold text-[#e09f3e]">
-            ROOM {roomCode}
+          <BrandLogo size="sm" />
+          <span className="font-mono-tabular text-xs font-bold text-[#e09f3e]">
+            {roomCode}
           </span>
-          <span className="w-8" />
         </header>
 
         <form onSubmit={handleJoinSubmit} className="my-auto space-y-6 py-4">
@@ -382,8 +428,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </button>
         </form>
 
-        <div className="text-center text-xs text-[#a89f91] pb-2">
-          Touch Grass · Ultra-light mobile controller
+        <div className="flex flex-col items-center gap-2.5 text-center text-xs text-[#a89f91] pb-2">
+          <PWAInstallButton compact />
+          <span>Touch Grass · Ultra-light mobile controller</span>
         </div>
       </div>
     );
@@ -403,7 +450,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     <div className="min-h-dvh bg-[#13110f] text-[#f6f2ea] flex flex-col justify-between max-w-md mx-auto">
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
       <header className="sticky top-0 z-30 h-14 px-4 bg-[#13110f]/95 backdrop-blur-md border-b border-[#f6f2ea]/10 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onExitHome}
             className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-[#a89f91]"
@@ -411,16 +458,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <AvatarMark avatarId={me.avatarId} size={30} />
+          <BrandMark size={22} />
+          <AvatarMark avatarId={me.avatarId} size={28} />
           <span className="text-sm font-semibold truncate">{me.name}</span>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <span className="text-xs text-[#a89f91]">
-            {connectionStatus === 'connected' ? `Room ${roomCode}` : 'Reconnecting...'}
+            {connectionStatus === 'connected' ? roomCode : copy.reconnecting}
           </span>
           <span className="font-mono-tabular text-sm font-bold text-[#e09f3e]">
-            {me.score} pts
+            {me.score} {copy.ptsUnit}
           </span>
         </div>
       </header>
@@ -428,7 +476,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       {/* Main Controller Body + Bottom Thumb Zone */}
       <main className="flex-1 flex flex-col justify-between p-4 pb-6 gap-5">
         {!roomState && (
-          <div className="my-auto text-center text-sm text-[#a89f91]">Syncing room state...</div>
+          <div className="my-auto text-center text-sm text-[#a89f91]">{copy.syncing}</div>
         )}
 
         {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
@@ -447,19 +495,18 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 <div className="flex items-center gap-3">
                   <AvatarMark avatarId={me.avatarId} size={48} />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#e09f3e]">You are in!</p>
+                    <p className="text-sm font-medium text-[#e09f3e]">{copy.youInTitle}</p>
                     <h1 className="text-2xl font-bold font-display truncate">{me.name}</h1>
                   </div>
                 </div>
-                <p className="flex items-start gap-2.5 text-base text-[#f6f2ea]">
-                  <span className="mt-2 w-2.5 h-2.5 shrink-0 rounded-full bg-[#e09f3e] animate-pulse" aria-hidden="true" />
-                  Waiting for the host to start. Eyes on the shared screen.
+                <p className="text-base text-[#f6f2ea] leading-relaxed">
+                  {copy.waitingForHost}
                 </p>
               </div>
 
               <div className="space-y-2.5">
                 <p className="text-sm text-[#a89f91]">
-                  {roomState.players.length} player{roomState.players.length === 1 ? '' : 's'} in the room ·{' '}
+                  {copy.playersInRoom(roomState.players.length)} ·{' '}
                   <span className="capitalize">{roomState.mode.replace('_', ' ')}</span> ·{' '}
                   <span className="capitalize">{roomState.energy}</span>
                 </p>
@@ -482,7 +529,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
               {me.isAudience && (
                 <div className="p-4 rounded-xl bg-[#201d1a] border border-[#e09f3e]/40 text-xs text-[#e09f3e]">
-                  Audience Mode active: you can vote and answer along with the Big Room crowd!
+                  {copy.audienceBanner}
                 </div>
               )}
             </div>
@@ -507,9 +554,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 >
                   <span className="flex items-center gap-2">
                     <Heart className="w-4 h-4 text-[#e09f3e]" />
-                    Couples Spice Dial
+                    {copy.spiceToggleTitle}
                   </span>
-                  <span>{me.spiceOptIn ? 'Opted In' : 'Tap to Opt In'}</span>
+                  <span>{me.spiceOptIn ? copy.spiceOptedIn : copy.spiceTapToOptIn}</span>
                 </button>
               )}
 
@@ -521,7 +568,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 className="w-full min-h-[48px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-sm font-semibold text-[#f6f2ea] flex items-center justify-center gap-2"
               >
                 <PlusCircle className="w-4 h-4 text-[#e09f3e]" />
-                Submit a Community Riddle
+                {copy.submitRiddleBtn}
               </button>
             </div>
           </>
@@ -531,11 +578,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'TEGA_RITUAL' && (
           <div className="flex-1 flex flex-col justify-between py-4">
             <div className="space-y-2 text-center mt-8">
-              <p className="text-xs font-semibold text-[#e09f3e]">Kitendawili Call &amp; Response</p>
-              <h2 className="text-3xl font-extrabold font-display">“Kitendawili!”</h2>
-              <p className="text-sm text-[#a89f91]">
-                Shout “Tega!” in the room and tap below to unlock the riddle.
-              </p>
+              <p className="text-xs font-semibold text-[#e09f3e]">{copy.tegaKicker}</p>
+              <h2 className="text-3xl font-extrabold font-display">{copy.tegaHeadline}</h2>
+              <p className="text-sm text-[#a89f91]">{copy.tegaDesc}</p>
             </div>
 
             <button
@@ -550,7 +595,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   : 'bg-[#e09f3e] text-[#13110f]'
               }`}
             >
-              {roomState.tegaReadyIds.includes(me.id) ? 'TEGA! Ready ✓' : 'TEGA!'}
+              {roomState.tegaReadyIds.includes(me.id) ? copy.tegaReady : copy.tegaButton}
             </button>
           </div>
         )}
@@ -560,9 +605,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <div className="flex-1 flex flex-col justify-between gap-4">
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between">
-                <p className="text-sm text-[#e09f3e] font-semibold">Sheng Dictionary Bluff</p>
+                <p className="text-sm text-[#e09f3e] font-semibold">{copy.bluffKicker}</p>
                 {prompt.isAiGenerated && (
-                  <span className="text-[11px] text-[#a89f91]">AI generated</span>
+                  <span className="text-[11px] text-[#a89f91]">{copy.aiGeneratedTag}</span>
                 )}
               </div>
               <h2 className="text-xl font-bold font-display">{prompt.prompt}</h2>
@@ -571,9 +616,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             {me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#2d936c]/50 text-center space-y-2">
                 <Check className="w-7 h-7 text-[#2d936c] mx-auto" />
-                <p className="font-semibold text-lg">Bluff submitted!</p>
+                <p className="font-semibold text-lg">{copy.bluffSubmittedTitle}</p>
                 {myPick && <p className="text-sm text-[#f6f2ea]">“{myPick}”</p>}
-                <p className="text-sm text-[#a89f91]">Waiting for the rest of the room...</p>
+                <p className="text-sm text-[#a89f91]">{copy.bluffWaiting}</p>
               </div>
             ) : (
               <form
@@ -597,7 +642,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     required
                     value={bluffInput}
                     onChange={(e) => setBluffInput(e.target.value)}
-                    placeholder="Write a fake but believable meaning (max 80 chars)..."
+                    placeholder={copy.bluffPlaceholder}
                     className="w-full p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
                   />
                   <div className="text-right text-[11px] font-mono-tabular text-[#a89f91]">
@@ -609,7 +654,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
                 >
                   <Send className="w-4 h-4" />
-                  Send Fake Meaning
+                  {copy.bluffSendBtn}
                 </button>
               </form>
             )}
@@ -625,7 +670,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {formatMeta?.label}
                   {prompt.category ? ` · ${prompt.category}` : ''}
                   {prompt.isAiGenerated && (
-                    <span className="ml-2 text-xs font-normal text-[#a89f91]">· AI generated</span>
+                    <span className="ml-2 text-xs font-normal text-[#a89f91]">· {copy.aiGeneratedTag}</span>
                   )}
                 </span>
                 <span className="capitalize shrink-0 whitespace-nowrap">
@@ -633,7 +678,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {(prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0
                     ? 300
                     : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
-                  pts
+                  {copy.ptsUnit}
                 </span>
               </div>
 
@@ -655,7 +700,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {prompt.format === 'county_clash' && !countyLandmark && prompt.category && (
                     <div className="flex items-center gap-2.5">
                       <CountyCategoryIcon category={prompt.category} size={34} />
-                      <span className="text-sm text-[#a89f91]">{prompt.category} Question</span>
+                      <span className="text-sm text-[#a89f91]">{prompt.category}</span>
                     </div>
                   )}
                   {prompt.format === 'name_the_jam' && (
@@ -673,13 +718,13 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             {me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-[#201d1a] border border-[#2d936c]/50 text-center space-y-2">
                 <Check className="w-7 h-7 text-[#2d936c] mx-auto" />
-                <p className="font-semibold text-lg">Answer locked in!</p>
+                <p className="font-semibold text-lg">{copy.lockedTitle}</p>
                 {myPick && (
                   <p className="text-base text-[#f6f2ea]">
-                    You chose <span className="font-bold">{myPick}</span>
+                    {copy.lockedChosePrefix} <span className="font-bold">{myPick}</span>
                   </p>
                 )}
-                <p className="text-sm text-[#a89f91]">Look up at the shared screen for the reveal.</p>
+                <p className="text-sm text-[#a89f91]">{copy.lockedLookUp}</p>
               </div>
             ) : (
               <div className="mt-auto space-y-2.5">
@@ -687,7 +732,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {isClosestGuess ? (
                   <form onSubmit={handleSubmitGuess} className="space-y-2.5">
                     <label htmlFor="closest-guess" className="block text-sm text-[#a89f91]">
-                      Closest guess wins. Near misses still earn points.
+                      {copy.closestGuessLabel}
                     </label>
                     <div className="flex items-stretch gap-2">
                       <input
@@ -698,7 +743,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                         autoFocus
                         value={guessInput}
                         onChange={(e) => setGuessInput(e.target.value.slice(0, 14))}
-                        placeholder="Your guess"
+                        placeholder={copy.closestGuessPlaceholder}
                         className="flex-1 min-w-0 min-h-[56px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-xl font-bold font-mono-tabular text-[#f6f2ea] placeholder:text-[#a89f91]/60 focus:outline-none focus:border-[#e09f3e]"
                       />
                       {prompt.unit && (
@@ -713,15 +758,18 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       disabled={!guessInput.trim()}
                       className="w-full min-h-[56px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold flex items-center justify-center gap-2 disabled:opacity-45 active:scale-[0.98] transition-transform"
                     >
-                      <Send className="w-4 h-4" /> Lock in my guess
+                      <Send className="w-4 h-4" /> {copy.closestGuessSubmit}
                     </button>
                   </form>
                 ) : prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
                   <>
                     {roomState.bluffChoices.map((b, idx) => (
-                      <button
+                      <AnswerOptionTile
                         key={b.id}
+                        index={idx}
+                        text={b.text}
                         disabled={Boolean(b.isOwn)}
+                        badgeText={b.isOwn ? copy.bluffYourOwnBadge : undefined}
                         onClick={() => {
                           if (b.isOwn) return;
                           tap();
@@ -732,26 +780,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                             bluffOptionId: b.id,
                           });
                         }}
-                        className={`w-full min-h-[60px] p-3 rounded-xl border text-left flex items-start justify-between gap-3 transition-transform ${
-                          b.isOwn
-                            ? 'bg-[#1a1714] border-[#f6f2ea]/10 opacity-55 cursor-not-allowed'
-                            : 'bg-[#201d1a] border-[#f6f2ea]/15 active:scale-[0.98] hover:border-[#e09f3e]'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular font-extrabold text-base shrink-0 ${
-                              b.isOwn ? 'bg-[#f6f2ea]/15 text-[#a89f91]' : OPTION_STYLES[idx % OPTION_STYLES.length].chip
-                            }`}
-                          >
-                            {optionLetter(idx)}
-                          </span>
-                          <span className="text-base font-medium pt-1">{b.text}</span>
-                        </div>
-                        {b.isOwn && (
-                          <span className="text-xs text-[#a89f91] shrink-0 pt-1.5">Your bluff</span>
-                        )}
-                      </button>
+                      />
                     ))}
                   </>
                 ) : prompt.format === 'icebreaker' && prompt.icebreakerSubType === 'most_likely' ? (
@@ -778,10 +807,12 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 ) : (
                   (prompt.options && prompt.options.length > 0
                     ? prompt.options
-                    : ['Completed (+150 pts)', 'Skip (Zero Penalty)']
+                    : copy.fallbackIcebreakerOptions
                   ).map((opt, idx) => (
-                    <button
+                    <AnswerOptionTile
                       key={idx}
+                      index={idx}
+                      text={opt}
                       onClick={() => {
                         tap();
                         setMyPick(`${optionLetter(idx)}. ${opt}`);
@@ -791,19 +822,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                           optionIndex: idx,
                         });
                       }}
-                      className={`w-full min-h-[60px] p-3 rounded-xl bg-[#201d1a] border ${
-                        OPTION_STYLES[idx % OPTION_STYLES.length].ring
-                      } text-left flex items-center gap-3 active:scale-[0.98] transition-transform`}
-                    >
-                      <span
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular font-extrabold text-base shrink-0 ${
-                          OPTION_STYLES[idx % OPTION_STYLES.length].chip
-                        }`}
-                      >
-                        {optionLetter(idx)}
-                      </span>
-                      <span className="text-base font-medium">{opt}</span>
-                    </button>
+                    />
                   ))
                 )}
 
@@ -812,7 +831,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   <button
                     onClick={() => {
                       tap();
-                      setMyPick('Skipped');
+                      setMyPick(copy.skippedLabel);
                       sendMessage({
                         type: 'player:submit_answer',
                         playerId: me.id,
@@ -821,7 +840,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     }}
                     className="w-full min-h-[44px] rounded-xl text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
                   >
-                    Skip This Prompt (Zero Penalty)
+                    {copy.skipPromptZeroPenalty}
                   </button>
                 )}
               </div>
@@ -842,21 +861,21 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <p className="text-sm font-semibold text-[#e09f3e]">
                 {roomState.reveal?.category
                   ? `${roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}${roomState.reveal.category}`
-                  : 'Round Update'}
+                  : copy.roundUpdateFallback}
               </p>
               <p
                 className={`text-lg font-bold ${
                   outcome.kind === 'scored' ? 'text-[#2d936c]' : 'text-[#a89f91]'
                 }`}
               >
-                {outcome.kind === 'scored' ? outcome.reason || 'Nice one!' : 'No points this time'}
+                {outcome.kind === 'scored' ? outcome.reason || copy.niceOneFallback : copy.noPointsFallback}
               </p>
               <p className="text-5xl font-extrabold font-mono-tabular text-[#f6f2ea]">
                 {outcome.kind === 'scored' ? `+${outcome.points}` : '0'}
-                <span className="text-xl font-bold text-[#a89f91]"> pts</span>
+                <span className="text-xl font-bold text-[#a89f91]"> {copy.ptsUnit}</span>
               </p>
               <p className="text-sm text-[#a89f91]">
-                Rank <span className="text-[#f6f2ea] font-bold">#{myRank}</span> · Streak{' '}
+                {copy.rankLabel} <span className="text-[#f6f2ea] font-bold">#{myRank}</span> · {copy.streakLabel}{' '}
                 <span className="text-[#f6f2ea] font-bold">{me.streak}</span>
               </p>
             </div>
@@ -879,13 +898,16 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 )}
                 {roomState.reveal?.correctAnswer && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#a89f91]">The answer</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#a89f91]">
+                      {copy.theAnswerLabel}
+                    </p>
                     <p className="text-xl font-bold font-display leading-snug">{roomState.reveal.correctAnswer}</p>
                   </div>
                 )}
                 {myPick && (
                   <p className="text-sm text-[#a89f91]">
-                    You chose: <span className="text-[#f6f2ea] font-semibold">{myPick}</span>
+                    {copy.youChoseRevealLabel}{' '}
+                    <span className="text-[#f6f2ea] font-semibold">{myPick}</span>
                   </p>
                 )}
               </div>
@@ -901,15 +923,19 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'SCOREBOARD' && (
           <div className="my-auto space-y-4">
             <div className="text-center space-y-1">
-              <p className="text-sm font-semibold text-[#e09f3e]">Live Standings</p>
-              <h2 className="text-3xl font-extrabold font-display">You are #{myRank}</h2>
+              <p className="text-sm font-semibold text-[#e09f3e]">{copy.liveStandingsTitle}</p>
+              <h2 className="text-3xl font-extrabold font-display">{copy.youAreRank(myRank)}</h2>
               <p className="text-sm text-[#a89f91]">
-                {me.score} pts
-                {outcome.kind === 'scored' ? ` · +${outcome.points} this round` : ''}
+                {me.score} {copy.ptsUnit}
+                {outcome.kind === 'scored' ? ` · ${copy.thisRoundPts(outcome.points)}` : ''}
               </p>
             </div>
-            <StandingsList players={roomState.players} meId={me.id} />
-            <p className="text-center text-sm text-[#a89f91]">The next round starts on the shared screen.</p>
+            <StandingsList
+              players={roomState.players}
+              meId={me.id}
+              youLabel={copy.lang === 'swahili' ? 'wewe' : 'you'}
+            />
+            <p className="text-center text-sm text-[#a89f91]">{copy.nextRoundScreenHint}</p>
           </div>
         )}
 
@@ -918,20 +944,26 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <div className="flex-1 flex flex-col justify-between gap-4 py-2">
             <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/40 text-center space-y-2">
               <p className="text-sm font-semibold text-[#e09f3e]">
-                {myRank === 1 ? 'You won! Mshindi!' : 'Final Standing'}
+                {myRank === 1 ? copy.finalStandingWon : copy.finalStandingLabel}
               </p>
-              <h2 className="text-5xl font-extrabold font-display">Rank #{myRank}</h2>
-              <p className="text-2xl font-mono-tabular font-bold text-[#2d936c]">{me.score} pts</p>
+              <h2 className="text-5xl font-extrabold font-display">{copy.rankHash(myRank)}</h2>
+              <p className="text-2xl font-mono-tabular font-bold text-[#2d936c]">
+                {me.score} {copy.ptsUnit}
+              </p>
             </div>
 
-            <StandingsList players={roomState.players} meId={me.id} />
+            <StandingsList
+              players={roomState.players}
+              meId={me.id}
+              youLabel={copy.lang === 'swahili' ? 'wewe' : 'you'}
+            />
 
             <button
               onClick={() => setRecapOpen(true)}
               className="w-full min-h-[52px] rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-base flex items-center justify-center gap-2"
             >
               <Share2 className="w-4 h-4" />
-              Save WhatsApp Recap Card
+              {copy.saveRecapBtn}
             </button>
 
             <RecapCardModal

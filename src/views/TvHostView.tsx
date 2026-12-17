@@ -16,13 +16,17 @@ import {
   Maximize2,
   Minimize2,
   Crown,
+  SlidersHorizontal,
+  ChevronDown,
+  Music,
 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
+import { BrandLogo } from '../components/BrandMark';
+import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { KitengeBackdrop, KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
-import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
 import { OPTION_STYLES } from '../lib/optionStyles';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -58,6 +62,7 @@ import {
   MUSIC_ERAS,
   MUSIC_THEMES,
   TIER_POINTS,
+  normalizeLanguageMix,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -253,18 +258,22 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   });
 
   const [muted, setMuted] = useState(() => soundFx.isMuted());
+  const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [lobbyToolsOpen, setLobbyToolsOpen] = useState(false);
 
   // AI Custom Round Generator state (preview -> host approval required)
   const [aiTopic, setAiTopic] = useState('');
-  const [aiFormat, setAiFormat] = useState<'mixed' | 'kitendawili' | 'sheng_bluff' | 'icebreaker'>('mixed');
+  const [aiFormat, setAiFormat] = useState<
+    'mixed' | 'kitendawili' | 'sheng_bluff' | 'pub_nostalgia' | 'icebreaker'
+  >('mixed');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiApproving, setAiApproving] = useState(false);
   const [aiDraftPrompts, setAiDraftPrompts] = useState<PromptItem[]>([]);
   const [lastAiConfig, setLastAiConfig] = useState<{
     topic: string;
-    format: 'mixed' | 'kitendawili' | 'sheng_bluff' | 'icebreaker';
+    format: 'mixed' | 'kitendawili' | 'sheng_bluff' | 'pub_nostalgia' | 'icebreaker';
   } | null>(null);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -285,18 +294,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   useEffect(() => {
     return () => {
       aiAbortRef.current?.abort();
+      soundFx.stopPartyBeat();
     };
-  }, []);
-
-  // Warm the browser cache with the county photos while players are joining, so they appear instantly in the game.
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      PLACE_PHOTOS_LIST.forEach((photo) => {
-        const img = new Image();
-        img.src = photo.imageUrl;
-      });
-    }, 2500);
-    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -307,8 +306,23 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     prevPlayerCount.current = roomState.players.length;
 
     if (prevPhase.current !== roomState.phase) {
-      if (roomState.phase === 'ROUND_REVEAL') soundFx.playReveal();
-      if (roomState.phase === 'GAME_OVER') soundFx.playVictory();
+      if (
+        roomState.phase === 'TEGA_RITUAL' ||
+        roomState.phase === 'BLUFF_WRITE' ||
+        roomState.phase === 'QUESTION_ACTIVE'
+      ) {
+        soundFx.playTransition();
+      } else if (roomState.phase === 'ROUND_REVEAL') {
+        if ((roomState.reveal?.winners.length ?? 0) > 0) {
+          soundFx.playCorrect();
+        } else {
+          soundFx.playWrong();
+        }
+      } else if (roomState.phase === 'SCOREBOARD') {
+        soundFx.playScoreboardFanfare();
+      } else if (roomState.phase === 'GAME_OVER') {
+        soundFx.playVictory();
+      }
       prevPhase.current = roomState.phase;
       phaseChangedAt.current = Date.now();
     }
@@ -335,6 +349,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const handleToggleMute = () => {
     const next = soundFx.toggleMute();
     setMuted(next);
+  };
+
+  const handleToggleBeat = () => {
+    const next = soundFx.togglePartyBeat();
+    setBeatEnabled(next);
   };
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -395,11 +414,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         handleToggleMute();
         return;
       }
+      if (plain && (e.key === 'b' || e.key === 'B')) {
+        handleToggleBeat();
+        return;
+      }
       if (!isNextKey(info)) return;
       if (Date.now() - phaseChangedAt.current < ignoreKeysForMs(currentPhase)) return;
       const action = primaryActionForPhase(currentPhase, playerCount);
       if (!action) return;
       e.preventDefault();
+      soundFx.startPartyBeat();
       sendMessage({ type: `host:${action}`, hostSecret } as Parameters<typeof sendMessage>[0]);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -408,7 +432,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   const requestAiDrafts = async (
     topicText: string,
-    formatChoice: 'mixed' | 'kitendawili' | 'sheng_bluff' | 'icebreaker'
+    formatChoice: 'mixed' | 'kitendawili' | 'sheng_bluff' | 'pub_nostalgia' | 'icebreaker'
   ) => {
     const cleanTopic = topicText.trim().slice(0, 80);
     if (!cleanTopic || !roomState) return;
@@ -575,9 +599,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <ArrowLeft className="w-3.5 h-3.5" />
             Exit
           </button>
-          <span className="text-xl font-bold font-display tracking-tight whitespace-nowrap shrink-0">
-            Touch Grass
-          </span>
+          <BrandLogo size="md" />
         </div>
 
         <div className="hidden sm:flex items-center gap-3 text-sm text-[#a89f91]">
@@ -606,6 +628,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea] ${FOCUS_RING}`}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+          <button
+            onClick={handleToggleBeat}
+            aria-label={beatEnabled ? 'Turn off party beat' : 'Turn on party beat'}
+            title="Party Beat (B)"
+            className={`min-h-[2.6rem] min-w-[2.6rem] px-2.5 flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+              beatEnabled && !muted
+                ? 'bg-[#e09f3e]/15 border-[#e09f3e]/40 text-[#e09f3e]'
+                : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+            } ${FOCUS_RING}`}
+          >
+            <Music className="w-4 h-4" />
+            <span className="hidden xl:inline">{beatEnabled && !muted ? 'Beat On' : 'Beat Off'}</span>
           </button>
           <button
             onClick={handleToggleMute}
@@ -691,19 +726,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 ))}
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'sheng_swahili_en', label: 'Sheng Mix' },
-                    { id: 'swahili_en', label: 'Swahili+EN' },
                     { id: 'english', label: 'English' },
+                    { id: 'swahili', label: 'Kiswahili' },
                   ] as { id: LanguageMix; label: string }[]
                 ).map((l) => (
                   <button
                     key={l.id}
                     onClick={() => sendMessage({ type: 'host:update_config', hostSecret, languageMix: l.id })}
                     className={`min-h-[38px] px-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
-                      roomState.languageMix === l.id
+                      normalizeLanguageMix(roomState.languageMix) === l.id
                         ? 'bg-[#2d936c]/20 text-[#2d936c] border border-[#2d936c]/50'
                         : 'bg-[#13110f] text-[#a89f91] hover:text-[#f6f2ea]'
                     }`}
@@ -713,182 +747,224 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  aria-label="Music Theme"
-                  value={roomState.musicTheme}
-                  onChange={(e) =>
-                    sendMessage({
-                      type: 'host:update_config',
-                      hostSecret,
-                      musicTheme: e.target.value as MusicThemeFilter,
-                    })
-                  }
-                  className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
-                >
-                  <option value="all">Music: Mix everything</option>
-                  {MUSIC_THEMES.map((theme) => (
-                    <option key={theme} value={theme}>
-                      {theme}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Music Era"
-                  value={roomState.musicEra}
-                  onChange={(e) =>
-                    sendMessage({
-                      type: 'host:update_config',
-                      hostSecret,
-                      musicEra: e.target.value as MusicEraFilter,
-                    })
-                  }
-                  className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
-                >
-                  <option value="all">Era: Mix everything</option>
-                  {MUSIC_ERAS.map((era) => (
-                    <option key={era} value={era}>
-                      {era}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+              {(() => {
+                const toolsExpanded = lobbyToolsOpen || aiDraftPrompts.length > 0 || Boolean(aiError);
+                const activeToolSummary = [
+                  roomState.musicTheme !== 'all' ? roomState.musicTheme : null,
+                  roomState.musicEra !== 'all' ? roomState.musicEra : null,
+                  roomState.customDeckCount > 0 ? `${roomState.customDeckCount} AI ready` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
 
-            {/* Optional AI Custom Round Generator */}
-            <form onSubmit={handleGenerateAiRound} className="pt-4 border-t border-[#f6f2ea]/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#e09f3e] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Optional AI Custom Round
-                </span>
-                {roomState.customDeckCount > 0 && (
-                  <span className="text-xs font-mono-tabular text-[#2d936c]">
-                    {roomState.customDeckCount} custom prompts ready
-                  </span>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={aiTopic}
-                  onChange={(e) => setAiTopic(e.target.value)}
-                  placeholder='e.g. "2000s Nairobi nostalgia" or "Our first date"'
-                  className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
-                />
-                <select
-                  value={aiFormat}
-                  onChange={(e) => setAiFormat(e.target.value as typeof aiFormat)}
-                  className="min-h-[42px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
-                  aria-label="AI round style"
-                >
-                  <option value="mixed">Mixed</option>
-                  <option value="kitendawili">Riddles</option>
-                  <option value="sheng_bluff">Sheng</option>
-                  <option value="icebreaker">Icebreakers</option>
-                </select>
-              </div>
-
-              {aiError && (
-                <div className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 flex items-center justify-between gap-3">
-                  <p className="text-xs text-[#f6f2ea]">{aiError}</p>
-                  <button
-                    type="button"
-                    disabled={aiLoading || !(lastAiConfig?.topic || aiTopic.trim())}
-                    onClick={() =>
-                      requestAiDrafts(
-                        lastAiConfig?.topic ?? aiTopic,
-                        lastAiConfig?.format ?? aiFormat
-                      )
-                    }
-                    className="min-h-[34px] px-3 rounded-lg bg-[#c83e37] text-[#f6f2ea] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Retry
-                  </button>
-                </div>
-              )}
-              {aiMessage && <p className="text-xs text-[#2d936c]">{aiMessage}</p>}
-
-              <button
-                type="submit"
-                disabled={aiLoading || !aiTopic.trim()}
-                className="w-full min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:bg-[#332e29] disabled:opacity-50 whitespace-nowrap"
-              >
-                {aiLoading ? 'Generating East African Prompts...' : 'Generate Draft Prompts'}
-              </button>
-            </form>
-
-            {/* Host Draft Preview & Approval List */}
-            {aiDraftPrompts.length > 0 && (
-              <div className="pt-4 border-t border-[#f6f2ea]/10 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#e09f3e]">
-                    Host Preview ({aiDraftPrompts.length} drafts — not on TV yet)
-                  </span>
-                  <button
-                    type="button"
-                    disabled={aiLoading || !lastAiConfig}
-                    onClick={() => lastAiConfig && requestAiDrafts(lastAiConfig.topic, lastAiConfig.format)}
-                    className="text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Regenerate
-                  </button>
-                </div>
-
-                <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                  {aiDraftPrompts.map((draft) => (
-                    <div
-                      key={draft.id}
-                      className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-start justify-between gap-2.5 text-left"
+                return (
+                  <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-4">
+                    <button
+                      type="button"
+                      onClick={() => setLobbyToolsOpen((prev) => !prev)}
+                      aria-expanded={toolsExpanded}
+                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/12 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center justify-between gap-2 transition-colors"
                     >
-                      <div className="space-y-1 min-w-0">
-                        <div className="text-[11px] font-semibold text-[#e09f3e]">
-                          {FORMAT_META[draft.format]?.label ?? draft.format} · {draft.tier}
-                        </div>
-                        <p className="text-xs font-medium text-[#f6f2ea] leading-snug">{draft.prompt}</p>
-                        <p className="text-[11px] text-[#2d936c]">
-                          Answer: <span className="font-semibold">{draft.answer}</span>
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAiDraftPrompts((prev) => prev.filter((item) => item.id !== draft.id))
-                        }
-                        aria-label="Delete draft question"
-                        className="p-1.5 rounded-lg text-[#a89f91] hover:text-[#c83e37] shrink-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-[#e09f3e] shrink-0" />
+                        <span className="truncate">Music Filters &amp; AI Custom Round</span>
+                      </span>
+                      <span className="flex items-center gap-2 shrink-0 text-[11px] text-[#a89f91]">
+                        {activeToolSummary && (
+                          <span className="text-[#2d936c] font-medium">{activeToolSummary}</span>
+                        )}
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-150 ${
+                            toolsExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </span>
+                    </button>
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAiDraftPrompts([])}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
-                  >
-                    Discard
-                  </button>
-                  <button
-                    type="button"
-                    disabled={aiApproving}
-                    onClick={handleApproveAiDrafts}
-                    className="flex-1 min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold hover:bg-[#36a87d] disabled:opacity-50"
-                  >
-                    {aiApproving
-                      ? 'Approving...'
-                      : `Approve & Add ${aiDraftPrompts.length} to Room`}
-                  </button>
-                </div>
-              </div>
-            )}
+                    {toolsExpanded && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-2">
+                          <select
+                            aria-label="Music Theme"
+                            value={roomState.musicTheme}
+                            onChange={(e) =>
+                              sendMessage({
+                                type: 'host:update_config',
+                                hostSecret,
+                                musicTheme: e.target.value as MusicThemeFilter,
+                              })
+                            }
+                            className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                          >
+                            <option value="all">Music: Mix everything</option>
+                            {MUSIC_THEMES.map((theme) => (
+                              <option key={theme} value={theme}>
+                                {theme}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label="Music Era"
+                            value={roomState.musicEra}
+                            onChange={(e) =>
+                              sendMessage({
+                                type: 'host:update_config',
+                                hostSecret,
+                                musicEra: e.target.value as MusicEraFilter,
+                              })
+                            }
+                            className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                          >
+                            <option value="all">Era: Mix everything</option>
+                            {MUSIC_ERAS.map((era) => (
+                              <option key={era} value={era}>
+                                {era}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Optional AI Custom Round Generator */}
+                        <form onSubmit={handleGenerateAiRound} className="pt-3 border-t border-[#f6f2ea]/10 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#e09f3e] flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              Optional AI Custom Round
+                            </span>
+                            {roomState.customDeckCount > 0 && (
+                              <span className="text-xs font-mono-tabular text-[#2d936c]">
+                                {roomState.customDeckCount} custom prompts ready
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              maxLength={80}
+                              value={aiTopic}
+                              onChange={(e) => setAiTopic(e.target.value)}
+                              placeholder='e.g. "2000s Nairobi nostalgia" or "Our first date"'
+                              className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                            />
+                            <select
+                              value={aiFormat}
+                              onChange={(e) => setAiFormat(e.target.value as typeof aiFormat)}
+                              className="min-h-[42px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                              aria-label="AI round style"
+                            >
+                              <option value="mixed">Mixed</option>
+                              <option value="kitendawili">Riddles &amp; Methali</option>
+                              <option value="sheng_bluff">Sheng Bluff</option>
+                              <option value="pub_nostalgia">Pub Nostalgia</option>
+                              <option value="icebreaker">Icebreakers</option>
+                            </select>
+                          </div>
+
+                          {aiError && (
+                            <div className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 flex items-center justify-between gap-3">
+                              <p className="text-xs text-[#f6f2ea]">{aiError}</p>
+                              <button
+                                type="button"
+                                disabled={aiLoading || !(lastAiConfig?.topic || aiTopic.trim())}
+                                onClick={() =>
+                                  requestAiDrafts(
+                                    lastAiConfig?.topic ?? aiTopic,
+                                    lastAiConfig?.format ?? aiFormat
+                                  )
+                                }
+                                className="min-h-[34px] px-3 rounded-lg bg-[#c83e37] text-[#f6f2ea] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Retry
+                              </button>
+                            </div>
+                          )}
+                          {aiMessage && <p className="text-xs text-[#2d936c]">{aiMessage}</p>}
+
+                          <button
+                            type="submit"
+                            disabled={aiLoading || !aiTopic.trim()}
+                            className="w-full min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:bg-[#332e29] disabled:opacity-50 whitespace-nowrap"
+                          >
+                            {aiLoading ? 'Generating East African Prompts...' : 'Generate Draft Prompts'}
+                          </button>
+                        </form>
+
+                        {/* Host Draft Preview & Approval List */}
+                        {aiDraftPrompts.length > 0 && (
+                          <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-[#e09f3e]">
+                                Host Preview ({aiDraftPrompts.length} drafts — not on TV yet)
+                              </span>
+                              <button
+                                type="button"
+                                disabled={aiLoading || !lastAiConfig}
+                                onClick={() => lastAiConfig && requestAiDrafts(lastAiConfig.topic, lastAiConfig.format)}
+                                className="text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 disabled:opacity-50"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Regenerate
+                              </button>
+                            </div>
+
+                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                              {aiDraftPrompts.map((draft) => (
+                                <div
+                                  key={draft.id}
+                                  className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-start justify-between gap-2.5 text-left"
+                                >
+                                  <div className="space-y-1 min-w-0">
+                                    <div className="text-[11px] font-semibold text-[#e09f3e]">
+                                      {FORMAT_META[draft.format]?.label ?? draft.format} · {draft.tier}
+                                    </div>
+                                    <p className="text-xs font-medium text-[#f6f2ea] leading-snug">{draft.prompt}</p>
+                                    <p className="text-[11px] text-[#2d936c]">
+                                      Answer: <span className="font-semibold">{draft.answer}</span>
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAiDraftPrompts((prev) => prev.filter((item) => item.id !== draft.id))
+                                    }
+                                    aria-label="Delete draft question"
+                                    className="p-1.5 rounded-lg text-[#a89f91] hover:text-[#c83e37] shrink-0"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setAiDraftPrompts([])}
+                                className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+                              >
+                                Discard
+                              </button>
+                              <button
+                                type="button"
+                                disabled={aiApproving}
+                                onClick={handleApproveAiDrafts}
+                                className="flex-1 min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold hover:bg-[#36a87d] disabled:opacity-50"
+                              >
+                                {aiApproving
+                                  ? 'Approving...'
+                                  : `Approve & Add ${aiDraftPrompts.length} to Room`}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
 
           {/* Right: Players Grid & Start Button */}
@@ -945,7 +1021,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <button
-                  onClick={() => sendMessage({ type: 'host:start_game', hostSecret })}
+                  onClick={() => {
+                    soundFx.startPartyBeat();
+                    sendMessage({ type: 'host:start_game', hostSecret });
+                  }}
                   disabled={roomState.players.length < 1}
                   className={`min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors disabled:opacity-40 whitespace-nowrap ${FOCUS_RING}`}
                 >
@@ -1318,6 +1397,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         const dense = ranked.length > 5;
         return (
           <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-4 max-w-[72rem] mx-auto w-full py-2">
+            {topScore > 0 && (
+              <CelebrationConfetti variant="scoreboard" triggerKey={`sb-${roomState.roundIndex}`} />
+            )}
             <div className="flex items-end justify-between gap-4 shrink-0">
               <h2 className="text-5xl font-extrabold font-display text-[#f6f2ea]">Live Standings</h2>
               <span className="text-lg text-[#a89f91] font-mono-tabular">
@@ -1331,9 +1413,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 {ranked.map(({ player: p, rank }) => (
                   <div
                     key={p.id}
-                    className={`relative overflow-hidden rounded-2xl border ${
+                    className={`relative overflow-hidden rounded-2xl border transition-all ${
                       rank === 1 && topScore > 0
-                        ? 'bg-[#201d1a] border-[#e09f3e]/60'
+                        ? 'bg-[#201d1a] border-[#e09f3e]/75 leader-pulse-glow'
                         : 'bg-[#201d1a] border-[#f6f2ea]/10'
                     }`}
                   >
@@ -1358,7 +1440,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         </p>
                       </div>
                       {p.lastPointsDelta > 0 && (
-                        <span className="font-mono-tabular text-xl font-bold text-[#2d936c] shrink-0">
+                        <span className="score-pop-anim font-mono-tabular text-xl font-bold text-[#2d936c] shrink-0">
                           +{p.lastPointsDelta}
                         </span>
                       )}
@@ -1377,7 +1459,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               <div className="flex flex-col items-end gap-1.5">
                 <button
                   autoFocus
-                  onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
+                  onClick={() => {
+                    soundFx.startPartyBeat();
+                    sendMessage({ type: 'host:next_step', hostSecret });
+                  }}
                   className={`min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg hover:bg-[#ebb156] whitespace-nowrap ${FOCUS_RING}`}
                 >
                   Launch Next Round
@@ -1394,7 +1479,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         const { champions, sorted, ranks, awards } = computeAwards(roomState.players);
         return (
           <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
-            <div className="text-center space-y-2">
+            <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
+            <div className="text-center space-y-2 p-6 rounded-3xl bg-[#201d1a]/90 border border-[#e09f3e]/60 leader-pulse-glow">
               <p className="text-sm font-semibold text-[#e09f3e]">Game Night Complete</p>
               <h1 className="text-4xl sm:text-6xl font-extrabold font-display text-[#f6f2ea]">
                 {championHeadline(champions, 'takes the crown!')}

@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '../components/BrandMark';
 
 interface NotFoundViewProps {
   title?: string;
@@ -13,8 +14,10 @@ export function NotFoundView({
 }: NotFoundViewProps) {
   return (
     <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col justify-center gap-6 p-6 max-w-md mx-auto text-center">
-      <div className="space-y-2">
-        <p className="text-xs font-medium text-[#e09f3e]">Touch Grass</p>
+      <div className="space-y-3">
+        <div className="flex justify-center">
+          <BrandLogo size="sm" />
+        </div>
         <h1 className="text-3xl font-extrabold font-display">{title}</h1>
         <p className="text-sm text-[#a89f91] leading-relaxed">{message}</p>
       </div>

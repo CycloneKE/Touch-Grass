@@ -4,15 +4,22 @@ import {
   Eye,
   Flag,
   Heart,
+  Music,
   Plus,
   RotateCcw,
   Send,
   Share2,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
+import { BrandLogo } from '../components/BrandMark';
+import { CelebrationConfetti } from '../components/CelebrationConfetti';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
@@ -20,7 +27,15 @@ import { RecapCardModal, championHeadline, computeAwards } from '../components/R
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
-import { buildCuratedDeck, formatPromptText, RECENT_PROMPT_MEMORY } from '../shared/decks';
+import { getUiCopy } from '../lib/uiCopy';
+import {
+  buildCuratedDeck,
+  formatPromptAnswer,
+  formatPromptCulturalNote,
+  formatPromptOptions,
+  formatPromptText,
+  RECENT_PROMPT_MEMORY,
+} from '../shared/decks';
 
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
@@ -40,6 +55,7 @@ import {
   MUSIC_ERAS,
   MUSIC_THEMES,
   TIER_POINTS,
+  normalizeLanguageMix,
   type BluffOptionPublic,
   type CountyFactItem,
   type EnergyLevel,
@@ -170,8 +186,12 @@ function loadSavedGame(): SavedLiteGame | null {
   }
 }
 
-function shuffleOptions(item: PromptItem): { options: string[]; correctIndex: number } {
-  const opts = item.options ?? ['Completed (+150 pts)', 'Skip (Zero Penalty)'];
+function shuffleOptions(item: PromptItem, mix: LanguageMix): { options: string[]; correctIndex: number } {
+  const fallback =
+    normalizeLanguageMix(mix) === 'swahili'
+      ? ['Nimekamilisha (+150 pts)', 'Ruka (Bila Adhabu)']
+      : ['Completed (+150 pts)', 'Skip (Zero Penalty)'];
+  const opts = formatPromptOptions(item, mix) ?? fallback;
   if (typeof item.correctIndex !== 'number') {
     return { options: [...opts], correctIndex: 0 };
   }
@@ -200,7 +220,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [mode, setMode] = useState<PlayMode>(saved?.mode ?? initialConfig.mode);
   const [occasion] = useState<OccasionType>(saved?.occasion ?? initialConfig.occasion);
   const [energy, setEnergy] = useState<EnergyLevel>(saved?.energy ?? initialConfig.energy);
-  const [languageMix, setLanguageMix] = useState<LanguageMix>(saved?.languageMix ?? initialConfig.languageMix);
+  const [languageMix, setLanguageMix] = useState<LanguageMix>(
+    normalizeLanguageMix(saved?.languageMix ?? initialConfig.languageMix)
+  );
   const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? 'all');
   const [musicEra, setMusicEra] = useState<MusicEraFilter>(saved?.musicEra ?? initialConfig.musicEra ?? 'all');
   const [liveSongs, setLiveSongs] = useState<SongCatalogItem[] | undefined>(undefined);
@@ -249,6 +271,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(saved?.localBluffReveal ?? null);
 
   const [recapOpen, setRecapOpen] = useState(false);
+  const [muted, setMuted] = useState(() => soundFx.isMuted());
+  const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
   const aiAbortRef = useRef<AbortController | null>(null);
   const localRoomCredsRef = useRef<{ roomCode: string; hostSecret: string } | null>(null);
 
@@ -262,9 +286,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       .catch(() => {});
     return () => {
       aiAbortRef.current?.abort();
+      soundFx.stopPartyBeat();
     };
   }, []);
 
+  const copy = getUiCopy(languageMix);
   const currentPrompt = deck[roundIdx] ?? null;
   const isDouble = deck.length > 0 && roundIdx === deck.length - 1;
 
@@ -309,6 +335,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   ]);
 
   const handleExit = () => {
+    soundFx.stopPartyBeat();
     try {
       window.sessionStorage.removeItem(SAVED_GAME_KEY);
     } catch {
@@ -441,14 +468,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     setSpiceConsent((s) => !s);
   };
 
-  const prepareRound = (nextDeck: PromptItem[], idx: number, currentPlayers: PlayerPublic[] = players) => {
+  const prepareRound = (
+    nextDeck: PromptItem[],
+    idx: number,
+    currentPlayers: PlayerPublic[] = players,
+    activeLanguageMix: LanguageMix = languageMix
+  ) => {
     const item = nextDeck[idx];
     if (!item) {
       soundFx.playVictory();
       setStage('GAME_OVER');
       return;
     }
-    const { options, correctIndex } = shuffleOptions(item);
+    if (idx > 0) {
+      soundFx.playTransition();
+    }
+    const { options, correctIndex } = shuffleOptions(item, activeLanguageMix);
     setShuffledOpts(options);
     setShuffledCorrect(correctIndex);
     setTurnPicks({});
@@ -514,6 +549,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     rememberPromptIds(generatedDeck.map((d) => d.id));
 
     soundFx.playJoin();
+    soundFx.startPartyBeat();
     setPlayers(initialPlayers);
     setDeck(generatedDeck);
     prepareRound(generatedDeck, 0, initialPlayers);
@@ -600,7 +636,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           return;
         }
         const optText = typeof pk.optionIndex === 'number' ? shuffledOpts[pk.optionIndex] ?? '' : '';
-        if (optText.toLowerCase().includes('skip')) {
+        if (/\bskip\b|\bruka\b/i.test(optText)) {
           p.stats.skippedCount += 1;
           return;
         }
@@ -627,7 +663,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       });
     }
 
-    soundFx.playReveal();
+    if (updated.some((p) => p.lastPointsDelta > 0)) {
+      soundFx.playCorrect();
+    } else {
+      soundFx.playWrong();
+    }
     setPlayers(updated);
     setStage('ROUND_REVEAL');
   };
@@ -638,16 +678,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     const clean = localBluffInput.trim().slice(0, 80);
     if (!activePlayer || !clean || !currentPrompt) return;
 
+    const realAnswer = formatPromptAnswer(currentPrompt, languageMix);
     const cleanKey = normalizeText(clean);
-    if (cleanKey === normalizeText(currentPrompt.answer)) {
-      setBluffError('That is too close to the real meaning. Write a different bluff.');
+    if (cleanKey === normalizeText(realAnswer)) {
+      setBluffError(copy.bluffTooCloseError);
       return;
     }
     const duplicateOf = players.find(
       (p) => p.id !== activePlayer.id && localBluffTexts[p.id] && normalizeText(localBluffTexts[p.id]) === cleanKey
     );
     if (duplicateOf) {
-      setBluffError('Another player already wrote that bluff. Write a different one.');
+      setBluffError(copy.bluffDuplicateError);
       return;
     }
     setBluffError(null);
@@ -665,7 +706,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       const options: BluffOptionPublic[] = [
         {
           id: 'real-meaning',
-          text: currentPrompt.answer,
+          text: realAnswer,
           authorId: 'system',
           authorName: 'Real Sheng Meaning',
           isReal: true,
@@ -673,7 +714,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       ];
       players.forEach((p) => {
         const text = nextTexts[p.id];
-        if (text && text.toLowerCase() !== currentPrompt.answer.toLowerCase()) {
+        if (text && text.toLowerCase() !== realAnswer.toLowerCase()) {
           options.push({
             id: `bluff-${p.id}`,
             text,
@@ -736,18 +777,42 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   return (
     <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
-      <header className="flex items-center justify-between gap-4 pb-4 border-b border-[#f6f2ea]/10">
+      <header className="flex items-center justify-between gap-3 pb-4 border-b border-[#f6f2ea]/10">
         <button
           onClick={handleExit}
-          className="min-h-[42px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+          className="min-h-[42px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Exit
         </button>
-        <span className="text-base font-bold font-display">Touch Grass · Lite Pass &amp; Play</span>
-        <span className="text-xs font-mono-tabular text-[#e09f3e]">
-          {stage === 'SETUP' ? 'Single device' : `${roundIdx + 1}/${deck.length}`}
-        </span>
+        <BrandLogo size="sm" />
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-mono-tabular text-[#e09f3e] whitespace-nowrap mr-1">
+            {stage === 'SETUP' ? copy.singleDeviceLabel : `${roundIdx + 1}/${deck.length}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBeatEnabled(soundFx.togglePartyBeat())}
+            aria-label={beatEnabled ? 'Turn off party beat' : 'Turn on party beat'}
+            title="Party Beat"
+            className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border transition-colors ${
+              beatEnabled && !muted
+                ? 'bg-[#e09f3e]/15 border-[#e09f3e]/40 text-[#e09f3e]'
+                : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+            }`}
+          >
+            <Music className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMuted(soundFx.toggleMute())}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            title="Mute"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]"
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          </button>
+        </div>
       </header>
 
       {resumedNotice && resumeKey === `${stage}-${roundIdx}-${turnPlayerIdx}` && (
@@ -832,13 +897,12 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           </div>
 
           <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
-            <span className="text-xs text-[#a89f91] block">Language Mix</span>
-            <div className="grid grid-cols-3 gap-2">
+            <span className="text-xs text-[#a89f91] block">Language</span>
+            <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: 'sheng_swahili_en', label: 'Sheng Mix' },
-                  { id: 'swahili_en', label: 'Swahili+EN' },
                   { id: 'english', label: 'English' },
+                  { id: 'swahili', label: 'Kiswahili' },
                 ] as { id: LanguageMix; label: string }[]
               ).map((lang) => (
                 <button
@@ -846,7 +910,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   type="button"
                   onClick={() => setLanguageMix(lang.id)}
                   className={`min-h-[40px] rounded-xl text-xs font-semibold ${
-                    languageMix === lang.id
+                    normalizeLanguageMix(languageMix) === lang.id
                       ? 'bg-[#2d936c]/20 text-[#2d936c] border border-[#2d936c]/50'
                       : 'bg-[#13110f] text-[#a89f91]'
                   }`}
@@ -1089,13 +1153,16 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={handleStartLocalGame}
-            className="w-full min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
-          >
-            Start 7-Round Pass &amp; Play
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={handleStartLocalGame}
+              className="flex-1 min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
+            >
+              Start 7-Round Pass &amp; Play
+            </button>
+            <PWAInstallButton className="min-h-[54px] px-5" />
+          </div>
         </main>
       )}
 
@@ -1107,19 +1174,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               <RoundFormatIllustration format="kitendawili" />
             </Suspense>
           </div>
-          <p className="text-xs font-semibold text-[#e09f3e]">Kitendawili Call &amp; Response</p>
-          <h1 className="text-5xl font-extrabold font-display">“Kitendawili!”</h1>
-          <p className="text-base text-[#a89f91]">
-            Everyone in the room shouts “Tega!”—then tap below to reveal the riddle.
-          </p>
+          <p className="text-xs font-semibold text-[#e09f3e]">{copy.tegaKicker}</p>
+          <h1 className="text-5xl font-extrabold font-display">{copy.tegaHeadline}</h1>
+          <p className="text-base text-[#a89f91]">{copy.tegaDescLocal}</p>
           <button
             onClick={() => {
               soundFx.playTap();
               setStage('PASS_CURTAIN');
             }}
-            className="w-full min-h-[64px] rounded-2xl bg-[#e09f3e] text-[#13110f] font-extrabold font-display text-2xl"
+            className="w-full min-h-[64px] rounded-2xl bg-[#e09f3e] text-[#13110f] font-extrabold font-display text-2xl active:scale-[0.98] transition-transform"
           >
-            TEGA! Open Riddle
+            {copy.tegaOpenLocalBtn}
           </button>
         </main>
       )}
@@ -1141,18 +1206,18 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[#e09f3e]">
               {bluffSubPhase === 'write'
-                ? 'Sheng Dictionary · Phase A: Write Your Bluff'
+                ? copy.bluffWritePhaseKicker
                 : bluffSubPhase === 'vote'
-                ? 'Sheng Dictionary · Phase B: Spot the Real Meaning'
-                : 'Pass the Screen'}
+                ? copy.bluffVotePhaseKicker
+                : copy.passScreenKicker}
             </p>
             <h2 className="text-3xl font-extrabold font-display">
-              {players[turnPlayerIdx].name}’s Turn
+              {copy.playersTurn(players[turnPlayerIdx].name)}
             </h2>
             <p className="text-sm text-[#a89f91]">
               {bluffSubPhase === 'write'
-                ? `Other players look away while ${players[turnPlayerIdx].name} types a fake Sheng meaning.`
-                : `Other players look away while ${players[turnPlayerIdx].name} locks in their pick.`}
+                ? copy.bluffWriteLookAway(players[turnPlayerIdx].name)
+                : copy.standardLookAway(players[turnPlayerIdx].name)}
             </p>
           </div>
           <button
@@ -1160,10 +1225,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               soundFx.playTap();
               setStage('PLAYER_TURN');
             }}
-            className="w-full min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2"
+            className="w-full min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
           >
             <Eye className="w-4 h-4" />
-            I’m {players[turnPlayerIdx].name} — Show Prompt
+            {copy.showPromptBtn(players[turnPlayerIdx].name)}
           </button>
         </main>
       )}
@@ -1177,17 +1242,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 {FORMAT_META[currentPrompt.format].label}
                 {currentPrompt.category ? ` · ${currentPrompt.category}` : ''}
                 {currentPrompt.isAiGenerated && (
-                  <span className="ml-2 text-[11px] font-normal text-[#a89f91]">· AI generated</span>
+                  <span className="ml-2 text-[11px] font-normal text-[#a89f91]">· {copy.aiGeneratedTag}</span>
                 )}
               </span>
               <span className="capitalize">
                 {bluffSubPhase === 'write'
-                  ? 'Write Fake Meaning'
+                  ? copy.writeFakeMeaningTag
                   : bluffSubPhase === 'vote'
-                  ? `Spot Truth (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} pts${isDouble ? ', 2× Final' : ''})`
-                  : `${currentPrompt.format === 'icebreaker' ? 'Vibe Check' : currentPrompt.tier} · ${
+                  ? `${copy.spotTruthTag} (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} ${copy.ptsUnit}${isDouble ? `, ${copy.doubleFinalTag}` : ''})`
+                  : `${currentPrompt.format === 'icebreaker' ? copy.vibeCheckTag : currentPrompt.tier} · ${
                       pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)
-                    } pts${isDouble ? ' (2× Final)' : ''}`}
+                    } ${copy.ptsUnit}${isDouble ? ` (${copy.doubleFinalTag})` : ''}`}
               </span>
             </div>
 
@@ -1237,7 +1302,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     setLocalBluffInput(e.target.value);
                     setBluffError(null);
                   }}
-                  placeholder="Write a fake but believable meaning (max 80 chars)..."
+                  placeholder={copy.bluffPlaceholder}
                   className="w-full p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
                 />
                 <div className="text-right text-[11px] font-mono-tabular text-[#a89f91]">
@@ -1251,10 +1316,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               </div>
               <button
                 type="submit"
-                className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2"
+                className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
               >
                 <Send className="w-4 h-4" />
-                Save Bluff &amp; Pass
+                {copy.saveBluffPassBtn}
               </button>
             </form>
           ) : bluffSubPhase === 'vote' && localBluffChoices.length > 0 ? (
@@ -1262,27 +1327,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               {localBluffChoices.map((b, idx) => {
                 const isOwn = b.authorId === players[turnPlayerIdx].id;
                 return (
-                  <button
+                  <AnswerOptionTile
                     key={b.id}
+                    index={idx}
+                    text={b.text}
                     disabled={isOwn}
+                    badgeText={isOwn ? copy.bluffYourOwnBadge : undefined}
                     onClick={() => {
                       if (isOwn) return;
                       submitCurrentPlayerPick({ bluffOptionId: b.id });
                     }}
-                    className={`w-full min-h-[56px] p-4 rounded-xl border text-left flex items-start justify-between gap-3 ${
-                      isOwn
-                        ? 'bg-[#1a1714] border-[#f6f2ea]/10 opacity-55 cursor-not-allowed'
-                        : 'bg-[#201d1a] border-[#f6f2ea]/15 hover:border-[#e09f3e]'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="font-mono-tabular font-bold text-[#e09f3e]">
-                        {String.fromCharCode(65 + idx)}.
-                      </span>
-                      <span className="text-sm font-medium">{b.text}</span>
-                    </div>
-                    {isOwn && <span className="text-[11px] text-[#a89f91] shrink-0">Your bluff</span>}
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -1294,7 +1349,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <button
                       key={p.id}
                       onClick={() => submitCurrentPlayerPick({ targetId: p.id })}
-                      className="min-h-[54px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-center gap-2.5 hover:border-[#e09f3e]"
+                      className="min-h-[54px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-center gap-2.5 hover:border-[#e09f3e] active:scale-[0.98] transition-transform"
                     >
                       <AvatarMark avatarId={p.avatarId} size={28} />
                       <span className="text-sm font-semibold truncate">{p.name}</span>
@@ -1303,25 +1358,21 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 </div>
               ) : (
                 shuffledOpts.map((opt, idx) => (
-                  <button
+                  <AnswerOptionTile
                     key={idx}
+                    index={idx}
+                    text={opt}
                     onClick={() => submitCurrentPlayerPick({ optionIndex: idx })}
-                    className="w-full min-h-[56px] p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-left flex items-start gap-3 hover:border-[#e09f3e]"
-                  >
-                    <span className="font-mono-tabular font-bold text-[#e09f3e]">
-                      {String.fromCharCode(65 + idx)}.
-                    </span>
-                    <span className="text-sm font-medium">{opt}</span>
-                  </button>
+                  />
                 ))
               )}
 
               {currentPrompt.format === 'icebreaker' && (
                 <button
                   onClick={() => submitCurrentPlayerPick({ skipped: true })}
-                  className="w-full min-h-[44px] text-xs font-semibold text-[#a89f91]"
+                  className="w-full min-h-[44px] text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
                 >
-                  Skip (Zero Penalty)
+                  {copy.skipPromptZeroPenalty}
                 </button>
               )}
             </div>
@@ -1338,9 +1389,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 <p className="text-xs font-semibold text-[#2d936c]">
                   {coupleMatchedLocal !== undefined
                     ? coupleMatchedLocal
-                      ? 'Couple Sync Match!'
-                      : 'Different Picks — Talk It Out!'
-                    : 'Answer & Cultural Note'}
+                      ? copy.coupleMatchWin
+                      : copy.coupleMatchMiss
+                    : copy.answerCulturalNoteLabel}
                   {currentPrompt.category && (
                     <span className="ml-1 text-[#e09f3e]">
                       · {currentPrompt.countyName ? `${currentPrompt.countyName} · ` : ''}
@@ -1349,34 +1400,38 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   )}
                 </p>
                 {currentPrompt.isAiGenerated && (
-                  <span className="text-[11px] text-[#a89f91]">AI generated</span>
+                  <span className="text-[11px] text-[#a89f91]">{copy.aiGeneratedTag}</span>
                 )}
               </div>
               {mostLikelyResult ? (
                 <>
                   <h2 className="text-2xl font-extrabold font-display">
                     {mostLikelyResult.winners.length === 0
-                      ? 'Nobody got a vote'
+                      ? copy.nobodyVoted
                       : mostLikelyResult.winners.length === 1
-                      ? `Most likely: ${mostLikelyResult.winners[0].name}`
-                      : `A tie: ${mostLikelyResult.winners.map((w) => w.name).join(' and ')}`}
+                      ? copy.mostLikelySingle(mostLikelyResult.winners[0].name)
+                      : copy.mostLikelyTie(mostLikelyResult.winners.map((w) => w.name).join(' & '))}
                   </h2>
                   <ul className="text-sm text-[#a89f91] space-y-0.5">
                     {mostLikelyResult.tally.map(({ player, votes }) => (
                       <li key={player.id}>
-                        {player.name}: <span className="font-mono-tabular">{votes}</span> {votes === 1 ? 'vote' : 'votes'}
+                        {player.name}: <span className="font-mono-tabular">{votes}</span> {copy.voteWord(votes)}
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <h2 className="text-2xl font-extrabold font-display">{currentPrompt.answer}</h2>
+                <h2 className="text-2xl font-extrabold font-display">
+                  {formatPromptAnswer(currentPrompt, languageMix)}
+                </h2>
               )}
-              <p className="text-sm text-[#a89f91] leading-relaxed">{currentPrompt.culturalNote}</p>
+              <p className="text-sm text-[#a89f91] leading-relaxed">
+                {formatPromptCulturalNote(currentPrompt, languageMix)}
+              </p>
             </div>
             <Suspense fallback={null}>
               {currentPrompt.format === 'kitendawili' && (
-                <RiddleAnswerArt answer={currentPrompt.answer} size={88} />
+                <RiddleAnswerArt answer={formatPromptAnswer(currentPrompt, languageMix)} size={88} />
               )}
               {currentPrompt.format === 'county_clash' && (() => {
                 const landmark = matchCountyLandmark(currentPrompt.countyName, currentPrompt.id);
@@ -1417,8 +1472,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 >
                   <div className="text-sm font-semibold">{b.text}</div>
                   <div className="text-xs text-[#a89f91] mt-1">
-                    {b.isReal ? 'True Meaning' : `Bluff by ${b.authorName}`} ·{' '}
-                    <span className="font-mono-tabular">{b.voterIds?.length ?? 0} votes</span>
+                    {b.isReal ? copy.trueMeaningLabel : copy.bluffByLabel(b.authorName ?? 'Player')} ·{' '}
+                    <span className="font-mono-tabular">
+                      {b.voterIds?.length ?? 0} {copy.voteWord(b.voterIds?.length ?? 0)}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -1438,7 +1495,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <span className="text-sm font-semibold">{p.name}</span>
                   </div>
                   <div className="font-mono-tabular text-sm">
-                    <span className="font-bold">{p.score} pts</span>
+                    <span className="font-bold">{p.score} {copy.ptsUnit}</span>
                     {p.lastPointsDelta > 0 && (
                       <span className="text-[#2d936c] ml-2">+{p.lastPointsDelta}</span>
                     )}
@@ -1454,13 +1511,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               className="min-h-[48px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Flag className="w-3.5 h-3.5 text-[#e09f3e]" />
-              {reportedIds[currentPrompt.id] ? 'Reported ✓' : 'Report this question'}
+              {reportedIds[currentPrompt.id] ? copy.reportedDoneBtn : copy.reportQuestionBtn}
             </button>
             <button
               onClick={() => prepareRound(deck, roundIdx + 1)}
               className="flex-1 min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
             >
-              {roundIdx + 1 >= deck.length ? 'See Final Recap' : 'Next Round'}
+              {roundIdx + 1 >= deck.length ? copy.seeFinalRecapBtn : copy.nextRoundBtn}
             </button>
           </div>
         </main>
@@ -1471,8 +1528,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         const { champions, sorted, ranks, awards } = computeAwards(players);
         return (
           <main className="my-auto space-y-6">
-            <div className="text-center space-y-2">
-              <p className="text-xs font-semibold text-[#e09f3e]">Pass &amp; Play Complete</p>
+            <CelebrationConfetti variant="victory" triggerKey={`local-go-${deck.length}`} />
+            <div className="text-center space-y-2 p-5 rounded-2xl bg-[#201d1a]/90 border border-[#e09f3e]/60 leader-pulse-glow">
+              <p className="text-xs font-semibold text-[#e09f3e]">{copy.passPlayComplete}</p>
               <h1 className="text-4xl font-extrabold font-display">
                 {championHeadline(champions)}
               </h1>
@@ -1505,7 +1563,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <AvatarMark avatarId={p.avatarId} size={34} />
                     <span className="font-semibold">{p.name}</span>
                   </div>
-                  <span className="font-mono-tabular font-bold">{p.score} pts</span>
+                  <span className="font-mono-tabular font-bold">{p.score} {copy.ptsUnit}</span>
                 </div>
               ))}
             </div>
@@ -1516,7 +1574,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 className="min-h-[48px] rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <Share2 className="w-4 h-4" />
-                Download Recap Card
+                {copy.downloadRecapBtn}
               </button>
               <button
                 onClick={() => {
@@ -1527,7 +1585,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 className="min-h-[48px] rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                Play Again
+                {copy.playAgainBtn}
               </button>
             </div>
 

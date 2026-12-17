@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { containsProfanity, DailyDeviceRateLimiter } from './src/server/moderation.ts';
-import { RIDDLE_ORIGIN_OPTIONS } from './src/shared/types.ts';
+import { normalizeLanguageMix, RIDDLE_ORIGIN_OPTIONS } from './src/shared/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -248,7 +248,7 @@ async function bootstrap() {
         mode: mode ?? 'squad',
         occasion: occasion ?? 'squad',
         energy: energy ?? 'lit',
-        languageMix: languageMix ?? 'sheng_swahili_en',
+        languageMix: normalizeLanguageMix(languageMix),
         format: format ?? 'mixed',
         count: typeof count === 'number' ? count : 4,
       });

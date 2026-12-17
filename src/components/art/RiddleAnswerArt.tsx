@@ -43,7 +43,7 @@ function matchRiddleVisualKey(answerText: string): { key: RiddleVisualKey; alt: 
   if (/\b(star|nyota|stars)\b/.test(hay)) return { key: 'star', alt: 'Illustrated night sky stars' };
   if (/\b(mountain|mlima|kilimanjaro)\b/.test(hay)) return { key: 'mountain', alt: 'Illustrated mountain peak rising above mist' };
   if (/\b(shoe|shoes|kiatu|viatu|sandal)\b/.test(hay)) return { key: 'shoes', alt: 'Illustrated pair of sturdy walking shoes' };
-  if (/\b(tree|mti|acacia|banana|mgomba)\b/.test(hay)) return { key: 'tree', alt: 'Illustrated flat-topped East African acacia tree' };
+  if (/\b(tree|mti|acacia|banana|mgomba|ndizi)\b/.test(hay)) return { key: 'tree', alt: 'Illustrated flat-topped East African acacia tree' };
   if (/\b(clock|watch|saa|time)\b/.test(hay)) return { key: 'clock', alt: 'Illustrated round clock face' };
   if (/\b(watermelon|tikiti)\b/.test(hay)) return { key: 'watermelon', alt: 'Illustrated green-skinned red watermelon slice with black seeds' };
   if (/\b(teeth|tooth|meno|jino)\b/.test(hay)) return { key: 'teeth', alt: 'Illustrated cheerful row of white teeth' };

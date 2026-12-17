@@ -227,6 +227,38 @@ section('4. deck builder: the twist round actually shows up in games');
     ok(room.players.get(b.assigned.playerId).score === 0, 'falling for the myth does not');
   }
 
+  section('7. Kiswahili mode serves full Kiswahili prompts, options, and reveal');
+  {
+    const r = engine.createRoom({ mode: 'squad', occasion: 'pub', energy: 'lit', languageMix: 'swahili', totalRounds: 5 });
+    const code: string = r.code;
+    const a = join(code, 'Zainab');
+    const b = join(code, 'Kamau');
+    sendMsg(fakeSocket(), code, { type: 'host:start_game', hostSecret: r.hostSecret });
+    const room = engine.rooms.get(code);
+    const swItem = TWIST_DECK.find((q) => q.id === 'tw-trap-1')!;
+    const swMyth = TWIST_DECK.find((q) => q.id === 'tw-myth-1')!;
+    room.deck = [swItem, swMyth];
+    room.roundIndex = 0;
+    engine.startRound(room);
+
+    const view = stateFor(a);
+    ok(view.languageMix === 'swahili', 'room reports swahili language mode');
+    ok(view.currentPrompt.prompt === swItem.swahiliPrompt, 'players receive Kiswahili question stem');
+    const swOptsSet = new Set(swItem.swahiliOptions);
+    ok(
+      view.currentPrompt.options.length === 4 && view.currentPrompt.options.every((o: string) => swOptsSet.has(o)),
+      'players receive Kiswahili answer choices'
+    );
+
+    const correctIdx = room.shuffledCorrectIndex;
+    sendMsg(a.ws, code, { type: 'player:submit_answer', playerId: a.assigned.playerId, reconnectToken: a.assigned.reconnectToken, optionIndex: correctIdx });
+    sendMsg(b.ws, code, { type: 'player:submit_answer', playerId: b.assigned.playerId, reconnectToken: b.assigned.reconnectToken, optionIndex: (correctIdx + 1) % 4 });
+
+    const reveal = stateFor(a).reveal;
+    ok(reveal.correctAnswer === swItem.swahiliAnswer, 'reveal shows Kiswahili answer');
+    ok(reveal.culturalNote === swItem.swahiliCulturalNote, 'reveal shows Kiswahili cultural note');
+  }
+
   console.log(`\nTWIST ROUND: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
   console.log('ALL GREEN');

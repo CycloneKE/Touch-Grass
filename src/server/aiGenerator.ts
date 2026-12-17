@@ -1,12 +1,13 @@
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
-import type {
-  DifficultyTier,
-  EnergyLevel,
-  LanguageMix,
-  OccasionType,
-  PlayMode,
-  PromptItem,
-  RoundFormat,
+import {
+  normalizeLanguageMix,
+  type DifficultyTier,
+  type EnergyLevel,
+  type LanguageMix,
+  type OccasionType,
+  type PlayMode,
+  type PromptItem,
+  type RoundFormat,
 } from '../shared/types.ts';
 
 const AI_REQUEST_TIMEOUT_MS = 18_000;
@@ -49,24 +50,26 @@ export async function generateCustomAiRound(input: GenerateRoundInput): Promise<
   const count = Math.min(Math.max(input.count ?? 4, 2), 6);
   const safeTopic = input.topic.trim().slice(0, 80);
 
+  const normalizedLanguage = normalizeLanguageMix(input.languageMix);
+
   const languageGuidance =
-    input.languageMix === 'sheng_swahili_en'
-      ? 'Use natural Kenyan Sheng, Swahili, and English code-switching with clear context.'
-      : input.languageMix === 'swahili_en'
-      ? 'Use clean Swahili and English code-switching (avoid heavy street slang).'
-      : 'Use accessible English infused with East African cultural references and translated local terms.';
+    normalizedLanguage === 'swahili'
+      ? 'Write the prompt, all 4 options, and the culturalNote strictly in natural, fluent Kenyan Kiswahili (for sheng_bluff only, keep the authentic Kenyan Sheng slang word intact while framing the question, options, and explanation in Kiswahili).'
+      : 'Write crisp, lively English infused with authentic Kenyan and East African cultural depth (avoid explaining Kenyan slang as if talking to a tourist).';
 
   const formatGuidance =
     input.format && input.format !== 'mixed'
       ? `Focus all ${count} prompts on the "${input.format}" round style.`
-      : `Mix formats across trivia (kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, county_clash), kitendawili riddles, sheng_bluff slang, and icebreaker challenges.`;
+      : `Mix formats across trivia (kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, county_clash, pub_nostalgia), kitendawili riddles/methali, sheng_bluff slang, and icebreaker challenges.`;
 
   const systemInstruction = `You are the lead cultural writer for "Touch Grass", an East African TV & phone party game.
-Write witty, celebratory, authentic prompts rooted in Kenyan and East African everyday life.
+Write witty, challenging, authentic prompts rooted in Kenyan and East African everyday life, plus 90s-2000s Kenyan TV and Cartoon Network / Disney Channel / Nickelodeon pub nostalgia when relevant.
 STRICT RULES:
+- Aim at Kenyan natives and tipsy pub quiz squads: avoid beginner/tourist-level trivia or basic textbook riddles.
+- All 3 wrong options MUST be tempting, plausible, and from the same category/era (near-miss dates, rival shows, look-alike Sheng meanings, neighbouring regions)—never throwaway jokes.
 - Never include political attacks, tribal stereotypes, or ethnic "versus" jokes.
 - For music clues (name_the_jam), NEVER quote song lyrics (copyright risk). Describe the song in your own words using release year/era, genre, artist hint, what the hook or story is about, and where it was famous, then ask for the song or artist.
-- Any question for sheng_bluff must feature genuine urban Kenyan Sheng slang, not standard dictionary Swahili.
+- Any question for sheng_bluff must feature genuine urban Kenyan Sheng slang used by locals, not standard dictionary Swahili.
 - Keep prompt text punchy and readable from 3 meters away on a TV screen (max 180 characters).
 - ${languageGuidance}
 - Mode: ${input.mode}, Occasion: ${input.occasion}, Energy: ${input.energy}.
@@ -102,7 +105,7 @@ STRICT RULES:
                 format: {
                   type: Type.STRING,
                   description:
-                    'One of: kitendawili, sheng_bluff, kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, county_clash, icebreaker',
+                    'One of: kitendawili, sheng_bluff, kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, county_clash, pub_nostalgia, icebreaker',
                 },
                 tier: {
                   type: Type.STRING,
@@ -169,6 +172,7 @@ STRICT RULES:
     'mama_mboga',
     'name_the_jam',
     'county_clash',
+    'pub_nostalgia',
     'icebreaker',
   ];
   const validTiers: DifficultyTier[] = ['rahisi', 'kati', 'ngumu'];

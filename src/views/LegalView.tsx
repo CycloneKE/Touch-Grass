@@ -1,4 +1,5 @@
 import { ArrowLeft, ShieldCheck, FileText } from 'lucide-react';
+import { BrandLogo } from '../components/BrandMark';
 
 interface LegalViewProps {
   doc: 'privacy' | 'terms';
@@ -11,13 +12,16 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
   return (
     <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col">
       <header className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-[#f6f2ea]/10">
-        <button
-          onClick={onExitHome}
-          className="min-h-[42px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Touch Grass
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onExitHome}
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Home
+          </button>
+          <BrandLogo size="sm" />
+        </div>
 
         <div className="flex items-center gap-2 text-xs">
           <button

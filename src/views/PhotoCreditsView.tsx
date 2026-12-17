@@ -1,4 +1,5 @@
 import { ArrowLeft, Camera, ExternalLink } from 'lucide-react';
+import { BrandLogo } from '../components/BrandMark';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
 
@@ -11,14 +12,17 @@ export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewPr
   return (
     <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col">
       <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-[#f6f2ea]/10">
-        <button
-          type="button"
-          onClick={onExitHome}
-          className="min-h-[42px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Touch Grass
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onExitHome}
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Home
+          </button>
+          <BrandLogo size="sm" />
+        </div>
 
         <div className="flex items-center gap-2 text-xs">
           <button

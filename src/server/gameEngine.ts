@@ -1,7 +1,15 @@
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
-import { buildCuratedDeck, CURATED_DECK, formatPromptText, RECENT_PROMPT_MEMORY } from '../shared/decks.ts';
+import {
+  buildCuratedDeck,
+  CURATED_DECK,
+  formatPromptAnswer,
+  formatPromptCulturalNote,
+  formatPromptOptions,
+  formatPromptText,
+  RECENT_PROMPT_MEMORY,
+} from '../shared/decks.ts';
 import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
@@ -12,6 +20,7 @@ import {
   MUSIC_ERAS,
   MUSIC_THEMES,
   TIER_POINTS,
+  normalizeLanguageMix,
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
   type CommunityRiddlePublic,
@@ -311,7 +320,7 @@ export class GameEngine {
     const mode = params?.mode ?? 'squad';
     const occasion = params?.occasion ?? (mode === 'couples' ? 'couples' : 'squad');
     const energy = params?.energy ?? 'lit';
-    const languageMix = params?.languageMix ?? 'sheng_swahili_en';
+    const languageMix = normalizeLanguageMix(params?.languageMix);
     const musicTheme =
       params?.musicTheme && (params.musicTheme === 'all' || MUSIC_THEMES.includes(params.musicTheme))
         ? params.musicTheme
@@ -888,7 +897,7 @@ export class GameEngine {
         if (msg.mode) room.mode = msg.mode as PlayMode;
         if (msg.occasion) room.occasion = msg.occasion as OccasionType;
         if (msg.energy) room.energy = msg.energy as EnergyLevel;
-        if (msg.languageMix) room.languageMix = msg.languageMix as LanguageMix;
+        if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
         if (typeof msg.musicTheme === 'string') {
           room.musicTheme =
             msg.musicTheme === 'all' || MUSIC_THEMES.includes(msg.musicTheme as (typeof MUSIC_THEMES)[number])
@@ -1375,20 +1384,21 @@ export class GameEngine {
     }
 
     // Prepare shuffled options for multiple-choice trivia
+    const localizedOptions = formatPromptOptions(prompt, room.languageMix);
     if (isClosestGuessPrompt(prompt)) {
       // Typed-number round: phones show a number box, so there are no answer buttons.
       room.shuffledOptions = [];
       room.shuffledCorrectIndex = 0;
-    } else if (prompt.twistKind === 'myth_fact' && prompt.options) {
+    } else if (prompt.twistKind === 'myth_fact' && localizedOptions) {
       // Keep "Kweli" above "Uongo" every time so players learn where each one is.
-      room.shuffledOptions = [...prompt.options];
+      room.shuffledOptions = [...localizedOptions];
       room.shuffledCorrectIndex = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
-    } else if (prompt.options && typeof prompt.correctIndex === 'number') {
-      const shuffled = shuffleWithCorrectIndex(prompt.options, prompt.correctIndex);
+    } else if (localizedOptions && typeof prompt.correctIndex === 'number') {
+      const shuffled = shuffleWithCorrectIndex(localizedOptions, prompt.correctIndex);
       room.shuffledOptions = shuffled.options;
       room.shuffledCorrectIndex = shuffled.correctIndex;
     } else {
-      room.shuffledOptions = prompt.options ? [...prompt.options] : [];
+      room.shuffledOptions = localizedOptions ? [...localizedOptions] : [];
       room.shuffledCorrectIndex = 0;
     }
 
@@ -1450,10 +1460,11 @@ export class GameEngine {
     const prompt = room.deck[room.roundIndex];
     if (!prompt) return;
 
+    const realAnswer = formatPromptAnswer(prompt, room.languageMix);
     const options: InternalRoom['bluffOptionsInternal'] = [
       {
         id: 'real-meaning',
-        text: prompt.answer,
+        text: realAnswer,
         authorId: 'system',
         authorName: 'Real Sheng Meaning',
         isReal: true,
@@ -1464,7 +1475,7 @@ export class GameEngine {
       const player = room.players.get(playerId);
       if (!player) continue;
       // Avoid exact duplicate of real answer
-      if (text.toLowerCase() === prompt.answer.toLowerCase()) continue;
+      if (text.toLowerCase() === realAnswer.toLowerCase()) continue;
       options.push({
         id: `bluff-${playerId}`,
         text,
@@ -1475,11 +1486,12 @@ export class GameEngine {
     }
 
     // Pad with curated decoys if fewer than 2 player bluffs were submitted
-    if (options.length < 3 && prompt.options) {
-      for (let i = 1; i < prompt.options.length && options.length < 4; i++) {
+    const localizedOptions = formatPromptOptions(prompt, room.languageMix);
+    if (options.length < 3 && localizedOptions) {
+      for (let i = 1; i < localizedOptions.length && options.length < 4; i++) {
         options.push({
           id: `decoy-${i}`,
-          text: prompt.options[i],
+          text: localizedOptions[i],
           authorId: 'decoy',
           authorName: 'Street Rumor',
           isReal: false,
@@ -1660,7 +1672,11 @@ export class GameEngine {
         for (const [pid, sub] of room.submissions.entries()) {
           const player = room.players.get(pid);
           if (!player) continue;
-          if (sub.skipped || (typeof sub.optionIndex === 'number' && room.shuffledOptions[sub.optionIndex]?.toLowerCase().includes('skip'))) {
+          if (
+            sub.skipped ||
+            (typeof sub.optionIndex === 'number' &&
+              /\bskip\b|\bruka\b/i.test(room.shuffledOptions[sub.optionIndex] ?? ''))
+          ) {
             player.stats.skippedCount += 1;
             continue;
           }
@@ -1813,8 +1829,8 @@ export class GameEngine {
     room.phase = 'ROUND_REVEAL';
     room.timerEndsAt = null;
     room.reveal = {
-      correctAnswer: prompt.answer,
-      culturalNote: prompt.culturalNote,
+      correctAnswer: formatPromptAnswer(prompt, room.languageMix),
+      culturalNote: formatPromptCulturalNote(prompt, room.languageMix),
       category: prompt.category,
       countyName: prompt.countyName,
       winners: winners.sort((a, b) => b.points - a.points),

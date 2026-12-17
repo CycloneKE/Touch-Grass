@@ -6,6 +6,7 @@ import { LitePassAndPlayView } from './views/LitePassAndPlayView';
 import { NotFoundView } from './views/NotFoundView';
 import { PhoneControllerView } from './views/PhoneControllerView';
 import { PhotoCreditsView } from './views/PhotoCreditsView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { TvHostView } from './views/TvHostView';
 import type {
   EnergyLevel,
@@ -78,7 +79,7 @@ function resolveInitialRoute(): RouteState {
         mode: 'squad',
         occasion: 'squad',
         energy: 'lit',
-        languageMix: 'sheng_swahili_en',
+        languageMix: 'english',
         musicTheme: 'all',
         musicEra: 'all',
       },
@@ -112,74 +113,83 @@ export default function App() {
     setRoute(nextRoute);
   };
 
-  if (route.view === 'admin') {
-    return <AdminView onExitHome={navigateHome} />;
-  }
+  const renderRoute = () => {
+    if (route.view === 'admin') {
+      return <AdminView onExitHome={navigateHome} />;
+    }
 
-  if (route.view === 'not_found') {
-    return <NotFoundView title={route.title} message={route.message} onExitHome={navigateHome} />;
-  }
+    if (route.view === 'not_found') {
+      return <NotFoundView title={route.title} message={route.message} onExitHome={navigateHome} />;
+    }
 
-  if (route.view === 'privacy' || route.view === 'terms') {
+    if (route.view === 'privacy' || route.view === 'terms') {
+      return (
+        <LegalView
+          doc={route.view}
+          onExitHome={navigateHome}
+          onSwitchDoc={(doc) => navigatePath(`/${doc}`, { view: doc })}
+          onOpenCredits={() => navigatePath('/credits', { view: 'credits' })}
+        />
+      );
+    }
+
+    if (route.view === 'credits') {
+      return (
+        <PhotoCreditsView
+          onExitHome={navigateHome}
+          onOpenLegal={(doc) => navigatePath(`/${doc}`, { view: doc })}
+        />
+      );
+    }
+
+    if (route.view === 'host') {
+      return (
+        <TvHostView
+          roomCode={route.roomCode}
+          hostSecret={route.hostSecret}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
+    if (route.view === 'play') {
+      return <PhoneControllerView roomCode={route.roomCode} onExitHome={navigateHome} />;
+    }
+
+    if (route.view === 'local') {
+      return <LitePassAndPlayView initialConfig={route.config} onExitHome={navigateHome} />;
+    }
+
     return (
-      <LegalView
-        doc={route.view}
-        onExitHome={navigateHome}
-        onSwitchDoc={(doc) => navigatePath(`/${doc}`, { view: doc })}
-        onOpenCredits={() => navigatePath('/credits', { view: 'credits' })}
+      <LandingHub
+        initialJoinCode={route.initialJoinCode}
+        onHostCreated={(code, hostSecret) => {
+          window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
+          navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
+        }}
+        onJoinRoom={(code) => {
+          navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
+        }}
+        onOpenLocalPlay={(config) => {
+          navigatePath('/local', { view: 'local', config });
+        }}
+        onOpenLegal={(doc) => {
+          navigatePath(`/${doc}`, { view: doc });
+        }}
+        onOpenCredits={() => {
+          navigatePath('/credits', { view: 'credits' });
+        }}
+        onOpenAdmin={() => {
+          navigatePath('/admin', { view: 'admin' });
+        }}
       />
     );
-  }
-
-  if (route.view === 'credits') {
-    return (
-      <PhotoCreditsView
-        onExitHome={navigateHome}
-        onOpenLegal={(doc) => navigatePath(`/${doc}`, { view: doc })}
-      />
-    );
-  }
-
-  if (route.view === 'host') {
-    return (
-      <TvHostView
-        roomCode={route.roomCode}
-        hostSecret={route.hostSecret}
-        onExitHome={navigateHome}
-      />
-    );
-  }
-
-  if (route.view === 'play') {
-    return <PhoneControllerView roomCode={route.roomCode} onExitHome={navigateHome} />;
-  }
-
-  if (route.view === 'local') {
-    return <LitePassAndPlayView initialConfig={route.config} onExitHome={navigateHome} />;
-  }
+  };
 
   return (
-    <LandingHub
-      initialJoinCode={route.initialJoinCode}
-      onHostCreated={(code, hostSecret) => {
-        window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
-        navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
-      }}
-      onJoinRoom={(code) => {
-        navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
-      }}
-      onOpenLocalPlay={(config) => {
-        navigatePath('/local', { view: 'local', config });
-      }}
-      onOpenLegal={(doc) => {
-        navigatePath(`/${doc}`, { view: doc });
-      }}
-      onOpenCredits={() => {
-        navigatePath('/credits', { view: 'credits' });
-      }}
-      onOpenAdmin={() => {
-        navigatePath('/admin', { view: 'admin' });
-      }}
-    />
+    <>
+      {renderRoute()}
+      <OfflineIndicator />
+    </>
   );
 }

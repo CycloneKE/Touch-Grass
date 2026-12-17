@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: #13110f;
+  --color-surface: #201d1a;
+  --color-surface-elevated: #2a2622;
+  --color-ink: #f6f2ea;
+  --color-muted: #a89f91;
+  --color-gold: #e09f3e;
+  --color-emerald: #2d936c;
+  --color-crimson: #c83e37;
+  --color-flame: #f26419;
+  --color-ocean: #1b9aaa;
+  --color-amber: #ebb156;
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
   --background: #13110f;
   --surface: #201d1a;
@@ -63,6 +81,39 @@
 
 .tv-round-intro-anim {
   animation: tvRoundIntroFade 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes leaderAuraPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(224, 159, 62, 0.32), 0 12px 32px -12px rgba(224, 159, 62, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(224, 159, 62, 0.14), 0 14px 40px -8px rgba(224, 159, 62, 0.45);
+  }
+}
+
+.leader-pulse-glow {
+  animation: leaderAuraPulse 2.1s ease-in-out infinite;
+}
+
+@keyframes scorePopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(6px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.score-pop-anim {
+  animation: scorePopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

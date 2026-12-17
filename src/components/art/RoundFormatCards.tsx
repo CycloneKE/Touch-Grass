@@ -20,6 +20,8 @@ const FORMAT_ALT_TEXT: Record<RoundFormat, string> = {
     'Sound system speaker stacks booming bass waves beside silhouetted dancers',
   county_clash:
     'Stylised Kenya map outline decorated with mountain, coastal, and wildlife landmark badges',
+  pub_nostalgia:
+    'Retro wooden living-room television with rabbit-ear antennae glowing warm amber beside a classic pub soda glass and cassette tape',
   una_uhakika:
     'Big golden question mark between a green Kweli tick tag and a red Uongo cross tag, with a hand-drawn number guess underneath',
   icebreaker:
@@ -27,7 +29,7 @@ const FORMAT_ALT_TEXT: Record<RoundFormat, string> = {
 };
 
 /**
- * Hand-coded inline SVG artwork for each of the 9 Touch Grass round formats.
+ * Hand-coded inline SVG artwork for each of the 10 Touch Grass round formats.
  * Bold East African flat illustration with thick outlines and warm palette.
  */
 export function RoundFormatIllustration({ format, className = '' }: FormatIllustrationProps) {
@@ -275,6 +277,43 @@ export function RoundFormatIllustration({ format, className = '' }: FormatIllust
           <circle cx="98" cy="48" r="4.5" fill="#2d936c" stroke="#13110f" strokeWidth="2.2" />
           <circle cx="116" cy="78" r="4.5" fill="#f26419" stroke="#13110f" strokeWidth="2.2" />
           <circle cx="143" cy="116" r="4.5" fill="#1b9aaa" stroke="#13110f" strokeWidth="2.2" />
+        </g>
+      )}
+
+      {format === 'pub_nostalgia' && (
+        <g>
+          <rect x="8" y="8" width="224" height="134" rx="12" fill="#201916" />
+          {/* Warm Bar Counter */}
+          <rect x="8" y="114" width="224" height="28" fill="#13110f" />
+          <line x1="16" y1="114" x2="224" y2="114" stroke="#e09f3e" strokeOpacity="0.45" strokeWidth="2.5" />
+
+          {/* Rabbit-ear TV Antennae */}
+          <path d="M98 34 L74 14 M98 34 L126 14" stroke="#a89f91" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="74" cy="14" r="3" fill="#e09f3e" />
+          <circle cx="126" cy="14" r="3" fill="#e09f3e" />
+
+          {/* Retro CRT Wooden TV Cabinet */}
+          <rect x="34" y="34" width="124" height="82" rx="12" fill="#7c4e2a" stroke="#13110f" strokeWidth="4" />
+          <rect x="44" y="44" width="84" height="62" rx="10" fill="#1b9aaa" stroke="#13110f" strokeWidth="3" />
+          {/* Glowing Retro Screen Bars + Star */}
+          <path d="M48 56 H124" stroke="#ffd166" strokeOpacity="0.45" strokeWidth="4" />
+          <path d="M48 72 H124" stroke="#f26419" strokeOpacity="0.4" strokeWidth="4" />
+          <polygon
+            points="86,52 91,64 104,65 94,74 97,87 86,80 75,87 78,74 68,65 81,64"
+            fill="#ffd166"
+            stroke="#13110f"
+            strokeWidth="2.5"
+          />
+          {/* TV Tuning Dials */}
+          <circle cx="142" cy="58" r="6" fill="#e09f3e" stroke="#13110f" strokeWidth="2.5" />
+          <circle cx="142" cy="76" r="6" fill="#f6f2ea" stroke="#13110f" strokeWidth="2.5" />
+          <path d="M136 92 H148 M136 98 H148" stroke="#13110f" strokeWidth="2.5" strokeLinecap="round" />
+
+          {/* Tall Pub Glass + Lemon Slice + Retro Badge */}
+          <polygon points="174,56 206,56 201,114 179,114" fill="#f26419" stroke="#13110f" strokeWidth="3.5" />
+          <rect x="174" y="56" width="32" height="10" fill="#ffd166" stroke="#13110f" strokeWidth="2.5" />
+          <circle cx="206" cy="56" r="9" fill="#2d936c" stroke="#13110f" strokeWidth="2.5" />
+          <path d="M192 56 L202 36" stroke="#f6f2ea" strokeWidth="3" strokeLinecap="round" />
         </g>
       )}
 

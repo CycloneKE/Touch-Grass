@@ -1,6 +1,6 @@
 {
   "name": "Touch Grass",
-  "description": "An East African shared-screen TV and browser party game for couples, friends, and big rooms featuring Kenyan Sheng, Swahili, and English trivia, Vitendawili riddles, and interactive icebreakers.",
+  "description": "An East African shared-screen TV and browser party game for couples, friends, and big rooms featuring English & Kiswahili trivia, Pub Nostalgia, Vitendawili riddles, Sheng Dictionary bluffs, and interactive icebreakers.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

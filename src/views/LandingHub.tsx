@@ -2,6 +2,8 @@ import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { BrandLogo } from '../components/BrandMark';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { HeroIllustration } from '../components/art/HeroIllustration';
 import {
@@ -59,7 +61,7 @@ export function LandingHub({
   const [mode, setMode] = useState<PlayMode>('squad');
   const [occasion, setOccasion] = useState<OccasionType>('squad');
   const [energy, setEnergy] = useState<EnergyLevel>('lit');
-  const [languageMix, setLanguageMix] = useState<LanguageMix>('sheng_swahili_en');
+  const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
   const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>('all');
   const [musicEra, setMusicEra] = useState<MusicEraFilter>('all');
   const [ageGateOpen, setAgeGateOpen] = useState(false);
@@ -221,9 +223,10 @@ export function LandingHub({
       <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-8 px-6 py-5 border-b border-[#f6f2ea]/10">
         <a
           href="/"
-          className="text-xl font-bold font-display tracking-tight text-[#f6f2ea] whitespace-nowrap shrink-0"
+          className="whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e09f3e] rounded-lg"
+          aria-label="Touch Grass home"
         >
-          Touch Grass
+          <BrandLogo size="md" />
         </a>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#a89f91]">
@@ -256,7 +259,7 @@ export function LandingHub({
             <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
               <div className="space-y-5">
                 <p className="text-sm text-[#e09f3e] font-medium">
-                  East African Shared-Screen Party Game · Sheng, Swahili &amp; English
+                  East African Shared-Screen Party Game · English &amp; Kiswahili
                 </p>
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-display tracking-tight text-[#f6f2ea] leading-[1.08]">
                   One TV or laptop. Every phone joins in seconds.
@@ -288,6 +291,8 @@ export function LandingHub({
                   <Users className="w-4 h-4 text-[#e09f3e]" />
                   Lite Pass &amp; Play
                 </button>
+
+                <PWAInstallButton className="min-h-[48px] px-5" />
               </div>
 
               {hostError && (
@@ -475,20 +480,19 @@ export function LandingHub({
             {/* Language Mix + Launch */}
             <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
-                <h3 className="text-base font-bold font-display text-[#f6f2ea]">3. Language Flavor</h3>
+                <h3 className="text-base font-bold font-display text-[#f6f2ea]">3. Language</h3>
                 <div className="space-y-2">
                   {(
                     [
-                      { id: 'sheng_swahili_en', label: 'Sheng + Swahili + English', sub: 'Full Nairobi & Mombasa vibe' },
-                      { id: 'swahili_en', label: 'Swahili + English', sub: 'Mixed-age family & regional friendly' },
-                      { id: 'english', label: 'English + Cultural Notes', sub: 'Accessible for diaspora & guests' },
+                      { id: 'english', label: 'English', sub: 'Kenyan trivia, pub nostalgia & cultural notes' },
+                      { id: 'swahili', label: 'Kiswahili', sub: 'Maswali, machaguo na maelezo kwa Kiswahili fasaha' },
                     ] as const
                   ).map((lang) => (
                     <button
                       key={lang.id}
                       type="button"
                       onClick={() => setLanguageMix(lang.id)}
-                      className={`w-full text-left px-4 py-2.5 rounded-xl border transition-colors ${
+                      className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
                         languageMix === lang.id
                           ? 'bg-[#2d936c]/15 border-[#2d936c] text-[#f6f2ea]'
                           : 'bg-[#13110f] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
@@ -560,7 +564,7 @@ export function LandingHub({
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#e09f3e]">Culture as the Game, Not a Skin</p>
             <h2 className="text-3xl font-bold font-display text-[#f6f2ea]">
-              8 East African round formats
+              {formats.length} East African round formats
             </h2>
             <p className="text-sm text-[#a89f91] max-w-2xl">
               Every round displays its difficulty tier—<span className="text-[#f6f2ea]">Rahisi</span>,{' '}
@@ -569,23 +573,22 @@ export function LandingHub({
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {formats.map(([key, meta], idx) => (
               <div
                 key={key}
-                className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col"
+                className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-4 space-y-2.5 flex flex-col"
               >
                 <div className="rounded-xl overflow-hidden bg-[#181512]">
                   <Suspense fallback={<div className="aspect-[16/10] bg-[#181512]" />}>
                     <RoundFormatIllustration format={key} />
                   </Suspense>
                 </div>
-                <div className="flex items-center justify-between text-xs text-[#a89f91]">
-                  <span>0{idx + 1}. {meta.shortTag}</span>
-                  <span className="text-[#e09f3e]">Active</span>
+                <div className="flex items-center justify-between text-[11px] text-[#a89f91]">
+                  <span className="truncate">{String(idx + 1).padStart(2, '0')}. {meta.shortTag}</span>
                 </div>
-                <h3 className="text-lg font-bold font-display text-[#f6f2ea]">{meta.label}</h3>
-                <p className="text-sm text-[#a89f91] leading-relaxed">{meta.tagline}</p>
+                <h3 className="text-base font-bold font-display text-[#f6f2ea] leading-snug">{meta.label}</h3>
+                <p className="text-xs sm:text-sm text-[#a89f91] leading-relaxed">{meta.tagline}</p>
               </div>
             ))}
           </div>
@@ -768,7 +771,11 @@ export function LandingHub({
       </main>
 
       <footer className="max-w-7xl w-full mx-auto px-6 py-8 border-t border-[#f6f2ea]/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#a89f91]">
-        <p>Touch Grass · East African Shared-Screen Party Game</p>
+        <div className="flex items-center gap-3">
+          <BrandLogo size="sm" />
+          <span aria-hidden="true">·</span>
+          <span>East African Shared-Screen Party Game</span>
+        </div>
         <div className="flex items-center gap-6">
           <button
             type="button"
