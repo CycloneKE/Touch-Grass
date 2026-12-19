@@ -343,6 +343,11 @@ export class GameEngine {
     return this.firestore.getStatus();
   }
 
+  /** The database connection, shared with other server modules such as host accounts. */
+  public getStore(): FirestoreStore {
+    return this.firestore;
+  }
+
   public createRoom(params?: {
     mode?: PlayMode;
     occasion?: OccasionType;

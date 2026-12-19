@@ -1,4 +1,6 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useAuth } from '../lib/authContext';
+import { aiAllowanceLine, hostAuthHeaders, useHostAccount } from '../lib/hostAccount';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Volume2,
@@ -321,6 +323,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const lastHypeIdRef = useRef<number>(0);
 
   // AI Custom Round Generator state (preview -> host approval required)
+  const { firebaseUser, openAuthModal } = useAuth();
+  const { summary: hostAccount, setAi: setHostAi } = useHostAccount();
+  const aiLimitReached = hostAccount?.ai.remaining === 0;
   const [aiTopic, setAiTopic] = useState('');
   const [aiFormat, setAiFormat] = useState<
     'mixed' | 'kitendawili' | 'sheng_bluff' | 'pub_nostalgia' | 'icebreaker'
@@ -610,7 +615,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     try {
       const res = await fetch('/api/ai/generate-round', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(await hostAuthHeaders(firebaseUser)) },
         signal: controller.signal,
         body: JSON.stringify({
           roomCode,
@@ -625,6 +631,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         }),
       });
       const data = await res.json().catch(() => null);
+      if (data?.ai) setHostAi(data.ai);
       if (!res.ok) {
         throw new Error(data?.error || 'Could not generate AI prompts right now. Please tap Retry.');
       }
@@ -1167,6 +1174,24 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                             )}
                           </div>
 
+                          {hostAccount && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className={`tabular-nums ${aiLimitReached ? 'text-[#e09f3e]' : 'text-[#a89f91]'}`}>
+                                {aiAllowanceLine(hostAccount.ai)}
+                                {hostAccount.pass ? ` · ${hostAccount.pass.label}` : ''}
+                              </span>
+                              {!hostAccount.signedIn && (
+                                <button
+                                  type="button"
+                                  onClick={openAuthModal}
+                                  className="font-semibold text-[#e09f3e] hover:underline"
+                                >
+                                  Sign in for 3 a day
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                           <div className="flex gap-2">
                             <input
                               type="text"
@@ -1193,6 +1218,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           {aiError && (
                             <div className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 flex items-center justify-between gap-3">
                               <p className="text-xs text-[#f6f2ea]">{aiError}</p>
+                              {!aiLimitReached && (
                               <button
                                 type="button"
                                 disabled={aiLoading || !(lastAiConfig?.topic || aiTopic.trim())}
@@ -1207,16 +1233,21 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 <RotateCcw className="w-3 h-3" />
                                 Retry
                               </button>
+                              )}
                             </div>
                           )}
                           {aiMessage && <p className="text-xs text-[#2d936c]">{aiMessage}</p>}
 
                           <button
                             type="submit"
-                            disabled={aiLoading || !aiTopic.trim()}
+                            disabled={aiLoading || !aiTopic.trim() || aiLimitReached}
                             className="w-full min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:bg-[#332e29] disabled:opacity-50 whitespace-nowrap"
                           >
-                            {aiLoading ? 'Writing questions...' : 'Write questions'}
+                            {aiLoading
+                              ? 'Writing questions...'
+                              : aiLimitReached
+                                ? 'No AI rounds left today'
+                                : 'Write questions'}
                           </button>
                         </form>
 

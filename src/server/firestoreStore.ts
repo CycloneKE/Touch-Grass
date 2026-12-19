@@ -1,6 +1,8 @@
 import { cert, getApp, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
+import type { HostAccount } from './hostAccounts.ts';
 import type {
   CommunityRiddleRecord,
   ContributorProfile,
@@ -25,6 +27,7 @@ const COLLECTIONS = {
   songs: 'songs',
   countyFacts: 'county_facts',
   dailyLeaderboard: 'daily_leaderboard',
+  hostAccounts: 'host_accounts',
   meta: 'system_meta',
 } as const;
 
@@ -326,6 +329,54 @@ export class FirestoreStore {
       this.status = 'connected';
     } catch {
       this.handleError('saveDailyLeaderboardEntry');
+    }
+  }
+
+  /** Host accounts (who has which pass). Read and written by the server only. */
+  public async loadHostAccounts(): Promise<HostAccount[] | null> {
+    const db = this.initDb();
+    if (!db) return null;
+    try {
+      const snap = await db.collection(COLLECTIONS.hostAccounts).get();
+      this.status = 'connected';
+      return snap.docs.map((d) => d.data() as HostAccount);
+    } catch {
+      this.handleError('loadHostAccounts');
+      return null;
+    }
+  }
+
+  public async saveHostAccount(account: HostAccount): Promise<void> {
+    if (!this.db) return;
+    try {
+      await this.db
+        .collection(COLLECTIONS.hostAccounts)
+        .doc(account.id)
+        .set(stripUndefined({ ...account }));
+      this.status = 'connected';
+    } catch {
+      this.handleError('saveHostAccount');
+    }
+  }
+
+  /**
+   * Checks a Google (Firebase) sign-in proof sent by the browser. Returns the
+   * signed-in person, or null if the proof is missing, expired or fake, or if the
+   * server has no Firebase credentials.
+   */
+  public async verifySignInToken(
+    idToken: string
+  ): Promise<{ uid: string; name: string | null; email: string | null } | null> {
+    if (!idToken || !this.initDb()) return null;
+    try {
+      const decoded = await getAuth(getApp()).verifyIdToken(idToken);
+      return {
+        uid: decoded.uid,
+        name: typeof decoded.name === 'string' ? decoded.name : null,
+        email: typeof decoded.email === 'string' ? decoded.email : null,
+      };
+    } catch {
+      return null;
     }
   }
 }
