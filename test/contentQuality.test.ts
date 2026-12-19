@@ -250,10 +250,16 @@ section('English & Kiswahili parity, Pub Nostalgia, and difficulty');
   const shengCards = CURATED_DECK.filter((item) => item.format === 'sheng_bluff');
   ok(
     shengCards.length >= 25 &&
-      shengCards.some((c) => c.credit === 'Lugha Yangu Sheng Dictionary') &&
-      shengCards.some((c) => c.credit === 'Go Sheng Kamusi'),
-    `sheng dictionary deck has ${shengCards.length} cards including Lugha Yangu and Go Sheng Kamusi entries`
+      shengCards.some((c) => c.reviewerNote?.includes('lughayangu.com')) &&
+      shengCards.some((c) => c.reviewerNote?.includes('sheng.co.ke')),
+    `sheng deck has ${shengCards.length} cards, with sources kept in reviewer notes`
   );
+  const dictionaryName = /lugha yangu|go sheng|kamusi|dictionary|according to/i;
+  const shownFields = shengCards.flatMap((c) => [
+    c.prompt, c.englishPrompt, c.swahiliPrompt, c.culturalNote, c.swahiliCulturalNote, c.credit,
+  ]);
+  const citing = shownFields.filter((t) => t && dictionaryName.test(t));
+  ok(citing.length === 0, `no slang question or explanation names a dictionary (${citing.length} do)`);
 }
 
 section('WhatsApp group chat sharing and winner quotes');
