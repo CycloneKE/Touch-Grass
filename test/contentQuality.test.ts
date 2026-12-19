@@ -80,6 +80,8 @@ section('County question bank');
     return core && norm(f.questionPrompt).includes(core);
   });
   ok(leaks.length === 0, `no question contains its own answer (found ${leaks.map((f) => f.id).join(', ') || 'none'})`);
+  const longCounty = COUNTY_FACTS.filter((f) => f.questionPrompt.replace(/^County Clash:\s*/i, '').length > 90);
+  ok(longCounty.length === 0, `county questions are short, 90 characters or less (${longCounty.map((f) => f.id).join(', ') || 'none too long'})`);
   const badCountyAnswers = COUNTY_FACTS.filter((f) => f.answerGroup === 'county_name' && f.answer !== f.county);
   ok(badCountyAnswers.length === 0, `every county-type answer is exactly the county name (${badCountyAnswers.map((f) => f.id).join(', ') || 'none wrong'})`);
   const wrongKind = COUNTY_FACTS.filter(
