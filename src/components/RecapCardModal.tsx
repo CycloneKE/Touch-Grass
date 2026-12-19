@@ -446,12 +446,12 @@ export function RecapCardModal({
       if (navWithShare.canShare && navWithShare.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Touch Grass · ${champion?.name ?? 'Game Night'} Recap`,
+          title: `Touch Grass · ${champion?.name ?? 'Game'} results`,
           text: summaryText,
         });
       } else if (typeof navigator.share === 'function') {
         await navigator.share({
-          title: `Touch Grass · ${champion?.name ?? 'Game Night'} Recap`,
+          title: `Touch Grass · ${champion?.name ?? 'Game'} results`,
           text: summaryText,
         });
       } else {

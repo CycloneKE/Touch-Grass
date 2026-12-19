@@ -2527,7 +2527,7 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Gratitude & Roots Story: Share one moment from the past year when your partner defended you, showed up unexpectedly, or made you feel deeply chosen.',
     englishPrompt: 'Heart-to-Heart Story: Tell your partner about a moment this year when they showed up for you and made you feel truly chosen.',
     swahiliPrompt: 'Hadithi ya Moyo: Msimulie mwenzi wako tukio moja la mwaka huu alipokusimamia au kukufanya ujisikie umechaguliwa kweli.',
-    options: ['Shared & Connected (+150 pts)', 'Skip (Zero Penalty)'],
+    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
     swahiliOptions: ['Nimeshirikisha kutoka moyoni (+150 pts)', 'Ruka (Bila Adhabu)'],
     answer: 'Honesty and presence win the round!',
     swahiliAnswer: 'Ukweli na shukrani hushinda raundi hii!',
@@ -2604,7 +2604,7 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Friendship Check: Name one friend who kept you honest during a hard season—and what boundary or lesson they taught you about love or life.',
     englishPrompt: 'Friendship & Life: Shout out a friend who kept you grounded in a tough season and one real lesson they taught you.',
     swahiliPrompt: 'Urafiki wa Kweli: Mtaje rafiki aliyekushika mkono wakati mgumu na somo moja kubwa alilokufundisha kuhusu maisha au mapenzi.',
-    options: ['Shared & Appreciated (+150 pts)', 'Skip (Zero Penalty)'],
+    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
     swahiliOptions: ['Nimetaja na kushukuru (+150 pts)', 'Ruka (Bila Adhabu)'],
     answer: 'Real friendships shape strong relationships!',
     swahiliAnswer: 'Marafiki wa kweli hujenga maisha na mahusiano bora!',
@@ -2701,10 +2701,10 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['squad', 'big_room'],
     occasions: ['squad', 'icebreaker', 'pub'],
     energies: ['lit', 'savage'],
-    prompt: 'Thubutu Challenge: Deliver a 15-second wedding MC announcement introducing the aunties’ sudden committee telling you "Next year it’s your turn!"',
+    prompt: 'Dare: Deliver a 15-second wedding MC announcement introducing the aunties’ sudden committee telling you "Next year it’s your turn!"',
     englishPrompt: 'Live Dare: In 15 seconds, act out dodging aunties asking "When are we bringing the sufurias for your wedding?"',
-    swahiliPrompt: 'Thubutu: Kwa sekunde 15, igiza ukijibu maswali ya shangazi wakiuliza "Harusi yako tunakula mchele lini?"',
-    options: ['Nailed it! (+150 pts)', 'Skip (Zero Penalty)'],
+    swahiliPrompt: 'Changamoto: Kwa sekunde 15, igiza ukijibu maswali ya shangazi wakiuliza "Harusi yako tunakula mchele lini?"',
+    options: ['Done it (+150 pts)', 'Skip (no penalty)'],
     swahiliOptions: ['Nimeigiza vizuri! (+150 pts)', 'Ruka (Bila Adhabu)'],
     answer: 'Pure Kenyan family theatre!',
     swahiliAnswer: 'Sanaa halisi ya sherehe za familia!',
@@ -3288,8 +3288,32 @@ export const CURATED_DECK: PromptItem[] = [
   },
 ];
 
+/**
+ * The question for a slang card, worded the way people actually ask it.
+ * The stored prompts lean on dictionary names and staged example sentences
+ * ("According to Go Sheng Kamusi...", "In deep Nairobi Sheng..."), which no one
+ * says out loud. Asking plainly also keeps the word itself front and centre.
+ * Cards written by the AI tool or the community keep their own wording.
+ */
+export function plainSlangQuestion(item: PromptItem, mix: LanguageMix): string | null {
+  if (item.format !== 'sheng_bluff' || item.isAiGenerated || item.credit?.includes('·')) return null;
+  const word = getShengWordLabel(item);
+  if (!word || word === 'Sheng') return null;
+  return normalizeLanguageMix(mix) === 'swahili'
+    ? `“${word}” maana yake ni nini?`
+    : `What does “${word}” mean?`;
+}
+
+/** Slang words people actually use. Rare dictionary finds (rated 1 or 2 of 5) stay out of party games. */
+export function isEverydaySlang(item: PromptItem): boolean {
+  if (item.format !== 'sheng_bluff' || item.isAiGenerated) return true;
+  return getPromptEasiness(item).score >= 3;
+}
+
 export function formatPromptText(item: PromptItem, mix: LanguageMix): string {
   const lang = normalizeLanguageMix(mix);
+  const slang = plainSlangQuestion(item, lang);
+  if (slang) return slang;
   if (lang === 'swahili') {
     return item.swahiliPrompt || item.prompt;
   }
@@ -3412,6 +3436,7 @@ export function buildCuratedDeck(params: {
   const pool = hasCustomPack
     ? [...allExtras, ...params.packItems!].filter((item) => {
         if (item.isSpicy && !params.spiceEnabled) return false;
+        if (!isEverydaySlang(item)) return false;
         return true;
       })
     : [
@@ -3424,6 +3449,7 @@ export function buildCuratedDeck(params: {
         ...countyPrompts,
       ].filter((item) => {
         if (item.isSpicy && !params.spiceEnabled) return false;
+        if (!isEverydaySlang(item)) return false;
         if (!item.modes.includes(params.mode)) return false;
         if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
         return true;

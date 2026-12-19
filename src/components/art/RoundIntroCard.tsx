@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FORMAT_META, type RoundFormat } from '../../shared/types';
+import { FORMAT_META, formatLabel, normalizeLanguageMix, type LanguageMix, type RoundFormat } from '../../shared/types';
 import { RoundFormatIllustration } from './RoundFormatCards';
 
 interface RoundIntroCardProps {
@@ -8,12 +8,12 @@ interface RoundIntroCardProps {
   totalRounds: number;
   format: RoundFormat;
   isDoublePoints?: boolean;
+  languageMix?: LanguageMix;
 }
 
 /**
- * TV 2.5-second Round Title Card intro overlay.
- * Displays the East African illustrated card for the active round format,
- * automatically fading away after ~2.4s (or immediately if dismissed / reduced-motion).
+ * Full-screen title shown for about 2.4 seconds when a round starts, so the
+ * room knows what kind of question is coming. A tap or any key skips it.
  */
 export function RoundIntroCard({
   roundKey,
@@ -21,6 +21,7 @@ export function RoundIntroCard({
   totalRounds,
   format,
   isDoublePoints = false,
+  languageMix,
 }: RoundIntroCardProps) {
   const [visible, setVisible] = useState(true);
 
@@ -42,38 +43,32 @@ export function RoundIntroCard({
 
   if (!visible) return null;
 
-  const meta = FORMAT_META[format];
+  const sw = normalizeLanguageMix(languageMix) === 'swahili';
+  const name = formatLabel(format, languageMix);
+  const roundLine = sw ? `Raundi ${roundNumber} kati ya ${totalRounds}` : `Round ${roundNumber} of ${totalRounds}`;
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-[#13110f]/90 backdrop-blur-sm flex items-center justify-center p-6 tv-round-intro-anim"
+      className="fixed inset-0 z-40 bg-[#13110f] flex items-center justify-center p-10 tv-round-intro-anim"
       role="status"
       aria-live="polite"
-      aria-label={`Starting Round ${roundNumber}: ${meta.label}`}
+      aria-label={`${roundLine}: ${name}`}
       onClick={() => setVisible(false)}
     >
-      <div className="w-full max-w-lg rounded-3xl bg-[#201d1a] border-2 border-[#e09f3e]/60 p-6 sm:p-8 space-y-5 shadow-2xl text-center">
-        <div className="flex items-center justify-between text-xs font-mono-tabular text-[#e09f3e]">
-          <span>
-            ROUND {roundNumber} OF {totalRounds}
-          </span>
-          {isDoublePoints && (
-            <span className="font-bold text-[#f26419]">2× FINAL COMEBACK</span>
-          )}
-        </div>
-
-        <div className="max-w-sm mx-auto rounded-2xl overflow-hidden">
+      <div className="w-full max-w-[64rem] grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-12 items-center">
+        <div className="rounded-2xl overflow-hidden">
           <RoundFormatIllustration format={format} />
         </div>
-
-        <div className="space-y-1.5">
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-[#f6f2ea]">
-            {meta.label}
-          </h2>
-          <p className="text-sm text-[#a89f91]">{meta.tagline}</p>
+        <div className="space-y-4">
+          <p className="text-2xl font-semibold text-[#a89f91]">{roundLine}</p>
+          <h2 className="text-7xl font-extrabold font-display text-[#f6f2ea] leading-[1.05]">{name}</h2>
+          <p className="text-2xl text-[#cfc6b8] leading-snug">{FORMAT_META[format]?.tagline}</p>
+          {isDoublePoints && (
+            <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-[#e09f3e] text-[#13110f] text-xl font-bold">
+              {sw ? 'Raundi ya mwisho: alama mara mbili' : 'Last round: double points'}
+            </p>
+          )}
         </div>
-
-        <p className="text-sm text-[#a89f91]/75">Tap or press any key to jump straight in</p>
       </div>
     </div>
   );

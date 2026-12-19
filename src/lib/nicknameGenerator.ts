@@ -1,147 +1,73 @@
 export const MAX_NICKNAME_LENGTH = 18;
 
-/** Curated humorous Sheng & Kenyan/East African pop-culture team nicknames (each <= 18 chars). */
-const SIGNATURE_COMBOS: readonly string[] = [
-  'Wazito wa Rongai',
-  'Squad ya Mchele',
-  'Team Smocha Moto',
-  'Kikosi ya Kanairo',
-  'Gengetone Wizards',
-  'Onyi wa Stage',
-  'Kamati ya Roho',
-  'Vioja Mahakamani',
-  'Papa Shirandula',
-  'Mabeste wa Westy',
-  'Team Chapo Dondo',
-  'Nganya ya Pipeline',
-  'Mandazi Cartel',
-  'Matatu Sound Crew',
-  'Msupa wa Kilimani',
-  'Kales & Kichapo',
-  'BodaBoda Express',
-  'Watu wa Githu 45',
-  'Mpesa Alert Squad',
-  'Chai ya Saa Nne',
-  'Nyama Choma Lords',
-  'Mafisi Sacco',
-  'Sherehe Ministers',
-  'Kibanda Chefs',
-  'Githeri Avengers',
-  'Roysambu Royalty',
-  'Baze ya Maboyz',
-  'Kasarani Stunners',
-  'Pesa Otas Gang',
-  'Makmende Forever',
-  'Benga Legends',
-  'Zimenice Crew',
-  'Ngori Bila Stress',
-  'Wajanja wa CBD',
-  'Mutura Masters',
-  'Samosa Syndicate',
-  'Ugali & Mayai',
-  'KDF Survivors',
-  'Tahidi High Crew',
-  'Inspecta Mwala',
-  'Kibandaski VIPs',
-  'Tuko Sawa Gang',
-  'Omena & Ugali',
-  'Rift Valley Kings',
-  'Swahili Coast VIP',
-  'Machakos Finest',
-  'Eldy Marathoners',
-  'Mbogi ya Chaji',
-  'Kuzoza Crew',
-  'Oteroh Legends',
-  'Siaka Express',
-  'Akorino Squad',
-  'Kiblanda Club',
-  'Ondole Strikers',
-  'Ndao & Chai',
-  'Bazu wa Kanairo',
-  'Diglo Wizards',
-  'Vako Detectors',
-  'Packe Heavy',
-];
-
-const SHENG_PREFIXES: readonly string[] = [
-  'Team',
-  'Kikosi',
-  'Bazenga',
-  'Wazito',
-  'Mbogi',
-  'Sacco',
-  'Sherehe',
-  'Kanairo',
-  'Nganya',
-  'Kibanda',
-  'Msupa',
-  'Boda',
-  'Chapo',
-  'Smocha',
-  'Makmende',
-  'Genge',
-  'Matatu',
-  'Wajanja',
-  'Chaji',
-  'Oteroh',
-  'Bazu',
-  'Ndao',
-  'Siaka',
-  'Ondole',
-];
-
-const POP_CULTURE_SUFFIXES: readonly string[] = [
-  'Gang',
-  'Crew',
-  'Sacco',
-  'VIPs',
-  'Rulers',
-  'Legends',
-  'Express',
-  'Wizards',
-  'Cartel',
-  'Royals',
-  'Chefs',
-  'Ninjas',
-  'Baze',
-  'Otas',
-  'Mob',
-  'Squad',
-  'Kings',
-];
-
-function buildAllCombos(): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-
-  for (const name of SIGNATURE_COMBOS) {
-    const clean = name.trim();
-    if (clean.length > 0 && clean.length <= MAX_NICKNAME_LENGTH && !seen.has(clean)) {
-      seen.add(clean);
-      out.push(clean);
-    }
-  }
-
-  for (const prefix of SHENG_PREFIXES) {
-    for (const suffix of POP_CULTURE_SUFFIXES) {
-      if (prefix.toLowerCase() === suffix.toLowerCase()) continue;
-      const combo = `${prefix} ${suffix}`;
-      if (combo.length <= MAX_NICKNAME_LENGTH && !seen.has(combo)) {
-        seen.add(combo);
-        out.push(combo);
-      }
-    }
-  }
-
-  return out;
-}
-
-export const ALL_EAST_AFRICAN_NICKNAMES: readonly string[] = buildAllCombos();
-
 /**
- * Picks a random humorous East African Sheng / Kenyan pop-culture team nickname
- * fitting cleanly within the 18-character room limit.
+ * Names offered by the "Random name" button on the phone.
+ *
+ * A hand-picked list, not words glued together at random: random pairings of
+ * Sheng words produced names no Sheng speaker would say, and mixed noun classes
+ * ("Kikosi ya ..." instead of "Kikosi cha ..."). These are everyday Kenyan
+ * things and plain English, so they read naturally to anyone. Each fits the
+ * 18-character limit on the TV.
  */
+const NICKNAMES: readonly string[] = [
+  // Food everyone knows
+  'Team Chapati',
+  'Mandazi Crew',
+  'Githeri Gang',
+  'Ugali Squad',
+  'Nyama Choma Crew',
+  'Chai Break',
+  'Kachumbari',
+  'Smokie Pasua',
+  'Mutura Gang',
+  'Samosa Squad',
+  // Getting around
+  'Last Matatu Home',
+  'Window Seat',
+  'Traffic Jam',
+  'Thika Road',
+  'Ngong Road',
+  'Mombasa Road',
+  // School days
+  'Back Bench',
+  'Class Monitors',
+  'Late Comers',
+  'Early Birds',
+  'Prefects',
+  'Games Captains',
+  // Phone life
+  'Group Chat',
+  'Seen at 2am',
+  'No Network',
+  'Low Battery',
+  'Data Bundles',
+  'Power Cut',
+  // Family and friends
+  'Team Mama',
+  'Team Shosho',
+  'The Cousins',
+  'Neighbours',
+  'Day Ones',
+  'Weekend Plans',
+  // Plain fun
+  'Home Team',
+  'Underdogs',
+  'Dark Horses',
+  'The Favourites',
+  'Quiet Ones',
+  'Know-It-Alls',
+  'Lucky Guessers',
+  'Wild Cards',
+  'Overthinkers',
+  'Noisemakers',
+  'Hustlers',
+];
+
+export const ALL_EAST_AFRICAN_NICKNAMES: readonly string[] = Array.from(
+  new Set(NICKNAMES.map((n) => n.trim()).filter((n) => n.length > 0 && n.length <= MAX_NICKNAME_LENGTH))
+);
+
+/** Picks a random name from the list, avoiding any in `exclude` (such as the one shown now). */
 export function generateEastAfricanNickname(options?: {
   exclude?: string[];
   random?: () => number;

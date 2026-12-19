@@ -388,7 +388,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         <form onSubmit={handleJoinSubmit} className="my-auto space-y-6 py-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#e09f3e]">Join Game Night</p>
+            <p className="text-xs font-medium text-[#e09f3e]">Join the game</p>
             <h1 className="text-3xl font-extrabold font-display">Pick your nickname</h1>
             <p className="text-sm text-[#a89f91]">
               Play as a guest anytime, or sign in with Google or social media to sync your emblem.
@@ -429,7 +429,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 maxLength={18}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="e.g. Wazito wa Rongai"
+                placeholder="Your name"
                 className="flex-1 min-w-0 min-h-[52px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
               />
               <button
@@ -438,12 +438,12 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   tap();
                   setNickname((prev) => generateEastAfricanNickname({ exclude: [prev] }));
                 }}
-                title="Generate random East African team nickname"
-                aria-label="Generate random East African team nickname"
+                title="Pick a random name"
+                aria-label="Pick a random name"
                 className="min-h-[52px] px-3.5 rounded-xl bg-[#201d1a] border border-[#e09f3e]/50 text-xs font-semibold text-[#e09f3e] hover:bg-[#2a2622] flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.97] transition-all whitespace-nowrap"
               >
                 <Dices className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Sheng Name</span>
+                <span>Random name</span>
               </button>
             </div>
           </div>
@@ -1252,7 +1252,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
       <AgeGateModal
         open={ageGateOpen}
-        contextLabel="Couples Spice Dial"
+        contextLabel="Spicy questions"
         onCancel={() => setAgeGateOpen(false)}
         onConfirm={() => {
           mark18PlusConfirmed();

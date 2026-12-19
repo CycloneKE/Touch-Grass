@@ -132,7 +132,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 Players agree to keep nicknames, Sheng bluffs, and custom topics respectful and free of
                 hate speech, harassment, or explicit abuse. Choosing{' '}
                 <strong className="text-[#f6f2ea]">Savage</strong> energy or the{' '}
-                <strong className="text-[#f6f2ea]">Couples Spice Dial</strong> requires confirmation that
+                <strong className="text-[#f6f2ea]">Spicy questions</strong> requires confirmation that
                 all participants in the room are 18 years or older.
               </p>
 

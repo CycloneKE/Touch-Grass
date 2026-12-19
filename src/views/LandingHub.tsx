@@ -352,10 +352,9 @@ export function LandingHub({
                   One TV or laptop. Every phone joins in seconds.
                 </h1>
                 <p className="text-base sm:text-lg text-[#a89f91] max-w-2xl leading-relaxed">
-                  Built for East African couples nights, squad hangouts, and packed quiz rooms. Play
-                  <span className="text-[#f6f2ea] font-medium"> Kitendawili! Tega!</span> riddles, bluff your
-                  friends in <span className="text-[#f6f2ea] font-medium">Sheng Dictionary</span>, or pass a
-                  single shared screen around the room.
+                  A quiz and party game for friends, couples and family nights. Riddles, slang, old TV,
+                  music and the 47 counties: questions every Kenyan has an opinion on. Or pass one phone
+                  around the room.
                 </p>
               </div>
 
@@ -526,7 +525,7 @@ export function LandingHub({
                 disabled={checkingJoin}
                 className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#36a87d] transition-colors whitespace-nowrap"
               >
-                {checkingJoin ? 'Checking Room...' : 'Join Game Night'}
+                {checkingJoin ? 'Checking...' : 'Join game'}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -560,18 +559,18 @@ export function LandingHub({
 
         <KitengeBorderStrip className="rounded-full overflow-hidden" />
 
-        {/* Vibe Check Setup Section */}
+        {/* Game settings */}
         <section id="vibe-setup" className="space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[#e09f3e]">Vibe Check at the Start</p>
+              <p className="text-xs font-medium text-[#e09f3e]">Before you start</p>
               <h2 className="text-3xl font-bold font-display text-[#f6f2ea]">
-                Tune the room before you start
+                Set up your game
               </h2>
             </div>
             <p className="text-sm text-[#a89f91] max-w-md">
-              Pick your room size, mood, and language balance. Both TV-phone rooms and Pass &amp; Play
-              use these settings.
+              Who is playing, how wild the questions get, and which language. These apply to the TV
+              game and to pass the phone.
             </p>
           </div>
 
@@ -579,15 +578,15 @@ export function LandingHub({
             {/* Play Mode */}
             <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold font-display text-[#f6f2ea]">1. Room Mode</h3>
+                <h3 className="text-base font-bold font-display text-[#f6f2ea]">1. Who is playing</h3>
                 <Heart className="w-4 h-4 text-[#e09f3e]" />
               </div>
               <div className="space-y-2">
                 {(
                   [
-                    { id: 'couples', title: 'Couples Night (2 Players)', desc: 'Couple Sync + opt-in Spice Dial' },
-                    { id: 'squad', title: 'Squad (3–8 Friends)', desc: 'Bluffing, steals & bragging rights' },
-                    { id: 'big_room', title: 'Big Room (Bars & Events)', desc: 'Crowd mode + audience voting' },
+                    { id: 'couples', title: 'Couples (2 players)', desc: 'See if you think alike. Spicy questions are optional' },
+                    { id: 'squad', title: 'Friends (3 to 8)', desc: 'Bluffing and bragging rights' },
+                    { id: 'big_room', title: 'Big group (bars, events)', desc: 'Up to 8 players, everyone else answers as the audience' },
                   ] as const
                 ).map((item) => (
                   <button
@@ -703,7 +702,7 @@ export function LandingHub({
 
               <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-3">
                 <span className="text-xs font-medium text-[#a89f91] block">
-                  Name the Jam Filter (Optional)
+                  Music questions (optional)
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -767,14 +766,13 @@ export function LandingHub({
         {/* Signature Cultural Formats */}
         <section id="formats" className="space-y-8">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[#e09f3e]">Culture as the Game, Not a Skin</p>
+            <p className="text-xs font-medium text-[#e09f3e]">The rounds</p>
             <h2 className="text-3xl font-bold font-display text-[#f6f2ea]">
-              {formats.length} East African round formats
+              {formats.length} kinds of round
             </h2>
             <p className="text-sm text-[#a89f91] max-w-2xl">
-              Every round displays its difficulty tier—<span className="text-[#f6f2ea]">Rahisi</span>,{' '}
-              <span className="text-[#f6f2ea]">Kati</span>, or <span className="text-[#f6f2ea]">Ngumu</span>—plus
-              optional Gemini AI custom rounds tailored to your group.
+              Each question is marked easy, medium or hard. You can also add your own questions on a
+              topic you choose.
             </p>
           </div>
 

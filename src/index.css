@@ -198,3 +198,17 @@
   }
 }
 
+
+/*
+ * TV remote highlight. On the host screen the D-pad moves focus from button to
+ * button, so the focused one needs to be obvious from across a room: a thick
+ * light outline with a gap, never a faint glow.
+ */
+.tv-root :is(button, select, input, a, [tabindex]):focus-visible {
+  outline: 0.25rem solid #f6f2ea;
+  outline-offset: 0.2rem;
+  box-shadow: none;
+}
+.tv-root :is(button, select, input, a, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}

@@ -365,12 +365,12 @@ export function TileRevealMiniRoundView({
     if (playStyle === 'hotseat') {
       const winner = rankedPlayers[0];
       return isSw
-        ? `Touch Grass · Mzunguko wa Vigae (Pub Nostalgia)\nMshindi: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nCheza sasa: ${window.location.origin}/tile-reveal`
-        : `Touch Grass · Pub Nostalgia Tile Reveal\nWinner: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nPlay now: ${window.location.origin}/tile-reveal`;
+        ? `Touch Grass · Fumbua Picha\nMshindi: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nCheza sasa: ${window.location.origin}/tile-reveal`
+        : `Touch Grass · Picture Reveal\nWinner: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nPlay now: ${window.location.origin}/tile-reveal`;
     }
     return isSw
-      ? `Touch Grass · Mzunguko wa Vigae (Pub Nostalgia)\nAlama: ${seats[0].score} pts (${correctCount}/${history.length} sahihi · wastani vigae ${avgTiles}/9)\n${tileEmojis}\nShindana nami: ${window.location.origin}/tile-reveal`
-      : `Touch Grass · Pub Nostalgia Tile Reveal\nScore: ${seats[0].score} pts (${correctCount}/${history.length} right · avg ${avgTiles}/9 tiles)\n${tileEmojis}\nBeat my score: ${window.location.origin}/tile-reveal`;
+      ? `Touch Grass · Fumbua Picha\nAlama: ${seats[0].score} pts (${correctCount}/${history.length} sahihi · wastani vigae ${avgTiles}/9)\n${tileEmojis}\nShindana nami: ${window.location.origin}/tile-reveal`
+      : `Touch Grass · Picture Reveal\nScore: ${seats[0].score} pts (${correctCount}/${history.length} right · avg ${avgTiles}/9 tiles)\n${tileEmojis}\nBeat my score: ${window.location.origin}/tile-reveal`;
   }, [history, isSw, playStyle, rankedPlayers, seats]);
 
   const handleCopyShare = async () => {
@@ -426,7 +426,7 @@ export function TileRevealMiniRoundView({
             <div className="space-y-3 text-center">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[#e09f3e]">
                 <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-                <span>{isSw ? 'Pub Nostalgia · Mchezo wa Vigae' : 'Pub Nostalgia · Image-Reveal Mini-Round'}</span>
+                <span>{isSw ? 'Fumbua Picha' : 'Picture Reveal'}</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold font-display tracking-tight text-[#f6f2ea] text-balance">
                 {isSw

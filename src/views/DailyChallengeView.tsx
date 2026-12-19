@@ -615,7 +615,7 @@ export function DailyChallengeView({
                 : activeTab === 'kamusi'
                 ? isSwahili
                   ? 'Kamusi ya Sheng na Viwango vya Urahisi'
-                  : 'Sheng Dictionary & Easiness Ratings'
+                  : 'Slang words and how well-known they are'
                 : isBonusPractice
                 ? isSwahili
                   ? 'Mazoezi ya Ziada ya Sheng na Maarifa'
