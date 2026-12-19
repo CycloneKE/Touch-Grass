@@ -27,6 +27,8 @@ export interface PlacePhotoMeta {
   sourceUrl: string;
   /** Our own copy of the photo (served from /photos), so a game never depends on Wikimedia being reachable. */
   imageUrl: string;
+  /** Smaller, sharper WebP copies (800 and 1600 pixels wide) for browsers that support them. */
+  webpSrcSet: string;
   /** The photo's original address on Wikimedia Commons, kept for the credit link and for refreshing the copy. */
   commonsUrl: string;
   /** CSS object-position, for tall photos that would otherwise be cropped to the wrong part. */
@@ -61,6 +63,7 @@ function makeEntry(
     licenceUrl,
     sourceUrl: buildCommonsSourceUrl(fileName),
     imageUrl: `/photos/${id}.jpg`,
+    webpSrcSet: `/photos/${id}-800.webp 800w, /photos/${id}-1600.webp 1600w`,
     commonsUrl: buildCommonsImageUrl(fileName, 960),
     focus,
     alt,

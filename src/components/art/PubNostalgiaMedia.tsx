@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getNostalgiaArt, type NostalgiaArtId } from '../../shared/pubNostalgiaArt';
 import type { LanguageMix } from '../../shared/types';
+import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
 
 interface PubNostalgiaMediaProps {
   artId: string;
@@ -709,7 +710,7 @@ export function PubNostalgiaMedia({
   return (
     <div
       className={`flex flex-col ${className}`}
-      style={compact ? { maxWidth: '16rem' } : undefined}
+      style={compact ? { maxWidth: '24rem' } : undefined}
     >
       <div
         className={
@@ -733,8 +734,11 @@ export function PubNostalgiaMedia({
               </div>
             )}
             {status !== 'failed' && imageSrc && (
+              <picture key={imageSrc} className="contents">
+              {art.webpSrcSet && (
+                <source type="image/webp" srcSet={art.webpSrcSet} sizes={RESPONSIVE_IMAGE_SIZES} />
+              )}
               <img
-                key={imageSrc}
                 ref={imgRef}
                 src={imageSrc}
                 alt={altText}
@@ -753,6 +757,7 @@ export function PubNostalgiaMedia({
                   status === 'loaded' ? 'relative opacity-100' : 'absolute opacity-0 pointer-events-none'
                 }`}
               />
+              </picture>
             )}
           </>
         )}

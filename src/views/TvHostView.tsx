@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../lib/authContext';
 import { aiAllowanceLine, hostAuthHeaders, useHostAccount } from '../lib/hostAccount';
+import { BuyPassModal, usePassOptions } from '../components/BuyPassModal';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Volume2,
@@ -52,6 +53,7 @@ import {
   scoreBarPercent,
 } from '../lib/tvControls';
 import { useRoomSocket } from '../lib/useRoomSocket';
+import { picturesForFormat, preloadPictures } from '../lib/imagePreload';
 
 const RoundIntroCard = lazy(() =>
   import('../components/art/RoundIntroCard').then((m) => ({ default: m.RoundIntroCard }))
@@ -266,7 +268,7 @@ function TvVisual({
   return (
     <div
       className="w-full mx-auto rounded-2xl bg-[#1c1916] p-3"
-      style={compact ? { maxWidth: '40vh' } : undefined}
+      style={compact ? { maxWidth: '55vh' } : undefined}
     >
       <Suspense fallback={<div className="aspect-[16/10] w-full rounded-2xl bg-[#181512]" />}>
         {prompt.format === 'county_clash' && landmark ? (
@@ -324,7 +326,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   // AI Custom Round Generator state (preview -> host approval required)
   const { firebaseUser, openAuthModal } = useAuth();
-  const { summary: hostAccount, setAi: setHostAi } = useHostAccount();
+  const { summary: hostAccount, setAi: setHostAi, setSummary: setHostSummary, refresh: refreshHost } = useHostAccount();
+  const passOptions = usePassOptions();
+  const [buyPassOpen, setBuyPassOpen] = useState(false);
   const aiLimitReached = hostAccount?.ai.remaining === 0;
   const [aiTopic, setAiTopic] = useState('');
   const [aiFormat, setAiFormat] = useState<
@@ -352,6 +356,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const aiAbortRef = useRef<AbortController | null>(null);
 
   const joinUrl = `${window.location.origin}/?join=${roomCode}`;
+
+  // Once a picture round starts, fetch the rest of its pictures in the background,
+  // so the next questions show their photo at once instead of loading on screen.
+  const pictureFormat = roomState?.currentPrompt?.format;
+  useEffect(() => {
+    const items = picturesForFormat(pictureFormat);
+    if (items.length === 0) return;
+    const id = window.setTimeout(() => preloadPictures(items), 1500);
+    return () => window.clearTimeout(id);
+  }, [pictureFormat]);
 
   useEffect(() => {
     return () => {
@@ -728,6 +742,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     prompt?.format === 'county_clash'
       ? matchCountyLandmark(prompt.countyName ?? roomState.reveal?.countyName, prompt.id)
       : null;
+  const isPictureQuestion = Boolean(
+    prompt &&
+      ((prompt.format === 'county_clash' && countyLandmark) ||
+        (prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId))
+  );
 
   const sw = normalizeLanguageMix(roomState.languageMix) === 'swahili';
   const roundName = prompt ? formatLabel(prompt.format, roomState.languageMix) : '';
@@ -746,6 +765,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         </div>
       )}
 
+      {buyPassOpen && passOptions && (
+        <BuyPassModal
+          options={passOptions}
+          onClose={() => setBuyPassOpen(false)}
+          onPaid={(host) => {
+            if (host) setHostSummary(host);
+            else void refreshHost();
+          }}
+        />
+      )}
       {showIntroOverlay && prompt && (
         <Suspense fallback={null}>
           <RoundIntroCard
@@ -1189,6 +1218,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                   Sign in for 3 a day
                                 </button>
                               )}
+                              {hostAccount.signedIn && !hostAccount.pass && passOptions && (
+                                <button
+                                  type="button"
+                                  onClick={() => setBuyPassOpen(true)}
+                                  className="font-semibold text-[#e09f3e] hover:underline"
+                                >
+                                  Get a pass for 20 a day
+                                </button>
+                              )}
                             </div>
                           )}
 
@@ -1451,8 +1489,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </div>
 
           <FitToHeight>
-          <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-10 items-center">
-            <div className="hidden lg:block">
+          <div
+            className={`grid gap-10 items-center ${
+              isPictureQuestion
+                ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]'
+                : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]'
+            }`}
+          >
+            {/* In a picture round the picture is the question, so it shows on every screen size. */}
+            <div className={isPictureQuestion ? 'block w-full max-w-3xl mx-auto lg:max-w-none' : 'hidden lg:block'}>
               <TvVisual
                 prompt={prompt}
                 landmark={countyLandmark}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlacePhoto, type CountyLandmarkId } from '../../shared/placePhotos';
 import { CountyLandmarkArt } from './CountyClashArt';
+import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
 
 interface CountyLandmarkMediaProps {
   landmarkId: CountyLandmarkId;
@@ -55,8 +56,11 @@ export function CountyLandmarkMedia({
         )}
 
         {status !== 'failed' && imageSrc && (
+          <picture key={imageSrc} className="contents">
+          {!srcOverride && photo?.webpSrcSet && (
+            <source type="image/webp" srcSet={photo.webpSrcSet} sizes={RESPONSIVE_IMAGE_SIZES} />
+          )}
           <img
-            key={imageSrc}
             ref={imgRef}
             src={imageSrc}
             alt={altText}
@@ -76,6 +80,7 @@ export function CountyLandmarkMedia({
               status === 'loaded' ? 'relative opacity-100' : 'absolute opacity-0 pointer-events-none'
             }`}
           />
+          </picture>
         )}
       </div>
 

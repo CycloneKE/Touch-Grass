@@ -21,6 +21,14 @@ import {
   PASS_LABELS,
   type HostAccount,
 } from './src/server/hostAccounts.ts';
+import {
+  callbackTokenMatches,
+  DarajaClient,
+  MpesaPayments,
+  paymentResultMessage,
+  readMpesaConfig,
+  type PaymentRecord,
+} from './src/server/mpesa.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { containsProfanity, DailyDeviceRateLimiter } from './src/server/moderation.ts';
 import {
@@ -62,6 +70,24 @@ async function bootstrap() {
     new Promise<number>((resolve) => setTimeout(() => resolve(0), 5000)),
   ]);
   const aiAllowance = new AiAllowance();
+
+  // M-Pesa is switched on only when all its settings are present (see .env.example).
+  const mpesaConfig = readMpesaConfig(process.env);
+  const payments = mpesaConfig
+    ? new MpesaPayments(
+        mpesaConfig,
+        new DarajaClient(mpesaConfig),
+        (record) => Boolean(hostAccounts.grantPass(record.accountId, record.kind, 'mpesa', record.receipt ?? record.id)),
+        engine.getStore()
+      )
+    : null;
+  if (payments) {
+    await Promise.race([
+      payments.load().catch(() => 0),
+      new Promise<number>((resolve) => setTimeout(() => resolve(0), 5000)),
+    ]);
+  }
+  console.log(`[payments] M-Pesa ${mpesaConfig ? `on (${mpesaConfig.environment})` : 'off: settings missing'}`);
   const riddleRateLimiter = new DailyDeviceRateLimiter(3, 15);
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
@@ -331,6 +357,103 @@ async function bootstrap() {
 
   app.get('/api/host/me', async (req, res) => {
     res.json(hostSummary(await getHostAccount(req), getClientIp(req)));
+  });
+
+  // ---- M-Pesa passes ----------------------------------------------------
+  const payStartLimiter = new DailyDeviceRateLimiter(10, 15);
+
+  /** What the host's screen may see about one of their payments. */
+  function paymentView(record: PaymentRecord) {
+    return {
+      id: record.id,
+      kind: record.kind,
+      label: PASS_LABELS[record.kind],
+      amount: record.amount,
+      status: record.status,
+      phoneMasked: record.phoneMasked,
+      receipt: record.status === 'paid' ? record.receipt ?? null : null,
+      message:
+        record.status === 'pending'
+          ? 'Check your phone and enter your M-Pesa PIN.'
+          : record.resultDesc ?? (record.status === 'paid' ? paymentResultMessage(0) : paymentResultMessage(-1)),
+    };
+  }
+
+  app.get('/api/payments/options', (_req, res) => {
+    if (!payments) {
+      res.json({ enabled: false });
+      return;
+    }
+    res.json({
+      enabled: true,
+      currency: 'KES',
+      passes: (['night', 'month'] as const).map((kind) => ({
+        kind,
+        label: PASS_LABELS[kind],
+        amount: payments.prices[kind],
+      })),
+    });
+  });
+
+  app.post('/api/payments/mpesa/stk', async (req, res) => {
+    if (!payments) {
+      res.status(503).json({ error: 'M-Pesa payments are not switched on yet.' });
+      return;
+    }
+    const account = await getHostAccount(req);
+    if (!account) {
+      res.status(401).json({ error: 'Sign in first, so the pass is saved to your account.' });
+      return;
+    }
+    const kind = req.body?.kind;
+    if (!isPassKind(kind)) {
+      res.status(400).json({ error: 'Choose a pass: night or month.' });
+      return;
+    }
+    if (!payStartLimiter.checkAndRecord(`acct:${account.id}`, getClientIp(req)).allowed) {
+      res.status(429).json({ error: 'Too many payment attempts today. Please try again tomorrow.' });
+      return;
+    }
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone : '';
+    try {
+      const record = await payments.start(account.id, kind, phone);
+      res.json({ payment: paymentView(record) });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'M-Pesa could not send the prompt right now.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.get('/api/payments/mpesa/:id', async (req, res) => {
+    if (!payments) {
+      res.status(503).json({ error: 'M-Pesa payments are not switched on yet.' });
+      return;
+    }
+    const account = await getHostAccount(req);
+    const record = payments.get(req.params.id);
+    if (!account || !record || record.accountId !== account.id) {
+      res.status(404).json({ error: 'Payment not found.' });
+      return;
+    }
+    const latest = (await payments.refresh(record.id)) ?? record;
+    const fresh = hostAccounts.get(account.id) ?? account;
+    res.json({ payment: paymentView(latest), host: hostSummary(fresh, getClientIp(req)) });
+  });
+
+  // Safaricom sends the result here. The secret in the address keeps strangers out,
+  // and the payment is still checked with Safaricom before any pass is given.
+  app.post('/api/payments/mpesa/callback/:token', async (req, res) => {
+    if (!payments || !mpesaConfig || !callbackTokenMatches(req.params.token, mpesaConfig.callbackToken)) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    try {
+      await payments.handleCallback(req.body);
+    } catch (err) {
+      console.error('[payments] callback failed', err instanceof Error ? err.message : err);
+    }
+    // Safaricom only needs to know we received it.
+    res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
   });
 
   app.post('/api/rooms', (req, res) => {
@@ -817,6 +940,22 @@ async function bootstrap() {
     });
   });
 
+  app.get('/api/admin/payments', requireAdmin, (_req, res) => {
+    if (!payments) {
+      res.json({ enabled: false, payments: [] });
+      return;
+    }
+    res.json({
+      enabled: true,
+      environment: mpesaConfig?.environment,
+      payments: payments.list().map((p) => ({
+        ...p,
+        label: PASS_LABELS[p.kind],
+        hostName: hostAccounts.get(p.accountId)?.displayName ?? null,
+      })),
+    });
+  });
+
   app.get('/api/admin/content', requireAdmin, (_req, res) => {
     res.json(engine.listAdminContent());
   });
@@ -867,6 +1006,7 @@ async function bootstrap() {
     const distDir = path.resolve(__dirname, 'dist');
     // Landmark photos never change under the same name, so browsers may keep them for a week.
     app.use('/photos', express.static(path.join(distDir, 'photos'), { maxAge: '7d' }));
+    app.use('/art', express.static(path.join(distDir, 'art'), { maxAge: '7d' }));
     app.use(express.static(distDir));
     // An unknown /api address must answer with an error the app can read, never the home page.
     app.use('/api', (_req, res) => {
