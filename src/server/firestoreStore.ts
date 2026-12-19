@@ -3,6 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
 import type { HostAccount } from './hostAccounts.ts';
+import type { PaymentRecord } from './mpesa.ts';
 import type {
   CommunityRiddleRecord,
   ContributorProfile,
@@ -28,6 +29,7 @@ const COLLECTIONS = {
   countyFacts: 'county_facts',
   dailyLeaderboard: 'daily_leaderboard',
   hostAccounts: 'host_accounts',
+  payments: 'mpesa_payments',
   meta: 'system_meta',
 } as const;
 
@@ -356,6 +358,33 @@ export class FirestoreStore {
       this.status = 'connected';
     } catch {
       this.handleError('saveHostAccount');
+    }
+  }
+
+  public async loadPayments(): Promise<PaymentRecord[] | null> {
+    const db = this.initDb();
+    if (!db) return null;
+    try {
+      const snap = await db.collection(COLLECTIONS.payments).get();
+      this.status = 'connected';
+      return snap.docs.map((d) => d.data() as PaymentRecord);
+    } catch {
+      this.handleError('loadPayments');
+      return null;
+    }
+  }
+
+  public async savePayment(record: PaymentRecord): Promise<void> {
+    if (!this.db) return;
+    try {
+      // Safaricom's ids contain only letters, digits and "_" / "-", so they are safe document ids.
+      await this.db
+        .collection(COLLECTIONS.payments)
+        .doc(record.id.replace(/[^A-Za-z0-9_-]/g, '_'))
+        .set(stripUndefined({ ...record }));
+      this.status = 'connected';
+    } catch {
+      this.handleError('savePayment');
     }
   }
 

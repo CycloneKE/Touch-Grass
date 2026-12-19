@@ -126,6 +126,18 @@ section('County photos');
       return true;
     }
   });
+  const missingWebp = PLACE_PHOTOS_LIST.filter(
+    (p) =>
+      p.webpSrcSet !== `/photos/${p.id}-800.webp 800w, /photos/${p.id}-1600.webp 1600w` ||
+      ![800, 1600].every((w) => {
+        try {
+          return readFileSync(`public/photos/${p.id}-${w}.webp`).subarray(8, 12).toString() === 'WEBP';
+        } catch {
+          return false;
+        }
+      })
+  );
+  ok(missingWebp.length === 0, `every photo has phone-size and TV-size WebP copies (${missingWebp.map((p) => p.id).join(', ') || 'none missing'})`);
   ok(badPhotos.length === 0, `all ${PLACE_PHOTOS_LIST.length} photos are real local JPEGs with a creator and licence (${badPhotos.map((p) => p.id).join(', ') || 'none bad'})`);
   // The 17 photographed places map only to counties that really contain them.
   const withPhoto = COUNTY_FACTS.filter((f) => matchCountyLandmark(`${f.county} (${f.countyCode})`, f.id));
@@ -588,8 +600,14 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
     );
     if (meta.kind === 'image') {
       ok(Boolean(meta.imageUrl), `image art ${meta.id} defines imageUrl`);
-      const diskPath = path.join(process.cwd(), (meta.imageUrl ?? '').replace(/^\//, ''));
+      // Pictures are served from the public folder, e.g. /art/x.jpg is public/art/x.jpg.
+      const diskPath = path.join(process.cwd(), 'public', (meta.imageUrl ?? '').replace(/^\//, ''));
       ok(existsSync(diskPath), `generated character image exists on disk at ${meta.imageUrl}`);
+      const webpFiles = (meta.webpSrcSet ?? '').split(',').map((part) => part.trim().split(' ')[0]).filter(Boolean);
+      ok(
+        webpFiles.length === 2 && webpFiles.every((f) => existsSync(path.join(process.cwd(), 'public', f.replace(/^\//, '')))),
+        `smaller WebP copies exist for ${meta.id}`
+      );
     }
   }
 

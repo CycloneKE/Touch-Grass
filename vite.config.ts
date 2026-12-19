@@ -55,6 +55,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
+          // Question pictures are fetched when needed, not all at once when the app installs.
+          globIgnores: ['**/photos/**', '**/art/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/],
           runtimeCaching: [
@@ -67,11 +69,11 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/photos\/.*/i,
+              urlPattern: /\/(?:photos|art)\/.*/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'landmark-photos',
-                expiration: {maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 30},
+                expiration: {maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30},
               },
             },
           ],

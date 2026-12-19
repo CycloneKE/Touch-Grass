@@ -53,7 +53,12 @@ export function useHostAccount() {
     if (authReady) void refresh();
   }, [authReady, refresh, socialUser?.id]);
 
-  return { summary, setAi: (ai: HostAiAllowance) => setSummary((s) => (s ? { ...s, ai } : s)), refresh };
+  return {
+    summary,
+    setSummary,
+    setAi: (ai: HostAiAllowance) => setSummary((s) => (s ? { ...s, ai } : s)),
+    refresh,
+  };
 }
 
 /** Short line for the AI panel, e.g. "2 of 3 AI rounds left today". */

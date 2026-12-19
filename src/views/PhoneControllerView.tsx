@@ -786,7 +786,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
               {prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
                 <Suspense fallback={null}>
-                  <div className="mx-auto w-full" style={{ maxWidth: prompt.tileReveal ? '40dvh' : '34dvh' }}>
+                  <div className="mx-auto w-full" style={{ maxWidth: prompt.tileReveal ? '48dvh' : '44dvh' }}>
                     {prompt.tileReveal && roomState.tileRevealState ? (
                       <TileRevealBoard
                         artId={prompt.nostalgiaArtId}
@@ -809,7 +809,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               {(prompt.format === 'county_clash' || prompt.format === 'name_the_jam') && (
                 <Suspense fallback={null}>
                   {prompt.format === 'county_clash' && countyLandmark && (
-                    <div className="mx-auto w-full" style={{ maxWidth: '34dvh' }}>
+                    <div className="mx-auto w-full" style={{ maxWidth: '50dvh' }}>
                       <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
                     </div>
                   )}
@@ -1007,14 +1007,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 )}
                 {prompt?.format === 'county_clash' && countyLandmark && (
                   <Suspense fallback={null}>
-                    <div className="mx-auto w-full" style={{ maxWidth: '30dvh' }}>
+                    <div className="mx-auto w-full" style={{ maxWidth: '46dvh' }}>
                       <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
                     </div>
                   </Suspense>
                 )}
                 {prompt?.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
                   <Suspense fallback={null}>
-                    <div className="mx-auto w-full" style={{ maxWidth: '28dvh' }}>
+                    <div className="mx-auto w-full" style={{ maxWidth: '40dvh' }}>
                       {prompt.tileReveal ? (
                         <TileRevealBoard
                           artId={prompt.nostalgiaArtId}

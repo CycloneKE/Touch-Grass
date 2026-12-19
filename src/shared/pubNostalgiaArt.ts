@@ -32,6 +32,8 @@ export interface NostalgiaArtMeta {
   id: NostalgiaArtId;
   kind: 'image' | 'svg';
   imageUrl?: string;
+  /** Smaller WebP copies (640 and 1200 pixels wide), used where the browser supports them. */
+  webpSrcSet?: string;
   alt: string;
   swahiliAlt: string;
   clueLabel: string;
@@ -43,7 +45,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   pompadour_hero: {
     id: 'pompadour_hero',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_pompadour_hero_1797519907890.jpg',
+    imageUrl: '/art/pompadour_hero.jpg',
+    webpSrcSet: '/art/pompadour_hero-640.webp 640w, /art/pompadour_hero-1200.webp 1200w',
     alt: 'Cartoon illustration of a muscular blond character wearing sunglasses in a retro milkshake diner',
     swahiliAlt: 'Mchoro wa katuni wa kijana mwenye misuli na miwani meusi ndani ya mgahawa wa zamani',
     clueLabel: 'Visual Character Clue',
@@ -52,7 +55,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   pink_farmhouse_dog: {
     id: 'pink_farmhouse_dog',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_pink_dog_1797519909004.jpg',
+    imageUrl: '/art/pink_farmhouse_dog.jpg',
+    webpSrcSet: '/art/pink_farmhouse_dog-640.webp 640w, /art/pink_farmhouse_dog-1200.webp 1200w',
     alt: 'Cartoon illustration of a frightened pink dog on a lonely wooden farmhouse porch under a full moon',
     swahiliAlt: 'Mchoro wa katuni wa mbwa mdogo wa waridi akiwa na woga kwenye veranda ya nyumba ya mbao usiku',
     clueLabel: 'Visual Character Clue',
@@ -61,7 +65,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   brain_helmet_chimp: {
     id: 'brain_helmet_chimp',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_brain_chimp_1797519908646.jpg',
+    imageUrl: '/art/brain_helmet_chimp.jpg',
+    webpSrcSet: '/art/brain_helmet_chimp-640.webp 640w, /art/brain_helmet_chimp-1200.webp 1200w',
     alt: 'Cartoon illustration of a green chimpanzee villain wearing a tall striped helmet over an oversized brain',
     swahiliAlt: 'Mchoro wa katuni wa sokwe wa kijani aliyevaa kofia ndefu yenye mistari juu ya ubongo mkubwa',
     clueLabel: 'Visual Character Clue',
@@ -70,7 +75,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   football_head_kid: {
     id: 'football_head_kid',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_football_kid_1797519909472.jpg',
+    imageUrl: '/art/football_head_kid.jpg',
+    webpSrcSet: '/art/football_head_kid-640.webp 640w, /art/football_head_kid-1200.webp 1200w',
     alt: 'Cartoon illustration of a nine-year-old boy with a wide horizontal head and tiny blue cap on brownstone steps',
     swahiliAlt: 'Mchoro wa katuni wa mvulana mwenye kichwa kipana na kofia ndogo ya buluu kwenye ngazi za jengo la matofali',
     clueLabel: 'Visual Character Clue',
@@ -79,7 +85,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   fairy_goldfish_kid: {
     id: 'fairy_goldfish_kid',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_fairy_kid_1797519908714.jpg',
+    imageUrl: '/art/fairy_goldfish_kid.jpg',
+    webpSrcSet: '/art/fairy_goldfish_kid-640.webp 640w, /art/fairy_goldfish_kid-1200.webp 1200w',
     alt: 'Cartoon illustration of a boy in a pink cap standing beside two glowing green and pink goldfish bowls',
     swahiliAlt: 'Mchoro wa katuni wa mvulana aliyevaa kofia ya waridi kando ya bakuli mbili za samaki wanaong’aa',
     clueLabel: 'Visual Character Clue',
@@ -88,7 +95,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   airbender_glider_boy: {
     id: 'airbender_glider_boy',
     kind: 'image',
-    imageUrl: '/src/assets/images/cartoon_airbender_boy_1797519910739.jpg',
+    imageUrl: '/art/airbender_glider_boy.jpg',
+    webpSrcSet: '/art/airbender_glider_boy-640.webp 640w, /art/airbender_glider_boy-1200.webp 1200w',
     alt: 'Cartoon illustration of a young bald monk gliding through mountain clouds with a flying lemur nearby',
     swahiliAlt: 'Mchoro wa katuni wa mtawa kijana akipaa juu ya mawingu ya milima akiwa na mnyama mwenye mabawa',
     clueLabel: 'Visual Character Clue',
@@ -145,7 +153,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   billboard_green_safari_2000s: {
     id: 'billboard_green_safari_2000s',
     kind: 'image',
-    imageUrl: '/src/assets/images/billboard_green_safari_2000s_1797657862097.jpg',
+    imageUrl: '/art/billboard_green_safari_2000s.jpg',
+    webpSrcSet: '/art/billboard_green_safari_2000s-640.webp 640w, /art/billboard_green_safari_2000s-1200.webp 1200w',
     alt: 'Vintage Kenyan roadside steel billboard displaying a bright green panel with a snow-capped mountain silhouette and golden sunrise rays',
     swahiliAlt: 'Bango la zamani la barabarani Kenya lenye rangi ya kijani, kivuli cha mlima wenye theluji na miale ya jua la asubuhi',
     clueLabel: '2000s Billboard Clue',
@@ -155,7 +164,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   billboard_yellow_signal_2000s: {
     id: 'billboard_yellow_signal_2000s',
     kind: 'image',
-    imageUrl: '/src/assets/images/billboard_yellow_signal_2000s_1797657863252.jpg',
+    imageUrl: '/art/billboard_yellow_signal_2000s.jpg',
+    webpSrcSet: '/art/billboard_yellow_signal_2000s-640.webp 640w, /art/billboard_yellow_signal_2000s-1200.webp 1200w',
     alt: 'Early 2000s Nairobi highway billboard in bright yellow showing a large red exclamation burst next to a classic mobile phone and signal arcs',
     swahiliAlt: 'Bango kubwa la manjano kwenye barabara ya Nairobi la miaka ya 2000 lenye alama nyekundu ya mshangao na simu ya zamani',
     clueLabel: '2000s Billboard Clue',
@@ -165,7 +175,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   billboard_mpesa_hills_2000s: {
     id: 'billboard_mpesa_hills_2000s',
     kind: 'image',
-    imageUrl: '/src/assets/images/billboard_mpesa_hills_2000s_1797657863123.jpg',
+    imageUrl: '/art/billboard_mpesa_hills_2000s.jpg',
+    webpSrcSet: '/art/billboard_mpesa_hills_2000s-640.webp 640w, /art/billboard_mpesa_hills_2000s-1200.webp 1200w',
     alt: 'Late 2000s Kenyan highway billboard beside tea hills showing a chunky keypad phone beaming golden signal arcs toward a rural iron-roof home',
     swahiliAlt: 'Bango la barabarani karibu na mashamba ya chai likionyesha simu ya zamani ikituma miale ya dhahabu hadi nyumba ya kijijini',
     clueLabel: '2000s Billboard Clue',
@@ -175,7 +186,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   prop_omnitrix_watch: {
     id: 'prop_omnitrix_watch',
     kind: 'image',
-    imageUrl: '/src/assets/images/prop_omnitrix_watch_1797657864233.jpg',
+    imageUrl: '/art/prop_omnitrix_watch.jpg',
+    webpSrcSet: '/art/prop_omnitrix_watch-640.webp 640w, /art/prop_omnitrix_watch-1200.webp 1200w',
     alt: 'Cartoon illustration of a bulky black and silver alien wristwatch with a glowing lime-green circular hourglass dial',
     swahiliAlt: 'Mchoro wa katuni wa saa nene nyeusi na fedha yenye uso wa kijani unaong’aa na nembo ya saa ya mchanga',
     clueLabel: 'Cartoon Prop Clue',
@@ -185,7 +197,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   prop_krabby_patty: {
     id: 'prop_krabby_patty',
     kind: 'image',
-    imageUrl: '/src/assets/images/prop_krabby_patty_1797657864514.jpg',
+    imageUrl: '/art/prop_krabby_patty.jpg',
+    webpSrcSet: '/art/prop_krabby_patty-640.webp 640w, /art/prop_krabby_patty-1200.webp 1200w',
     alt: 'Cartoon illustration of a towering sesame-seed underwater burger on a wooden barrel plate with lettuce, tomato, cheese, and onion rings',
     swahiliAlt: 'Mchoro wa katuni wa baga kubwa yenye ufuta chini ya bahari juu ya pipa la mbao ikiwa na saladi, nyanya na jibini',
     clueLabel: 'Cartoon Prop Clue',
@@ -195,7 +208,8 @@ export const NOSTALGIA_ART_CATALOG: Record<NostalgiaArtId, NostalgiaArtMeta> = {
   prop_powerpuff_hotline: {
     id: 'prop_powerpuff_hotline',
     kind: 'image',
-    imageUrl: '/src/assets/images/prop_powerpuff_hotline_1797657863758.jpg',
+    imageUrl: '/art/prop_powerpuff_hotline.jpg',
+    webpSrcSet: '/art/prop_powerpuff_hotline-640.webp 640w, /art/prop_powerpuff_hotline-1200.webp 1200w',
     alt: 'Cartoon illustration of a chunky cream retro smiling-face rotary landline telephone ringing on a wooden bedside table',
     swahiliAlt: 'Mchoro wa katuni wa simu ya mezani ya zamani yenye tabasamu jeupe na macho makubwa ikilia juu ya meza ya mbao',
     clueLabel: 'Cartoon Prop Clue',
