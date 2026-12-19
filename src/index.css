@@ -183,11 +183,295 @@
   will-change: transform, opacity;
 }
 
+@keyframes logoTilePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes logoBladeGrowLeft {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.04) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleY(1.06) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) rotate(0deg);
+  }
+}
+
+@keyframes logoBladeGrowRight {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.04) rotate(18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleY(1.06) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) rotate(0deg);
+  }
+}
+
+@keyframes logoBladeGrowCenter {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.03);
+  }
+  62% {
+    opacity: 1;
+    transform: scaleY(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes logoBladeSwayLeft {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-5.5deg);
+  }
+}
+
+@keyframes logoBladeSwayRight {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes logoBladeSwayCenter {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes logoBladeGust {
+  0% {
+    transform: rotate(0deg) scaleY(1);
+  }
+  20% {
+    transform: rotate(11deg) scaleY(0.92);
+  }
+  44% {
+    transform: rotate(-8deg) scaleY(1.05);
+  }
+  68% {
+    transform: rotate(4.5deg) scaleY(0.98);
+  }
+  86% {
+    transform: rotate(-2deg) scaleY(1.01);
+  }
+  100% {
+    transform: rotate(0deg) scaleY(1);
+  }
+}
+
+@keyframes logoSunRise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.4);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes logoSunHalo {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  30% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@keyframes logoSunRipple {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.8);
+  }
+}
+
+@keyframes logoWordmarkRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loaderSweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.tg-logo-tile {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: logoTilePop 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tg-logo-blade-left-grow {
+  transform-box: view-box;
+  transform-origin: 29px 52px;
+  animation: logoBladeGrowLeft 1250ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+}
+
+.tg-logo-blade-left-sway {
+  transform-box: view-box;
+  transform-origin: 29px 52px;
+  animation: logoBladeSwayLeft 5400ms ease-in-out 1500ms infinite;
+}
+
+.tg-logo-blade-right-grow {
+  transform-box: view-box;
+  transform-origin: 35px 52px;
+  animation: logoBladeGrowRight 1250ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
+}
+
+.tg-logo-blade-right-sway {
+  transform-box: view-box;
+  transform-origin: 35px 52px;
+  animation: logoBladeSwayRight 5900ms ease-in-out 1680ms infinite;
+}
+
+.tg-logo-blade-center-grow {
+  transform-box: view-box;
+  transform-origin: 32px 52px;
+  animation: logoBladeGrowCenter 1400ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
+}
+
+.tg-logo-blade-center-sway {
+  transform-box: view-box;
+  transform-origin: 32px 52px;
+  animation: logoBladeSwayCenter 5000ms ease-in-out 1950ms infinite;
+}
+
+.tg-logo-blade-gust-left {
+  transform-box: view-box;
+  transform-origin: 29px 52px;
+  animation: logoBladeGust 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tg-logo-blade-gust-right {
+  transform-box: view-box;
+  transform-origin: 35px 52px;
+  animation: logoBladeGust 1250ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.tg-logo-blade-gust-center {
+  transform-box: view-box;
+  transform-origin: 32px 52px;
+  animation: logoBladeGust 1050ms cubic-bezier(0.22, 1, 0.36, 1) 35ms both;
+}
+
+.tg-logo-sun {
+  transform-box: view-box;
+  transform-origin: 47px 15px;
+  animation: logoSunRise 1300ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+.tg-logo-sun-halo {
+  transform-box: view-box;
+  transform-origin: 47px 15px;
+  animation: logoSunHalo 3200ms cubic-bezier(0.16, 1, 0.3, 1) 1400ms infinite;
+}
+
+.tg-logo-sun-ripple {
+  transform-box: view-box;
+  transform-origin: 47px 15px;
+  animation: logoSunRipple 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tg-logo-wordmark {
+  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 950ms both;
+}
+
+.tg-logo-subline {
+  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 1280ms both;
+}
+
+.tg-loader-bar {
+  animation: loaderSweep 2600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambiance-orb-primary,
-  .ambiance-orb-secondary {
+  .ambiance-orb-secondary,
+  .tg-logo-tile,
+  .tg-logo-blade-left-grow,
+  .tg-logo-blade-left-sway,
+  .tg-logo-blade-right-grow,
+  .tg-logo-blade-right-sway,
+  .tg-logo-blade-center-grow,
+  .tg-logo-blade-center-sway,
+  .tg-logo-blade-gust-left,
+  .tg-logo-blade-gust-right,
+  .tg-logo-blade-gust-center,
+  .tg-logo-sun,
+  .tg-logo-sun-halo,
+  .tg-logo-sun-ripple,
+  .tg-logo-wordmark,
+  .tg-logo-subline,
+  .tg-loader-bar {
     animation: none !important;
+  }
+  .ambiance-orb-primary,
+  .ambiance-orb-secondary {
     opacity: 0.25 !important;
+  }
+  .tg-logo-sun-halo {
+    opacity: 0 !important;
   }
   *,
   *::before,

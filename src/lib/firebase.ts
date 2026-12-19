@@ -12,7 +12,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
-  getFirestore,
+  initializeFirestore,
   limit,
   orderBy,
   query,
@@ -32,7 +32,16 @@ import {
 } from './matchHistory';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Long-polling prevents WebChannel streaming handshake failures ([code=unavailable]) inside
+// sandboxed preview iframes, reverse proxies, and patchy mobile/pub networks.
+export const db = initializeFirestore(
+  app,
+  {
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: { timeoutSeconds: 20 },
+  },
+  firebaseConfig.firestoreDatabaseId
+);
 export const auth = getAuth(app);
 
 export enum OperationType {
@@ -87,13 +96,54 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+let connectionCheckInFlight = false;
+let onlineRetryAttached = false;
+
+function scheduleConnectionRetryOnOnline() {
+  if (typeof window === 'undefined' || onlineRetryAttached) return;
+  onlineRetryAttached = true;
+  window.addEventListener(
+    'online',
+    () => {
+      onlineRetryAttached = false;
+      void testConnection();
+    },
+    { once: true }
+  );
+}
+
 async function testConnection() {
+  if (typeof window === 'undefined' || connectionCheckInFlight) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    scheduleConnectionRetryOnOnline();
+    return;
+  }
+
+  connectionCheckInFlight = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    const message = error instanceof Error ? error.message : String(error);
+
+    // Default-deny rules reject /test/connection with permission-denied, which confirms reachability.
+    if (code === 'permission-denied') {
+      return;
+    }
+
+    if (code === 'unavailable') {
+      scheduleConnectionRetryOnOnline();
+      return;
+    }
+
+    if (message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
     }
+  } finally {
+    connectionCheckInFlight = false;
   }
 }
 void testConnection();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
-import { AuthProvider } from './lib/authContext';
+import { LoadingScreen } from './components/LoadingScreen';
+import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
 import { LegalView } from './views/LegalView';
@@ -136,6 +137,26 @@ function resolveInitialRoute(): RouteState {
   }
 
   return { view: 'landing', initialJoinCode: joinParam };
+}
+
+function AppBootLoader() {
+  const { authReady } = useAuth();
+  const [fontsReady, setFontsReady] = useState(
+    () => typeof document === 'undefined' || !('fonts' in document)
+  );
+
+  useEffect(() => {
+    if (fontsReady || !('fonts' in document)) return;
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active) setFontsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fontsReady]);
+
+  return <LoadingScreen ready={authReady && fontsReady} />;
 }
 
 export default function App() {
@@ -289,6 +310,7 @@ export default function App() {
       {renderRoute()}
       <AuthModal />
       <OfflineIndicator />
+      <AppBootLoader />
     </AuthProvider>
   );
 }
