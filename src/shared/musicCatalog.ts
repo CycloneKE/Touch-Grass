@@ -1162,7 +1162,7 @@ export function songToPromptItem(song: SongCatalogItem): PromptItem {
     modes: ['couples', 'squad', 'big_room'],
     occasions,
     energies,
-    prompt: song.clue,
+    prompt: song.clue.replace(/^Name the Jam:\s*/i, ''),
     options: [...song.options],
     correctIndex: 0,
     answer: `${song.title} — ${song.artist} (${song.year})`,

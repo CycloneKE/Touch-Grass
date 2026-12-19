@@ -83,11 +83,11 @@ export function matchCountyLandmark(countyName?: string, promptId?: string): Lan
 }
 
 const CATEGORY_LABELS: Record<CountyFactCategory, string> = {
-  History: 'County Clash History icon showing a traditional scroll and East African shield',
-  Geography: 'County Clash Geography icon showing mountains and a lake',
-  Tourism: 'County Clash Tourism icon showing safari binoculars and an acacia tree',
-  Economy: 'County Clash Economy icon showing a tea leaf, maize cob, and tilapia fish',
-  'Culture and Food': 'County Clash Culture and Food icon showing a clay cooking pot and colourful beadwork',
+  History: 'History icon showing a traditional scroll and East African shield',
+  Geography: 'Geography icon showing mountains and a lake',
+  Tourism: 'Tourism icon showing safari binoculars and an acacia tree',
+  Economy: 'Economy icon showing a tea leaf, maize cob, and tilapia fish',
+  'Culture and Food': 'Culture and food icon showing a clay cooking pot and colourful beadwork',
 };
 
 export function CountyCategoryIcon({

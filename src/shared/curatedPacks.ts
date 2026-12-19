@@ -1,5 +1,5 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
-import { CURATED_DECK, getPromptEasiness, getShengWordLabel } from './decks';
+import { CURATED_DECK, getPromptEasiness, getShengWordLabel, plainSlangQuestion } from './decks';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
@@ -52,7 +52,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     titleEn: 'All-Star Mix',
     titleSw: 'Mchanganyiko Mkuu',
     titleSheng: 'Mix ya Ma-Legend',
-    taglineEn: 'Riddles, Sheng, music, sports, counties, and icebreakers.',
+    taglineEn: 'Riddles, slang, music, sports, counties and icebreakers.',
     taglineSw: 'Vitendawili, Sheng, muziki, michezo, kaunti na maswali ya kuvunja barafu.',
     taglineSheng: 'Kila kitu imemixwa — kutoka mtaa hadi kaunti zote 47.',
     primaryLocale: 'en',
@@ -76,10 +76,10 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
   {
     id: 'sheng_street',
     slug: 'sheng-street-talk',
-    titleEn: 'Sheng & Street Talk',
+    titleEn: 'Street Slang',
     titleSw: 'Sheng na Lugha ya Mtaa',
     titleSheng: 'Sheng ya Mtaa',
-    taglineEn: 'Dedicated x-sheng mode with English meanings and cultural notes.',
+    taglineEn: 'Guess what everyday slang means, plus questions about getting around town.',
     taglineSw: 'Hali maalum ya x-sheng yenye maana kwa Kiingereza na maelezo ya mtaa.',
     taglineSheng: 'Pima kama unashika lugha ya mtaa — na notes za Kiingereza.',
     primaryLocale: 'x-sheng',
@@ -96,8 +96,8 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     titleEn: 'Nairobi Pub Night',
     titleSw: 'Usiku wa Pub Nairobi',
     titleSheng: 'Pub Night Nairobi',
-    taglineEn: 'Crowd nostalgia, Name the Jam, sports, and twist traps.',
-    taglineSw: 'Kumbukumbu za pub, Taja Wimbo, michezo na mitego ya Una Uhakika.',
+    taglineEn: 'Old TV and adverts, songs, sports and trick questions.',
+    taglineSw: 'Vipindi na matangazo ya zamani, nyimbo, michezo na maswali ya mtego.',
     taglineSheng: 'Vibe ya meza ya bar — muziki, ball, nostalgia na traps.',
     primaryLocale: 'en',
     accentHex: '#e09f3e',
@@ -128,7 +128,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     titleEn: '2000s Cartoons & Billboards',
     titleSw: 'Katuni na Mabango 2000s',
     titleSheng: 'Katuni & Billboards 2000s',
-    taglineEn: '16 tile-by-tile visual puzzles from classic TV and Kenyan streets.',
+    taglineEn: 'Uncover a picture square by square and name the old show or advert.',
     taglineSw: 'Fumbo 16 za kufichua vigae kutoka runinga na barabara za Kenya.',
     taglineSheng: 'Fumbua tile moja baada ya ingine utambue props na ads za zamani.',
     primaryLocale: 'en',
@@ -141,10 +141,10 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
   {
     id: 'swahili_vitendawili',
     slug: 'swahili-coast-vitendawili',
-    titleEn: 'Swahili Coast Vitendawili',
+    titleEn: 'Riddles & Proverbs',
     titleSw: 'Vitendawili vya Pwani',
     titleSheng: 'Vitendawili & Methali',
-    taglineEn: 'Classic East African riddles and KCSE methali in Swahili & English.',
+    taglineEn: 'The riddles and proverbs we all learnt in school, in Swahili and English.',
     taglineSw: 'Vitendawili na methali za asili za Afrika Mashariki.',
     taglineSheng: 'Tega nikutege — methali na vitendawili heavy.',
     primaryLocale: 'sw-KE',
@@ -173,10 +173,10 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
   {
     id: 'icebreakers_squad',
     slug: 'couples-squad-icebreakers',
-    titleEn: 'Couples & Squad Icebreakers',
+    titleEn: 'Icebreakers',
     titleSw: 'Maswali ya Marafiki na Wapenzi',
     titleSheng: 'Vibe Check & Dares',
-    taglineEn: 'Most Likely To, Would You Rather, Couple Sync, and light dares.',
+    taglineEn: 'Who is most likely to, would you rather, and light dares.',
     taglineSw: 'Nani Zaidi, Ungechagua Nini, na changamoto za kuchekesha.',
     taglineSheng: 'Vunja barafu na squad ama partner bila stress.',
     primaryLocale: 'en',
@@ -293,7 +293,7 @@ export function resolvePromptForLocale(
     const shengPrompt =
       item.shengPrompt?.trim() ||
       (item.format === 'sheng_bluff'
-        ? `Niaje! "${getShengWordLabel(item)}" inamaanisha nini kwa mtaa?`
+        ? `“${getShengWordLabel(item)}” ni nini?`
         : item.swahiliPrompt?.trim() || item.prompt);
 
     const hasSwOptions = Array.isArray(item.swahiliOptions) && item.swahiliOptions.length > 0;
@@ -322,7 +322,7 @@ export function resolvePromptForLocale(
     return {
       resolvedLocale: hasSw ? 'sw-KE' : 'en',
       fallbackChainUsed: ['sw-KE', 'sw', 'en'],
-      promptText: item.swahiliPrompt?.trim() || item.prompt,
+      promptText: plainSlangQuestion(item, 'swahili') ?? (item.swahiliPrompt?.trim() || item.prompt),
       options:
         item.swahiliOptions && item.swahiliOptions.length > 0
           ? item.swahiliOptions
@@ -335,7 +335,7 @@ export function resolvePromptForLocale(
   return {
     resolvedLocale: 'en',
     fallbackChainUsed: ['en'],
-    promptText: item.englishPrompt?.trim() || item.prompt,
+    promptText: plainSlangQuestion(item, 'english') ?? (item.englishPrompt?.trim() || item.prompt),
     options: item.options ?? [],
     answer: item.answer,
     culturalNote: item.culturalNote,

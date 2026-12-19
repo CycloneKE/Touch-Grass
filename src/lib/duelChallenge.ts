@@ -38,8 +38,8 @@ export const DUEL_DECK_META: Record<
   sheng: {
     label: 'Sheng Showdown',
     swLabel: 'Pambano la Sheng',
-    description: 'Fast street-slang face-off from Lugha Yangu & Go Sheng',
-    swDescription: 'Maneno ya mtaani kutoka kamusi ya Sheng',
+    description: 'Quick-fire street slang',
+    swDescription: 'Maneno ya mtaani, haraka haraka',
   },
 };
 

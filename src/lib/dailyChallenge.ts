@@ -427,7 +427,7 @@ export function getDailyQuip(
   if (correctCount >= 2) {
     return isSwahili
       ? 'Leo mitaa ilikuwasha moto kidogo—kesho tunarudi tena!'
-      : 'The Kamusi woke up choosing violence today—still kept the streak alive!';
+      : 'The slang was tough today, but the streak lives on!';
   }
   return isSwahili
     ? 'Leo tumeteleza, lakini kesho ni siku mpya ya Sheng!'

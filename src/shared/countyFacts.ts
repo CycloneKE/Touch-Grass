@@ -74,13 +74,15 @@ export function countyFactToPromptItem(
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['squad', 'family', 'pub', 'couples', 'icebreaker'],
     energies,
-    prompt: fact.questionPrompt,
+    // The stored wording starts with "County Clash:"; players just see the question.
+    prompt: fact.questionPrompt.replace(/^County Clash:\s*/i, ''),
     options,
     correctIndex: 0,
+    // Nobody thinks of counties by their register number, so the answer is just the name.
     answer:
       fact.answer.trim().toLowerCase() === fact.county.trim().toLowerCase()
-        ? `${fact.answer} (County ${fact.countyCode})`
-        : `${fact.answer} (${fact.county} · ${fact.countyCode})`,
+        ? fact.answer
+        : `${fact.answer} (${fact.county})`,
     culturalNote: fact.culturalNote,
     category: fact.category,
     countyName: `${fact.county} (${fact.countyCode})`,

@@ -90,7 +90,7 @@ section('Bilingual UI copy');
 
 section('East African nickname generator');
 {
-  ok(ALL_EAST_AFRICAN_NICKNAMES.length >= 40, 'provides a rich pool of Sheng and pop-culture combos');
+  ok(ALL_EAST_AFRICAN_NICKNAMES.length >= 40, 'provides a rich pool of names');
   ok(
     ALL_EAST_AFRICAN_NICKNAMES.every(
       (n) => n.trim().length > 0 && n.length <= MAX_NICKNAME_LENGTH

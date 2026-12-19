@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Check,
   Copy,
   Crown,
@@ -321,7 +320,6 @@ export function DailyChallengeView({
   // Kamusi guide filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [easinessFilter, setEasinessFilter] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'lugha' | 'kamusi'>('all');
   const [hideMeanings, setHideMeanings] = useState(false);
   const [revealedWordIds, setRevealedWordIds] = useState<Record<string, boolean>>({});
   const [dailyRevealedTiles, setDailyRevealedTiles] = useState<number[]>([]);
@@ -351,8 +349,6 @@ export function DailyChallengeView({
     return allShengWords
       .filter((entry) => {
         if (easinessFilter !== 0 && entry.easiness.score !== easinessFilter) return false;
-        if (sourceFilter === 'lugha' && !entry.source.toLowerCase().includes('lugha')) return false;
-        if (sourceFilter === 'kamusi' && !entry.source.toLowerCase().includes('kamusi')) return false;
         if (!q) return true;
         return (
           entry.word.toLowerCase().includes(q) ||
@@ -361,7 +357,7 @@ export function DailyChallengeView({
         );
       })
       .sort((a, b) => b.easiness.score - a.easiness.score || a.word.localeCompare(b.word));
-  }, [allShengWords, easinessFilter, sourceFilter, searchQuery]);
+  }, [allShengWords, easinessFilter, searchQuery]);
 
   const handleSelectOption = (idx: number) => {
     if (!currentQ || selectedIdx !== null || activeAttempt) return;
@@ -582,8 +578,8 @@ export function DailyChallengeView({
             }`}
           >
             {isSwahili
-              ? `Kamusi (${allShengWords.length})`
-              : `Kamusi (${allShengWords.length})`}
+              ? `Maneno ya mtaani (${allShengWords.length})`
+              : `Slang words (${allShengWords.length})`}
           </button>
         </nav>
 
@@ -614,8 +610,8 @@ export function DailyChallengeView({
                   : 'Global Daily Streak Leaderboard'
                 : activeTab === 'kamusi'
                 ? isSwahili
-                  ? 'Kamusi ya Sheng na Viwango vya Urahisi'
-                  : 'Sheng Dictionary & Easiness Ratings'
+                  ? 'Maneno ya mtaani na yanavyojulikana'
+                  : 'Slang words and how well-known they are'
                 : isBonusPractice
                 ? isSwahili
                   ? 'Mazoezi ya Ziada ya Sheng na Maarifa'
@@ -864,7 +860,7 @@ export function DailyChallengeView({
 
                         <div className="pt-2 border-t border-[#f6f2ea]/10 flex items-center justify-between gap-2">
                           <EasinessMeter easiness={q.easiness} lang={lang} />
-                          {q.credit && (
+                          {q.credit?.includes(' · ') && (
                             <span className="text-[11px] text-[#a89f91] truncate">{q.credit}</span>
                           )}
                         </div>
@@ -926,7 +922,7 @@ export function DailyChallengeView({
                         <span className="text-[#f6f2ea] font-semibold">
                           +{currentQ.pointsWorth} pts
                         </span>
-                        {currentQ.credit ? ` · ${currentQ.credit}` : ''}
+                        {currentQ.credit?.includes(' · ') ? ` · ${currentQ.credit}` : ''}
                       </div>
                     </div>
 
@@ -1076,7 +1072,7 @@ export function DailyChallengeView({
             {/* Search & Easiness Filters */}
             <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-5 space-y-4">
               <div className="grid md:grid-cols-12 gap-3 items-center">
-                <div className="md:col-span-5 relative">
+                <div className="md:col-span-9 relative">
                   <Search className="w-4 h-4 text-[#a89f91] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -1089,29 +1085,6 @@ export function DailyChallengeView({
                     }
                     className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] placeholder:text-[#a89f91]/50 focus:outline-none focus:border-[#e09f3e]"
                   />
-                </div>
-
-                <div className="md:col-span-4 flex items-center gap-1 p-1 bg-[#13110f] rounded-xl overflow-x-auto">
-                  {(
-                    [
-                      { id: 'all', label: isSwahili ? 'Zote' : 'All Sources' },
-                      { id: 'lugha', label: 'Lugha Yangu' },
-                      { id: 'kamusi', label: 'Go Sheng' },
-                    ] as const
-                  ).map((src) => (
-                    <button
-                      key={src.id}
-                      type="button"
-                      onClick={() => setSourceFilter(src.id)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex-1 ${
-                        sourceFilter === src.id
-                          ? 'bg-[#2a2622] text-[#e09f3e]'
-                          : 'text-[#a89f91] hover:text-[#f6f2ea]'
-                      }`}
-                    >
-                      {src.label}
-                    </button>
-                  ))}
                 </div>
 
                 <div className="md:col-span-3 flex justify-end">
@@ -1221,11 +1194,7 @@ export function DailyChallengeView({
                         )}
                       </div>
 
-                      <div className="pt-2.5 border-t border-[#f6f2ea]/10 flex items-center justify-between text-[11px] text-[#a89f91]">
-                        <span className="flex items-center gap-1.5">
-                          <BookOpen className="w-3.5 h-3.5 text-[#2d936c]" />
-                          {entry.source}
-                        </span>
+                      <div className="pt-2.5 border-t border-[#f6f2ea]/10 flex items-center justify-end text-[11px] text-[#a89f91]">
                         <span className="font-mono-tabular">
                           +{pointsForEasiness(entry.easiness.score)} pts
                         </span>

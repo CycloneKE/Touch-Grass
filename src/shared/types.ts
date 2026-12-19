@@ -361,60 +361,107 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
   { id: 'punda', label: 'Punda', accent: '#B5838D' },
 ];
 
+/**
+ * What each round is called on screen. Plain English names a first-time player
+ * understands without explanation; the internal ids above stay as they were.
+ */
 export const FORMAT_META: Record<
   RoundFormat,
-  { label: string; tagline: string; shortTag: string }
+  { label: string; labelSw: string; tagline: string; shortTag: string }
 > = {
   kitendawili: {
-    label: 'Kitendawili & Methali',
-    tagline: 'Advanced Swahili riddles and deep methali wisdom with razor-close decoys',
+    label: 'Riddles',
+    labelSw: 'Vitendawili',
+    tagline: 'The riddles and proverbs we all grew up with',
     shortTag: 'Riddle',
   },
   sheng_bluff: {
-    label: 'Sheng Dictionary',
-    tagline: 'Deep native Kenyan Sheng—bluff street meanings & catch out the crew',
+    label: 'Fake Meanings',
+    labelSw: 'Maana Feki',
+    tagline: 'Everyone writes a fake meaning for a slang word. Spot the real one',
     shortTag: 'Bluff',
   },
   kcpe_revenge: {
-    label: 'KCPE & KCSE Revenge',
-    tagline: 'Sharp primary & high-school exam questions with tricky near-miss choices',
-    shortTag: 'Exam',
+    label: 'Back to School',
+    labelSw: 'Turudi Shule',
+    tagline: 'Primary and high school questions. How much do you remember?',
+    shortTag: 'School',
   },
   matatu_madness: {
-    label: 'Matatu Madness',
-    tagline: 'Real Nairobi routes, sacco lore & commuter street smarts',
-    shortTag: 'Transit',
+    label: 'On the Road',
+    labelSw: 'Barabarani',
+    tagline: 'Matatus, routes, stages and getting around town',
+    shortTag: 'Road',
   },
   mama_mboga: {
-    label: 'Mama Mboga Market',
-    tagline: 'Kenyan kitchen secrets, market realities & regional food debates',
-    shortTag: 'Market',
+    label: 'Food & Kitchen',
+    labelSw: 'Chakula',
+    tagline: 'What we cook, what we eat and what it costs at the market',
+    shortTag: 'Food',
   },
   name_the_jam: {
-    label: 'Name the Jam',
-    tagline: 'Kenyan, African & global hits across 11 themes and 4 eras—described in words',
+    label: 'Name the Song',
+    labelSw: 'Taja Wimbo',
+    tagline: 'Kenyan, African and international hits, described in words',
     shortTag: 'Music',
   },
   county_clash: {
-    label: 'County Clash',
-    tagline: 'All 47 counties across History, Geography, Tourism, Economy & Food',
-    shortTag: 'Geography',
+    label: 'Know Your Counties',
+    labelSw: 'Jua Kaunti Yako',
+    tagline: 'All 47 counties: places, history, food and what they are known for',
+    shortTag: 'Counties',
   },
   una_uhakika: {
-    label: 'Una Uhakika?',
-    tagline: 'Easy-looking Kenya questions with a catch: traps, myths and closest guesses',
-    shortTag: 'Twist',
+    label: 'Are You Sure?',
+    labelSw: 'Una Uhakika?',
+    tagline: 'Questions that look easy until you answer them',
+    shortTag: 'Trick',
   },
   pub_nostalgia: {
-    label: 'Pub Nostalgia',
-    tagline: 'Classic Kenyan TV, adverts, Cartoon Network, Disney & Nickelodeon showdowns',
-    shortTag: 'Pub Quiz',
+    label: 'Throwback TV',
+    labelSw: 'Vipindi vya Zamani',
+    tagline: 'Old Kenyan TV, adverts and the cartoons we grew up on',
+    shortTag: 'Throwback',
   },
   icebreaker: {
-    label: 'Vibe Check & Thubutu',
-    tagline: 'Real Kenyan conversations on love, family, friendship, money & bold dares',
+    label: 'Icebreakers',
+    labelSw: 'Tujuane',
+    tagline: 'Who is most likely to, would you rather, and light dares',
     shortTag: 'Icebreaker',
   },
+};
+
+/** The round name in the room's language. */
+export function formatLabel(format: RoundFormat, mix?: LanguageMix | string): string {
+  const meta = FORMAT_META[format];
+  if (!meta) return String(format);
+  return normalizeLanguageMix(mix) === 'swahili' ? meta.labelSw : meta.label;
+}
+
+/** Difficulty in words people use. The ids (rahisi, kati, ngumu) are internal only. */
+export const TIER_LABELS: Record<DifficultyTier, { en: string; sw: string }> = {
+  rahisi: { en: 'Easy', sw: 'Rahisi' },
+  kati: { en: 'Medium', sw: 'Wastani' },
+  ngumu: { en: 'Hard', sw: 'Ngumu' },
+};
+
+export function tierLabel(tier: DifficultyTier, mix?: LanguageMix | string): string {
+  const t = TIER_LABELS[tier];
+  if (!t) return String(tier);
+  return normalizeLanguageMix(mix) === 'swahili' ? t.sw : t.en;
+}
+
+/** How wild the questions get, in plain words. The ids stay chill, lit and savage. */
+export const ENERGY_LABELS: Record<EnergyLevel, string> = {
+  chill: 'Relaxed',
+  lit: 'Lively',
+  savage: 'No limits (18+)',
+};
+
+export const MODE_LABELS: Record<PlayMode, string> = {
+  couples: 'Couples',
+  squad: 'Friends',
+  big_room: 'Big group',
 };
 
 export const TIER_POINTS: Record<DifficultyTier, number> = {

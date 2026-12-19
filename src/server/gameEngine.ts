@@ -1520,10 +1520,10 @@ export class GameEngine {
           msg.kind === 'horn' ? 'horn' : msg.kind === 'buzzer' ? 'buzzer' : 'cheer';
         const label =
           kind === 'horn'
-            ? 'AIRHORN!'
+            ? 'Air horn'
             : kind === 'buzzer'
-              ? 'TIME!'
-              : 'CROWD ROAR!';
+              ? 'Time is up'
+              : 'Cheer';
         room.hypeEvent = {
           id: (room.hypeEvent?.id ?? 0) + 1,
           kind,
@@ -1865,7 +1865,7 @@ export class GameEngine {
           player.streak += 1;
           player.lastPointsDelta += pts;
           player.stats.correctCount += 1;
-          winners.push({ playerId, name: player.name, points: pts, reason: 'Spotted the real Sheng!' });
+          winners.push({ playerId, name: player.name, points: pts, reason: 'Picked the real meaning' });
         } else if (chosen.authorId !== 'decoy' && chosen.authorId !== playerId) {
           // Author fooled another player!
           const author = room.players.get(chosen.authorId);
@@ -1909,7 +1909,7 @@ export class GameEngine {
             player.streak += 1;
             player.lastPointsDelta = pts;
             player.stats.correctCount += 1;
-            winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Couple Sync Match!' });
+            winners.push({ playerId: pid, name: player.name, points: pts, reason: 'You both picked the same' });
           }
         } else {
           for (const [pid, sub] of room.submissions.entries()) {
@@ -1980,7 +1980,7 @@ export class GameEngine {
               playerId: chosen.id,
               name: chosen.name,
               points: pts,
-              reason: `Voted Most Likely (${maxVotes} votes)`,
+              reason: `Most votes (${maxVotes})`,
             });
           }
         }
@@ -2001,7 +2001,7 @@ export class GameEngine {
           const pts = 120 * multiplier;
           player.score += pts;
           player.lastPointsDelta = pts;
-          winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Joined the vibe' });
+          winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Played along' });
 
           const label =
             typeof sub.optionIndex === 'number'
@@ -2113,13 +2113,13 @@ export class GameEngine {
             player.stats.fastestAnswerMs = elapsedMs;
           }
           const reasonParts: string[] = [];
-          if (tileBonus > 0) reasonParts.push(`Eagle-eye (+${tileBonus})`);
-          else if (speedBonus >= 40) reasonParts.push(`Lightning fast (+${speedBonus} speed)`);
+          if (tileBonus > 0) reasonParts.push(`Guessed early (+${tileBonus})`);
+          else if (speedBonus >= 40) reasonParts.push(`Fast answer (+${speedBonus})`);
           winners.push({
             playerId,
             name: player.name,
             points: pts,
-            reason: reasonParts.length > 0 ? reasonParts.join(' · ') : 'Spot on!',
+            reason: reasonParts.length > 0 ? reasonParts.join(' · ') : 'Correct',
           });
         } else {
           player.streak = 0;
@@ -2143,7 +2143,7 @@ export class GameEngine {
             const temp = room.deck[nextIdx];
             room.deck[nextIdx] = room.deck[easierIdx];
             room.deck[easierIdx] = temp;
-            adaptiveHint = 'Host Pacing: Next round shifted toward a social / Rahisi crowd-pleaser!';
+            // The easier question is swapped in quietly; the room does not need to be told.
           }
         }
       } else {

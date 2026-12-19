@@ -50,7 +50,7 @@ export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewPr
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold font-display">Photo Credits</h1>
           <p className="text-sm text-[#a89f91] leading-relaxed">
-            County Clash displays real Kenyan and East African place photographs alongside our
+            The Know Your Counties round shows real Kenyan and East African place photographs alongside our
             original East African illustrations. All photos are shared under their Creative Commons
             licences, with full attribution and source links listed below.
           </p>

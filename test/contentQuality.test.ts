@@ -14,7 +14,11 @@ import {
   formatPromptOptions,
   formatPromptText,
   getShengDictionaryWords,
+  getPromptEasiness,
+  isEverydaySlang,
 } from '../src/shared/decks.ts';
+import { FORMAT_META, formatLabel, tierLabel } from '../src/shared/types.ts';
+import { MUSIC_CATALOG, songToPromptItem } from '../src/shared/musicCatalog.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
 import {
   NOSTALGIA_ART_CATALOG,
@@ -76,6 +80,8 @@ section('County question bank');
     return core && norm(f.questionPrompt).includes(core);
   });
   ok(leaks.length === 0, `no question contains its own answer (found ${leaks.map((f) => f.id).join(', ') || 'none'})`);
+  const longCounty = COUNTY_FACTS.filter((f) => f.questionPrompt.replace(/^County Clash:\s*/i, '').length > 90);
+  ok(longCounty.length === 0, `county questions are short, 90 characters or less (${longCounty.map((f) => f.id).join(', ') || 'none too long'})`);
   const badCountyAnswers = COUNTY_FACTS.filter((f) => f.answerGroup === 'county_name' && f.answer !== f.county);
   ok(badCountyAnswers.length === 0, `every county-type answer is exactly the county name (${badCountyAnswers.map((f) => f.id).join(', ') || 'none wrong'})`);
   const wrongKind = COUNTY_FACTS.filter(
@@ -246,10 +252,16 @@ section('English & Kiswahili parity, Pub Nostalgia, and difficulty');
   const shengCards = CURATED_DECK.filter((item) => item.format === 'sheng_bluff');
   ok(
     shengCards.length >= 25 &&
-      shengCards.some((c) => c.credit === 'Lugha Yangu Sheng Dictionary') &&
-      shengCards.some((c) => c.credit === 'Go Sheng Kamusi'),
-    `sheng dictionary deck has ${shengCards.length} cards including Lugha Yangu and Go Sheng Kamusi entries`
+      shengCards.some((c) => c.reviewerNote?.includes('lughayangu.com')) &&
+      shengCards.some((c) => c.reviewerNote?.includes('sheng.co.ke')),
+    `sheng deck has ${shengCards.length} cards, with sources kept in reviewer notes`
   );
+  const dictionaryName = /lugha yangu|go sheng|kamusi|dictionary|according to/i;
+  const shownFields = shengCards.flatMap((c) => [
+    c.prompt, c.englishPrompt, c.swahiliPrompt, c.culturalNote, c.swahiliCulturalNote, c.credit,
+  ]);
+  const citing = shownFields.filter((t) => t && dictionaryName.test(t));
+  ok(citing.length === 0, `no slang question or explanation names a dictionary (${citing.length} do)`);
 }
 
 section('WhatsApp group chat sharing and winner quotes');
@@ -729,6 +741,51 @@ section('Async Friend Duels');
     'encodeDuelPayload / decodeDuelPayload round-trips UTF-8 payloads cleanly'
   );
   ok(decodeDuelPayload('not-valid-base64!!!') === null, 'decodeDuelPayload safely rejects malformed input');
+}
+
+{
+  console.log('\n# Plain wording players actually use');
+  const slangCards = CURATED_DECK.filter((c) => c.format === 'sheng_bluff');
+  const asked = slangCards.map((c) => formatPromptText(c, 'english'));
+  ok(
+    asked.every((q) => /^What does “[^”]+” mean\?$/.test(q)),
+    'every slang card is asked plainly: What does "word" mean?'
+  );
+  ok(
+    asked.every((q) => !/Kamusi|Lugha Yangu|native|deep|authentic/i.test(q)),
+    'no slang question mentions a dictionary or says "native", "deep" or "authentic"'
+  );
+  ok(
+    slangCards.every((c) => /^“[^”]+” maana yake ni nini\?$/.test(formatPromptText(c, 'swahili'))),
+    'in Kiswahili the slang question is: "word" maana yake ni nini?'
+  );
+
+  const rare = slangCards.filter((c) => getPromptEasiness(c).score < 3);
+  ok(rare.length > 0 && rare.every((c) => !isEverydaySlang(c)), `${rare.length} rare dictionary words are kept out of party games`);
+  let dealtRare = false;
+  for (let i = 0; i < 40 && !dealtRare; i++) {
+    const deck = buildCuratedDeck({
+      mode: 'squad', occasion: 'squad', energy: 'lit', totalRounds: 10, spiceEnabled: false,
+    });
+    dealtRare = deck.some((c) => c.format === 'sheng_bluff' && !isEverydaySlang(c));
+  }
+  ok(!dealtRare, 'forty dealt games never include a rare slang word');
+
+  const county = buildCountyClashPrompts();
+  ok(county.every((c) => !/^County Clash:/i.test(c.prompt)), 'county questions no longer start with "County Clash:"');
+  ok(county.every((c) => !/County \d{3}|· \d{3}\)/.test(c.answer)), 'county answers do not show register numbers like "County 005"');
+
+  const songs = MUSIC_CATALOG.map(songToPromptItem);
+  ok(songs.every((c) => !/^Name the Jam:/i.test(c.prompt)), 'song clues no longer start with "Name the Jam:"');
+
+  const oldNames = /Sheng|Kitendawili|Methali|Mama Mboga|Matatu Madness|Uhakika|Thubutu|Vibe Check|Jam|Clash|Nostalgia|Revenge/;
+  ok(
+    Object.values(FORMAT_META).every((m) => !oldNames.test(m.label)),
+    'round names are plain English (no Sheng or Swahili names in English mode)'
+  );
+  ok(formatLabel('una_uhakika', 'english') === 'Are You Sure?', 'Una Uhakika is called "Are You Sure?" in English');
+  ok(formatLabel('kitendawili', 'swahili') === 'Vitendawili', 'Kiswahili mode keeps Kiswahili round names');
+  ok(tierLabel('rahisi') === 'Easy' && tierLabel('ngumu', 'swahili') === 'Ngumu', 'difficulty reads Easy/Medium/Hard in English');
 }
 
 console.log(`\nCONTENT QUALITY: ${passed} passed, ${failed} failed`);

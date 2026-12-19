@@ -217,7 +217,7 @@ function shuffleOptions(item: PromptItem, mix: LanguageMix): { options: string[]
   const fallback =
     normalizeLanguageMix(mix) === 'swahili'
       ? ['Nimekamilisha (+150 pts)', 'Ruka (Bila Adhabu)']
-      : ['Completed (+150 pts)', 'Skip (Zero Penalty)'];
+      : ['Done it (+150 pts)', 'Skip (no penalty)'];
   const opts = formatPromptOptions(item, mix) ?? fallback;
   if (typeof item.correctIndex !== 'number') {
     return { options: [...opts], correctIndex: 0 };
@@ -1038,7 +1038,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               }`}
             >
               <span className="flex items-center gap-2">
-                <Heart className="w-4 h-4 text-[#e09f3e]" /> Mutual Spice Dial Opt-In
+                <Heart className="w-4 h-4 text-[#e09f3e]" /> Spicy questions (both must agree)
               </span>
               <span>{spiceConsent ? 'Enabled by Both' : 'Off (Standard)'}</span>
             </button>
@@ -1786,7 +1786,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
       <AgeGateModal
         open={ageGateTarget !== null}
-        contextLabel={ageGateTarget === 'spice' ? 'Couples Spice Dial' : 'Savage Energy'}
+        contextLabel={ageGateTarget === 'spice' ? 'Spicy questions' : 'No-limits questions'}
         onCancel={() => setAgeGateTarget(null)}
         onConfirm={() => {
           mark18PlusConfirmed();
