@@ -172,6 +172,9 @@ export interface PromptItem {
   category?: string;
   countyName?: string;
   nostalgiaArtId?: string;
+  /** True when this pub_nostalgia card is played as a 3x3 tile-by-tile image reveal mini-round. */
+  tileReveal?: boolean;
+  tileRevealGroup?: 'kenyan_billboard' | 'cartoon_prop';
   musicTheme?: MusicTheme;
   musicEra?: MusicEra;
   /** Una Uhakika? only: which twist this question uses. */
@@ -314,16 +317,31 @@ export interface PublicRoomState {
     category?: string;
     countyName?: string;
     nostalgiaArtId?: string;
+    tileReveal?: boolean;
+    tileRevealGroup?: 'kenyan_billboard' | 'cartoon_prop';
     musicTheme?: MusicTheme;
     musicEra?: MusicEra;
     twistKind?: TwistKind;
     /** closest_guess only: unit label shown beside the number box. */
     unit?: string;
   } | null;
+  tileRevealState: {
+    totalTiles: number;
+    revealedIndices: number[];
+    nextRevealAt: number | null;
+  } | null;
   bluffChoices: BluffOptionPublic[];
   reveal: RoundRevealSummary | null;
   customDeckCount: number;
   communityRiddlesCount: number;
+  isPaused?: boolean;
+  teamMode?: {
+    enabled: boolean;
+    names: { A: string; B: string };
+    assignments: Record<string, 'A' | 'B'>;
+    scores: { A: number; B: number };
+  } | null;
+  hypeEvent?: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
 }
 
 export interface AvatarOption {

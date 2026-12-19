@@ -1,6 +1,7 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
+import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import {
   normalizeLanguageMix,
@@ -3386,6 +3387,8 @@ export function buildCuratedDeck(params: {
   musicEra?: MusicEraFilter;
   songCatalog?: SongCatalogItem[];
   countyFacts?: CountyFactItem[];
+  /** Optional curated/offline pack items to build this game exclusively from. */
+  packItems?: PromptItem[];
   /** Ids dealt in recent games. They are held back unless nothing fresh is left. */
   recentIds?: Iterable<string>;
 }): PromptItem[] {
@@ -3397,6 +3400,7 @@ export function buildCuratedDeck(params: {
   }
   const enabledFormatSet = new Set(enabledFormats);
 
+  const hasCustomPack = Array.isArray(params.packItems) && params.packItems.length > 0;
   const activeSongs = filterSongCatalog(
     params.songCatalog ?? MUSIC_CATALOG,
     params.musicTheme ?? 'all',
@@ -3405,19 +3409,25 @@ export function buildCuratedDeck(params: {
   const musicPrompts = activeSongs.map(songToPromptItem);
   const countyPrompts = buildCountyClashPrompts(params.countyFacts ?? COUNTY_FACTS);
 
-  const pool = [
-    ...allExtras,
-    ...CURATED_DECK,
-    ...PUB_NOSTALGIA_DECK,
-    ...TWIST_DECK,
-    ...musicPrompts,
-    ...countyPrompts,
-  ].filter((item) => {
-    if (item.isSpicy && !params.spiceEnabled) return false;
-    if (!item.modes.includes(params.mode)) return false;
-    if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
-    return true;
-  });
+  const pool = hasCustomPack
+    ? [...allExtras, ...params.packItems!].filter((item) => {
+        if (item.isSpicy && !params.spiceEnabled) return false;
+        return true;
+      })
+    : [
+        ...allExtras,
+        ...CURATED_DECK,
+        ...PUB_NOSTALGIA_DECK,
+        ...SPORTS_CLASSICS_DECK,
+        ...TWIST_DECK,
+        ...musicPrompts,
+        ...countyPrompts,
+      ].filter((item) => {
+        if (item.isSpicy && !params.spiceEnabled) return false;
+        if (!item.modes.includes(params.mode)) return false;
+        if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
+        return true;
+      });
 
   // Score relevance by occasion & energy while keeping randomness
   const scored = pool
@@ -3452,8 +3462,12 @@ export function buildCuratedDeck(params: {
   pickItem((it) => it.format === 'name_the_jam');
 
   // If the group picked Pub Quiz occasion, guarantee a Pub Nostalgia showdown too!
+  // Prefer visual/tile-reveal nostalgia items when available so pub nights always get an art round.
   if (params.occasion === 'pub' || params.mode === 'big_room') {
-    pickItem((it) => it.format === 'pub_nostalgia');
+    const pickedVisual = pickItem((it) => it.format === 'pub_nostalgia' && Boolean(it.nostalgiaArtId));
+    if (!pickedVisual) {
+      pickItem((it) => it.format === 'pub_nostalgia');
+    }
   }
 
   // 2. Include any custom AI prompts without repeating formats prematurely

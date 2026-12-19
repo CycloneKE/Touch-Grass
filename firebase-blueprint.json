@@ -141,6 +141,28 @@
       },
       "required": ["uid", "displayName", "email", "avatarId", "authProvider", "gamesPlayed", "winsCount", "createdAt", "updatedAt"]
     },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable per-player completed match record stored in /users/{userId}/matches/{matchId} for profile history and stats.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["tv_room", "pass_and_play", "daily_solo", "friend_duel", "tile_reveal", "bracket"], "maxLength": 24 },
+        "packId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9_\\-]+$" },
+        "packTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "locale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "score": { "type": "number" },
+        "rank": { "type": "number" },
+        "playerCount": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "answeredCount": { "type": "number" },
+        "isWin": { "type": "boolean" },
+        "durationSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "mode", "packId", "packTitle", "locale", "score", "rank", "playerCount", "correctCount", "answeredCount", "isWin", "durationSeconds", "createdAt"]
+    },
     "DailyLeaderboardEntry": {
       "title": "DailyLeaderboardEntry",
       "description": "Global Daily Solo Sheng & Trivia Challenge streak and score entry across Kenya and the diaspora.",
@@ -162,12 +184,230 @@
         "updatedAt": { "type": "number" }
       },
       "required": ["id", "friendCode", "displayName", "avatarId", "regionGroup", "regionLabel", "currentStreak", "bestStreak", "totalDaysPlayed", "lastCompletedDate", "lastScore", "lastCorrectCount", "lastTotalQuestions", "updatedAt"]
+    },
+    "SupportedLocale": {
+      "title": "SupportedLocale",
+      "description": "Registry entry for a regional East African language or dialect with BCP-47 tag and fallback chain.",
+      "type": "object",
+      "properties": {
+        "locale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "nativeName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "script": { "type": "string", "enum": ["Latn", "Ethi", "Arab"], "maxLength": 8 },
+        "direction": { "type": "string", "enum": ["ltr", "rtl"], "maxLength": 4 },
+        "fallbackChain": { "type": "array", "description": "Bounded (<= 4) ordered BCP-47 locale tags ending in en." },
+        "primaryCountries": { "type": "array", "description": "Bounded (<= 10) ISO-3166 country codes where the language is widely spoken." },
+        "isActive": { "type": "boolean" },
+        "isBeta": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["locale", "nameEn", "nativeName", "script", "direction", "fallbackChain", "primaryCountries", "isActive", "isBeta", "displayOrder", "updatedAt"]
+    },
+    "RegionTaxonomy": {
+      "title": "RegionTaxonomy",
+      "description": "Hierarchical East African geographic taxonomy (region -> country -> county/district).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentCode": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "level": { "type": "string", "enum": ["region", "country", "county"], "maxLength": 12 },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "nativeNames": { "type": "object", "description": "Locale-keyed native display names (bounded <= 12 keys)." },
+        "defaultLocales": { "type": "array", "description": "Bounded (<= 6) primary locale tags spoken in this area." },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "level", "nameEn", "defaultLocales", "isActive", "updatedAt"]
+    },
+    "ContentMedia": {
+      "title": "ContentMedia",
+      "description": "External visual or audio asset metadata with attribution and license info (no binary blobs).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["image", "svg", "audio"], "maxLength": 12 },
+        "publicUrl": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "storagePath": { "type": "string", "maxLength": 240 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "4:3", "1:1", "3:4"], "maxLength": 8 },
+        "tileRevealGroup": { "type": "string", "enum": ["none", "kenyan_billboard", "cartoon_prop", "landmark"], "maxLength": 24 },
+        "creatorCredit": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "licenseName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "licenseUrl": { "type": "string", "maxLength": 240 },
+        "altTextByLocale": { "type": "object", "description": "Locale-keyed accessible alt descriptions." },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "publicUrl", "aspectRatio", "tileRevealGroup", "creatorCredit", "licenseName", "isActive", "createdAt", "updatedAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Language-agnostic polymorphic envelope for East African trivia, local riddles, and icebreaker challenges. Translations live in the translations/{locale} subcollection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["trivia", "riddle", "icebreaker"], "maxLength": 16 },
+        "format": { "type": "string", "enum": ["kitendawili", "sheng_bluff", "kcpe_revenge", "matatu_madness", "mama_mboga", "name_the_jam", "county_clash", "una_uhakika", "pub_nostalgia", "icebreaker"], "maxLength": 24 },
+        "status": { "type": "string", "enum": ["draft", "in_review", "published", "archived"], "maxLength": 16 },
+        "tier": { "type": "string", "enum": ["rahisi", "kati", "ngumu"], "maxLength": 12 },
+        "easinessScore": { "type": "number", "description": "1 (Hardcore) to 5 (Very Easy) integer rating." },
+        "defaultLocale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "availableLocales": { "type": "array", "description": "Bounded (<= 20) locale tags that have published translations." },
+        "countryCodes": { "type": "array", "description": "Bounded (<= 10) ISO-3166 country codes (e.g., KE, TZ, UG, RW)." },
+        "regionCodes": { "type": "array", "description": "Bounded (<= 12) regional/county taxonomy codes (e.g., KE-047)." },
+        "originCommunity": { "type": "string", "maxLength": 40 },
+        "modes": { "type": "array", "description": "Bounded (<= 3) allowed play modes: couples, squad, big_room." },
+        "occasions": { "type": "array", "description": "Bounded (<= 5) occasions: couples, squad, family, icebreaker, pub." },
+        "energies": { "type": "array", "description": "Bounded (<= 3) energy tiers: chill, lit, savage." },
+        "tags": { "type": "array", "description": "Bounded (<= 10) lowercase discovery tags." },
+        "isSpicy": { "type": "boolean" },
+        "requiresAgeGate": { "type": "boolean" },
+        "canonicalPromptPreview": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "canonicalAnswerPreview": { "type": "string", "maxLength": 80 },
+        "correctOptionIndex": { "type": "number", "description": "0-based index of the correct option across aligned translations (-1 for open-ended/icebreaker)." },
+        "mediaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "sourceAttribution": { "type": "string", "maxLength": 200 },
+        "contributorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "triviaMeta": { "type": "object", "description": "Trivia-specific structured metadata (answerType, twistKind, numericAnswer, unit, scoreScale, category, musicTheme, musicEra, tileReveal)." },
+        "riddleMeta": { "type": "object", "description": "Riddle-specific structured metadata (tradition, riddleType, hasCallResponse, oralSource, literalEnglishOrigin)." },
+        "icebreakerMeta": { "type": "object", "description": "Icebreaker-specific structured metadata (subType, minPlayers, maxPlayers, estimatedSeconds, requiresPartnerSync, followUpAllowed)." },
+        "schemaVersion": { "type": "number" },
+        "version": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "format", "status", "tier", "easinessScore", "defaultLocale", "availableLocales", "countryCodes", "regionCodes", "modes", "occasions", "energies", "tags", "isSpicy", "requiresAgeGate", "canonicalPromptPreview", "correctOptionIndex", "schemaVersion", "version", "createdByUid", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "ContentTranslation": {
+      "title": "ContentTranslation",
+      "description": "Localized text document stored at /content_items/{itemId}/translations/{locale} so adding regional languages never bloats the parent record.",
+      "type": "object",
+      "properties": {
+        "locale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "baseLocale": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 420 },
+        "alternatePhrasing": { "type": "string", "maxLength": 280 },
+        "options": { "type": "array", "description": "Bounded (<= 6) aligned answer choices in this locale." },
+        "answer": { "type": "string", "maxLength": 180 },
+        "acceptedKeywords": { "type": "array", "description": "Bounded (<= 20) alternative accepted spellings/synonyms." },
+        "hint": { "type": "string", "maxLength": 200 },
+        "culturalNote": { "type": "string", "maxLength": 480 },
+        "riddleCall": { "type": "string", "maxLength": 80 },
+        "riddleResponse": { "type": "string", "maxLength": 80 },
+        "pronunciationGuide": { "type": "string", "maxLength": 200 },
+        "translationStatus": { "type": "string", "enum": ["machine_draft", "community_suggested", "native_reviewed", "verified"], "maxLength": 24 },
+        "isCanonical": { "type": "boolean" },
+        "containsSlang": { "type": "boolean" },
+        "regionSpecific": { "type": "boolean" },
+        "translatorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "reviewedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "reviewerNote": { "type": "string", "maxLength": 260 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["locale", "prompt", "options", "acceptedKeywords", "culturalNote", "translationStatus", "isCanonical", "containsSlang", "regionSpecific", "updatedAt"]
+    },
+    "ContentRevision": {
+      "title": "ContentRevision",
+      "description": "Immutable editorial audit log entry at /content_items/{itemId}/revisions/{revisionId}.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "number" },
+        "changeType": { "type": "string", "enum": ["create", "edit_metadata", "edit_translation", "status_change", "archive"], "maxLength": 24 },
+        "locale": { "type": "string", "maxLength": 16 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "editorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "version", "changeType", "summary", "editorUid", "createdAt"]
+    },
+    "ContentPack": {
+      "title": "ContentPack",
+      "description": "Curated playable bundle of trivia, riddles, and icebreakers with localized titles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"], "maxLength": 16 },
+        "defaultLocale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleByLocale": { "type": "object", "description": "Locale-keyed pack titles." },
+        "descriptionByLocale": { "type": "object", "description": "Locale-keyed pack descriptions." },
+        "countryScope": { "type": "array", "description": "Bounded (<= 10) ISO-3166 country codes." },
+        "availableLocales": { "type": "array", "description": "Bounded (<= 20) supported locale codes in this pack." },
+        "coverMediaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "isFeatured": { "type": "boolean" },
+        "isSeasonal": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "status", "defaultLocale", "titleByLocale", "descriptionByLocale", "countryScope", "availableLocales", "isFeatured", "isSeasonal", "displayOrder", "itemCount", "createdAt", "updatedAt"]
+    },
+    "ContentPackItem": {
+      "title": "ContentPackItem",
+      "description": "Ordered membership join record at /content_packs/{packId}/items/{itemId}.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sortOrder": { "type": "number" },
+        "weight": { "type": "number" },
+        "roundSlot": { "type": "string", "enum": ["any", "opener", "mid", "finale", "tiebreaker"], "maxLength": 16 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "sortOrder", "weight", "roundSlot", "addedAt"]
+    },
+    "ContentSubmission": {
+      "title": "ContentSubmission",
+      "description": "PII-free intake queue for community-submitted trivia, riddles, icebreakers, and regional translations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submissionType": { "type": "string", "enum": ["new_item", "translation"], "maxLength": 16 },
+        "targetItemId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "kind": { "type": "string", "enum": ["trivia", "riddle", "icebreaker"], "maxLength": 16 },
+        "locale": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 8, "pattern": "^[A-Z]{2}$" },
+        "originCommunity": { "type": "string", "maxLength": 40 },
+        "prompt": { "type": "string", "minLength": 6, "maxLength": 420 },
+        "answer": { "type": "string", "maxLength": 180 },
+        "options": { "type": "array", "description": "Bounded (<= 4) optional choices." },
+        "culturalNote": { "type": "string", "maxLength": 480 },
+        "sourceNote": { "type": "string", "maxLength": 200 },
+        "consentConfirmed": { "type": "boolean" },
+        "submitterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contributorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "maxLength": 16 },
+        "moderatorNote": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "submissionType", "kind", "locale", "countryCode", "prompt", "options", "culturalNote", "consentConfirmed", "submitterUid", "status", "createdAt", "updatedAt"]
+    },
+    "ContentMetrics": {
+      "title": "ContentMetrics",
+      "description": "Decoupled per-item telemetry counters stored separately from content_items to eliminate hot-doc rewrites.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playCount": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "skipCount": { "type": "number" },
+        "reportCount": { "type": "number" },
+        "observedEasiness": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "playCount", "correctCount", "skipCount", "reportCount", "updatedAt"]
     }
   },
   "firestore": {
     "/community_riddles/{riddleId}": {
       "schema": { "$ref": "#/entities/CommunityRiddle" },
-      "description": "Moderated community-submitted riddles (pending, approved, rejected)."
+      "description": "Legacy moderated community-submitted riddles (server-managed)."
     },
     "/contributors/{contributorId}": {
       "schema": { "$ref": "#/entities/ContributorProfile" },
@@ -197,9 +437,53 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private authenticated player profiles (strictly owner-only read/write)."
     },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Immutable owner-only match history records backing player stats, favorite packs, and badges."
+    },
     "/daily_leaderboard/{entryId}": {
       "schema": { "$ref": "#/entities/DailyLeaderboardEntry" },
       "description": "Global Daily Solo Challenge streak & score leaderboard managed via Express API."
+    },
+    "/supported_locales/{locale}": {
+      "schema": { "$ref": "#/entities/SupportedLocale" },
+      "description": "Regional East African language & dialect registry with BCP-47 fallback chains."
+    },
+    "/regions/{regionCode}": {
+      "schema": { "$ref": "#/entities/RegionTaxonomy" },
+      "description": "East African geographic taxonomy (region -> country -> county/district)."
+    },
+    "/content_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/ContentMedia" },
+      "description": "External image, SVG, and audio metadata with creator attribution and license URLs."
+    },
+    "/content_items/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Polymorphic core catalog for trivia, local riddles, and icebreaker challenges."
+    },
+    "/content_items/{itemId}/translations/{locale}": {
+      "schema": { "$ref": "#/entities/ContentTranslation" },
+      "description": "Scalable per-language translation subcollection supporting English, Swahili, Sheng, Luganda, Kikuyu, Luo, Kamba, Luhya, Kalenjin, Maasai, Somali, Kinyarwanda, and Amharic."
+    },
+    "/content_items/{itemId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/ContentRevision" },
+      "description": "Append-only editorial revision history for audit and rollback."
+    },
+    "/content_packs/{packId}": {
+      "schema": { "$ref": "#/entities/ContentPack" },
+      "description": "Curated playable bundles with localized titles and descriptions."
+    },
+    "/content_packs/{packId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentPackItem" },
+      "description": "Ordered join subcollection mapping content items into packs without unbounded arrays."
+    },
+    "/content_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ContentSubmission" },
+      "description": "PII-free intake queue for community-submitted items and translations."
+    },
+    "/content_metrics/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentMetrics" },
+      "description": "Decoupled play/accuracy/skip counters so gameplay telemetry never rewrites catalog documents."
     }
   }
 }

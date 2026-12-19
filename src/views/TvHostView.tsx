@@ -19,6 +19,13 @@ import {
   SlidersHorizontal,
   ChevronDown,
   Music,
+  Pause,
+  Megaphone,
+  PartyPopper,
+  Users,
+  Shuffle,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
@@ -56,6 +63,9 @@ const RoundFormatIllustration = lazy(() =>
 );
 const PubNostalgiaMedia = lazy(() =>
   import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+);
+const TileRevealBoard = lazy(() =>
+  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
 );
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
@@ -219,6 +229,10 @@ function TvVisual({
   answer,
   languageMix,
   compact = false,
+  tileRevealState,
+  revealAll = false,
+  multiplier = 1,
+  onRevealTile,
 }: {
   prompt: TvPrompt;
   landmark: ReturnType<typeof matchCountyLandmark>;
@@ -226,6 +240,10 @@ function TvVisual({
   languageMix?: LanguageMix;
   /** Smaller panel, so a long list of results below it still fits without scrolling. */
   compact?: boolean;
+  tileRevealState?: PublicRoomState['tileRevealState'];
+  revealAll?: boolean;
+  multiplier?: number;
+  onRevealTile?: (tileIndex?: number) => void;
 }) {
   return (
     <div
@@ -239,6 +257,19 @@ function TvVisual({
           <CountyThemePanel category={prompt.category ?? 'Geography'} />
         ) : prompt.format === 'name_the_jam' ? (
           <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
+        ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && prompt.tileReveal ? (
+          <TileRevealBoard
+            artId={prompt.nostalgiaArtId}
+            revealedIndices={tileRevealState?.revealedIndices ?? []}
+            totalTiles={tileRevealState?.totalTiles ?? 9}
+            revealAll={revealAll}
+            multiplier={multiplier}
+            languageMix={languageMix}
+            interactive={!revealAll && Boolean(onRevealTile)}
+            onRevealTile={onRevealTile ? (idx) => onRevealTile(idx) : undefined}
+            onRevealNext={onRevealTile ? () => onRevealTile() : undefined}
+            compact={compact}
+          />
         ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId ? (
           <PubNostalgiaMedia artId={prompt.nostalgiaArtId} languageMix={languageMix} compact={compact} />
         ) : prompt.format === 'kitendawili' && answer ? (
@@ -266,9 +297,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   const [muted, setMuted] = useState(() => soundFx.isMuted());
   const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
+  const [voiceEnabled, setVoiceEnabled] = useState(() => soundFx.isVoiceEnabled());
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [lobbyToolsOpen, setLobbyToolsOpen] = useState(false);
+  const [hypeBanner, setHypeBanner] = useState<string | null>(null);
+  const lastHypeIdRef = useRef<number>(0);
 
   // AI Custom Round Generator state (preview -> host approval required)
   const [aiTopic, setAiTopic] = useState('');
@@ -336,8 +370,20 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   }, [roomState]);
 
   useEffect(() => {
-    if (!roomState?.timerEndsAt) {
-      setSecondsLeft(0);
+    const hype = roomState?.hypeEvent;
+    if (!hype || hype.id === lastHypeIdRef.current) return;
+    lastHypeIdRef.current = hype.id;
+    if (hype.kind === 'horn') soundFx.playHornHype();
+    else if (hype.kind === 'buzzer') soundFx.playBuzzer();
+    else soundFx.playCrowdCheer();
+    setHypeBanner(hype.label);
+    const id = window.setTimeout(() => setHypeBanner(null), 1800);
+    return () => window.clearTimeout(id);
+  }, [roomState?.hypeEvent]);
+
+  useEffect(() => {
+    if (!roomState?.timerEndsAt || roomState.isPaused) {
+      if (!roomState?.isPaused) setSecondsLeft(0);
       return;
     }
     const updateTimer = () => {
@@ -346,12 +392,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       if (rem > 0 && rem <= 5 && rem !== lastTickSec.current && roomState.phase === 'QUESTION_ACTIVE') {
         lastTickSec.current = rem;
         soundFx.playTick();
+        soundFx.speakCountdown(rem, roomState.languageMix);
       }
     };
     updateTimer();
     const interval = setInterval(updateTimer, 250);
     return () => clearInterval(interval);
-  }, [roomState?.timerEndsAt, roomState?.phase]);
+  }, [roomState?.timerEndsAt, roomState?.phase, roomState?.isPaused, roomState?.languageMix]);
 
   const handleToggleMute = () => {
     const next = soundFx.toggleMute();
@@ -361,6 +408,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const handleToggleBeat = () => {
     const next = soundFx.togglePartyBeat();
     setBeatEnabled(next);
+  };
+
+  const handleToggleVoice = () => {
+    const next = soundFx.toggleVoice();
+    setVoiceEnabled(next);
   };
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -580,9 +632,29 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         isScrollLockedPhase ? 'h-dvh overflow-hidden' : 'min-h-screen'
       } relative bg-[#13110f] text-[#f6f2ea] tv-safe-zone flex flex-col justify-between gap-4`}
     >
-      <div className="fixed inset-0 pointer-events-none z-0">
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="ambiance-orb-primary absolute -top-32 -left-24 w-[42rem] h-[42rem] rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(224,159,62,0.16) 0%, rgba(224,159,62,0) 70%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="ambiance-orb-secondary absolute -bottom-36 -right-24 w-[40rem] h-[40rem] rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(45,147,108,0.14) 0%, rgba(45,147,108,0) 70%)',
+          }}
+        />
         <KitengeBackdrop opacity={0.05} />
       </div>
+
+      {hypeBanner && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-2xl bg-[#e09f3e] text-[#13110f] font-display font-extrabold text-2xl tracking-wide shadow-2xl score-pop-anim">
+          {hypeBanner}
+        </div>
+      )}
 
       {showIntroOverlay && prompt && (
         <Suspense fallback={null}>
@@ -635,6 +707,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea] ${FOCUS_RING}`}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+          <button
+            onClick={handleToggleVoice}
+            aria-label={voiceEnabled ? 'Turn off voice countdown' : 'Turn on voice countdown'}
+            title="Spoken Countdown"
+            className={`min-h-[2.6rem] min-w-[2.6rem] px-2.5 flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+              voiceEnabled && !muted
+                ? 'bg-[#e09f3e]/15 border-[#e09f3e]/40 text-[#e09f3e]'
+                : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+            } ${FOCUS_RING}`}
+          >
+            {voiceEnabled && !muted ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
           </button>
           <button
             onClick={handleToggleBeat}
@@ -977,7 +1061,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           {/* Right: Players Grid & Start Button */}
           <div className="lg:col-span-7 flex flex-col justify-between space-y-6 bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 sm:p-8 min-h-[420px]">
             <div className="space-y-5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold font-display text-[#f6f2ea]">
                     Players in the Room ({roomState.players.length})
@@ -992,7 +1076,48 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       : 'Big Room (up to 8 stage players + audience crowd mode)'}
                   </p>
                 </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => sendMessage({ type: 'host:toggle_team_mode', hostSecret })}
+                    className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                      roomState.teamMode?.enabled
+                        ? 'bg-[#e09f3e]/20 border-[#e09f3e]/60 text-[#e09f3e]'
+                        : 'bg-[#13110f] border-[#f6f2ea]/15 text-[#a89f91] hover:text-[#f6f2ea]'
+                    }`}
+                  >
+                    <Users className="w-4 h-4" />
+                    {roomState.teamMode?.enabled ? 'Teams: ON' : 'Team vs Team'}
+                  </button>
+                  {roomState.teamMode?.enabled && roomState.players.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={() => sendMessage({ type: 'host:shuffle_teams', hostSecret })}
+                      className="min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/60 flex items-center gap-1.5"
+                    >
+                      <Shuffle className="w-3.5 h-3.5" />
+                      Shuffle
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {roomState.teamMode?.enabled && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="px-4 py-2.5 rounded-xl bg-[#e09f3e]/12 border border-[#e09f3e]/40 flex items-center justify-between">
+                    <span className="text-sm font-bold text-[#e09f3e]">{roomState.teamMode.names.A}</span>
+                    <span className="text-xs font-mono-tabular text-[#f6f2ea]">
+                      {Object.values(roomState.teamMode.assignments).filter((t) => t === 'A').length} players
+                    </span>
+                  </div>
+                  <div className="px-4 py-2.5 rounded-xl bg-[#1b9aaa]/15 border border-[#1b9aaa]/45 flex items-center justify-between">
+                    <span className="text-sm font-bold text-[#5bd1df]">{roomState.teamMode.names.B}</span>
+                    <span className="text-xs font-mono-tabular text-[#f6f2ea]">
+                      {Object.values(roomState.teamMode.assignments).filter((t) => t === 'B').length} players
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {roomState.players.length === 0 ? (
                 <div className="py-16 text-center space-y-2 border border-dashed border-[#f6f2ea]/15 rounded-xl">
@@ -1004,20 +1129,48 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {roomState.players.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center gap-3 p-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/10"
-                    >
-                      <AvatarMark avatarId={p.avatarId} size={48} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-lg font-semibold text-[#f6f2ea] truncate">{p.name}</p>
-                        <p className="text-sm text-[#a89f91]">
-                          {p.connected ? (p.spiceOptIn ? 'Ready · Spice On' : 'Ready') : 'Reconnecting'}
-                        </p>
+                  {roomState.players.map((p) => {
+                    const team = roomState.teamMode?.assignments[p.id];
+                    return (
+                      <div
+                        key={p.id}
+                        className={`flex items-center gap-3 p-3.5 rounded-xl bg-[#13110f] border ${
+                          roomState.teamMode?.enabled
+                            ? team === 'B'
+                              ? 'border-[#1b9aaa]/55'
+                              : 'border-[#e09f3e]/55'
+                            : 'border-[#f6f2ea]/10'
+                        }`}
+                      >
+                        <AvatarMark avatarId={p.avatarId} size={48} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-lg font-semibold text-[#f6f2ea] truncate">{p.name}</p>
+                          {roomState.teamMode?.enabled ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                sendMessage({
+                                  type: 'host:assign_team',
+                                  hostSecret,
+                                  playerId: p.id,
+                                  team: team === 'B' ? 'A' : 'B',
+                                })
+                              }
+                              className={`text-xs font-semibold hover:underline ${
+                                team === 'B' ? 'text-[#5bd1df]' : 'text-[#e09f3e]'
+                              }`}
+                            >
+                              {team === 'B' ? roomState.teamMode.names.B : roomState.teamMode.names.A} · Swap
+                            </button>
+                          ) : (
+                            <p className="text-sm text-[#a89f91]">
+                              {p.connected ? (p.spiceOptIn ? 'Ready · Spice On' : 'Ready') : 'Reconnecting'}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1170,6 +1323,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 prompt={prompt}
                 landmark={countyLandmark}
                 languageMix={roomState.languageMix}
+                tileRevealState={roomState.tileRevealState}
+                multiplier={roomState.isDoublePoints ? 2 : 1}
+                onRevealTile={
+                  prompt.tileReveal
+                    ? (tileIndex) =>
+                        sendMessage({
+                          type: 'host:reveal_tile',
+                          hostSecret,
+                          tileIndex,
+                        })
+                    : undefined
+                }
               />
             </div>
 
@@ -1219,7 +1384,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </div>
           </FitToHeight>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#f6f2ea]/10 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#f6f2ea]/10 shrink-0">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
               {roomState.players.map((p) => (
                 <PlayerStatusChip key={p.id} player={p} compact={roomState.players.length > 5} />
@@ -1229,12 +1394,51 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </span>
             </div>
             <div className="flex flex-col items-end gap-1.5">
-              <button
-                onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
-                className={`min-h-[2.75rem] px-5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap ${FOCUS_RING}`}
-              >
-                Reveal Early
-              </button>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => sendMessage({ type: 'host:pause_timer', hostSecret })}
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
+                    roomState.isPaused
+                      ? 'bg-[#e09f3e] text-[#13110f] border-[#e09f3e]'
+                      : 'bg-[#201d1a] text-[#f6f2ea] border-[#f6f2ea]/20 hover:border-[#e09f3e]/60'
+                  }`}
+                >
+                  {roomState.isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+                  {roomState.isPaused ? 'Resume' : 'Pause'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendMessage({ type: 'host:extend_timer', hostSecret, ms: 10000 })}
+                  className="min-h-[44px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-xs font-mono-tabular font-bold text-[#f6f2ea] hover:border-[#e09f3e]/60 whitespace-nowrap"
+                >
+                  +10s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendMessage({ type: 'host:trigger_hype', hostSecret, kind: 'cheer' })}
+                  aria-label="Play crowd cheer"
+                  title="Crowd Cheer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-[#e09f3e] hover:bg-[#e09f3e]/15 flex items-center justify-center"
+                >
+                  <PartyPopper className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendMessage({ type: 'host:trigger_hype', hostSecret, kind: 'horn' })}
+                  aria-label="Play airhorn hype"
+                  title="Airhorn"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-[#f26419] hover:bg-[#f26419]/15 flex items-center justify-center"
+                >
+                  <Megaphone className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
+                  className={`min-h-[44px] px-5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] whitespace-nowrap ${FOCUS_RING}`}
+                >
+                  Reveal Early
+                </button>
+              </div>
               <KeyHint phase={roomState.phase} />
             </div>
           </div>
@@ -1338,6 +1542,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       landmark={countyLandmark}
                       answer={roomState.reveal.correctAnswer}
                       languageMix={roomState.languageMix}
+                      tileRevealState={roomState.tileRevealState}
+                      revealAll={Boolean(prompt.tileReveal)}
+                      multiplier={roomState.isDoublePoints ? 2 : 1}
                       compact={roomState.reveal.winners.length > 2}
                     />
                   </div>
@@ -1420,6 +1627,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </span>
             </div>
 
+            {roomState.teamMode?.enabled && (
+              <div className="grid grid-cols-2 gap-4 shrink-0">
+                <div className="px-5 py-3.5 rounded-2xl bg-[#e09f3e]/14 border border-[#e09f3e]/50 flex items-center justify-between">
+                  <span className="text-xl font-display font-bold text-[#e09f3e]">{roomState.teamMode.names.A}</span>
+                  <span className="font-mono-tabular text-3xl font-extrabold text-[#f6f2ea]">{roomState.teamMode.scores.A}</span>
+                </div>
+                <div className="px-5 py-3.5 rounded-2xl bg-[#1b9aaa]/16 border border-[#1b9aaa]/55 flex items-center justify-between">
+                  <span className="text-xl font-display font-bold text-[#5bd1df]">{roomState.teamMode.names.B}</span>
+                  <span className="font-mono-tabular text-3xl font-extrabold text-[#f6f2ea]">{roomState.teamMode.scores.B}</span>
+                </div>
+              </div>
+            )}
+
             <FitToHeight>
               <div className={`flex flex-col ${dense ? 'gap-2' : 'gap-3'}`}>
                 {ranked.map(({ player: p, rank }) => (
@@ -1496,8 +1716,22 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               <Crown className="w-9 h-9 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
               <p className="text-sm font-semibold text-[#e09f3e]">Game Night Complete</p>
               <h1 className="text-4xl sm:text-6xl font-extrabold font-display text-[#f6f2ea]">
-                {championHeadline(champions, 'takes the crown!')}
+                {roomState.teamMode?.enabled
+                  ? roomState.teamMode.scores.A === roomState.teamMode.scores.B
+                    ? `${roomState.teamMode.names.A} & ${roomState.teamMode.names.B} Tie!`
+                    : `${
+                        roomState.teamMode.scores.A > roomState.teamMode.scores.B
+                          ? roomState.teamMode.names.A
+                          : roomState.teamMode.names.B
+                      } Wins!`
+                  : championHeadline(champions, 'takes the crown!')}
               </h1>
+              {roomState.teamMode?.enabled && (
+                <p className="font-mono-tabular text-lg text-[#f6f2ea]/85 pt-1">
+                  {roomState.teamMode.names.A}: {roomState.teamMode.scores.A} pts · {roomState.teamMode.names.B}:{' '}
+                  {roomState.teamMode.scores.B} pts
+                </p>
+              )}
             </div>
 
             <Suspense fallback={null}>

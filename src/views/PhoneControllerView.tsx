@@ -25,6 +25,9 @@ const RiddleAnswerArt = lazy(() =>
 const PubNostalgiaMedia = lazy(() =>
   import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
 );
+const TileRevealBoard = lazy(() =>
+  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
+);
 import {
   getOrCreateDeviceId,
   hasConfirmed18Plus,
@@ -249,6 +252,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       const roundResult = myRoundOutcome(roomState.reveal, me.id, me.lastPointsDelta);
       if (roundResult.kind === 'scored') {
         soundFx.playCorrect();
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate([25, 45, 25]);
+        }
       } else {
         soundFx.playWrong();
       }
@@ -540,10 +546,35 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <div className="my-auto text-center text-sm text-[#a89f91]">{copy.syncing}</div>
         )}
 
+        {/* Team Mode Banner */}
+        {roomState?.teamMode?.enabled && (() => {
+          const myTeam = roomState.teamMode.assignments[me.id] ?? 'A';
+          const myTeamName = myTeam === 'B' ? roomState.teamMode.names.B : roomState.teamMode.names.A;
+          const myTeamScore = myTeam === 'B' ? roomState.teamMode.scores.B : roomState.teamMode.scores.A;
+          return (
+            <div
+              className={`-mx-4 -mt-5 px-4 py-1.5 flex items-center justify-between text-xs font-semibold border-b ${
+                myTeam === 'B'
+                  ? 'bg-[#1b9aaa]/15 border-[#1b9aaa]/35 text-[#5bd1df]'
+                  : 'bg-[#e09f3e]/15 border-[#e09f3e]/35 text-[#e09f3e]'
+              }`}
+            >
+              <span>{myTeamName}</span>
+              <span className="font-mono-tabular text-[#f6f2ea]">{myTeamScore} pts</span>
+            </div>
+          );
+        })()}
+
         {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
         {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
           <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-[#13110f]/95 backdrop-blur-md">
-            <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
+            {roomState.isPaused ? (
+              <div className="py-1 text-center text-xs font-mono uppercase tracking-[0.2em] text-[#e09f3e]">
+                Paused by Host
+              </div>
+            ) : (
+              <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
+            )}
           </div>
         )}
 
@@ -755,11 +786,22 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
               {prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
                 <Suspense fallback={null}>
-                  <div className="mx-auto w-full" style={{ maxWidth: '34dvh' }}>
-                    <PubNostalgiaMedia
-                      artId={prompt.nostalgiaArtId}
-                      languageMix={roomState.languageMix}
-                    />
+                  <div className="mx-auto w-full" style={{ maxWidth: prompt.tileReveal ? '40dvh' : '34dvh' }}>
+                    {prompt.tileReveal && roomState.tileRevealState ? (
+                      <TileRevealBoard
+                        artId={prompt.nostalgiaArtId}
+                        revealedIndices={roomState.tileRevealState.revealedIndices}
+                        totalTiles={roomState.tileRevealState.totalTiles}
+                        multiplier={roomState.isDoublePoints ? 2 : 1}
+                        languageMix={roomState.languageMix}
+                        compact
+                      />
+                    ) : (
+                      <PubNostalgiaMedia
+                        artId={prompt.nostalgiaArtId}
+                        languageMix={roomState.languageMix}
+                      />
+                    )}
                   </div>
                 </Suspense>
               )}
@@ -973,11 +1015,22 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {prompt?.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
                   <Suspense fallback={null}>
                     <div className="mx-auto w-full" style={{ maxWidth: '28dvh' }}>
-                      <PubNostalgiaMedia
-                        artId={prompt.nostalgiaArtId}
-                        languageMix={roomState.languageMix}
-                        compact
-                      />
+                      {prompt.tileReveal ? (
+                        <TileRevealBoard
+                          artId={prompt.nostalgiaArtId}
+                          revealedIndices={roomState.tileRevealState?.revealedIndices ?? []}
+                          totalTiles={roomState.tileRevealState?.totalTiles ?? 9}
+                          revealAll
+                          languageMix={roomState.languageMix}
+                          compact
+                        />
+                      ) : (
+                        <PubNostalgiaMedia
+                          artId={prompt.nostalgiaArtId}
+                          languageMix={roomState.languageMix}
+                          compact
+                        />
+                      )}
                     </div>
                   </Suspense>
                 )}

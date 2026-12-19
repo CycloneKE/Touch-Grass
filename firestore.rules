@@ -6,9 +6,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // -----------------------------------------------------------------------
     // Global Primitives
+    // -----------------------------------------------------------------------
     function isValidId(id) {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalId(val) {
+      return val is string && val.size() <= 128 && val.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+
+    function isValidLocale(locale) {
+      return locale is string && locale.size() >= 2 && locale.size() <= 16 && locale.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
@@ -23,14 +33,37 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isVerifiedOwner(userId) {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
+      return isVerifiedUser()
         && isValidId(userId)
         && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isNonEmptyBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() > 0
+        && arr.size() <= maxLen
+        && arr[0] is string;
+    }
+
+    // -----------------------------------------------------------------------
     // Validation Blueprint: UserProfile
+    // -----------------------------------------------------------------------
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll([
           'uid',
@@ -84,7 +117,498 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // -----------------------------------------------------------------------
+    // Validation Blueprint: MatchRecord
+    // -----------------------------------------------------------------------
+    function isValidMatchRecord(data, userId, matchId) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'mode',
+          'packId',
+          'packTitle',
+          'locale',
+          'score',
+          'rank',
+          'playerCount',
+          'correctCount',
+          'answeredCount',
+          'isWin',
+          'durationSeconds',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'mode',
+          'packId',
+          'packTitle',
+          'locale',
+          'score',
+          'rank',
+          'playerCount',
+          'correctCount',
+          'answeredCount',
+          'isWin',
+          'durationSeconds',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == matchId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.mode is string
+        && data.mode in ['tv_room', 'pass_and_play', 'daily_solo', 'friend_duel', 'tile_reveal', 'bracket']
+        && data.packId is string && data.packId.size() >= 1 && data.packId.size() <= 64 && data.packId.matches('^[a-z0-9_\\-]+$')
+        && data.packTitle is string && data.packTitle.size() >= 1 && data.packTitle.size() <= 80
+        && isValidLocale(data.locale)
+        && data.score is int && data.score >= 0 && data.score <= 100000
+        && data.rank is int && data.rank >= 1 && data.rank <= 100
+        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 100
+        && data.rank <= data.playerCount
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200
+        && data.answeredCount is int && data.answeredCount >= 0 && data.answeredCount <= 200
+        && data.correctCount <= data.answeredCount
+        && data.isWin is bool
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.createdAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints: Multilingual East African Content Schema
+    // -----------------------------------------------------------------------
+    function isValidSupportedLocale(data, localeId) {
+      return data.keys().hasAll([
+          'locale',
+          'nameEn',
+          'nativeName',
+          'script',
+          'direction',
+          'fallbackChain',
+          'primaryCountries',
+          'isActive',
+          'isBeta',
+          'displayOrder',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'locale',
+          'nameEn',
+          'nativeName',
+          'script',
+          'direction',
+          'fallbackChain',
+          'primaryCountries',
+          'isActive',
+          'isBeta',
+          'displayOrder',
+          'updatedAt'
+        ])
+        && isValidLocale(data.locale)
+        && data.locale == localeId
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 48
+        && data.nativeName is string && data.nativeName.size() >= 1 && data.nativeName.size() <= 48
+        && data.script is string && data.script in ['Latn', 'Ethi', 'Arab']
+        && data.direction is string && data.direction in ['ltr', 'rtl']
+        && isNonEmptyBoundedStringList(data.fallbackChain, 4)
+        && isNonEmptyBoundedStringList(data.primaryCountries, 10)
+        && data.isActive is bool
+        && data.isBeta is bool
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegionTaxonomy(data, regionCode) {
+      return data.keys().hasAll([
+          'code',
+          'level',
+          'nameEn',
+          'defaultLocales',
+          'isActive',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code',
+          'parentCode',
+          'level',
+          'nameEn',
+          'nativeNames',
+          'defaultLocales',
+          'isActive',
+          'updatedAt'
+        ])
+        && isValidLocale(data.code)
+        && data.code == regionCode
+        && (!('parentCode' in data) || isValidOptionalId(data.parentCode))
+        && data.level is string && data.level in ['region', 'country', 'county']
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 64
+        && (!('nativeNames' in data) || (data.nativeNames is map && data.nativeNames.keys().size() <= 12))
+        && isNonEmptyBoundedStringList(data.defaultLocales, 6)
+        && data.isActive is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentMedia(data, mediaId) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'publicUrl',
+          'aspectRatio',
+          'tileRevealGroup',
+          'creatorCredit',
+          'licenseName',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'publicUrl',
+          'storagePath',
+          'aspectRatio',
+          'tileRevealGroup',
+          'creatorCredit',
+          'licenseName',
+          'licenseUrl',
+          'altTextByLocale',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == mediaId
+        && data.kind is string && data.kind in ['image', 'svg', 'audio']
+        && data.publicUrl is string && data.publicUrl.size() >= 1 && data.publicUrl.size() <= 320
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 240))
+        && data.aspectRatio is string && data.aspectRatio in ['16:9', '4:3', '1:1', '3:4']
+        && data.tileRevealGroup is string && data.tileRevealGroup in ['none', 'kenyan_billboard', 'cartoon_prop', 'landmark']
+        && data.creatorCredit is string && data.creatorCredit.size() >= 1 && data.creatorCredit.size() <= 120
+        && data.licenseName is string && data.licenseName.size() >= 1 && data.licenseName.size() <= 80
+        && (!('licenseUrl' in data) || (data.licenseUrl is string && data.licenseUrl.size() <= 240))
+        && (!('altTextByLocale' in data) || (data.altTextByLocale is map && data.altTextByLocale.keys().size() <= 20))
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentItem(data, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'format',
+          'status',
+          'tier',
+          'easinessScore',
+          'defaultLocale',
+          'availableLocales',
+          'countryCodes',
+          'regionCodes',
+          'modes',
+          'occasions',
+          'energies',
+          'tags',
+          'isSpicy',
+          'requiresAgeGate',
+          'canonicalPromptPreview',
+          'correctOptionIndex',
+          'schemaVersion',
+          'version',
+          'createdByUid',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'format',
+          'status',
+          'tier',
+          'easinessScore',
+          'defaultLocale',
+          'availableLocales',
+          'countryCodes',
+          'regionCodes',
+          'originCommunity',
+          'modes',
+          'occasions',
+          'energies',
+          'tags',
+          'isSpicy',
+          'requiresAgeGate',
+          'canonicalPromptPreview',
+          'canonicalAnswerPreview',
+          'correctOptionIndex',
+          'mediaId',
+          'sourceAttribution',
+          'contributorId',
+          'triviaMeta',
+          'riddleMeta',
+          'icebreakerMeta',
+          'schemaVersion',
+          'version',
+          'createdByUid',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt',
+          'publishedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == itemId
+        && data.kind is string && data.kind in ['trivia', 'riddle', 'icebreaker']
+        && (
+          (data.kind == 'trivia' && ('triviaMeta' in data) && data.triviaMeta is map && data.triviaMeta.keys().size() <= 12)
+          || (data.kind == 'riddle' && ('riddleMeta' in data) && data.riddleMeta is map && data.riddleMeta.keys().size() <= 8)
+          || (data.kind == 'icebreaker' && ('icebreakerMeta' in data) && data.icebreakerMeta is map && data.icebreakerMeta.keys().size() <= 8)
+        )
+        && data.format is string && data.format in [
+          'kitendawili', 'sheng_bluff', 'kcpe_revenge', 'matatu_madness',
+          'mama_mboga', 'name_the_jam', 'county_clash', 'una_uhakika',
+          'pub_nostalgia', 'icebreaker'
+        ]
+        && data.status is string && data.status in ['draft', 'in_review', 'published', 'archived']
+        && data.tier is string && data.tier in ['rahisi', 'kati', 'ngumu']
+        && data.easinessScore is int && data.easinessScore >= 1 && data.easinessScore <= 5
+        && isValidLocale(data.defaultLocale)
+        && isNonEmptyBoundedStringList(data.availableLocales, 20)
+        && isNonEmptyBoundedStringList(data.countryCodes, 10)
+        && isBoundedStringList(data.regionCodes, 12)
+        && (!('originCommunity' in data) || (data.originCommunity is string && data.originCommunity.size() <= 40))
+        && isNonEmptyBoundedStringList(data.modes, 3)
+        && isNonEmptyBoundedStringList(data.occasions, 5)
+        && isNonEmptyBoundedStringList(data.energies, 3)
+        && isBoundedStringList(data.tags, 10)
+        && data.isSpicy is bool
+        && data.requiresAgeGate is bool
+        && data.canonicalPromptPreview is string && data.canonicalPromptPreview.size() >= 1 && data.canonicalPromptPreview.size() <= 160
+        && (!('canonicalAnswerPreview' in data) || (data.canonicalAnswerPreview is string && data.canonicalAnswerPreview.size() <= 80))
+        && data.correctOptionIndex is int && data.correctOptionIndex >= -1 && data.correctOptionIndex <= 5
+        && (!('mediaId' in data) || isValidOptionalId(data.mediaId))
+        && (!('sourceAttribution' in data) || (data.sourceAttribution is string && data.sourceAttribution.size() <= 200))
+        && (!('contributorId' in data) || isValidOptionalId(data.contributorId))
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && data.version is int && data.version >= 1 && data.version <= 100000
+        && isValidId(data.createdByUid)
+        && isValidId(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('publishedAt' in data) || data.publishedAt is timestamp);
+    }
+
+    function isValidContentTranslation(data, localeId) {
+      return data.keys().hasAll([
+          'locale',
+          'prompt',
+          'options',
+          'acceptedKeywords',
+          'culturalNote',
+          'translationStatus',
+          'isCanonical',
+          'containsSlang',
+          'regionSpecific',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'locale',
+          'baseLocale',
+          'prompt',
+          'alternatePhrasing',
+          'options',
+          'answer',
+          'acceptedKeywords',
+          'hint',
+          'culturalNote',
+          'riddleCall',
+          'riddleResponse',
+          'pronunciationGuide',
+          'translationStatus',
+          'isCanonical',
+          'containsSlang',
+          'regionSpecific',
+          'translatorUid',
+          'reviewedByUid',
+          'reviewerNote',
+          'updatedAt'
+        ])
+        && isValidLocale(data.locale)
+        && data.locale == localeId
+        && (!('baseLocale' in data) || isValidOptionalId(data.baseLocale))
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 420
+        && (!('alternatePhrasing' in data) || (data.alternatePhrasing is string && data.alternatePhrasing.size() <= 280))
+        && isBoundedStringList(data.options, 6)
+        && (!('answer' in data) || (data.answer is string && data.answer.size() <= 180))
+        && isBoundedStringList(data.acceptedKeywords, 20)
+        && (!('hint' in data) || (data.hint is string && data.hint.size() <= 200))
+        && data.culturalNote is string && data.culturalNote.size() <= 480
+        && (!('riddleCall' in data) || (data.riddleCall is string && data.riddleCall.size() <= 80))
+        && (!('riddleResponse' in data) || (data.riddleResponse is string && data.riddleResponse.size() <= 80))
+        && (!('pronunciationGuide' in data) || (data.pronunciationGuide is string && data.pronunciationGuide.size() <= 200))
+        && data.translationStatus is string && data.translationStatus in ['machine_draft', 'community_suggested', 'native_reviewed', 'verified']
+        && data.isCanonical is bool
+        && data.containsSlang is bool
+        && data.regionSpecific is bool
+        && (!('translatorUid' in data) || isValidOptionalId(data.translatorUid))
+        && (!('reviewedByUid' in data) || isValidOptionalId(data.reviewedByUid))
+        && (!('reviewerNote' in data) || (data.reviewerNote is string && data.reviewerNote.size() <= 260))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentRevision(data, revisionId) {
+      return data.keys().hasAll([
+          'id',
+          'version',
+          'changeType',
+          'summary',
+          'editorUid',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'version',
+          'changeType',
+          'locale',
+          'summary',
+          'editorUid',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == revisionId
+        && data.version is int && data.version >= 1 && data.version <= 100000
+        && data.changeType is string && data.changeType in ['create', 'edit_metadata', 'edit_translation', 'status_change', 'archive']
+        && (!('locale' in data) || isValidLocale(data.locale))
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 280
+        && isValidId(data.editorUid)
+        && data.editorUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContentPack(data, packId) {
+      return data.keys().hasAll([
+          'id',
+          'slug',
+          'status',
+          'defaultLocale',
+          'titleByLocale',
+          'descriptionByLocale',
+          'countryScope',
+          'availableLocales',
+          'isFeatured',
+          'isSeasonal',
+          'displayOrder',
+          'itemCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'slug',
+          'status',
+          'defaultLocale',
+          'titleByLocale',
+          'descriptionByLocale',
+          'countryScope',
+          'availableLocales',
+          'coverMediaId',
+          'isFeatured',
+          'isSeasonal',
+          'displayOrder',
+          'itemCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == packId
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.status is string && data.status in ['draft', 'published', 'archived']
+        && isValidLocale(data.defaultLocale)
+        && data.titleByLocale is map && data.titleByLocale.keys().size() <= 20
+        && data.descriptionByLocale is map && data.descriptionByLocale.keys().size() <= 20
+        && isNonEmptyBoundedStringList(data.countryScope, 10)
+        && isNonEmptyBoundedStringList(data.availableLocales, 20)
+        && (!('coverMediaId' in data) || isValidOptionalId(data.coverMediaId))
+        && data.isFeatured is bool
+        && data.isSeasonal is bool
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000
+        && data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentPackItem(data, itemId) {
+      return data.keys().hasAll(['itemId', 'sortOrder', 'weight', 'roundSlot', 'addedAt'])
+        && data.keys().hasOnly(['itemId', 'sortOrder', 'weight', 'roundSlot', 'addedAt'])
+        && isValidId(data.itemId)
+        && data.itemId == itemId
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.weight is number && data.weight >= 0 && data.weight <= 100
+        && data.roundSlot is string && data.roundSlot in ['any', 'opener', 'mid', 'finale', 'tiebreaker']
+        && data.addedAt is timestamp;
+    }
+
+    function isValidContentSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id',
+          'submissionType',
+          'kind',
+          'locale',
+          'countryCode',
+          'prompt',
+          'options',
+          'culturalNote',
+          'consentConfirmed',
+          'submitterUid',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'submissionType',
+          'targetItemId',
+          'kind',
+          'locale',
+          'countryCode',
+          'originCommunity',
+          'prompt',
+          'answer',
+          'options',
+          'culturalNote',
+          'sourceNote',
+          'consentConfirmed',
+          'submitterUid',
+          'contributorId',
+          'status',
+          'moderatorNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == submissionId
+        && data.submissionType is string && data.submissionType in ['new_item', 'translation']
+        && (!('targetItemId' in data) || isValidOptionalId(data.targetItemId))
+        && data.kind is string && data.kind in ['trivia', 'riddle', 'icebreaker']
+        && isValidLocale(data.locale)
+        && data.countryCode is string && data.countryCode.matches('^[A-Z]{2}$')
+        && (!('originCommunity' in data) || (data.originCommunity is string && data.originCommunity.size() <= 40))
+        && data.prompt is string && data.prompt.size() >= 6 && data.prompt.size() <= 420
+        && (!('answer' in data) || (data.answer is string && data.answer.size() <= 180))
+        && isBoundedStringList(data.options, 4)
+        && data.culturalNote is string && data.culturalNote.size() <= 480
+        && (!('sourceNote' in data) || (data.sourceNote is string && data.sourceNote.size() <= 200))
+        && data.consentConfirmed is bool && data.consentConfirmed == true
+        && isValidId(data.submitterUid)
+        && (!('contributorId' in data) || isValidOptionalId(data.contributorId))
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && (!('moderatorNote' in data) || (data.moderatorNote is string && data.moderatorNote.size() <= 260))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
     // Owner-only Player Profiles (PII isolated to owner UID)
+    // -----------------------------------------------------------------------
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
       allow list: if false;
@@ -101,11 +625,8 @@ service cloud.firestore {
         && incoming().authProvider == existing().authProvider
         && incoming().updatedAt == request.time
         && (
-          // Action: Update display name, emblem, or synced email
           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarId', 'email', 'updatedAt'])
-          ||
-          // Action: Record completed game stats (+1 gamePlayed, optional +1 winsCount)
-          (
+          || (
             incoming().diff(existing()).affectedKeys().hasOnly(['gamesPlayed', 'winsCount', 'updatedAt'])
             && incoming().gamesPlayed >= existing().gamesPlayed
             && incoming().gamesPlayed <= existing().gamesPlayed + 1
@@ -114,9 +635,248 @@ service cloud.firestore {
           )
         );
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // Immutable owner-only match history subcollection
+      match /matches/{matchId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(matchId);
+        allow list: if isVerifiedOwner(userId);
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(matchId)
+          && isValidMatchRecord(incoming(), userId, matchId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
     }
 
-    // Server-managed collections remain locked down against direct client SDK access
+    // -----------------------------------------------------------------------
+    // Multilingual East African Content Schema Collections
+    // -----------------------------------------------------------------------
+    match /supported_locales/{locale} {
+      allow get: if isValidLocale(locale) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isAdmin() && isValidLocale(locale) && isValidSupportedLocale(incoming(), locale) && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidLocale(locale)
+        && isValidSupportedLocale(incoming(), locale)
+        && incoming().locale == existing().locale
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameEn', 'nativeName', 'script', 'direction', 'fallbackChain',
+          'primaryCountries', 'isActive', 'isBeta', 'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidLocale(locale);
+    }
+
+    match /regions/{regionCode} {
+      allow get: if isValidLocale(regionCode) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isAdmin() && isValidLocale(regionCode) && isValidRegionTaxonomy(incoming(), regionCode) && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidLocale(regionCode)
+        && isValidRegionTaxonomy(incoming(), regionCode)
+        && incoming().code == existing().code
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'parentCode', 'level', 'nameEn', 'nativeNames', 'defaultLocales', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidLocale(regionCode);
+    }
+
+    match /content_media/{mediaId} {
+      allow get: if isValidId(mediaId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isAdmin() && isValidId(mediaId) && isValidContentMedia(incoming(), mediaId) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(mediaId)
+        && isValidContentMedia(incoming(), mediaId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind', 'publicUrl', 'storagePath', 'aspectRatio', 'tileRevealGroup',
+          'creatorCredit', 'licenseName', 'licenseUrl', 'altTextByLocale', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /content_items/{itemId} {
+      allow get: if isValidId(itemId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidContentItem(incoming(), itemId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().version == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidContentItem(incoming(), itemId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().version == existing().version + 1
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit core metadata or taxonomy
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'format', 'tier', 'easinessScore', 'defaultLocale', 'availableLocales',
+            'countryCodes', 'regionCodes', 'originCommunity', 'modes', 'occasions',
+            'energies', 'tags', 'isSpicy', 'requiresAgeGate', 'canonicalPromptPreview',
+            'canonicalAnswerPreview', 'correctOptionIndex', 'mediaId', 'sourceAttribution',
+            'triviaMeta', 'riddleMeta', 'icebreakerMeta', 'version', 'updatedByUid', 'updatedAt'
+          ])
+          ||
+          // Action: Publish / Review / Archive status transition
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'publishedAt', 'version', 'updatedByUid', 'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(itemId);
+
+      // Scalable regional translations subcollection (Master-Gate parent lookup)
+      match /translations/{locale} {
+        allow get: if isValidId(itemId) && isValidLocale(locale)
+          && (
+            get(/databases/$(database)/documents/content_items/$(itemId)).data.status == 'published'
+            || isAdmin()
+          );
+        allow list: if isValidId(itemId)
+          && (
+            get(/databases/$(database)/documents/content_items/$(itemId)).data.status == 'published'
+            || isAdmin()
+          );
+        allow create: if isAdmin()
+          && isValidId(itemId)
+          && isValidLocale(locale)
+          && exists(/databases/$(database)/documents/content_items/$(itemId))
+          && isValidContentTranslation(incoming(), locale)
+          && incoming().updatedAt == request.time;
+        allow update: if isAdmin()
+          && isValidId(itemId)
+          && isValidLocale(locale)
+          && isValidContentTranslation(incoming(), locale)
+          && incoming().locale == existing().locale
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'baseLocale', 'prompt', 'alternatePhrasing', 'options', 'answer',
+            'acceptedKeywords', 'hint', 'culturalNote', 'riddleCall', 'riddleResponse',
+            'pronunciationGuide', 'translationStatus', 'isCanonical', 'containsSlang',
+            'regionSpecific', 'translatorUid', 'reviewedByUid', 'reviewerNote', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(itemId) && isValidLocale(locale);
+      }
+
+      // Append-only editorial revision history (immutable after create)
+      match /revisions/{revisionId} {
+        allow get: if isAdmin() && isValidId(itemId) && isValidId(revisionId);
+        allow list: if isAdmin() && isValidId(itemId);
+        allow create: if isAdmin()
+          && isValidId(itemId)
+          && isValidId(revisionId)
+          && exists(/databases/$(database)/documents/content_items/$(itemId))
+          && isValidContentRevision(incoming(), revisionId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    match /content_packs/{packId} {
+      allow get: if isValidId(packId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(packId)
+        && isValidContentPack(incoming(), packId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(packId)
+        && isValidContentPack(incoming(), packId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'status', 'defaultLocale', 'titleByLocale', 'descriptionByLocale',
+          'countryScope', 'availableLocales', 'coverMediaId', 'isFeatured',
+          'isSeasonal', 'displayOrder', 'itemCount', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(packId);
+
+      // Join subcollection (no unbounded item arrays on pack doc)
+      match /items/{itemId} {
+        allow get: if isValidId(packId) && isValidId(itemId)
+          && (
+            get(/databases/$(database)/documents/content_packs/$(packId)).data.status == 'published'
+            || isAdmin()
+          );
+        allow list: if isValidId(packId)
+          && (
+            get(/databases/$(database)/documents/content_packs/$(packId)).data.status == 'published'
+            || isAdmin()
+          );
+        allow create: if isAdmin()
+          && isValidId(packId)
+          && isValidId(itemId)
+          && exists(/databases/$(database)/documents/content_packs/$(packId))
+          && exists(/databases/$(database)/documents/content_items/$(itemId))
+          && isValidContentPackItem(incoming(), itemId)
+          && incoming().addedAt == request.time;
+        allow update: if isAdmin()
+          && isValidId(packId)
+          && isValidId(itemId)
+          && isValidContentPackItem(incoming(), itemId)
+          && incoming().itemId == existing().itemId
+          && incoming().addedAt == existing().addedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['sortOrder', 'weight', 'roundSlot']);
+        allow delete: if isAdmin() && isValidId(packId) && isValidId(itemId);
+      }
+    }
+
+    // PII-free community submission queue for new trivia, riddles, icebreakers & translations
+    match /content_submissions/{submissionId} {
+      allow get: if isValidId(submissionId)
+        && isVerifiedUser()
+        && (existing().submitterUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (existing().submitterUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidContentSubmission(incoming(), submissionId)
+        && incoming().submitterUid == request.auth.uid
+        && incoming().status == 'pending'
+        && !('moderatorNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(submissionId)
+        && isValidContentSubmission(incoming(), submissionId)
+        && incoming().id == existing().id
+        && incoming().submitterUid == existing().submitterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderatorNote', 'updatedAt']);
+      allow delete: if isValidId(submissionId)
+        && isVerifiedUser()
+        && (
+          (existing().submitterUid == request.auth.uid && existing().status == 'pending')
+          || isAdmin()
+        );
+    }
+
+    // Decoupled server-authoritative telemetry counters
+    match /content_metrics/{itemId} {
+      allow get: if isAdmin() && isValidId(itemId);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Legacy server-managed collections remain locked down against client SDK access
+    // -----------------------------------------------------------------------
     match /community_riddles/{riddleId} {
       allow read, write: if false;
     }

@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandMark';
+import { MultilingualCatalogPanel } from '../components/admin/MultilingualCatalogPanel';
 import {
   COUNTY_FACT_CATEGORIES,
   MUSIC_THEMES,
@@ -54,7 +55,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'riddles' | 'content'>('riddles');
+  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual'>('riddles');
 
   const [riddles, setRiddles] = useState<AdminCommunityRiddleView[]>([]);
   const [reports, setReports] = useState<QuestionReportRecord[]>([]);
@@ -538,6 +539,17 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               >
                 Content Review
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('multilingual')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  activeTab === 'multilingual'
+                    ? 'bg-[#e09f3e] text-[#13110f]'
+                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                }`}
+              >
+                Multilingual Catalog
+              </button>
             </div>
             <button
               onClick={handleLogout}
@@ -937,6 +949,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               )}
             </section>
           </div>
+        ) : activeTab === 'multilingual' ? (
+          <MultilingualCatalogPanel />
         ) : (
           /* CONTENT REVIEW TAB */
           <div className="space-y-6">

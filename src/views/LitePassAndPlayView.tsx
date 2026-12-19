@@ -41,6 +41,12 @@ import {
   formatPromptText,
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks';
+import {
+  TILE_REVEAL_INITIAL_OPEN,
+  TILE_REVEAL_TOTAL_TILES,
+  buildTileRevealOrder,
+  getTileRevealBonus,
+} from '../shared/pubNostalgiaArt';
 
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
@@ -53,6 +59,9 @@ const RiddleAnswerArt = lazy(() =>
 );
 const PubNostalgiaMedia = lazy(() =>
   import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+);
+const TileRevealBoard = lazy(() =>
+  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
 );
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
@@ -77,12 +86,22 @@ import {
   type SongCatalogItem,
 } from '../shared/types';
 
+import { getCachedPackItems } from '../lib/offlinePackCache';
+import {
+  DEFAULT_PACK_ID,
+  getCuratedPackMeta,
+  getPackPrompts,
+  isValidPackId,
+  type PackId,
+} from '../shared/curatedPacks';
+
 interface LitePassAndPlayViewProps {
   initialConfig: {
     mode: PlayMode;
     occasion: OccasionType;
     energy: EnergyLevel;
     languageMix: LanguageMix;
+    packId?: PackId;
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
   };
@@ -237,7 +256,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
-  const { activeUser, openAuthModal } = useAuth();
+  const [packId] = useState<PackId>(
+    isValidPackId(initialConfig.packId) ? initialConfig.packId : DEFAULT_PACK_ID
+  );
+  const activePackMeta = getCuratedPackMeta(packId);
+  const { activeUser, openAuthModal, recordCompletedMatch } = useAuth();
   const [playerNames, setPlayerNames] = useState<string[]>(
     saved?.playerNames ??
       (initialConfig.mode === 'couples' ? ['Partner 1', 'Partner 2'] : DEFAULT_SQUAD_NAMES)
@@ -278,6 +301,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [localBluffTexts, setLocalBluffTexts] = useState<Record<string, string>>(saved?.localBluffTexts ?? {});
   const [localBluffChoices, setLocalBluffChoices] = useState<BluffOptionPublic[]>(saved?.localBluffChoices ?? []);
   const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(saved?.localBluffReveal ?? null);
+  const [localRevealedTiles, setLocalRevealedTiles] = useState<number[]>([]);
+  const [localHiddenTilesByPlayer, setLocalHiddenTilesByPlayer] = useState<Record<string, number>>({});
 
   const [recapOpen, setRecapOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundFx.isMuted());
@@ -301,6 +326,21 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   const copy = getUiCopy(languageMix);
   const currentPrompt = deck[roundIdx] ?? null;
+
+  const localTileOrder = useMemo(() => {
+    if (!currentPrompt?.tileReveal || !currentPrompt.nostalgiaArtId) return [];
+    return buildTileRevealOrder(`local-${roundIdx}-${currentPrompt.id}`);
+  }, [currentPrompt?.id, currentPrompt?.tileReveal, currentPrompt?.nostalgiaArtId, roundIdx]);
+
+  useEffect(() => {
+    if (currentPrompt?.tileReveal && currentPrompt.nostalgiaArtId) {
+      setLocalRevealedTiles(localTileOrder.slice(0, TILE_REVEAL_INITIAL_OPEN));
+      setLocalHiddenTilesByPlayer({});
+    } else {
+      setLocalRevealedTiles([]);
+      setLocalHiddenTilesByPlayer({});
+    }
+  }, [currentPrompt?.id, currentPrompt?.tileReveal, currentPrompt?.nostalgiaArtId, localTileOrder]);
   const isDouble = deck.length > 0 && roundIdx === deck.length - 1;
 
   // Keep the game in this tab's session storage so a refresh resumes it.
@@ -487,6 +527,21 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     if (!item) {
       soundFx.playVictory();
       setStage('GAME_OVER');
+      const ranked = [...currentPlayers].sort((a, b) => b.score - a.score);
+      const top = ranked[0];
+      void recordCompletedMatch({
+        mode: 'pass_and_play',
+        packId,
+        packTitle: activePackMeta.titleEn,
+        locale: languageMix === 'swahili' ? 'sw-KE' : activePackMeta.primaryLocale,
+        score: top?.score ?? 0,
+        rank: 1,
+        playerCount: Math.max(1, currentPlayers.length),
+        correctCount: Math.min(top?.stats.correctCount ?? 0, nextDeck.length),
+        answeredCount: nextDeck.length,
+        isWin: true,
+        durationSeconds: 0,
+      });
       return;
     }
     if (idx > 0) {
@@ -542,6 +597,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       },
     }));
 
+    const offlinePackItems =
+      packId !== 'all_star'
+        ? getCachedPackItems(packId) ?? getPackPrompts(packId)
+        : getCachedPackItems('all_star') ?? undefined;
+
     const generatedDeck = buildCuratedDeck({
       mode,
       occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
@@ -553,6 +613,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       musicEra,
       songCatalog: liveSongs,
       countyFacts: liveCountyFacts,
+      packItems: offlinePackItems,
       recentIds: loadRecentPromptIds(),
     });
     rememberPromptIds(generatedDeck.map((d) => d.id));
@@ -658,7 +719,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         const pk = finalPicks[p.id];
         if (!pk || pk.skipped) return;
         if (pk.optionIndex === shuffledCorrect) {
-          const pts = basePts;
+          const tileBonus =
+            currentPrompt.tileReveal && currentPrompt.nostalgiaArtId
+              ? getTileRevealBonus(localHiddenTilesByPlayer[p.id] ?? 0, multiplier)
+              : 0;
+          const pts = basePts + tileBonus;
           p.score += pts;
           p.streak += 1;
           p.lastPointsDelta = pts;
@@ -753,6 +818,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     const activePlayer = players[turnPlayerIdx];
     if (!activePlayer) return;
     soundFx.playTap();
+    if (currentPrompt?.tileReveal && currentPrompt.nostalgiaArtId) {
+      const hiddenLeft = Math.max(0, TILE_REVEAL_TOTAL_TILES - localRevealedTiles.length);
+      setLocalHiddenTilesByPlayer((prev) => ({ ...prev, [activePlayer.id]: hiddenLeft }));
+    }
     const nextPicks = { ...turnPicks, [activePlayer.id]: pick };
     setTurnPicks(nextPicks);
 
@@ -1307,8 +1376,29 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
             {currentPrompt.format === 'pub_nostalgia' && currentPrompt.nostalgiaArtId && (
               <Suspense fallback={null}>
-                <div className="w-56 sm:w-64 max-w-full rounded-xl overflow-hidden">
-                  <PubNostalgiaMedia artId={currentPrompt.nostalgiaArtId} languageMix={languageMix} />
+                <div className={currentPrompt.tileReveal ? 'w-full max-w-sm rounded-xl overflow-hidden' : 'w-56 sm:w-64 max-w-full rounded-xl overflow-hidden'}>
+                  {currentPrompt.tileReveal ? (
+                    <TileRevealBoard
+                      artId={currentPrompt.nostalgiaArtId}
+                      revealedIndices={localRevealedTiles}
+                      multiplier={isDouble ? 2 : 1}
+                      languageMix={languageMix}
+                      interactive
+                      onRevealTile={(tileIndex) => {
+                        setLocalRevealedTiles((prev) =>
+                          prev.includes(tileIndex) ? prev : [...prev, tileIndex]
+                        );
+                      }}
+                      onRevealNext={() => {
+                        setLocalRevealedTiles((prev) => {
+                          const next = localTileOrder.find((idx) => !prev.includes(idx));
+                          return typeof next === 'number' ? [...prev, next] : prev;
+                        });
+                      }}
+                    />
+                  ) : (
+                    <PubNostalgiaMedia artId={currentPrompt.nostalgiaArtId} languageMix={languageMix} />
+                  )}
                 </div>
               </Suspense>
             )}
@@ -1514,12 +1604,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 </div>
               )}
               {currentPrompt.format === 'pub_nostalgia' && currentPrompt.nostalgiaArtId && (
-                <div className="w-32 sm:w-40 rounded-xl overflow-hidden shrink-0 hidden sm:block">
-                  <PubNostalgiaMedia
-                    artId={currentPrompt.nostalgiaArtId}
-                    languageMix={languageMix}
-                    compact
-                  />
+                <div className="w-36 sm:w-44 rounded-xl overflow-hidden shrink-0 hidden sm:block">
+                  {currentPrompt.tileReveal ? (
+                    <TileRevealBoard
+                      artId={currentPrompt.nostalgiaArtId}
+                      revealedIndices={localRevealedTiles}
+                      revealAll
+                      languageMix={languageMix}
+                      compact
+                    />
+                  ) : (
+                    <PubNostalgiaMedia
+                      artId={currentPrompt.nostalgiaArtId}
+                      languageMix={languageMix}
+                      compact
+                    />
+                  )}
                 </div>
               )}
             </Suspense>

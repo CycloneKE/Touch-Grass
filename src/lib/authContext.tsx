@@ -3,11 +3,13 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   auth,
   ensureGoogleUserProfile,
+  saveMatchRecord,
   signInWithGoogle,
   signOutFirebase,
   updateGoogleUserPreferences,
   type StoredGoogleProfile,
 } from './firebase';
+import { saveLocalMatchRecord, type MatchRecordInput } from './matchHistory';
 
 export type AuthProviderKind = 'google' | 'discord' | 'twitch' | 'github';
 export type SocialProviderKind = 'discord' | 'twitch' | 'github';
@@ -58,6 +60,7 @@ interface AuthContextValue {
   signInGoogle: () => Promise<boolean>;
   connectSocial: (provider: SocialProviderKind) => Promise<void>;
   savePreferences: (displayName: string, avatarId: string) => Promise<void>;
+  recordCompletedMatch: (input: MatchRecordInput) => Promise<void>;
   signOutAll: () => Promise<void>;
 }
 
@@ -329,6 +332,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser, socialUser]
   );
 
+  const recordCompletedMatch = useCallback(
+    async (input: MatchRecordInput) => {
+      if (firebaseUser && firebaseUser.emailVerified) {
+        try {
+          const result = await saveMatchRecord(firebaseUser, input);
+          saveLocalMatchRecord(input, { id: result.matchId, syncedToCloud: true });
+          setGoogleProfile((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  gamesPlayed: result.gamesPlayed,
+                  winsCount: result.winsCount,
+                }
+              : prev
+          );
+          return;
+        } catch {
+          // Fall back to local persistence if offline or transient error
+        }
+      }
+      saveLocalMatchRecord(input, { syncedToCloud: false });
+    },
+    [firebaseUser]
+  );
+
   const signOutAll = useCallback(async () => {
     setAuthError(null);
     setAuthNotice(null);
@@ -416,6 +444,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInGoogle,
       connectSocial,
       savePreferences,
+      recordCompletedMatch,
       signOutAll,
     }),
     [
@@ -431,6 +460,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInGoogle,
       connectSocial,
       savePreferences,
+      recordCompletedMatch,
       signOutAll,
     ]
   );

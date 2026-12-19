@@ -10,7 +10,12 @@ import { PhoneControllerView } from './views/PhoneControllerView';
 import { PhotoCreditsView } from './views/PhotoCreditsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { DailyChallengeView } from './views/DailyChallengeView';
+import { FriendDuelView } from './views/FriendDuelView';
+import { BracketTournamentView } from './views/BracketTournamentView';
+import { TileRevealMiniRoundView } from './views/TileRevealMiniRoundView';
 import { TvHostView } from './views/TvHostView';
+import { ProfileView } from './views/ProfileView';
+import type { PackId } from './shared/curatedPacks';
 import type {
   EnergyLevel,
   LanguageMix,
@@ -36,12 +41,21 @@ type RouteState =
       initialFriendCode?: string;
     }
   | {
+      view: 'tile_reveal';
+      initialLang?: LanguageMix;
+      initialGroup?: 'all' | 'kenyan_billboard' | 'cartoon_prop';
+    }
+  | { view: 'duel' }
+  | { view: 'brackets' }
+  | { view: 'profile' }
+  | {
       view: 'local';
       config: {
         mode: PlayMode;
         occasion: OccasionType;
         energy: EnergyLevel;
         languageMix: LanguageMix;
+        packId?: PackId;
         musicTheme?: MusicThemeFilter;
         musicEra?: MusicEraFilter;
       };
@@ -68,6 +82,17 @@ function resolveInitialRoute(): RouteState {
 
   const path = window.location.pathname;
   if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
+  if (path === '/tile-reveal') {
+    const rawGroup = params.get('group');
+    const initialGroup: 'all' | 'kenyan_billboard' | 'cartoon_prop' | undefined =
+      rawGroup === 'kenyan_billboard' || rawGroup === 'cartoon_prop' || rawGroup === 'all'
+        ? rawGroup
+        : undefined;
+    return { view: 'tile_reveal', initialGroup };
+  }
+  if (path === '/duel') return { view: 'duel' };
+  if (path === '/brackets') return { view: 'brackets' };
+  if (path === '/profile') return { view: 'profile' };
   if (path === '/admin') return { view: 'admin' };
   if (path === '/privacy') return { view: 'privacy' };
   if (path === '/terms') return { view: 'terms' };
@@ -187,6 +212,33 @@ export default function App() {
       );
     }
 
+    if (route.view === 'tile_reveal') {
+      return (
+        <TileRevealMiniRoundView
+          initialLang={route.initialLang}
+          initialGroup={route.initialGroup}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
+    if (route.view === 'duel') {
+      return <FriendDuelView onBack={navigateHome} />;
+    }
+
+    if (route.view === 'brackets') {
+      return <BracketTournamentView onBack={navigateHome} />;
+    }
+
+    if (route.view === 'profile') {
+      return (
+        <ProfileView
+          onExitHome={navigateHome}
+          onOpenDailyChallenge={() => navigatePath('/daily', { view: 'daily' })}
+        />
+      );
+    }
+
     if (route.view === 'local') {
       return <LitePassAndPlayView initialConfig={route.config} onExitHome={navigateHome} />;
     }
@@ -206,6 +258,18 @@ export default function App() {
         }}
         onOpenDailyChallenge={(initialLang) => {
           navigatePath('/daily', { view: 'daily', initialLang });
+        }}
+        onOpenTileReveal={(initialLang) => {
+          navigatePath('/tile-reveal', { view: 'tile_reveal', initialLang });
+        }}
+        onOpenDuel={() => {
+          navigatePath('/duel', { view: 'duel' });
+        }}
+        onOpenBrackets={() => {
+          navigatePath('/brackets', { view: 'brackets' });
+        }}
+        onOpenProfile={() => {
+          navigatePath('/profile', { view: 'profile' });
         }}
         onOpenLegal={(doc) => {
           navigatePath(`/${doc}`, { view: doc });

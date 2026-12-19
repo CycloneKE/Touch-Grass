@@ -19,6 +19,13 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
 import { PubNostalgiaMedia } from '../components/art/PubNostalgiaMedia';
+import { TileRevealBoard } from '../components/art/TileRevealBoard';
+import {
+  TILE_REVEAL_INITIAL_OPEN,
+  TILE_REVEAL_TOTAL_TILES,
+  buildTileRevealOrder,
+  getTileRevealBonus,
+} from '../shared/pubNostalgiaArt';
 import { useAuth } from '../lib/authContext';
 import {
   applyCompletedDailyAttempt,
@@ -286,7 +293,7 @@ export function DailyChallengeView({
   initialTab = 'daily',
   initialFriendCode,
 }: DailyChallengeViewProps) {
-  const { activeUser } = useAuth();
+  const { activeUser, recordCompletedMatch } = useAuth();
   const [lang, setLang] = useState<LanguageMix>(normalizeLanguageMix(initialLang));
   const [activeTab, setActiveTab] = useState<'daily' | 'leaderboard' | 'kamusi'>(initialTab);
 
@@ -317,12 +324,26 @@ export function DailyChallengeView({
   const [sourceFilter, setSourceFilter] = useState<'all' | 'lugha' | 'kamusi'>('all');
   const [hideMeanings, setHideMeanings] = useState(false);
   const [revealedWordIds, setRevealedWordIds] = useState<Record<string, boolean>>({});
+  const [dailyRevealedTiles, setDailyRevealedTiles] = useState<number[]>([]);
 
   const isSwahili = lang === 'swahili';
   const effectiveStreak = getEffectiveStreak(storage, todayKey);
   const activeQuestions = isBonusPractice ? bonusQuestions : dailyQuestions;
   const activeAttempt = isBonusPractice ? bonusResult : savedToday;
   const currentQ = activeQuestions[questionIdx];
+
+  const currentTileOrder = useMemo(() => {
+    if (!currentQ?.sourcePrompt.tileReveal || !currentQ.sourcePrompt.nostalgiaArtId) return [];
+    return buildTileRevealOrder(`daily-${todayKey}-${currentQ.id}`);
+  }, [currentQ?.id, currentQ?.sourcePrompt.tileReveal, currentQ?.sourcePrompt.nostalgiaArtId, todayKey]);
+
+  useEffect(() => {
+    if (currentQ?.sourcePrompt.tileReveal && currentQ.sourcePrompt.nostalgiaArtId) {
+      setDailyRevealedTiles(currentTileOrder.slice(0, TILE_REVEAL_INITIAL_OPEN));
+    } else {
+      setDailyRevealedTiles([]);
+    }
+  }, [currentQ?.id, currentQ?.sourcePrompt.tileReveal, currentQ?.sourcePrompt.nostalgiaArtId, currentTileOrder]);
 
   const allShengWords = useMemo(() => getShengDictionaryWords(), []);
   const filteredWords = useMemo(() => {
@@ -350,7 +371,14 @@ export function DailyChallengeView({
     const isCorrect = idx === currentQ.correctDisplayIndex;
     const nextCombo = isCorrect ? runCombo + 1 : 0;
     const streakBonus = isCorrect && nextCombo >= 2 ? (nextCombo - 1) * 25 : 0;
-    const earned = isCorrect ? currentQ.pointsWorth + streakBonus : 0;
+    const tileBonus =
+      isCorrect && currentQ.sourcePrompt.tileReveal && currentQ.sourcePrompt.nostalgiaArtId
+        ? getTileRevealBonus(Math.max(0, TILE_REVEAL_TOTAL_TILES - dailyRevealedTiles.length), 1)
+        : 0;
+    const earned = isCorrect ? currentQ.pointsWorth + streakBonus + tileBonus : 0;
+    if (currentQ.sourcePrompt.tileReveal && currentQ.sourcePrompt.nostalgiaArtId) {
+      setDailyRevealedTiles(Array.from({ length: TILE_REVEAL_TOTAL_TILES }, (_, i) => i));
+    }
 
     if (isCorrect) {
       soundFx.playCorrect();
@@ -410,6 +438,20 @@ export function DailyChallengeView({
       saveDailyStorage(updated);
       setStorage(updated);
     }
+
+    void recordCompletedMatch({
+      mode: 'daily_solo',
+      packId: 'sheng_street',
+      packTitle: isBonusPractice ? 'Daily Solo (Practice)' : 'Daily Sheng & Trivia',
+      locale: lang === 'swahili' ? 'sw-KE' : 'en',
+      score: completed.score,
+      rank: 1,
+      playerCount: 1,
+      correctCount: completed.correctCount,
+      answeredCount: completed.totalQuestions,
+      isWin: completed.correctCount >= Math.ceil(completed.totalQuestions * 0.6),
+      durationSeconds: 0,
+    });
   };
 
   // Keyboard support (Enter/Space to advance after answering)
@@ -890,10 +932,31 @@ export function DailyChallengeView({
 
                     {currentQ.sourcePrompt.nostalgiaArtId && (
                       <div className="w-full max-w-md">
-                        <PubNostalgiaMedia
-                          artId={currentQ.sourcePrompt.nostalgiaArtId}
-                          languageMix={lang}
-                        />
+                        {currentQ.sourcePrompt.tileReveal ? (
+                          <TileRevealBoard
+                            artId={currentQ.sourcePrompt.nostalgiaArtId}
+                            revealedIndices={dailyRevealedTiles}
+                            revealAll={answered}
+                            languageMix={lang}
+                            interactive={!answered}
+                            onRevealTile={(tileIndex) =>
+                              setDailyRevealedTiles((prev) =>
+                                prev.includes(tileIndex) ? prev : [...prev, tileIndex]
+                              )
+                            }
+                            onRevealNext={() =>
+                              setDailyRevealedTiles((prev) => {
+                                const next = currentTileOrder.find((idx) => !prev.includes(idx));
+                                return typeof next === 'number' ? [...prev, next] : prev;
+                              })
+                            }
+                          />
+                        ) : (
+                          <PubNostalgiaMedia
+                            artId={currentQ.sourcePrompt.nostalgiaArtId}
+                            languageMix={lang}
+                          />
+                        )}
                       </div>
                     )}
 

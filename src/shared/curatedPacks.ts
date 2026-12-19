@@ -1,0 +1,343 @@
+import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
+import { CURATED_DECK, getPromptEasiness, getShengWordLabel } from './decks';
+import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
+import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
+import { SPORTS_CLASSICS_DECK } from './sportsDeck';
+import { TWIST_DECK } from './twistDeck';
+import type { LanguageMix, PromptItem, RoundFormat } from './types';
+
+export type PackId =
+  | 'all_star'
+  | 'pub_night'
+  | 'sports_classics'
+  | 'tile_reveal_2000s'
+  | 'sheng_street'
+  | 'swahili_vitendawili'
+  | 'county_clash_47'
+  | 'icebreakers_squad';
+
+export type DisplayLocaleMode = LanguageMix | 'x-sheng';
+
+export interface CuratedPackMeta {
+  id: PackId;
+  slug: string;
+  titleEn: string;
+  titleSw: string;
+  titleSheng: string;
+  taglineEn: string;
+  taglineSw: string;
+  taglineSheng: string;
+  primaryLocale: 'en' | 'sw-KE' | 'x-sheng';
+  accentHex: string;
+  iconKey:
+    | 'sparkles'
+    | 'beer'
+    | 'trophy'
+    | 'layout_grid'
+    | 'flame'
+    | 'book_open'
+    | 'map_pin'
+    | 'heart';
+  formats: RoundFormat[];
+  isFeatured: boolean;
+  isShengFirst?: boolean;
+  /** Estimated pack size in KB for offline download display. */
+  approxSizeKb: number;
+}
+
+export const CURATED_PACKS: CuratedPackMeta[] = [
+  {
+    id: 'all_star',
+    slug: 'all-star-mix',
+    titleEn: 'All-Star Mix',
+    titleSw: 'Mchanganyiko Mkuu',
+    titleSheng: 'Mix ya Ma-Legend',
+    taglineEn: 'Riddles, Sheng, music, sports, counties, and icebreakers.',
+    taglineSw: 'Vitendawili, Sheng, muziki, michezo, kaunti na maswali ya kuvunja barafu.',
+    taglineSheng: 'Kila kitu imemixwa — kutoka mtaa hadi kaunti zote 47.',
+    primaryLocale: 'en',
+    accentHex: '#e09f3e',
+    iconKey: 'sparkles',
+    formats: [
+      'kitendawili',
+      'sheng_bluff',
+      'kcpe_revenge',
+      'matatu_madness',
+      'mama_mboga',
+      'name_the_jam',
+      'county_clash',
+      'una_uhakika',
+      'pub_nostalgia',
+      'icebreaker',
+    ],
+    isFeatured: true,
+    approxSizeKb: 165,
+  },
+  {
+    id: 'sheng_street',
+    slug: 'sheng-street-talk',
+    titleEn: 'Sheng & Street Talk',
+    titleSw: 'Sheng na Lugha ya Mtaa',
+    titleSheng: 'Sheng ya Mtaa',
+    taglineEn: 'Dedicated x-sheng mode with English meanings and cultural notes.',
+    taglineSw: 'Hali maalum ya x-sheng yenye maana kwa Kiingereza na maelezo ya mtaa.',
+    taglineSheng: 'Pima kama unashika lugha ya mtaa — na notes za Kiingereza.',
+    primaryLocale: 'x-sheng',
+    accentHex: '#f26419',
+    iconKey: 'flame',
+    formats: ['sheng_bluff', 'matatu_madness'],
+    isFeatured: true,
+    isShengFirst: true,
+    approxSizeKb: 48,
+  },
+  {
+    id: 'pub_night',
+    slug: 'nairobi-pub-night',
+    titleEn: 'Nairobi Pub Night',
+    titleSw: 'Usiku wa Pub Nairobi',
+    titleSheng: 'Pub Night Nairobi',
+    taglineEn: 'Crowd nostalgia, Name the Jam, sports, and twist traps.',
+    taglineSw: 'Kumbukumbu za pub, Taja Wimbo, michezo na mitego ya Una Uhakika.',
+    taglineSheng: 'Vibe ya meza ya bar — muziki, ball, nostalgia na traps.',
+    primaryLocale: 'en',
+    accentHex: '#e09f3e',
+    iconKey: 'beer',
+    formats: ['pub_nostalgia', 'name_the_jam', 'una_uhakika', 'sheng_bluff'],
+    isFeatured: true,
+    approxSizeKb: 92,
+  },
+  {
+    id: 'sports_classics',
+    slug: 'kenyan-sports-classics',
+    titleEn: 'Kenyan Sports Classics',
+    titleSw: 'Michezo Maarufu Kenya',
+    titleSheng: 'Ball & Riara Classics',
+    taglineEn: 'Harambee Stars, Olympics legends, Shujaa, and Safari Rally.',
+    taglineSw: 'Harambee Stars, magwiji wa Olimpiki, Shujaa na Safari Rally.',
+    taglineSheng: 'Kutoka Kasarani hadi Paris — Kenya ikiwa juu.',
+    primaryLocale: 'en',
+    accentHex: '#2d936c',
+    iconKey: 'trophy',
+    formats: ['pub_nostalgia', 'una_uhakika'],
+    isFeatured: true,
+    approxSizeKb: 24,
+  },
+  {
+    id: 'tile_reveal_2000s',
+    slug: '2000s-cartoons-billboards',
+    titleEn: '2000s Cartoons & Billboards',
+    titleSw: 'Katuni na Mabango 2000s',
+    titleSheng: 'Katuni & Billboards 2000s',
+    taglineEn: '16 tile-by-tile visual puzzles from classic TV and Kenyan streets.',
+    taglineSw: 'Fumbo 16 za kufichua vigae kutoka runinga na barabara za Kenya.',
+    taglineSheng: 'Fumbua tile moja baada ya ingine utambue props na ads za zamani.',
+    primaryLocale: 'en',
+    accentHex: '#e09f3e',
+    iconKey: 'layout_grid',
+    formats: ['pub_nostalgia'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'swahili_vitendawili',
+    slug: 'swahili-coast-vitendawili',
+    titleEn: 'Swahili Coast Vitendawili',
+    titleSw: 'Vitendawili vya Pwani',
+    titleSheng: 'Vitendawili & Methali',
+    taglineEn: 'Classic East African riddles and KCSE methali in Swahili & English.',
+    taglineSw: 'Vitendawili na methali za asili za Afrika Mashariki.',
+    taglineSheng: 'Tega nikutege — methali na vitendawili heavy.',
+    primaryLocale: 'sw-KE',
+    accentHex: '#2d936c',
+    iconKey: 'book_open',
+    formats: ['kitendawili'],
+    isFeatured: false,
+    approxSizeKb: 36,
+  },
+  {
+    id: 'county_clash_47',
+    slug: 'all-47-counties',
+    titleEn: 'All 47 Counties',
+    titleSw: 'Kaunti Zote 47',
+    titleSheng: 'Kaunti 47 Clash',
+    taglineEn: 'History, geography, tourism, economy, and food across Kenya.',
+    taglineSw: 'Historia, jiografia, utalii, uchumi na vyakula kote Kenya.',
+    taglineSheng: 'Unajua county yenu na za mabeste kweli?',
+    primaryLocale: 'en',
+    accentHex: '#2d936c',
+    iconKey: 'map_pin',
+    formats: ['county_clash'],
+    isFeatured: false,
+    approxSizeKb: 58,
+  },
+  {
+    id: 'icebreakers_squad',
+    slug: 'couples-squad-icebreakers',
+    titleEn: 'Couples & Squad Icebreakers',
+    titleSw: 'Maswali ya Marafiki na Wapenzi',
+    titleSheng: 'Vibe Check & Dares',
+    taglineEn: 'Most Likely To, Would You Rather, Couple Sync, and light dares.',
+    taglineSw: 'Nani Zaidi, Ungechagua Nini, na changamoto za kuchekesha.',
+    taglineSheng: 'Vunja barafu na squad ama partner bila stress.',
+    primaryLocale: 'en',
+    accentHex: '#c83e37',
+    iconKey: 'heart',
+    formats: ['icebreaker'],
+    isFeatured: false,
+    approxSizeKb: 28,
+  },
+];
+
+export const DEFAULT_PACK_ID: PackId = 'all_star';
+
+export function isValidPackId(raw: unknown): raw is PackId {
+  return typeof raw === 'string' && CURATED_PACKS.some((pack) => pack.id === raw);
+}
+
+export function getCuratedPackMeta(packId: string | null | undefined): CuratedPackMeta {
+  const found = CURATED_PACKS.find((pack) => pack.id === packId);
+  return found ?? CURATED_PACKS[0];
+}
+
+export function getPackLocalizedTitle(pack: CuratedPackMeta, locale: DisplayLocaleMode): string {
+  if (locale === 'swahili') return pack.titleSw;
+  if (locale === 'x-sheng') return pack.titleSheng;
+  return pack.titleEn;
+}
+
+export function getPackLocalizedTagline(pack: CuratedPackMeta, locale: DisplayLocaleMode): string {
+  if (locale === 'swahili') return pack.taglineSw;
+  if (locale === 'x-sheng') return pack.taglineSheng;
+  return pack.taglineEn;
+}
+
+/**
+ * Returns the full ordered list of bundled PromptItems belonging to a curated pack.
+ * Safe for both browser and Node environments.
+ */
+export function getPackPrompts(packId: PackId): PromptItem[] {
+  const countyPrompts = buildCountyClashPrompts(COUNTY_FACTS);
+  const musicPrompts = MUSIC_CATALOG.map(songToPromptItem);
+  const allPrompts: PromptItem[] = [
+    ...CURATED_DECK,
+    ...PUB_NOSTALGIA_DECK,
+    ...SPORTS_CLASSICS_DECK,
+    ...TWIST_DECK,
+    ...musicPrompts,
+    ...countyPrompts,
+  ];
+
+  switch (packId) {
+    case 'all_star':
+      return allPrompts;
+    case 'pub_night': {
+      const pubIds = new Set(PUB_NOSTALGIA_DECK.map((p) => p.id));
+      const sportsIds = new Set(SPORTS_CLASSICS_DECK.map((p) => p.id));
+      return allPrompts.filter(
+        (item) =>
+          pubIds.has(item.id) ||
+          sportsIds.has(item.id) ||
+          item.format === 'name_the_jam' ||
+          item.format === 'una_uhakika' ||
+          item.format === 'sheng_bluff'
+      );
+    }
+    case 'sports_classics':
+      return [...SPORTS_CLASSICS_DECK];
+    case 'tile_reveal_2000s':
+      return PUB_NOSTALGIA_DECK.filter((item) => item.tileReveal === true);
+    case 'sheng_street':
+      return allPrompts
+        .filter((item) => item.format === 'sheng_bluff' || item.format === 'matatu_madness')
+        .map((item) => ({
+          ...item,
+          easinessScore: item.easinessScore ?? getPromptEasiness(item).score,
+        }));
+    case 'swahili_vitendawili':
+      return allPrompts.filter((item) => item.format === 'kitendawili');
+    case 'county_clash_47':
+      return countyPrompts;
+    case 'icebreakers_squad':
+      return allPrompts.filter((item) => item.format === 'icebreaker');
+    default:
+      return allPrompts;
+  }
+}
+
+export function getPackItemCount(packId: PackId): number {
+  return getPackPrompts(packId).length;
+}
+
+export interface LocalizedPromptPresentation {
+  resolvedLocale: 'x-sheng' | 'sw-KE' | 'sw' | 'en';
+  fallbackChainUsed: string[];
+  promptText: string;
+  options: string[];
+  answer: string;
+  culturalNote: string;
+  englishNote?: string;
+}
+
+/**
+ * Resolves a PromptItem using the regional fallback chain:
+ * - 'x-sheng' -> x-sheng -> sw-KE -> sw -> en (always attaches English cultural note!)
+ * - 'swahili' -> sw-KE -> sw -> en
+ * - 'english' -> en
+ */
+export function resolvePromptForLocale(
+  item: PromptItem,
+  localeMode: DisplayLocaleMode
+): LocalizedPromptPresentation {
+  if (localeMode === 'x-sheng') {
+    const hasSheng = Boolean(item.shengPrompt?.trim()) || item.format === 'sheng_bluff';
+    const shengPrompt =
+      item.shengPrompt?.trim() ||
+      (item.format === 'sheng_bluff'
+        ? `Niaje! "${getShengWordLabel(item)}" inamaanisha nini kwa mtaa?`
+        : item.swahiliPrompt?.trim() || item.prompt);
+
+    const hasSwOptions = Array.isArray(item.swahiliOptions) && item.swahiliOptions.length > 0;
+    const options = item.options && item.options.length > 0
+      ? item.options
+      : hasSwOptions
+      ? item.swahiliOptions!
+      : [];
+
+    return {
+      resolvedLocale: hasSheng ? 'x-sheng' : item.swahiliPrompt ? 'sw-KE' : 'en',
+      fallbackChainUsed: ['x-sheng', 'sw-KE', 'sw', 'en'],
+      promptText: shengPrompt,
+      options,
+      answer: item.answer,
+      culturalNote: item.culturalNote,
+      englishNote:
+        item.englishPrompt && item.englishPrompt !== shengPrompt
+          ? `${item.englishPrompt} — ${item.culturalNote}`
+          : item.culturalNote,
+    };
+  }
+
+  if (localeMode === 'swahili') {
+    const hasSw = Boolean(item.swahiliPrompt?.trim());
+    return {
+      resolvedLocale: hasSw ? 'sw-KE' : 'en',
+      fallbackChainUsed: ['sw-KE', 'sw', 'en'],
+      promptText: item.swahiliPrompt?.trim() || item.prompt,
+      options:
+        item.swahiliOptions && item.swahiliOptions.length > 0
+          ? item.swahiliOptions
+          : item.options ?? [],
+      answer: item.swahiliAnswer?.trim() || item.answer,
+      culturalNote: item.swahiliCulturalNote?.trim() || item.culturalNote,
+    };
+  }
+
+  return {
+    resolvedLocale: 'en',
+    fallbackChainUsed: ['en'],
+    promptText: item.englishPrompt?.trim() || item.prompt,
+    options: item.options ?? [],
+    answer: item.answer,
+    culturalNote: item.culturalNote,
+  };
+}

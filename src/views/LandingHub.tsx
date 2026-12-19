@@ -1,9 +1,10 @@
 import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen, UserCircle2, Flame } from 'lucide-react';
+import { Tv, Smartphone, Users, Heart, ArrowRight, BookOpen, UserCircle2, Flame, LayoutGrid, Swords, Trophy } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { PackPickerGrid } from '../components/PackPickerGrid';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { HeroIllustration } from '../components/art/HeroIllustration';
@@ -14,6 +15,13 @@ import {
   hasConfirmed18Plus,
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
+import {
+  DEFAULT_PACK_ID,
+  getCuratedPackMeta,
+  type CuratedPackMeta,
+  type DisplayLocaleMode,
+  type PackId,
+} from '../shared/curatedPacks';
 
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({
@@ -44,10 +52,15 @@ interface LandingHubProps {
     occasion: OccasionType;
     energy: EnergyLevel;
     languageMix: LanguageMix;
+    packId?: PackId;
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
   }) => void;
   onOpenDailyChallenge: (lang: LanguageMix) => void;
+  onOpenTileReveal: (lang: LanguageMix) => void;
+  onOpenDuel: () => void;
+  onOpenBrackets: () => void;
+  onOpenProfile: () => void;
   onOpenLegal: (doc: 'privacy' | 'terms') => void;
   onOpenCredits: () => void;
   onOpenAdmin: () => void;
@@ -59,6 +72,10 @@ export function LandingHub({
   onJoinRoom,
   onOpenLocalPlay,
   onOpenDailyChallenge,
+  onOpenTileReveal,
+  onOpenDuel,
+  onOpenBrackets,
+  onOpenProfile,
   onOpenLegal,
   onOpenCredits,
   onOpenAdmin,
@@ -67,9 +84,14 @@ export function LandingHub({
   const [occasion, setOccasion] = useState<OccasionType>('squad');
   const [energy, setEnergy] = useState<EnergyLevel>('lit');
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
+  const [shengModeEnabled, setShengModeEnabled] = useState(false);
+  const [selectedPackId, setSelectedPackId] = useState<PackId>(DEFAULT_PACK_ID);
   const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>('all');
   const [musicEra, setMusicEra] = useState<MusicEraFilter>('all');
   const [ageGateOpen, setAgeGateOpen] = useState(false);
+
+  const localeMode: DisplayLocaleMode = shengModeEnabled ? 'x-sheng' : languageMix;
+  const selectedPackMeta = getCuratedPackMeta(selectedPackId);
 
   const [joinCode, setJoinCode] = useState(initialJoinCode.toUpperCase());
   const [creatingRoom, setCreatingRoom] = useState(false);
@@ -125,6 +147,23 @@ export function LandingHub({
     else setOccasion('pub');
   };
 
+  const handleSelectPack = (pack: CuratedPackMeta) => {
+    setSelectedPackId(pack.id);
+    if (pack.primaryLocale === 'x-sheng') {
+      setShengModeEnabled(true);
+    } else if (pack.primaryLocale === 'sw-KE') {
+      setShengModeEnabled(false);
+      setLanguageMix('swahili');
+    } else {
+      setShengModeEnabled(false);
+    }
+    if (pack.id === 'pub_night' || pack.id === 'tile_reveal_2000s' || pack.id === 'sports_classics') {
+      setOccasion('pub');
+    } else if (pack.id === 'icebreakers_squad') {
+      setOccasion('icebreaker');
+    }
+  };
+
   const handleCreateRoom = async () => {
     setCreatingRoom(true);
     setHostError(null);
@@ -134,6 +173,7 @@ export function LandingHub({
         occasion,
         energy,
         languageMix,
+        packId: selectedPackId,
         musicTheme,
         musicEra,
         totalRounds: 7,
@@ -271,11 +311,28 @@ export function LandingHub({
           </a>
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-[#f6f2ea] text-sm font-medium flex items-center gap-2 hover:border-[#e09f3e]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {activeUser ? (
+              <>
+                <AvatarMark avatarId={activeUser.avatarId} size={22} />
+                <span className="hidden sm:inline max-w-[110px] truncate">{activeUser.displayName}</span>
+              </>
+            ) : (
+              <>
+                <UserCircle2 className="w-4 h-4 text-[#e09f3e]" />
+                <span className="hidden sm:inline">Profile</span>
+              </>
+            )}
+          </button>
           <button
             onClick={handleCreateRoom}
             disabled={creatingRoom}
-            className="px-4 py-2.5 min-h-[42px] rounded-xl bg-[#e09f3e] text-[#13110f] text-sm font-semibold hover:bg-[#ebb156] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-[#e09f3e] text-[#13110f] text-sm font-semibold hover:bg-[#ebb156] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
           >
             {creatingRoom ? 'Opening Room...' : 'Host on TV'}
           </button>
@@ -302,11 +359,11 @@ export function LandingHub({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3.5">
                 <button
                   onClick={handleCreateRoom}
                   disabled={creatingRoom}
-                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[50px] px-6 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Tv className="w-4 h-4" />
                   {creatingRoom ? 'Creating Room...' : 'Host Shared Screen'}
@@ -314,48 +371,95 @@ export function LandingHub({
 
                 <button
                   onClick={() =>
-                    onOpenLocalPlay({ mode, occasion, energy, languageMix, musicTheme, musicEra })
+                    onOpenLocalPlay({
+                      mode,
+                      occasion,
+                      energy,
+                      languageMix,
+                      packId: selectedPackId,
+                      musicTheme,
+                      musicEra,
+                    })
                   }
-                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2.5 hover:bg-[#2a2622] transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[50px] px-6 py-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2.5 hover:bg-[#2a2622] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-[#e09f3e]" />
                   Lite Pass &amp; Play
                 </button>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenDailyChallenge(languageMix)}
-                  className="min-h-[48px] px-5 py-3 rounded-xl bg-[#201d1a] border border-[#2d936c]/50 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2 hover:bg-[#2d936c]/15 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Flame className="w-4 h-4 text-[#f26419]" />
-                  <span>
-                    {dailyStreak.streak > 0
-                      ? `Daily Solo · ${dailyStreak.streak}d Streak`
-                      : dailyStreak.completedToday
-                      ? 'Daily Solo · View Today'
-                      : 'Daily Solo Challenge'}
-                  </span>
-                </button>
+              {/* Clean 4-item Quick Modes Launcher */}
+              <div className="pt-4 border-t border-[#f6f2ea]/10 space-y-2.5">
+                <p className="text-xs font-medium text-[#a89f91]">Quick Modes</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDailyChallenge(languageMix)}
+                    className="group min-h-[56px] px-3 py-2.5 rounded-xl bg-[#1b1815] hover:bg-[#24201c] border border-[#f6f2ea]/8 hover:border-[#f26419]/45 text-left transition-colors flex items-start gap-2.5 cursor-pointer"
+                  >
+                    <Flame className="w-4 h-4 text-[#f26419] shrink-0 mt-0.5" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-[#f6f2ea] leading-tight truncate">
+                        Daily Solo
+                      </span>
+                      <span className="block text-xs text-[#a89f91] mt-0.5 truncate">
+                        {dailyStreak.streak > 0
+                          ? `${dailyStreak.streak}d streak`
+                          : dailyStreak.completedToday
+                          ? 'Done today'
+                          : '6 fresh Qs'}
+                      </span>
+                    </span>
+                  </button>
 
-                <PWAInstallButton className="min-h-[48px] px-5" />
+                  <button
+                    type="button"
+                    onClick={() => onOpenTileReveal(languageMix)}
+                    className="group min-h-[56px] px-3 py-2.5 rounded-xl bg-[#1b1815] hover:bg-[#24201c] border border-[#f6f2ea]/8 hover:border-[#e09f3e]/45 text-left transition-colors flex items-start gap-2.5 cursor-pointer"
+                  >
+                    <LayoutGrid className="w-4 h-4 text-[#e09f3e] shrink-0 mt-0.5" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-[#f6f2ea] leading-tight truncate">
+                        Tile Reveal
+                      </span>
+                      <span className="block text-xs text-[#a89f91] mt-0.5 truncate">
+                        Ads &amp; cartoons
+                      </span>
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={openAuthModal}
-                  className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-[#f6f2ea] font-semibold text-sm flex items-center gap-2.5 hover:border-[#e09f3e]/60 transition-colors whitespace-nowrap shrink-0"
-                >
-                  {activeUser ? (
-                    <>
-                      <AvatarMark avatarId={activeUser.avatarId} size={24} />
-                      <span className="max-w-[140px] truncate">{activeUser.displayName}</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserCircle2 className="w-4 h-4 text-[#e09f3e]" />
-                      <span>Sign in · Google &amp; Social</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={onOpenDuel}
+                    className="group min-h-[56px] px-3 py-2.5 rounded-xl bg-[#1b1815] hover:bg-[#24201c] border border-[#f6f2ea]/8 hover:border-[#2d936c]/55 text-left transition-colors flex items-start gap-2.5 cursor-pointer"
+                  >
+                    <Swords className="w-4 h-4 text-[#2d936c] shrink-0 mt-0.5" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-[#f6f2ea] leading-tight truncate">
+                        Friend Duel
+                      </span>
+                      <span className="block text-xs text-[#a89f91] mt-0.5 truncate">
+                        Send a link
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenBrackets}
+                    className="group min-h-[56px] px-3 py-2.5 rounded-xl bg-[#1b1815] hover:bg-[#24201c] border border-[#f6f2ea]/8 hover:border-[#e09f3e]/45 text-left transition-colors flex items-start gap-2.5 cursor-pointer"
+                  >
+                    <Trophy className="w-4 h-4 text-[#e09f3e] shrink-0 mt-0.5" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-[#f6f2ea] leading-tight truncate">
+                        Pub Bracket
+                      </span>
+                      <span className="block text-xs text-[#a89f91] mt-0.5 truncate">
+                        4 or 8 teams
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
 
               {hostError && (
@@ -429,13 +533,22 @@ export function LandingHub({
 
             <div className="pt-4 border-t border-[#f6f2ea]/10 text-xs text-[#a89f91] flex items-center justify-between gap-3">
               <span>{activeUser ? `Ready as ${activeUser.displayName}` : 'Nickname only · Optional account'}</span>
-              <button
-                type="button"
-                onClick={openAuthModal}
-                className="text-[#e09f3e] font-semibold hover:underline whitespace-nowrap"
-              >
-                {activeUser ? 'Profile' : 'Sign in'}
-              </button>
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="text-[#f6f2ea] font-semibold hover:text-[#e09f3e] whitespace-nowrap cursor-pointer"
+                >
+                  Stats
+                </button>
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="text-[#e09f3e] font-semibold hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  {activeUser ? 'Account' : 'Sign in'}
+                </button>
+              </div>
             </div>
           </div>
           </div>
@@ -554,23 +667,37 @@ export function LandingHub({
                   {(
                     [
                       { id: 'english', label: 'English', sub: 'Kenyan trivia, pub nostalgia & cultural notes' },
-                      { id: 'swahili', label: 'Kiswahili', sub: 'Maswali, machaguo na maelezo kwa Kiswahili fasaha' },
+                      { id: 'swahili', label: 'Kiswahili (sw-KE)', sub: 'Maswali, machaguo na maelezo kwa Kiswahili fasaha' },
+                      { id: 'x-sheng', label: 'Sheng Mode (x-sheng)', sub: 'Sheng prompts first with English meanings & cultural notes' },
                     ] as const
-                  ).map((lang) => (
-                    <button
-                      key={lang.id}
-                      type="button"
-                      onClick={() => setLanguageMix(lang.id)}
-                      className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
-                        languageMix === lang.id
-                          ? 'bg-[#2d936c]/15 border-[#2d936c] text-[#f6f2ea]'
-                          : 'bg-[#13110f] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold">{lang.label}</div>
-                      <div className="text-xs opacity-80">{lang.sub}</div>
-                    </button>
-                  ))}
+                  ).map((lang) => {
+                    const active = lang.id === 'x-sheng' ? shengModeEnabled : !shengModeEnabled && languageMix === lang.id;
+                    return (
+                      <button
+                        key={lang.id}
+                        type="button"
+                        onClick={() => {
+                          if (lang.id === 'x-sheng') {
+                            setShengModeEnabled(true);
+                            setLanguageMix('english');
+                          } else {
+                            setShengModeEnabled(false);
+                            setLanguageMix(lang.id);
+                          }
+                        }}
+                        className={`w-full text-left px-4 py-3 rounded-xl border transition-colors cursor-pointer ${
+                          active
+                            ? lang.id === 'x-sheng'
+                              ? 'bg-[#f26419]/15 border-[#f26419] text-[#f6f2ea]'
+                              : 'bg-[#2d936c]/15 border-[#2d936c] text-[#f6f2ea]'
+                            : 'bg-[#13110f] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+                        }`}
+                      >
+                        <div className="text-sm font-semibold">{lang.label}</div>
+                        <div className="text-xs opacity-80">{lang.sub}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -612,9 +739,9 @@ export function LandingHub({
                 type="button"
                 onClick={handleCreateRoom}
                 disabled={creatingRoom}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm hover:bg-[#ebb156] transition-colors whitespace-nowrap"
+                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm hover:bg-[#ebb156] transition-colors whitespace-nowrap cursor-pointer"
               >
-                {creatingRoom ? 'Launching Host Lobby...' : 'Launch With These Settings'}
+                {creatingRoom ? 'Launching Host Lobby...' : `Launch ${selectedPackMeta.titleEn}`}
               </button>
               {hostError && (
                 <p
@@ -625,6 +752,15 @@ export function LandingHub({
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Visual Pack Picker + Offline Caching */}
+          <div className="pt-6 border-t border-[#f6f2ea]/10">
+            <PackPickerGrid
+              selectedPackId={selectedPackId}
+              onSelectPack={handleSelectPack}
+              localeMode={localeMode}
+            />
           </div>
         </section>
 
@@ -657,7 +793,17 @@ export function LandingHub({
                   <span className="truncate">{String(idx + 1).padStart(2, '0')}. {meta.shortTag}</span>
                 </div>
                 <h3 className="text-base font-bold font-display text-[#f6f2ea] leading-snug">{meta.label}</h3>
-                <p className="text-xs sm:text-sm text-[#a89f91] leading-relaxed">{meta.tagline}</p>
+                <p className="text-xs sm:text-sm text-[#a89f91] leading-relaxed flex-1">{meta.tagline}</p>
+                {key === 'pub_nostalgia' && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenTileReveal(languageMix)}
+                    className="mt-1 min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#e09f3e] hover:text-[#ebb156] transition-colors cursor-pointer self-start"
+                  >
+                    <span>Play Tile Reveal</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -845,7 +991,8 @@ export function LandingHub({
           <span aria-hidden="true">·</span>
           <span>East African Shared-Screen Party Game</span>
         </div>
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
+          <PWAInstallButton className="min-h-[36px] px-3 py-1.5 text-xs" />
           <button
             type="button"
             onClick={() => onOpenLegal('privacy')}

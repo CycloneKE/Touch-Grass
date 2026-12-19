@@ -16,8 +16,21 @@ import {
   getShengDictionaryWords,
 } from '../src/shared/decks.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
-import { NOSTALGIA_ART_CATALOG, getNostalgiaArt } from '../src/shared/pubNostalgiaArt.ts';
+import {
+  NOSTALGIA_ART_CATALOG,
+  TILE_REVEAL_INITIAL_OPEN,
+  TILE_REVEAL_TOTAL_TILES,
+  buildTileRevealOrder,
+  getNostalgiaArt,
+  getTileRevealBonus,
+} from '../src/shared/pubNostalgiaArt.ts';
+import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
+import {
+  buildDuelQuestions,
+  decodeDuelPayload,
+  encodeDuelPayload,
+} from '../src/lib/duelChallenge.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
 import {
@@ -596,6 +609,126 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
     builtVisualDeck.some((p) => p.format === 'pub_nostalgia' && Boolean(p.nostalgiaArtId)),
     'buildCuratedDeck preserves nostalgiaArtId on pub_nostalgia prompts'
   );
+}
+
+// ---------------------------------------------------------------------------
+// 12. Pub Nostalgia tile-by-tile image-reveal mini-round
+// ---------------------------------------------------------------------------
+section('Pub Nostalgia tile-by-tile image-reveal mini-round');
+{
+  ok(
+    PUB_NOSTALGIA_DECK.length >= 55,
+    `PUB_NOSTALGIA_DECK now has at least 55 items (got ${PUB_NOSTALGIA_DECK.length})`
+  );
+
+  const revealCards = PUB_NOSTALGIA_DECK.filter((p) => p.tileReveal);
+  const billboardCards = revealCards.filter((p) => p.tileRevealGroup === 'kenyan_billboard');
+  const propCards = revealCards.filter((p) => p.tileRevealGroup === 'cartoon_prop');
+
+  ok(
+    revealCards.length === 16 && billboardCards.length === 8 && propCards.length === 8,
+    `tile-reveal mini-round has 8 Kenyan billboards and 8 cartoon props (got ${billboardCards.length}/${propCards.length})`
+  );
+
+  for (const item of revealCards) {
+    const art = getNostalgiaArt(item.nostalgiaArtId);
+    ok(
+      Boolean(art) && art?.tileRevealGroup === item.tileRevealGroup,
+      `tile-reveal card ${item.id} maps to matching ${item.tileRevealGroup} artwork`
+    );
+  }
+
+  let badOrders = 0;
+  for (let i = 0; i < 20; i++) {
+    const order = buildTileRevealOrder(`seed-test-${i}-${i * 31}`);
+    const unique = new Set(order);
+    const hasAllNine = order.length === TILE_REVEAL_TOTAL_TILES && unique.size === 9 && [...unique].every((n) => n >= 0 && n <= 8);
+    const opensCenter = order.slice(0, TILE_REVEAL_INITIAL_OPEN).includes(4);
+    if (!hasAllNine || opensCenter) badOrders++;
+  }
+  ok(
+    badOrders === 0,
+    'buildTileRevealOrder produces 9 unique indices and never reveals center tile 4 on opening flip'
+  );
+
+  ok(
+    getTileRevealBonus(7, 1) === 280 &&
+      getTileRevealBonus(7, 2) === 560 &&
+      getTileRevealBonus(0, 1) === 0 &&
+      getTileRevealBonus(-3, 1) === 0 &&
+      getTileRevealBonus(99, 1) === 360,
+    'getTileRevealBonus computes +40 pts per hidden tile with multiplier & safe bounds'
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 13. Kenyan Sports Classics deck
+// ---------------------------------------------------------------------------
+section('Kenyan Sports Classics deck');
+{
+  ok(
+    SPORTS_CLASSICS_DECK.length === 14,
+    `SPORTS_CLASSICS_DECK contains 14 cards (got ${SPORTS_CLASSICS_DECK.length})`
+  );
+  const sportsIds = new Set(SPORTS_CLASSICS_DECK.map((c) => c.id));
+  ok(sportsIds.size === SPORTS_CLASSICS_DECK.length, 'all sports classics card IDs are unique');
+
+  const badSports = SPORTS_CLASSICS_DECK.filter((item) => {
+    const enOpts = item.options ?? [];
+    const swOpts = item.swahiliOptions ?? [];
+    return (
+      !item.swahiliPrompt ||
+      !item.swahiliAnswer ||
+      !item.culturalNote ||
+      !item.swahiliCulturalNote ||
+      enOpts.length !== 4 ||
+      swOpts.length !== 4 ||
+      new Set(enOpts.map((o) => o.trim().toLowerCase())).size !== 4 ||
+      new Set(swOpts.map((o) => o.trim().toLowerCase())).size !== 4
+    );
+  });
+  ok(
+    badSports.length === 0,
+    `every sports classics card has full EN/SW parity and 4 unique options (${badSports.map((c) => c.id).join(', ') || 'none bad'})`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 14. Async Friend Duels (encode/decode + deterministic questions)
+// ---------------------------------------------------------------------------
+section('Async Friend Duels');
+{
+  const seed = 'nbo-duel-seed-42';
+  const qsA = buildDuelQuestions(seed, 'mixed');
+  const qsB = buildDuelQuestions(seed, 'mixed');
+  ok(
+    qsA.length === 6 &&
+      qsA.map((q) => `${q.prompt.id}:${q.correctDisplayIndex}`).join(',') ===
+        qsB.map((q) => `${q.prompt.id}:${q.correctDisplayIndex}`).join(','),
+    'buildDuelQuestions returns 6 deterministic questions for identical seeds'
+  );
+
+  const payload = {
+    v: 1 as const,
+    seed,
+    deckId: 'sports' as const,
+    creatorName: 'Wanjiku · NBO 🔥',
+    creatorAvatar: 'simba',
+    creatorScore: 720,
+    answers: [1, 1, 0, 1, 1, 1] as number[],
+  };
+  const encoded = encodeDuelPayload(payload);
+  const decoded = decodeDuelPayload(encoded);
+  ok(
+    Boolean(decoded) &&
+      decoded?.seed === payload.seed &&
+      decoded?.deckId === payload.deckId &&
+      decoded?.creatorName === payload.creatorName &&
+      decoded?.creatorScore === payload.creatorScore &&
+      decoded?.answers.join(',') === payload.answers.join(','),
+    'encodeDuelPayload / decodeDuelPayload round-trips UTF-8 payloads cleanly'
+  );
+  ok(decodeDuelPayload('not-valid-base64!!!') === null, 'decodeDuelPayload safely rejects malformed input');
 }
 
 console.log(`\nCONTENT QUALITY: ${passed} passed, ${failed} failed`);

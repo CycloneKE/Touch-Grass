@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx test/joinCapacity.test.ts && tsx test/twistRound.test.ts && tsx test/contentQuality.test.ts && tsx test/tvControls.test.ts && tsx test/phoneHelpers.test.ts && tsx test/oauthHelpers.test.ts"
+    "test": "tsx test/joinCapacity.test.ts && tsx test/twistRound.test.ts && tsx test/contentQuality.test.ts && tsx test/contentSchema.test.ts && tsx test/tvControls.test.ts && tsx test/phoneHelpers.test.ts && tsx test/oauthHelpers.test.ts && tsx test/packsAndProfile.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

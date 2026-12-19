@@ -258,7 +258,8 @@ async function bootstrap() {
   });
 
   app.post('/api/rooms', (req, res) => {
-    const { mode, occasion, energy, languageMix, musicTheme, musicEra, totalRounds } = req.body ?? {};
+    const { mode, occasion, energy, languageMix, musicTheme, musicEra, packId, totalRounds } =
+      req.body ?? {};
     const room = engine.createRoom({
       mode,
       occasion,
@@ -266,6 +267,7 @@ async function bootstrap() {
       languageMix,
       musicTheme,
       musicEra,
+      packId,
       totalRounds,
     });
     res.status(201).json(room);

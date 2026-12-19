@@ -7,16 +7,29 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  collection,
   doc,
   getDoc,
   getDocFromServer,
+  getDocs,
   getFirestore,
+  limit,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { AVATAR_OPTIONS } from '../shared/types';
+import {
+  generateMatchId,
+  sanitizeMatchInput,
+  type MatchMode,
+  type MatchRecordInput,
+  type MatchRecordView,
+} from './matchHistory';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -207,3 +220,113 @@ export async function updateGoogleUserPreferences(
     winsCount: 0,
   };
 }
+
+export async function saveMatchRecord(
+  user: User,
+  input: MatchRecordInput
+): Promise<{ matchId: string; gamesPlayed: number; winsCount: number }> {
+  if (!user.uid || !user.email || !user.emailVerified) {
+    throw new Error('Verified Google session is required to sync match history.');
+  }
+
+  const clean = sanitizeMatchInput(input);
+  const matchId = generateMatchId();
+  const matchPath = `users/${user.uid}/matches/${matchId}`;
+  const matchRef = doc(db, 'users', user.uid, 'matches', matchId);
+
+  try {
+    await setDoc(matchRef, {
+      id: matchId,
+      uid: user.uid,
+      mode: clean.mode,
+      packId: clean.packId,
+      packTitle: clean.packTitle,
+      locale: clean.locale,
+      score: clean.score,
+      rank: clean.rank,
+      playerCount: clean.playerCount,
+      correctCount: clean.correctCount,
+      answeredCount: clean.answeredCount,
+      isWin: clean.isWin,
+      durationSeconds: clean.durationSeconds,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, matchPath);
+  }
+
+  const profilePath = `users/${user.uid}`;
+  const profileRef = doc(db, 'users', user.uid);
+  let gamesPlayed = 1;
+  let winsCount = clean.isWin ? 1 : 0;
+
+  try {
+    const snap = await getDoc(profileRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      const prevGames = typeof data.gamesPlayed === 'number' ? data.gamesPlayed : 0;
+      const prevWins = typeof data.winsCount === 'number' ? data.winsCount : 0;
+      gamesPlayed = prevGames + 1;
+      winsCount = prevWins + (clean.isWin ? 1 : 0);
+      await updateDoc(profileRef, {
+        gamesPlayed,
+        winsCount,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, profilePath);
+  }
+
+  return { matchId, gamesPlayed, winsCount };
+}
+
+export async function loadUserMatchHistory(
+  uid: string,
+  maxItems = 50
+): Promise<MatchRecordView[]> {
+  if (!uid) return [];
+  const safeLimit = Math.max(1, Math.min(50, Math.round(maxItems)));
+  const colPath = `users/${uid}/matches`;
+  const q = query(
+    collection(db, 'users', uid, 'matches'),
+    orderBy('createdAt', 'desc'),
+    limit(safeLimit)
+  );
+
+  let snap;
+  try {
+    snap = await getDocs(q);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, colPath);
+  }
+
+  return snap.docs.map((docSnap) => {
+    const data = docSnap.data();
+    const createdAtRaw = data.createdAt;
+    const createdAtMs =
+      createdAtRaw instanceof Timestamp
+        ? createdAtRaw.toMillis()
+        : typeof createdAtRaw === 'number'
+        ? createdAtRaw
+        : Date.now();
+
+    return {
+      id: typeof data.id === 'string' ? data.id : docSnap.id,
+      mode: (typeof data.mode === 'string' ? data.mode : 'pass_and_play') as MatchMode,
+      packId: typeof data.packId === 'string' ? data.packId : 'all_star',
+      packTitle: typeof data.packTitle === 'string' ? data.packTitle : 'All-Star Mix',
+      locale: typeof data.locale === 'string' ? data.locale : 'en',
+      score: typeof data.score === 'number' ? data.score : 0,
+      rank: typeof data.rank === 'number' ? data.rank : 1,
+      playerCount: typeof data.playerCount === 'number' ? data.playerCount : 1,
+      correctCount: typeof data.correctCount === 'number' ? data.correctCount : 0,
+      answeredCount: typeof data.answeredCount === 'number' ? data.answeredCount : 0,
+      isWin: Boolean(data.isWin),
+      durationSeconds: typeof data.durationSeconds === 'number' ? data.durationSeconds : 0,
+      createdAtMs,
+      syncedToCloud: true,
+    };
+  });
+}
+

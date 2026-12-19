@@ -26,6 +26,7 @@ class SoundController {
   private noiseBuffer: AudioBuffer | null = null;
   private muted: boolean = false;
   private beatEnabled: boolean = true;
+  private voiceEnabled: boolean = true;
   private beatWanted: boolean = false;
   private schedulerId: number | null = null;
   private nextStepTime: number = 0;
@@ -35,7 +36,27 @@ class SoundController {
     if (typeof window !== 'undefined') {
       this.muted = window.localStorage.getItem('touch_grass_muted') === '1';
       this.beatEnabled = window.localStorage.getItem('touch_grass_beat') !== '0';
+      this.voiceEnabled = window.localStorage.getItem('touch_grass_voice') !== '0';
     }
+  }
+
+  public isVoiceEnabled(): boolean {
+    return this.voiceEnabled;
+  }
+
+  public toggleVoice(): boolean {
+    this.voiceEnabled = !this.voiceEnabled;
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('touch_grass_voice', this.voiceEnabled ? '1' : '0');
+      if (!this.voiceEnabled && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return this.voiceEnabled;
   }
 
   public isMuted(): boolean {
@@ -273,6 +294,11 @@ class SoundController {
     this.playTone(440, 0.07, 'sine', 0, 0.05);
   }
 
+  public playTileFlip() {
+    this.playNoiseSweep(0.055, 0.022);
+    this.playTone(587.33, 0.07, 'triangle', 0.01, 0.055);
+  }
+
   public playTick() {
     this.playTone(784, 0.05, 'square', 0, 0.025);
   }
@@ -316,6 +342,80 @@ class SoundController {
     this.playTone(659.25, 0.16, 'triangle', 0.11, 0.085);
     this.playTone(783.99, 0.18, 'triangle', 0.22, 0.095);
     this.playTone(1046.5, 0.42, 'triangle', 0.34, 0.11);
+  }
+
+  /** Layered synthesized pub crowd cheer + celebratory brass swell. */
+  public playCrowdCheer() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Layered filtered applause / roar noise
+    const length = Math.floor(ctx.sampleRate * 0.95);
+    const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      const env = Math.sin((i / length) * Math.PI);
+      const flutter = 0.72 + 0.28 * Math.sin(i * 0.0085);
+      data[i] = (Math.random() * 2 - 1) * env * flutter;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(1150, now);
+    band.Q.setValueAtTime(0.65, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.94);
+    src.connect(band);
+    band.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.96);
+
+    // Warm celebratory brass triad
+    this.playTone(523.25, 0.32, 'triangle', 0.04, 0.07);
+    this.playTone(659.25, 0.38, 'triangle', 0.12, 0.075);
+    this.playTone(783.99, 0.52, 'triangle', 0.2, 0.085);
+  }
+
+  /** Stadium pub hype horn (short double-blast vuvuzela-inspired synth chord). */
+  public playHornHype() {
+    this.playTone(293.66, 0.17, 'sawtooth', 0, 0.032);
+    this.playTone(440.0, 0.17, 'triangle', 0, 0.045);
+    this.playTone(293.66, 0.34, 'sawtooth', 0.21, 0.038);
+    this.playTone(440.0, 0.34, 'triangle', 0.21, 0.055);
+  }
+
+  /** Classic game-show time-up / wrong buzzer. */
+  public playBuzzer() {
+    this.playTone(138.59, 0.32, 'sawtooth', 0, 0.045);
+    this.playTone(146.83, 0.32, 'square', 0, 0.025);
+  }
+
+  /** Speaks a short callout cue via Web Speech API when voice cues are enabled. */
+  public speakCallout(text: string, lang: 'en-US' | 'sw-KE' = 'en-US') {
+    if (this.muted || !this.voiceEnabled || typeof window === 'undefined') return;
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 1.08;
+      utterance.pitch = 1.02;
+      utterance.volume = 0.85;
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // ignore speech synthesis restrictions on locked devices
+    }
+  }
+
+  public speakCountdown(num: number, languageMix: 'english' | 'swahili' = 'english') {
+    if (num < 1 || num > 5) return;
+    const swWords: Record<number, string> = { 5: 'tano', 4: 'nne', 3: 'tatu', 2: 'mbili', 1: 'moja' };
+    const text = languageMix === 'swahili' ? swWords[num] : String(num);
+    this.speakCallout(text, languageMix === 'swahili' ? 'sw-KE' : 'en-US');
   }
 }
 
