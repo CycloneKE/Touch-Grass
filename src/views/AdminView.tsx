@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandMark';
 import { MultilingualCatalogPanel } from '../components/admin/MultilingualCatalogPanel';
+import { HostAccountsPanel } from '../components/admin/HostAccountsPanel';
 import {
   COUNTY_FACT_CATEGORIES,
   MUSIC_THEMES,
@@ -55,7 +56,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual'>('riddles');
+  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual' | 'hosts'>('riddles');
 
   const [riddles, setRiddles] = useState<AdminCommunityRiddleView[]>([]);
   const [reports, setReports] = useState<QuestionReportRecord[]>([]);
@@ -550,6 +551,17 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               >
                 Multilingual Catalog
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('hosts')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  activeTab === 'hosts'
+                    ? 'bg-[#e09f3e] text-[#13110f]'
+                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                }`}
+              >
+                Hosts
+              </button>
             </div>
             <button
               onClick={handleLogout}
@@ -949,6 +961,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               )}
             </section>
           </div>
+        ) : activeTab === 'hosts' && token ? (
+          <HostAccountsPanel
+            token={token}
+            onUnauthorized={() => {
+              setToken(null);
+              setAuthError('Session expired. Please sign in again.');
+            }}
+          />
         ) : activeTab === 'multilingual' ? (
           <MultilingualCatalogPanel />
         ) : (

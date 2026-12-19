@@ -4,9 +4,23 @@ import cookieParser from 'cookie-parser';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
+import {
+  AiAllowance,
+  aiLimitMessage,
+  allowanceKey,
+  type AiTier,
+} from './src/server/aiAllowance.ts';
+import {
+  activePass,
+  HostAccountStore,
+  isPassKind,
+  PASS_LABELS,
+  type HostAccount,
+} from './src/server/hostAccounts.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { containsProfanity, DailyDeviceRateLimiter } from './src/server/moderation.ts';
 import {
@@ -42,6 +56,12 @@ async function bootstrap() {
     engine.initPersistence(),
     new Promise<void>((resolve) => setTimeout(resolve, 8000)),
   ]);
+  const hostAccounts = new HostAccountStore(engine.getStore());
+  await Promise.race([
+    hostAccounts.load().catch(() => 0),
+    new Promise<number>((resolve) => setTimeout(() => resolve(0), 5000)),
+  ]);
+  const aiAllowance = new AiAllowance();
   const riddleRateLimiter = new DailyDeviceRateLimiter(3, 15);
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
@@ -51,6 +71,54 @@ async function bootstrap() {
 
   function getClientIp(req: Request): string {
     return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+  }
+
+  /**
+   * The signed-in host's account (created on first visit), or null for guests.
+   * Discord, Twitch and GitHub sign-ins arrive as a session cookie; Google sign-in
+   * arrives as a Firebase proof in the Authorization header, checked with Firebase.
+   */
+  async function getHostAccount(req: Request): Promise<HostAccount | null> {
+    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const profile = getSocialSession(sid);
+    if (profile) {
+      return hostAccounts.getOrCreate({
+        id: profile.id,
+        provider: profile.provider,
+        displayName: profile.displayName,
+        email: profile.email,
+      });
+    }
+    const authHeader = req.headers.authorization ?? '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!idToken) return null;
+    const google = await engine.getStore().verifySignInToken(idToken);
+    if (!google) return null;
+    return hostAccounts.getOrCreate({
+      id: google.uid,
+      provider: 'google',
+      displayName: google.name || google.email?.split('@')[0] || 'Host',
+      email: google.email,
+    });
+  }
+
+  function aiTierFor(account: HostAccount | null): AiTier {
+    if (!account) return 'guest';
+    return activePass(account) ? 'pass' : 'free';
+  }
+
+  /** What a host can see about their own account. */
+  function hostSummary(account: HostAccount | null, ip: string) {
+    const tier = aiTierFor(account);
+    const pass = activePass(account);
+    return {
+      signedIn: Boolean(account),
+      displayName: account?.displayName ?? null,
+      pass: pass
+        ? { kind: pass.kind, label: PASS_LABELS[pass.kind], expiresAt: pass.expiresAt }
+        : null,
+      ai: aiAllowance.status(allowanceKey(account?.id ?? null, ip), tier),
+    };
   }
 
   function getEnvAdminPassword(): string {
@@ -249,12 +317,20 @@ async function bootstrap() {
     res.json({ ok: true });
   });
 
+  // Older browsers ask for /favicon.ico; send the same artwork as public/icon.svg.
+  const faviconSvg = await readFile(path.join(__dirname, 'public', 'icon.svg'), 'utf8').catch(() => '');
   app.get('/favicon.ico', (_req, res) => {
+    if (!faviconSvg) {
+      res.status(404).end();
+      return;
+    }
     res.setHeader('Content-Type', 'image/svg+xml');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#13110f"/><path d="M18 46 L28 18 L34 38 L44 16 L48 46 Z" fill="#e09f3e"/></svg>'
-    );
+    res.send(faviconSvg);
+  });
+
+  app.get('/api/host/me', async (req, res) => {
+    res.json(hostSummary(await getHostAccount(req), getClientIp(req)));
   });
 
   app.post('/api/rooms', (req, res) => {
@@ -488,6 +564,15 @@ async function bootstrap() {
     const cleanTopic = topic.trim().slice(0, 80);
 
     const ip = getClientIp(req);
+    const account = await getHostAccount(req);
+    const tier = aiTierFor(account);
+    const allowanceId = allowanceKey(account?.id ?? null, ip);
+    const allowance = aiAllowance.status(allowanceId, tier);
+    if (allowance.remaining <= 0) {
+      res.status(429).json({ error: aiLimitMessage(tier), reason: 'daily_ai_limit', ai: allowance });
+      return;
+    }
+
     const ipQuota = aiIpRateLimiter.checkAndRecord(ip, ip);
     if (!ipQuota.allowed) {
       res.status(429).json({
@@ -502,6 +587,9 @@ async function bootstrap() {
       return;
     }
 
+    // Everything above runs without pausing, so this reservation cannot be beaten by a second click.
+    const reserved = aiAllowance.reserve(allowanceId, tier);
+
     try {
       const prompts = await generateCustomAiRound({
         topic: cleanTopic,
@@ -515,9 +603,11 @@ async function bootstrap() {
 
       // Return draft prompts only; never add to TV/room until host approves
       if (!res.headersSent) {
-        res.json({ prompts });
+        res.json({ prompts, ai: reserved.status });
       }
     } catch (err) {
+      // The host got nothing, so the round goes back into today's allowance.
+      aiAllowance.refund(allowanceId);
       if (res.headersSent) return;
       const status = err instanceof AiGenerationTimeoutError ? 504 : 500;
       const message = err instanceof Error ? err.message : 'Failed to generate AI round.';
@@ -685,6 +775,46 @@ async function bootstrap() {
       return;
     }
     res.json({ contributor: updated });
+  });
+
+  // Host accounts: see who hosts, and give passes by hand until M-Pesa payments arrive.
+  app.get('/api/admin/host-accounts', requireAdmin, (_req, res) => {
+    const now = Date.now();
+    res.json({
+      accounts: hostAccounts.list().map((a) => {
+        const pass = activePass(a, now);
+        return {
+          id: a.id,
+          provider: a.provider,
+          displayName: a.displayName,
+          email: a.email,
+          createdAt: a.createdAt,
+          lastSeenAt: a.lastSeenAt,
+          activePass: pass ? { kind: pass.kind, label: PASS_LABELS[pass.kind], expiresAt: pass.expiresAt } : null,
+          // Includes passes queued to start after the current one ends.
+          passTimeEndsAt: a.passes.reduce((max, p) => Math.max(max, p.expiresAt), 0) || null,
+        };
+      }),
+    });
+  });
+
+  app.post('/api/admin/host-accounts/:id/passes', requireAdmin, (req, res) => {
+    const kind = req.body?.kind;
+    if (!isPassKind(kind)) {
+      res.status(400).json({ error: 'Choose a pass: night or month.' });
+      return;
+    }
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim() : undefined;
+    const updated = hostAccounts.grantPass(req.params.id, kind, 'admin', note);
+    if (!updated) {
+      res.status(404).json({ error: 'Host account not found.' });
+      return;
+    }
+    const pass = activePass(updated);
+    res.json({
+      ok: true,
+      activePass: pass ? { kind: pass.kind, label: PASS_LABELS[pass.kind], expiresAt: pass.expiresAt } : null,
+    });
   });
 
   app.get('/api/admin/content', requireAdmin, (_req, res) => {
