@@ -4,7 +4,6 @@ import cookieParser from 'cookie-parser';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
@@ -341,18 +340,6 @@ async function bootstrap() {
     deleteSocialSession(sid);
     res.clearCookie(SESSION_COOKIE_NAME, BASE_OAUTH_COOKIE_OPTIONS);
     res.json({ ok: true });
-  });
-
-  // Older browsers ask for /favicon.ico; send the same artwork as public/icon.svg.
-  const faviconSvg = await readFile(path.join(__dirname, 'public', 'icon.svg'), 'utf8').catch(() => '');
-  app.get('/favicon.ico', (_req, res) => {
-    if (!faviconSvg) {
-      res.status(404).end();
-      return;
-    }
-    res.setHeader('Content-Type', 'image/svg+xml');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(faviconSvg);
   });
 
   app.get('/api/host/me', async (req, res) => {
