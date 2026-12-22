@@ -35,6 +35,7 @@ import {
   MUSIC_ERAS,
   MUSIC_THEMES,
   TIER_POINTS,
+  normalizeDifficulty,
   normalizeLanguageMix,
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
@@ -42,6 +43,7 @@ import {
   type CommunityRiddleRecord,
   type ContributorProfile,
   type CountyFactItem,
+  type DifficultyPreference,
   type EnergyLevel,
   type GamePhase,
   type LanguageMix,
@@ -127,6 +129,7 @@ interface InternalRoom {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
+  difficulty: DifficultyPreference;
   languageMix: LanguageMix;
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;
@@ -352,6 +355,7 @@ export class GameEngine {
     mode?: PlayMode;
     occasion?: OccasionType;
     energy?: EnergyLevel;
+    difficulty?: DifficultyPreference;
     languageMix?: LanguageMix;
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
@@ -382,6 +386,7 @@ export class GameEngine {
       mode,
       occasion,
       energy,
+      difficulty: normalizeDifficulty(params?.difficulty),
       languageMix,
       musicTheme,
       musicEra,
@@ -1057,6 +1062,7 @@ export class GameEngine {
         if (msg.mode) room.mode = msg.mode as PlayMode;
         if (msg.occasion) room.occasion = msg.occasion as OccasionType;
         if (msg.energy) room.energy = msg.energy as EnergyLevel;
+        if (msg.difficulty) room.difficulty = normalizeDifficulty(msg.difficulty);
         if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
         if (typeof msg.musicTheme === 'string') {
           room.musicTheme =
@@ -1657,6 +1663,7 @@ export class GameEngine {
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
+      difficulty: room.difficulty,
       totalRounds: room.totalRounds,
       spiceEnabled: this.isSpiceEnabled(room),
       extraPrompts: [...room.customDeck, ...communityPrompts],
@@ -2305,6 +2312,7 @@ export class GameEngine {
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
+      difficulty: room.difficulty,
       languageMix: room.languageMix,
       musicTheme: room.musicTheme,
       musicEra: room.musicEra,

@@ -75,6 +75,8 @@ import {
   normalizeLanguageMix,
   type BluffOptionPublic,
   type CountyFactItem,
+  DIFFICULTY_LABELS,
+  type DifficultyPreference,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -100,6 +102,7 @@ interface LitePassAndPlayViewProps {
     mode: PlayMode;
     occasion: OccasionType;
     energy: EnergyLevel;
+    difficulty?: DifficultyPreference;
     languageMix: LanguageMix;
     packId?: PackId;
     musicTheme?: MusicThemeFilter;
@@ -247,6 +250,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [mode, setMode] = useState<PlayMode>(saved?.mode ?? initialConfig.mode);
   const [occasion] = useState<OccasionType>(saved?.occasion ?? initialConfig.occasion);
   const [energy, setEnergy] = useState<EnergyLevel>(saved?.energy ?? initialConfig.energy);
+  const [difficulty, setDifficulty] = useState<DifficultyPreference>(initialConfig.difficulty ?? 'mixed');
   const [languageMix, setLanguageMix] = useState<LanguageMix>(
     normalizeLanguageMix(saved?.languageMix ?? initialConfig.languageMix)
   );
@@ -606,6 +610,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       mode,
       occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
       energy,
+      difficulty,
       totalRounds: 7,
       spiceEnabled: spiceConsent,
       extraPrompts: aiCustomPrompts,
@@ -956,6 +961,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </div>
 
             <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
+              <span className="text-xs text-[#a89f91] block">Difficulty</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['easy', 'mixed', 'hard'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDifficulty(d)}
+                    aria-pressed={difficulty === d}
+                    className={`min-h-[42px] rounded-xl text-xs font-semibold ${
+                      difficulty === d ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/50' : 'bg-[#13110f] text-[#a89f91]'
+                    }`}
+                  >
+                    {DIFFICULTY_LABELS[d]}
+                  </button>
+                ))}
+              </div>
               <span className="text-xs text-[#a89f91] block">Energy</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (

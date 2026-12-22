@@ -9,6 +9,25 @@ export function normalizeLanguageMix(raw: unknown): LanguageMix {
 
 export type DifficultyTier = 'rahisi' | 'kati' | 'ngumu';
 
+/**
+ * How hard the host wants the game. Separate from EnergyLevel, which is about mood
+ * and how personal the questions get.
+ *  - easy:  mostly easy questions, never a hard one
+ *  - mixed: starts gently and gets harder towards the double-points finale
+ *  - hard:  never an easy question, hard ones first in line
+ */
+export type DifficultyPreference = 'easy' | 'mixed' | 'hard';
+
+export const DIFFICULTY_LABELS: Record<DifficultyPreference, string> = {
+  easy: 'Easy',
+  mixed: 'Mixed',
+  hard: 'Hard',
+};
+
+export function normalizeDifficulty(raw: unknown): DifficultyPreference {
+  return raw === 'easy' || raw === 'hard' ? raw : 'mixed';
+}
+
 export type RoundFormat =
   | 'kitendawili'
   | 'sheng_bluff'
@@ -292,6 +311,7 @@ export interface PublicRoomState {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
+  difficulty: DifficultyPreference;
   languageMix: LanguageMix;
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;

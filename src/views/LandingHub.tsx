@@ -34,6 +34,8 @@ import {
   MUSIC_THEMES,
   RIDDLE_ORIGIN_OPTIONS,
   type CommunityRiddlePublic,
+  DIFFICULTY_LABELS,
+  type DifficultyPreference,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -51,6 +53,7 @@ interface LandingHubProps {
     mode: PlayMode;
     occasion: OccasionType;
     energy: EnergyLevel;
+    difficulty?: DifficultyPreference;
     languageMix: LanguageMix;
     packId?: PackId;
     musicTheme?: MusicThemeFilter;
@@ -83,6 +86,7 @@ export function LandingHub({
   const [mode, setMode] = useState<PlayMode>('squad');
   const [occasion, setOccasion] = useState<OccasionType>('squad');
   const [energy, setEnergy] = useState<EnergyLevel>('lit');
+  const [difficulty, setDifficulty] = useState<DifficultyPreference>('mixed');
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
   const [shengModeEnabled, setShengModeEnabled] = useState(false);
   const [selectedPackId, setSelectedPackId] = useState<PackId>(DEFAULT_PACK_ID);
@@ -172,6 +176,7 @@ export function LandingHub({
         mode,
         occasion,
         energy,
+        difficulty,
         languageMix,
         packId: selectedPackId,
         musicTheme,
@@ -374,6 +379,7 @@ export function LandingHub({
                       mode,
                       occasion,
                       energy,
+                      difficulty,
                       languageMix,
                       packId: selectedPackId,
                       musicTheme,
@@ -632,6 +638,27 @@ export function LandingHub({
                       }`}
                     >
                       {occ.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs text-[#a89f91] block">Difficulty</span>
+                <div className="grid grid-cols-3 gap-2 p-1 bg-[#13110f] rounded-xl">
+                  {(['easy', 'mixed', 'hard'] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDifficulty(d)}
+                      aria-pressed={difficulty === d}
+                      className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                        difficulty === d
+                          ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/40'
+                          : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                      }`}
+                    >
+                      {DIFFICULTY_LABELS[d]}
                     </button>
                   ))}
                 </div>

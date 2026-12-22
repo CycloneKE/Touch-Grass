@@ -77,7 +77,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Gengetone',
     era: '2020s',
-    clue: 'Name the Jam: This 2021 Gengetone posse track featuring Exray, Trio Mio, and Ssaru declares fierce independence from unsolicited advice and later became a viral national slogan.',
+    clue: 'Name the Jam: This 2021 Gengetone posse track declares fierce independence from unsolicited advice and later became a viral national slogan.',
     options: ['Sipangwingwi — Exray ft. Trio Mio & Ssaru', 'Cheza Kama Wewe — Trio Mio', 'Kaskie Vibaya — Femi One', 'Mapema Ndio Best — Mejja'],
     culturalNote: 'Its catchy assertion of personal choice crossed straight from matatus into nationwide everyday banter.',
     source: 'Kenyan media archives',
@@ -145,7 +145,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Sheng Hip-Hop',
     era: '2010s',
-    clue: 'Name the Jam: Built around a famous Sheng verb for partying hard at the club, which 2018 Kenyan hip-hop smash teamed up King Kaka, Kristoff, and producer Magix Enga?',
+    clue: 'Name the Jam: Built around a famous Sheng verb for partying hard at the club, which 2018 Kenyan hip-hop smash is this?',
     options: ['Dundaing — King Kaka ft. Kristoff & Magix Enga', 'Ligi Soo — King Kaka', 'Utawezana — Femi One & Mejja', 'Wajinga Nyinyi — King Kaka'],
     culturalNote: 'Driven by Magix Enga’s bouncy brass drop, Dundaing became an inescapable weekend warm-up track across East Africa.',
     source: 'Kaka Empire / YouTube Kenya',
@@ -261,7 +261,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Kapuka',
     era: '2000s',
-    clue: 'Name the Jam: Blending dancehall ragga energy with early Kapuka percussion on his 2002 Seasons of the San debut, this Nairobi pioneer pleads with an admired woman named Julie.',
+    clue: 'Name the Jam: Blending dancehall ragga energy with early Kapuka percussion on his 2002 Seasons of the San debut, this Nairobi pioneer pleads with a woman he admires, by name.',
     options: ['Julie — RedSan', 'Apakatwe — RedSan', 'Chicken — RedSan', 'Badder Than Most — RedSan'],
     culturalNote: 'RedSan’s Seasons of the San album bridged Kenyan Kapuka clubs with international dancehall stages.',
     source: 'Seasons of the San (2002) album notes',
@@ -329,7 +329,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Benga and Ohangla',
     era: 'Classics (before 2000)',
-    clue: 'Name the Jam: Led by the Godfather of Benga music from Shirati near Lake Victoria, this hypnotic 1977 guitar groove showcases interlocking lead and bass lines rooted in nyatiti rhythms.',
+    clue: 'Name the Jam: Led by the Godfather of Benga music from near Lake Victoria, this hypnotic 1977 guitar groove showcases interlocking lead and bass lines rooted in nyatiti rhythms.',
     options: ['D.O. Misiani & Shirati Jazz', 'Ochieng Kabaselleh', 'Kolela Band', 'Samba Mapangala'],
     culturalNote: 'Daniel Owino Misiani pioneered modern Benga guitar phrasing in the late 1960s and 1970s, giving Nyanza’s signature pulse to the world.',
     source: 'A.I. Records Kenya (1977) / Ketebul Music',
@@ -481,7 +481,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Gospel',
     era: '2010s',
-    clue: 'Name the Jam: Which sweeping 2013 Kenyan gospel anthem famously paired Nairobi singer Rufftone with the General Service Unit (GSU) choir singing prayers for national peace?',
+    clue: 'Name the Jam: Which sweeping 2013 Kenyan gospel anthem famously paired a Nairobi singer with uniformed officers praying for national peace?',
     options: ['Mungu Baba — Rufftone & GSU Choir', 'Mwema — Mercy Masika', 'Vanity — Daddy Owen', 'Kuna Dawa — Esther Wahome'],
     culturalNote: 'Released around 2013, Mungu Baba united choirs, church congregations, and national broadcasts across Kenya.',
     source: 'Groove Awards Kenya / Kenyan broadcast archives',
@@ -765,7 +765,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'africa',
     theme: 'Amapiano (South Africa)',
     era: '2020s',
-    clue: 'Name the Jam: Featuring Aymos, Samthing Soweto, and Mas Musiq, this iconic 2020 Scorpion Kings track celebrates turning up at big weekend gatherings over deep log-drum basslines.',
+    clue: 'Name the Jam: Featuring Aymos, Samthing Soweto, and Mas Musiq, this 2020 track celebrates turning up at big weekend gatherings over deep log-drum basslines.',
     options: ['eMcimbini — Scorpion Kings', 'Lorch — Kabza De Small', 'Asibe Happy — Kabza De Small & Ami Faku', 'Adiwele — Young Stunna'],
     culturalNote: 'Scorpion Kings (Kabza De Small & DJ Maphorisa) carried Amapiano from Pretoria townships onto Nairobi and London playlists.',
     source: 'Scorpion Kings Live discography',
@@ -781,7 +781,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'africa',
     theme: 'Amapiano (South Africa)',
     era: '2020s',
-    clue: 'Name the Jam: This massive 2023 South African Amapiano club smash by Tyler ICU and Tumelo.za opens with a catchy chant urging the selector to hand over the groove.',
+    clue: 'Name the Jam: This massive 2023 South African Amapiano club smash opens with a catchy chant urging the selector to hand over the groove.',
     options: ['Mnike — Tyler ICU & Tumelo.za', 'Adiwele — Young Stunna', 'Hamba Wena — Deep London', 'Bhebha — ShaunMusiQ & Ftears'],
     culturalNote: 'Tyler ICU’s crisp log-drum drop made Mnike one of the most played Amapiano records across East and Southern Africa in 2023.',
     source: 'South African Official Charts 2023',
@@ -981,7 +981,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'global',
     theme: 'Global Hits',
     era: '2000s',
-    clue: 'Name the Jam: Fusing Colombian cumbia trumpets with Wyclef Jean’s hip-hop cadence in 2006, this Latin-pop global giant insists that true attraction shows in the way you dance.',
+    clue: 'Name the Jam: Fusing Colombian cumbia trumpets with a hip-hop cadence in 2006, this Latin-pop global giant insists that true attraction shows in the way you dance.',
     options: ['Hips Don’t Lie — Shakira ft. Wyclef Jean', 'Waka Waka — Shakira', 'Whenever, Wherever — Shakira', 'Danza Kuduro — Don Omar'],
     culturalNote: 'Reached #1 in dozens of countries in 2006 and set the stage for Shakira’s 2010 World Cup moment in South Africa.',
     source: 'Epic Records / Oral Fixation Vol. 2 (2006)',
@@ -997,7 +997,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'global',
     theme: 'Global Hits',
     era: '2010s',
-    clue: 'Name the Jam: Sampling a Cameroonian marching song alongside Cape Town band Freshlyground, this 2010 anthem united stadiums worldwide during Africa’s first FIFA World Cup.',
+    clue: 'Name the Jam: Sampling a Cameroonian marching song with help from a Cape Town band, this 2010 anthem united stadiums worldwide during Africa’s first FIFA World Cup.',
     options: ['Waka Waka — Shakira ft. Freshlyground', 'Wavin’ Flag — K’naan', 'Jerusalema — Master KG', 'Pata Pata — Miriam Makeba'],
     culturalNote: 'Paired with K’naan’s Wavin’ Flag, Waka Waka became the unforgettable soundtrack to South Africa 2010.',
     source: 'FIFA World Cup 2010 Official Anthem',
@@ -1114,7 +1114,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Kenyan Love Songs',
     era: '2010s',
-    clue: 'Name the Jam: Teaming Kenya’s top Afro-pop band with vocal duo Amos & Josh in 2015, this tender plea urges an expectant partner to keep their unborn child and dream of a bright future.',
+    clue: 'Name the Jam: From 2015, this tender plea urges an expectant partner to keep their unborn child and dream of a bright future.',
     options: ['Nerea — Sauti Sol ft. Amos & Josh', 'Isabella — Sauti Sol', 'Kuliko Jana — Sauti Sol', 'Shake Yo Bam Bam — Sauti Sol'],
     culturalNote: 'Featuring playful hopes about raising the next Wangari Maathai or Lupita Nyong’o, Nerea struck an emotional chord nationwide.',
     source: 'Live and Die in Afrika (2015)',
@@ -1140,6 +1140,23 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
 ];
 
 
+/**
+ * Age is a fair guess at difficulty, but not for songs everybody knows (or recent ones
+ * only fans know). These override it.
+ */
+const SONG_TIER_BY_ID: Record<string, PromptItem['tier']> = {
+  'jam-gl-1': 'rahisi', // Three Little Birds
+  'jam-bo-7': 'rahisi', // Jambo Bwana
+  'jam-gl-2': 'kati', // I Wanna Dance with Somebody
+  'jam-gl-3': 'kati', // No Diggity
+  'jam-kl-1': 'kati', // Malaika
+  'jam-kl-2': 'kati', // Stella Wangu
+  'jam-gt-3': 'kati', // Rieng
+  'jam-gt-4': 'kati', // Kidungi
+  'jam-sh-4': 'kati', // Dundaing
+  'jam-am-2': 'kati', // eMcimbini
+};
+
 export function songToPromptItem(song: SongCatalogItem): PromptItem {
   const energies: PromptItem['energies'] =
     song.theme === 'Gengetone' || song.theme === 'Sheng Hip-Hop'
@@ -1158,7 +1175,9 @@ export function songToPromptItem(song: SongCatalogItem): PromptItem {
   return {
     id: song.id,
     format: 'name_the_jam',
-    tier: song.era === 'Classics (before 2000)' ? 'ngumu' : song.era === '2000s' ? 'kati' : 'rahisi',
+    tier:
+      SONG_TIER_BY_ID[song.id] ??
+      (song.era === 'Classics (before 2000)' ? 'ngumu' : song.era === '2000s' ? 'kati' : 'rahisi'),
     modes: ['couples', 'squad', 'big_room'],
     occasions,
     energies,

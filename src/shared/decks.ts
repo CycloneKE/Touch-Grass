@@ -1,4 +1,5 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
+import { HARD_DECK } from './hardDeck';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
@@ -6,6 +7,7 @@ import { TWIST_DECK } from './twistDeck';
 import {
   normalizeLanguageMix,
   type CountyFactItem,
+  type DifficultyPreference,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -2050,24 +2052,14 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'family', 'pub'],
     energies: ['lit', 'savage'],
-    prompt: 'KCSE Geography: Over 80% of Lake Turkana’s incoming river water flows in from WHICH river?',
-    englishPrompt: 'East African Geography: Over 80% of Lake Turkana’s inflow comes from which major river?',
-    swahiliPrompt: 'Jiografia KCSE: Zaidi ya asilimia 80 ya maji yanayoingia Ziwa Turkana yanatoka katika mto upi?',
-    options: [
-      'Omo River (from Ethiopia)',
-      'Turkwel River',
-      'Kerio River',
-      'Ewaso Ng’iro River',
-    ],
-    swahiliOptions: [
-      'Mto Omo (kutoka Ethiopia)',
-      'Mto Turkwel',
-      'Mto Kerio',
-      'Mto Ewaso Ng’iro',
-    ],
+    prompt: 'Most of the water flowing into Lake Turkana comes from which river?',
+    englishPrompt: 'Most of the water flowing into Lake Turkana comes from which river?',
+    swahiliPrompt: 'Maji mengi yanayoingia Ziwa Turkana hutoka mto upi?',
+    options: ['Omo', 'Turkwel', 'Kerio', 'Ewaso Ng’iro'],
+    swahiliOptions: ['Omo', 'Turkwel', 'Kerio', 'Ewaso Ng’iro'],
     correctIndex: 0,
-    answer: 'Omo River (from Ethiopia)',
-    swahiliAnswer: 'Mto Omo (kutoka Ethiopia)',
+    answer: 'Omo',
+    swahiliAnswer: 'Omo',
     culturalNote: 'While Turkwel and Kerio feed Lake Turkana from the Kenyan side, the mighty Omo River pouring south from the Ethiopian highlands supplies the overwhelming majority.',
     swahiliCulturalNote: 'Ingawa mito ya Turkwel na Kerio inaingia kutokea Kenya, Mto Omo kutoka milima ya Ethiopia ndio mlishaji mkuu wa Ziwa Turkana.',
     reviewed: false,
@@ -2113,21 +2105,11 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'KCSE Agriculture & Chemistry: On bags of Kenyan NPK planting fertiliser, which element does the "K" represent?',
     englishPrompt: 'Chemistry Flashback: In standard NPK farm fertiliser, what chemical element does the symbol "K" represent?',
     swahiliPrompt: 'Kemia na Kilimo KCSE: Kwenye mifuko ya mbolea ya NPK, herufi "K" inawakilisha elementi gani ya kemikali?',
-    options: [
-      'Potassium (Kalium)',
-      'Phosphorus',
-      'Calcium',
-      'Krypton',
-    ],
-    swahiliOptions: [
-      'Potasiamu (Potassium / Kalium)',
-      'Fosforasi (Phosphorus)',
-      'Kalsiamu (Calcium)',
-      'Kriptoni (Krypton)',
-    ],
+    options: ['Potassium', 'Phosphorus', 'Calcium', 'Krypton'],
+    swahiliOptions: ['Potasiamu', 'Fosforasi', 'Kalsiamu', 'Kriptoni'],
     correctIndex: 0,
-    answer: 'Potassium (Kalium)',
-    swahiliAnswer: 'Potasiamu (Potassium / Kalium)',
+    answer: 'Potassium',
+    swahiliAnswer: 'Potasiamu',
     culturalNote: 'Nitrogen (N), Phosphorus (P), and Potassium (K, from Latin "kalium")—one of the most frequently missed Chemistry vs. Agriculture crossover questions.',
     swahiliCulturalNote: 'Naitrojeni (N), Fosforasi (P) na Potasiamu (K kutoka Kilatini "kalium") ndio mchanganyiko mkuu wa mbolea ya NPK.',
     reviewed: false,
@@ -2204,24 +2186,14 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['couples', 'squad', 'family', 'pub'],
     energies: ['chill', 'lit', 'savage'],
-    prompt: 'You hop onto a Route 111 matatu near Railways / Kencom in Nairobi CBD. Which exact corridor will it take you along?',
-    englishPrompt: 'Nairobi Commuter Test: Along which exact Nairobi corridor does a Route 111 matatu run out of CBD?',
-    swahiliPrompt: 'Mtihani wa Nairobi: Ukipanda matatu ya Namba 111 mjini, itapita barabara ipi kuu?',
-    options: [
-      'Ngong Road through Dagoretti Corner & Karen toward Ngong',
-      'Lang’ata Road through Galleria toward Ongata Rongai',
-      'Waiyaki Way through Kangemi toward Kikuyu',
-      'Mombasa Road through Cabanas toward Kitengela',
-    ],
-    swahiliOptions: [
-      'Barabara ya Ngong kupitia Dagoretti Corner na Karen hadi Ngong',
-      'Barabara ya Lang’ata kupitia Galleria hadi Ongata Rongai',
-      'Barabara ya Waiyaki Way kupitia Kangemi hadi Kikuyu',
-      'Barabara ya Mombasa kupitia Cabanas hadi Kitengela',
-    ],
+    prompt: 'Where does a route 111 matatu from town end up?',
+    englishPrompt: 'Where does a route 111 matatu from town end up?',
+    swahiliPrompt: 'Matatu ya 111 kutoka mjini huishia wapi?',
+    options: ['Ngong', 'Ongata Rongai', 'Kikuyu', 'Kitengela'],
+    swahiliOptions: ['Ngong', 'Ongata Rongai', 'Kikuyu', 'Kitengela'],
     correctIndex: 0,
-    answer: 'Ngong Road through Dagoretti Corner & Karen toward Ngong',
-    swahiliAnswer: 'Barabara ya Ngong kupitia Dagoretti Corner na Karen hadi Ngong',
+    answer: 'Ngong',
+    swahiliAnswer: 'Ngong',
     culturalNote: 'Rongai uses 125/126 via Lang’ata Road, Kikuyu uses 105 via Waiyaki Way, Kitengela uses 110—while Route 111 owns Ngong Road!',
     swahiliCulturalNote: 'Rongai ni 125/126, Kikuyu ni 105, Kitengela ni 110—lakini Namba 111 ni mfalme wa Ngong Road!',
     reviewed: false,
@@ -2290,28 +2262,18 @@ export const CURATED_DECK: PromptItem[] = [
   {
     id: 'mt-4',
     format: 'matatu_madness',
-    tier: 'ngumu',
+    tier: 'rahisi',
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'At the Kenyan coast, which two areas does the Likoni Ferry directly link across Kilindini Harbour?',
-    englishPrompt: 'Coastal Transit: Which two landmasses does Mombasa’s Likoni Ferry directly connect?',
-    swahiliPrompt: 'Usafiri wa Pwani: Kivuko cha Feri ya Likoni kinaunganisha maeneo yapi mawili moja kwa moja?',
-    options: [
-      'Mombasa Island and Likoni (South Coast toward Diani)',
-      'Mombasa Island and Nyali (North Coast)',
-      'Kilifi town and Malindi across Kilifi Creek',
-      'Lamu Island and Mokowe jetty',
-    ],
-    swahiliOptions: [
-      'Kisiwa cha Mombasa na Likoni (Pwani ya Kusini)',
-      'Kisiwa cha Mombasa na Nyali (Pwani ya Kaskazini)',
-      'Mji wa Kilifi na Malindi',
-      'Kisiwa cha Lamu na Mokowe',
-    ],
+    prompt: 'The Likoni Ferry joins Mombasa Island to where?',
+    englishPrompt: 'The Likoni Ferry joins Mombasa Island to where?',
+    swahiliPrompt: 'Feri ya Likoni huunganisha Kisiwa cha Mombasa na wapi?',
+    options: ['The South Coast', 'The North Coast', 'Kilindini Port', 'Lamu Island'],
+    swahiliOptions: ['Pwani ya Kusini', 'Pwani ya Kaskazini', 'Bandari ya Kilindini', 'Kisiwa cha Lamu'],
     correctIndex: 0,
-    answer: 'Mombasa Island and Likoni (South Coast toward Diani)',
-    swahiliAnswer: 'Kisiwa cha Mombasa na Likoni (Pwani ya Kusini)',
+    answer: 'The South Coast',
+    swahiliAnswer: 'Pwani ya Kusini',
     culturalNote: 'Nyali uses a bridge to the North Coast—while everyone headed south toward Shelly Beach, Ukunda, and Diani boards the Likoni Ferry.',
     swahiliCulturalNote: 'Upande wa kaskazini (Nyali) una daraja, lakini wasafiri wa kuelekea Likoni, Ukunda na Diani hutumia feri.',
     reviewed: false,
@@ -2324,24 +2286,14 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['couples', 'squad', 'family', 'pub'],
     energies: ['chill', 'lit'],
-    prompt: 'On a road trip along the Nairobi–Nakuru highway, why do mats and private cars always pull over at Kikopey just past Gilgil?',
-    englishPrompt: 'Kenyan Highway Ritual: Travellers stopping at Kikopey near Gilgil are almost always hunting for what?',
-    swahiliPrompt: 'Safari ya Nakuru: Wasafiri wanaosimama eneo la Kikopey karibu na Gilgil mara nyingi hufuata nini hasa?',
-    options: [
-      'Freshly roasted goat nyama choma by the roadside',
-      'Hot coastal mahamri and cardamom chai',
-      'Sun-dried Lake Victoria omena and mandazi',
-      'Fresh roasted green maize and boiled eggs',
-    ],
-    swahiliOptions: [
-      'Nyama choma ya mbuzi moto moto kando ya barabara',
-      'Mahamri ya pwani na chai ya iliki',
-      'Omena mikavu ya Ziwa Victoria na mandazi',
-      'Mahindi ya kuchoma na mayai ya kuchemsha',
-    ],
+    prompt: 'What do travellers stop for at Kikopey, near Gilgil?',
+    englishPrompt: 'What do travellers stop for at Kikopey, near Gilgil?',
+    swahiliPrompt: 'Wasafiri husimama Kikopey, karibu na Gilgil, kutafuta nini?',
+    options: ['Nyama choma', 'Fresh fish', 'Mahamri', 'Roast maize'],
+    swahiliOptions: ['Nyama choma', 'Samaki', 'Mahamri', 'Mahindi choma'],
     correctIndex: 0,
-    answer: 'Freshly roasted goat nyama choma by the roadside',
-    swahiliAnswer: 'Nyama choma ya mbuzi moto moto kando ya barabara',
+    answer: 'Nyama choma',
+    swahiliAnswer: 'Nyama choma',
     culturalNote: 'Halfway to Nakuru, Kikopey’s smoky charcoal grills and foil-wrapped mbuzi choma turn any quick pit stop into a full feast.',
     swahiliCulturalNote: 'Ukiona moshi wa mkaa Kikopey njiani kuelekea Nakuru, jua ni muda wa kupakia mbuzi choma kwenye karatasi ya foil.',
     reviewed: false,
@@ -2856,28 +2808,18 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['squad', 'pub', 'family', 'couples'],
     energies: ['chill', 'lit'],
-    prompt: 'According to KNBS Facts & Figures 2025, which commodity actually earned Kenya MORE in domestic exports than Tea in 2024?',
-    englishPrompt: 'According to KNBS Facts & Figures 2025, which export earned Kenya more than Tea (KSh 189.1B) in 2024?',
-    swahiliPrompt: 'Kwa mujibu wa ripoti ya KNBS 2025, ni bidhaa ipi iliyoingizia Kenya fedha nyingi za mauzo ya nje kuliko Majani Chai mwaka 2024?',
-    options: [
-      'Horticulture — fresh flowers, vegetables & fruits (KSh 203.6B)',
-      'Unroasted Coffee (KSh 38.4B)',
-      'Soda Ash from Lake Magadi',
-      'Apparel and textiles',
-    ],
-    swahiliOptions: [
-      'Kilimo cha maua, mboga na matunda (Horticulture — KSh 203.6B)',
-      'Kahawa mbichi (KSh 38.4B)',
-      'Magadi ya Ziwa Magadi',
-      'Nguo na mavazi',
-    ],
+    prompt: 'Which export earned Kenya more than tea in 2024?',
+    englishPrompt: 'Which export earned Kenya more than tea in 2024?',
+    swahiliPrompt: 'Ni bidhaa ipi iliyoiingizia Kenya pesa nyingi kuliko chai mwaka 2024?',
+    options: ['Flowers, fruit and vegetables', 'Coffee', 'Clothes and textiles', 'Soda ash'],
+    swahiliOptions: ['Maua, matunda na mboga', 'Kahawa', 'Nguo na vitambaa', 'Magadi'],
     correctIndex: 0,
-    answer: 'Horticulture — fresh flowers, vegetables & fruits (KSh 203.6B)',
-    swahiliAnswer: 'Kilimo cha maua, mboga na matunda (Horticulture — KSh 203.6B)',
+    answer: 'Flowers, fruit and vegetables',
+    swahiliAnswer: 'Maua, matunda na mboga',
     culturalNote: 'Roses from Naivasha, avocados from Murang’a, and French beans pushed horticulture to KSh 203.6 billion—beating tea as Kenya’s #1 merchandise export.',
     swahiliCulturalNote: 'Maua ya Naivasha, parachichi na maharagwe mabichi viliinua mauzo ya nje kufikia KSh bilioni 203.6 na kuipiku chai.',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 24 (p. 37 / PDF p. 57).',
   },
   {
@@ -2915,65 +2857,45 @@ export const CURATED_DECK: PromptItem[] = [
   {
     id: 'ke-3',
     format: 'matatu_madness',
-    tier: 'kati',
-    easinessScore: 4,
+    tier: 'ngumu',
+    easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family', 'couples'],
     energies: ['chill', 'lit'],
-    prompt: 'On Kenyan roads, families love Fielders, Outbacks, and SUVs. In KNBS 2024 registrations, how strongly did Station Wagons outsell Saloon Cars?',
-    englishPrompt: 'KNBS 2024 car culture: how heavily did new Station Wagons (64,204) outsell Saloon Cars (5,367) on Kenyan roads?',
-    swahiliPrompt: 'Kwenye usajili wa magari wa 2024 (KNBS 2025), magari ya familia/Station Wagons yalizidi Saloon Cars kwa uwiano gani?',
-    options: [
-      'Roughly 12 Station Wagons for every 1 Saloon Car',
-      'Equal numbers — about 1 to 1',
-      'Saloon Cars actually beat Station Wagons 3 to 1',
-      'Only 2 Station Wagons for every Saloon Car',
-    ],
-    swahiliOptions: [
-      'Takriban Station Wagon 12 kwa kila Saloon Car 1',
-      'Idadi ilikuwa sawa — moja kwa moja',
-      'Saloon Cars ziliwapita mara tatu',
-      'Station Wagon 2 tu kwa kila Saloon 1',
-    ],
+    prompt: 'In 2024 Kenyans registered how many new station wagons for every saloon car?',
+    englishPrompt: 'In 2024 Kenyans registered how many new station wagons for every saloon car?',
+    swahiliPrompt: 'Mwaka 2024 Wakenya walisajili station wagon ngapi kwa kila saloon car moja?',
+    options: ['About 12', 'About 2', 'About 5', 'Fewer than 1'],
+    swahiliOptions: ['Takriban 12', 'Takriban 2', 'Takriban 5', 'Chini ya 1'],
     correctIndex: 0,
-    answer: 'Roughly 12 Station Wagons for every 1 Saloon Car',
-    swahiliAnswer: 'Takriban Station Wagon 12 kwa kila Saloon Car 1',
+    answer: 'About 12',
+    swahiliAnswer: 'Takriban 12',
     culturalNote: ' Kenyans registered 64,204 station wagons vs just 5,367 saloon cars in 2024 (plus 68,804 motorcycles)—practical boot space for ocha trips wins every time.',
     swahiliCulturalNote: 'Wakenya walisajili Station Wagons 64,204 dhidi ya Saloon 5,367 pekee—nafasi ya mizigo ya safari ya ocha ilishinda!',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 47 (p. 84 / PDF p. 104).',
   },
   {
     id: 'ke-4',
     format: 'kcpe_revenge',
-    tier: 'rahisi',
-    easinessScore: 4,
+    tier: 'kati',
+    easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Dual-SIM nation: According to KNBS 2025, roughly how many mobile-cellular SIM subscriptions exist per 100 people in Kenya?',
-    englishPrompt: 'Dual-SIM nation: According to KNBS 2025, how many mobile SIM subscriptions exist per 100 people in Kenya?',
-    swahiliPrompt: 'Taifa la laini mbili: Kulingana na KNBS 2025, kuna laini ngapi za simu (SIM) kwa kila wakazi 100 nchini Kenya?',
-    options: [
-      '136 SIM subscriptions per 100 people (more SIMs than people!)',
-      '52 SIM subscriptions per 100 people',
-      '80 SIM subscriptions per 100 people',
-      '25 SIM subscriptions per 100 people',
-    ],
-    swahiliOptions: [
-      'Laini 136 kwa kila watu 100 (laini ni nyingi kuliko watu!)',
-      'Laini 52 kwa kila watu 100',
-      'Laini 80 kwa kila watu 100',
-      'Laini 25 kwa kila watu 100',
-    ],
+    prompt: 'How many active SIM cards does Kenya have for every 100 people?',
+    englishPrompt: 'How many active SIM cards does Kenya have for every 100 people?',
+    swahiliPrompt: 'Kenya ina laini ngapi za simu kwa kila watu 100?',
+    options: ['About 136', 'About 98', 'About 80', 'About 210'],
+    swahiliOptions: ['Takriban 136', 'Takriban 98', 'Takriban 80', 'Takriban 210'],
     correctIndex: 0,
-    answer: '136 SIM subscriptions per 100 people (more SIMs than people!)',
-    swahiliAnswer: 'Laini 136 kwa kila watu 100 (laini ni nyingi kuliko watu!)',
+    answer: 'About 136',
+    swahiliAnswer: 'Takriban 136',
     culturalNote: 'With 136.14 mobile SIMs and 80.69 mobile-money accounts per 100 inhabitants in 2024, fixed landlines dropped to just 0.02 per 100 people!',
     swahiliCulturalNote: 'Wakenya wengi wana laini zaidi ya moja na akaunti za pesa za simu (80.69 kwa watu 100), huku simu za waya zikishuka hadi 0.02.',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 48 (p. 86 / PDF p. 106).',
   },
   {
@@ -3043,97 +2965,67 @@ export const CURATED_DECK: PromptItem[] = [
   {
     id: 'ke-7',
     format: 'kcpe_revenge',
-    tier: 'rahisi',
-    easinessScore: 4,
+    tier: 'kati',
+    easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
     prompt: 'According to KNBS Facts & Figures 2025, approximately what was Kenya’s estimated population in 2024?',
     englishPrompt: 'According to KNBS Facts & Figures 2025, roughly what was Kenya’s total population in 2024?',
     swahiliPrompt: 'Kwa mujibu wa KNBS Facts & Figures 2025, idadi ya watu nchini Kenya ilikadiriwa kufikia takriban wangapi mwaka 2024?',
-    options: [
-      '52.4 million',
-      '38.6 million',
-      '67.5 million',
-      '41.2 million',
-    ],
-    swahiliOptions: [
-      'Milioni 52.4',
-      'Milioni 38.6',
-      'Milioni 67.5',
-      'Milioni 41.2',
-    ],
+    options: ['52.4 million', '47.6 million', '56.8 million', '61.2 million'],
+    swahiliOptions: ['Milioni 52.4', 'Milioni 47.6', 'Milioni 56.8', 'Milioni 61.2'],
     correctIndex: 0,
     answer: '52.4 million',
     swahiliAnswer: 'Milioni 52.4',
     culturalNote: 'Up from 47.56 million in the 2019 census and 48.8 million in 2020, Kenya passed the 52-million mark in 2024—with around 73% aged under 30.',
     swahiliCulturalNote: 'Kutoka milioni 47.56 katika sensa ya 2019, idadi ya Wakenya ilivuka milioni 52 mwaka 2024.',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 1 (p. 2 / PDF p. 22) & Wikipedia Kenya.',
   },
   {
     id: 'ke-8',
     format: 'matatu_madness',
-    tier: 'kati',
+    tier: 'ngumu',
     easinessScore: 3,
     modes: ['squad', 'big_room'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Gateway to East Africa: In 2024, which historic milestone did the Port of Mombasa cross for the very first time?',
-    englishPrompt: 'In KNBS 2025 transport figures, which milestone did the Port of Mombasa pass for the first time in 2024?',
-    swahiliPrompt: 'Katika takwimu za uchukuzi za KNBS 2025, Bandari ya Mombasa ilivuka hatua gani kwa mara ya kwanza mwaka 2024?',
-    options: [
-      'Over 2 million shipping containers (TEUs) handled in a year',
-      'Becoming the world’s deepest natural river harbour',
-      'Opening an underwater rail tunnel directly to Zanzibar',
-      'Replacing every cargo ship with electric hydrofoils',
-    ],
-    swahiliOptions: [
-      'Zaidi ya makontena milioni 2 (TEUs) kwa mwaka mmoja',
-      'Kuwa bandari yenye kina kirefu zaidi duniani',
-      'Kufungua handaki la reli chini ya bahari hadi Zanzibar',
-      'Kubadilisha meli zote kuwa boti za umeme',
-    ],
+    prompt: 'How many shipping containers did the Port of Mombasa handle in 2024?',
+    englishPrompt: 'How many shipping containers did the Port of Mombasa handle in 2024?',
+    swahiliPrompt: 'Bandari ya Mombasa ilishughulikia makontena mangapi mwaka 2024?',
+    options: ['About 2 million', 'About 500,000', 'About 1 million', 'About 6 million'],
+    swahiliOptions: ['Takriban milioni 2', 'Takriban 500,000', 'Takriban milioni 1', 'Takriban milioni 6'],
     correctIndex: 0,
-    answer: 'Over 2 million shipping containers (TEUs) handled in a year',
-    swahiliAnswer: 'Zaidi ya makontena milioni 2 (TEUs) kwa mwaka mmoja',
+    answer: 'About 2 million',
+    swahiliAnswer: 'Takriban milioni 2',
     culturalNote: 'Mombasa Port handled 2,004,683 TEUs and nearly 41 million tonnes of cargo in 2024—serving Kenya, Uganda, Rwanda, South Sudan, and eastern DRC.',
     swahiliCulturalNote: 'Bandari ya Mombasa ilishughulikia TEUs 2,004,683 mwaka 2024—ikihudumia Kenya na majirani wa Afrika Mashariki.',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 46 (p. 82 / PDF p. 102).',
   },
   {
     id: 'ke-9',
     format: 'kcpe_revenge',
-    tier: 'kati',
+    tier: 'ngumu',
     easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Jambo Diaspora & Jambo Travel: Passport issuances in Kenya jumped over 50% in 2024 to roughly how many passports?',
-    englishPrompt: 'KNBS 2025 Travel Boom: Kenyan passport issuances surged over 50% in 2024 to roughly what figure?',
-    swahiliPrompt: 'Wimbi la safari 2024: Kwa mujibu wa KNBS 2025, pasipoti za Kenya zilizotolewa ziliongezeka kwa zaidi ya 50% hadi takriban ngapi?',
-    options: [
-      'About 622,000 passports issued (up from 404,000)',
-      'About 85,000 passports issued',
-      'About 1.9 million passports issued',
-      'About 150,000 passports issued',
-    ],
-    swahiliOptions: [
-      'Takriban pasipoti 622,000 (kutoka 404,000)',
-      'Takriban pasipoti 85,000',
-      'Takriban pasipoti milioni 1.9',
-      'Takriban pasipoti 150,000',
-    ],
+    prompt: 'Roughly how many passports did Kenya issue in 2024?',
+    englishPrompt: 'Roughly how many passports did Kenya issue in 2024?',
+    swahiliPrompt: 'Kenya ilitoa takriban pasipoti ngapi mwaka 2024?',
+    options: ['About 620,000', 'About 150,000', 'About 340,000', 'About 1.9 million'],
+    swahiliOptions: ['Takriban 620,000', 'Takriban 150,000', 'Takriban 340,000', 'Takriban milioni 1.9'],
     correctIndex: 0,
-    answer: 'About 622,000 passports issued (up from 404,000)',
-    swahiliAnswer: 'Takriban pasipoti 622,000 (kutoka 404,000)',
+    answer: 'About 620,000',
+    swahiliAnswer: 'Takriban 620,000',
     culturalNote: 'Nyayo House printers stayed busy: KNBS Table 56 recorded 621,794 Kenyan passports issued in 2024—alongside 2.39 million international visitors arriving.',
     swahiliCulturalNote: 'Pasipoti 621,794 zilitolewa mwaka 2024 huku watalii milioni 2.39 wakiingia nchini.',
     credit: 'KNBS Kenya Facts & Figures 2025',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'KNBS Table 56 (p. 102 / PDF p. 122) & Table 45.',
   },
   {
@@ -3147,89 +3039,59 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Kenya’s national motto written across the Coat of Arms is "Harambee". What does it literally mean?',
     englishPrompt: 'Printed on Kenya’s Coat of Arms, what does the Kiswahili national motto "Harambee" mean?',
     swahiliPrompt: 'Kwenye Ngao ya Taifa ya Kenya kumeandikwa kauli mbiu "Harambee". Inamaanisha nini?',
-    options: [
-      'All pull together',
-      'Peace and sunshine forever',
-      'Land of lions and rivers',
-      'Rise above the mountains',
-    ],
-    swahiliOptions: [
-      'Tuvute pamoja / Tushirikiane sote',
-      'Amani na jua milele',
-      'Nchi ya simba na mito',
-      'Inuka juu ya milima',
-    ],
+    options: ['All pull together', 'Freedom for all', 'Peace and love', 'Work and pray'],
+    swahiliOptions: ['Tuvute pamoja', 'Uhuru kwa wote', 'Amani na upendo', 'Kazi na sala'],
     correctIndex: 0,
     answer: 'All pull together',
-    swahiliAnswer: 'Tuvute pamoja / Tushirikiane sote',
+    swahiliAnswer: 'Tuvute pamoja',
     culturalNote: 'Popularized at independence in 1963, Harambee became both Kenya’s national motto and the beloved grassroots tradition of community fundraisers.',
     swahiliCulturalNote: 'Tangu uhuru mwaka 1963, Harambee imekuwa nembo ya umoja na harambee za kusaidiana katika jamii.',
     credit: 'Wikipedia · Kenya',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'Wikipedia Kenya infobox & national motto.',
   },
   {
     id: 'ke-11',
     format: 'kcpe_revenge',
-    tier: 'rahisi',
-    easinessScore: 4,
+    tier: 'kati',
+    easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
     prompt: 'Where does the country name "Kenya" come from, and what did indigenous names like Kirinyaga / Kiinyaa describe?',
     englishPrompt: 'Kenya is named after Mount Kenya—what did local names "Kĩrĩnyaga" (Kikuyu) and "Kiinyaa" (Kamba) mean?',
     swahiliPrompt: 'Jina "Kenya" linatokana na Mlima Kenya—je, majina ya asili kama "Kĩrĩnyaga" au "Kiinyaa" yalimaanisha nini?',
-    options: [
-      'Mountain of brightness / white-streaked peak (for its snow cap)',
-      'Valley of gold and red clay',
-      'Meeting point of five big lakes',
-      'Garden where the morning sun rests',
-    ],
-    swahiliOptions: [
-      'Mlima wa mng’ao au madoa meupe ya theluji kileleni',
-      'Bonde la dhahabu na udongo mwekundu',
-      'Makutano ya maziwa matano makubwa',
-      'Bustani ambako jua la asubuhi hutua',
-    ],
+    options: ['Mountain of brightness', 'Mountain of rain', 'Father of rivers', 'Home of the elders'],
+    swahiliOptions: ['Mlima wa mwangaza', 'Mlima wa mvua', 'Baba wa mito', 'Makao ya wazee'],
     correctIndex: 0,
-    answer: 'Mountain of brightness / white-streaked peak (for its snow cap)',
-    swahiliAnswer: 'Mlima wa mng’ao au madoa meupe ya theluji kileleni',
+    answer: 'Mountain of brightness',
+    swahiliAnswer: 'Mlima wa mwangaza',
     culturalNote: 'Named after its ostrich-feather white glaciers contrasting with dark volcanic rock near the Equator, "Kiinyaa" evolved into "Kenya" by the late 1800s.',
     swahiliCulturalNote: 'Theluji nyeupe ikichanganyika na miamba myeusi karibu na Ikweta iliufanya mlima huo kuitwa Mlima wa Mng’ao.',
     credit: 'Wikipedia · Kenya',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'Wikipedia Kenya etymology section.',
   },
   {
     id: 'ke-12',
     format: 'kcpe_revenge',
     tier: 'rahisi',
-    easinessScore: 5,
+    easinessScore: 4,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Map check! How many countries share a land border with Kenya alongside the Indian Ocean coastline?',
-    englishPrompt: 'Geography quickie: How many sovereign countries share a land border with Kenya?',
-    swahiliPrompt: 'Jiografia ya haraka: Ni nchi ngapi zinapakana na Kenya kwa mipaka ya nchi kavu?',
-    options: [
-      '5 countries (Tanzania, Uganda, South Sudan, Ethiopia, Somalia)',
-      '4 countries (Tanzania, Uganda, Ethiopia, Somalia)',
-      '6 countries (including Rwanda)',
-      '3 countries (Tanzania, Uganda, Somalia)',
-    ],
-    swahiliOptions: [
-      'Nchi 5 (Tanzania, Uganda, Sudan Kusini, Ethiopia, Somalia)',
-      'Nchi 4 (Tanzania, Uganda, Ethiopia, Somalia)',
-      'Nchi 6 (ikiwemo Rwanda)',
-      'Nchi 3 (Tanzania, Uganda, Somalia)',
-    ],
+    prompt: 'How many countries share a land border with Kenya?',
+    englishPrompt: 'How many countries share a land border with Kenya?',
+    swahiliPrompt: 'Ni nchi ngapi zinazopakana na Kenya kwa nchi kavu?',
+    options: ['5', '4', '6', '3'],
+    swahiliOptions: ['5', '4', '6', '3'],
     correctIndex: 0,
-    answer: '5 countries (Tanzania, Uganda, South Sudan, Ethiopia, Somalia)',
-    swahiliAnswer: 'Nchi 5 (Tanzania, Uganda, Sudan Kusini, Ethiopia, Somalia)',
+    answer: '5',
+    swahiliAnswer: '5',
     culturalNote: 'Many players forget South Sudan at the northwestern Ilemi/Nadapal tip—five neighbours plus the Indian Ocean coastline!',
     swahiliCulturalNote: 'Wengi husahau Sudan Kusini upande wa kaskazini-magharibi—jumla ni majirani watano pamoja na Bahari Hindi.',
     credit: 'Wikipedia · Kenya',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'Wikipedia Kenya geography section.',
   },
   {
@@ -3363,33 +3225,23 @@ export const CURATED_DECK: PromptItem[] = [
   {
     id: 'ke-17',
     format: 'kcpe_revenge',
-    tier: 'rahisi',
-    easinessScore: 4,
+    tier: 'kati',
+    easinessScore: 3,
     modes: ['squad', 'big_room', 'couples'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Youth energy: Roughly what percentage of Kenya’s population is under the age of 30?',
-    englishPrompt: 'Gen-Z & Millennial majority: Roughly what share of Kenyans are aged under 30?',
-    swahiliPrompt: 'Taifa la vijana: Takriban asilimia ngapi ya Wakenya wote wana umri wa chini ya miaka 30?',
-    options: [
-      'About 73% of Kenyans are under 30',
-      'About 35% of Kenyans are under 30',
-      'About 18% of Kenyans are under 30',
-      'About 50% of Kenyans are under 30',
-    ],
-    swahiliOptions: [
-      'Takriban asilimia 73 ya Wakenya wako chini ya miaka 30',
-      'Takriban asilimia 35 wako chini ya miaka 30',
-      'Takriban asilimia 18 wako chini ya miaka 30',
-      'Takriban asilimia 50 wako chini ya miaka 30',
-    ],
+    prompt: 'Roughly what share of Kenyans are under 30?',
+    englishPrompt: 'Roughly what share of Kenyans are under 30?',
+    swahiliPrompt: 'Takriban asilimia ngapi ya Wakenya wana chini ya miaka 30?',
+    options: ['About 73%', 'About 50%', 'About 60%', 'About 85%'],
+    swahiliOptions: ['Takriban 73%', 'Takriban 50%', 'Takriban 60%', 'Takriban 85%'],
     correctIndex: 0,
-    answer: 'About 73% of Kenyans are under 30',
-    swahiliAnswer: 'Takriban asilimia 73 ya Wakenya wako chini ya miaka 30',
+    answer: 'About 73%',
+    swahiliAnswer: 'Takriban 73%',
     culturalNote: 'With roughly three-quarters of citizens under 30, youth shape everything in Kenya—from Sheng slang and Silicon Savannah apps to street fashion.',
     swahiliCulturalNote: 'Zaidi ya robo tatu ya Wakenya ni vijana—ndio sababu ya ubunifu mkubwa wa Sheng, teknolojia na muziki.',
     credit: 'Wikipedia · Kenya',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'Wikipedia Kenya Demographics section (~73% under 30).',
   },
   {
@@ -3401,24 +3253,18 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['squad', 'pub', 'family', 'couples'],
     energies: ['chill', 'lit'],
-    prompt: 'Kweli au Uongo? Money sent home by the Kenyan diaspora ("diaspora remittances") rivals agriculture as Kenya’s #1 foreign exchange earner—bringing in more yearly forex than tourism.',
-    englishPrompt: 'Kweli or Uongo: Money sent home by the Kenyan diaspora now rivals agriculture as a top foreign-exchange earner—surpassing tourism.',
-    swahiliPrompt: 'Kweli au Uongo? Fedha zinazotumwa nyumbani na Wakenya waishio ughaibuni (Diaspora) zinaleta fedha za kigeni nyingi kuliko sekta ya utalii.',
-    options: [
-      'Kweli (Fact — Diaspora remittances rival agriculture ahead of tourism)',
-      'Uongo (Myth — Tourism still brings in far more than diaspora remittances)',
-    ],
-    swahiliOptions: [
-      'Kweli (Ukweli — Fedha za Diaspora zinapiku utalii na kushindana na kilimo)',
-      'Uongo (Uzushi — Utalii bado unaingiza mara tano zaidi)',
-    ],
+    prompt: 'True or false? Money sent home by Kenyans abroad brings in more than tourism.',
+    englishPrompt: 'True or false? Money sent home by Kenyans abroad brings in more than tourism.',
+    swahiliPrompt: 'Kweli au Uongo? Pesa zinazotumwa na Wakenya walio ng’ambo ni nyingi kuliko za utalii.',
+    options: ['Kweli (Fact)', 'Uongo (Myth)'],
+    swahiliOptions: ['Kweli', 'Uongo'],
     correctIndex: 0,
-    answer: 'Kweli (Fact — Diaspora remittances rival agriculture ahead of tourism)',
-    swahiliAnswer: 'Kweli (Ukweli — Fedha za Diaspora zinapiku utalii na kushindana na kilimo)',
+    answer: 'Kweli (Fact)',
+    swahiliAnswer: 'Kweli',
     culturalNote: 'From London and Houston to Dubai and Toronto, the Kenyan diaspora consistently sends billions of dollars home—making them an economic pillar alongside agriculture!',
     swahiliCulturalNote: 'Kutoka London hadi Marekani na Mashariki ya Kati, Wakenya wa Diaspora hutuma mabilioni ya fedha za kigeni nyumbani kila mwaka.',
     credit: 'Wikipedia · Kenya',
-    reviewed: true,
+    reviewed: false,
     reviewerNote: 'Wikipedia Kenya Economy section (diaspora remittances).',
   },
 ];
@@ -3532,6 +3378,19 @@ export function filterSongCatalog(
   return songs;
 }
 
+/**
+ * How strongly each tier is pulled into the deck. Occasion and energy together are worth
+ * at most 9 points, so +/-10 decides the matter while still leaving a fallback when a small
+ * pack simply has nothing else. Icebreakers have no right answer and are left alone.
+ */
+const TIER_PULL: Record<DifficultyPreference, Record<PromptItem['tier'], number>> = {
+  easy: { rahisi: 10, kati: 0, ngumu: -200 },
+  mixed: { rahisi: 0, kati: 1, ngumu: 1 },
+  hard: { rahisi: -200, kati: 0, ngumu: 10 },
+};
+
+const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngumu: 2 };
+
 /** How many recently dealt questions a device or server remembers between games. */
 export const RECENT_PROMPT_MEMORY = 60;
 
@@ -3541,6 +3400,8 @@ export function buildCuratedDeck(params: {
   energy: EnergyLevel;
   totalRounds: number;
   spiceEnabled: boolean;
+  /** How hard the questions should be. Defaults to mixed. */
+  difficulty?: DifficultyPreference;
   extraPrompts?: PromptItem[];
   musicTheme?: MusicThemeFilter;
   musicEra?: MusicEraFilter;
@@ -3552,6 +3413,7 @@ export function buildCuratedDeck(params: {
   recentIds?: Iterable<string>;
 }): PromptItem[] {
   const recent = new Set(params.recentIds ?? []);
+  const difficulty = params.difficulty ?? 'mixed';
   const allExtras = params.extraPrompts ?? [];
   const enabledFormats = [...MODE_ENABLED_FORMATS[params.mode]];
   if (params.occasion === 'pub' && !enabledFormats.includes('pub_nostalgia')) {
@@ -3580,6 +3442,7 @@ export function buildCuratedDeck(params: {
         ...PUB_NOSTALGIA_DECK,
         ...SPORTS_CLASSICS_DECK,
         ...TWIST_DECK,
+        ...HARD_DECK,
         ...musicPrompts,
         ...countyPrompts,
       ].filter((item) => {
@@ -3597,6 +3460,7 @@ export function buildCuratedDeck(params: {
       if (item.occasions.includes(params.occasion)) relevance += 4;
       if (item.energies.includes(params.energy)) relevance += 3;
       if (item.isAiGenerated) relevance += 8;
+      else if (item.format !== 'icebreaker') relevance += TIER_PULL[difficulty][item.tier];
       // Seen in a recent game: sort it behind every fresh question, but keep it
       // available so a small format (a handful of items) never runs dry.
       if (recent.has(item.id)) relevance -= 100;
@@ -3641,6 +3505,13 @@ export function buildCuratedDeck(params: {
     }
   }
 
+  // Mixed games always keep one easy round per seven, so everybody scores early on.
+  if (difficulty === 'mixed') {
+    for (let left = Math.max(1, Math.round(params.totalRounds / 7)); left > 0 && selected.length < params.totalRounds; left--) {
+      if (!pickItem((it) => it.tier === 'rahisi' && !recent.has(it.id) && !usedFormats.has(it.format))) break;
+    }
+  }
+
   // 3. Fill up to totalRounds using ONLY unused enabled formats until ALL enabled formats are used
   const availableFormats = Array.from(new Set(scored.map((it) => it.format)));
   while (selected.length < params.totalRounds) {
@@ -3666,7 +3537,16 @@ export function buildCuratedDeck(params: {
 
   // 5. Order rounds so no two identical formats sit back-to-back (and shuffle non-adjacent order)
   const ordered: PromptItem[] = [];
-  const remaining = [...selected].sort(() => Math.random() - 0.5);
+  // Mixed games climb: gentle openers first, the hardest questions near the double-points
+  // finale. The random part keeps the order from feeling mechanical.
+  const climb = (it: PromptItem) =>
+    difficulty === 'mixed' && it.format !== 'icebreaker'
+      ? TIER_RANK[it.tier] + Math.random() * 0.8
+      : Math.random() * 2.8;
+  const remaining = selected
+    .map((item) => ({ item, at: climb(item) }))
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.item);
   while (remaining.length > 0) {
     const lastFmt = ordered[ordered.length - 1]?.format;
     const diffIdx = remaining.findIndex((it) => it.format !== lastFmt);

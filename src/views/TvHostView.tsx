@@ -86,6 +86,7 @@ import {
   MUSIC_THEMES,
   TIER_POINTS,
   normalizeLanguageMix,
+  DIFFICULTY_LABELS,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -1039,7 +1040,27 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
 
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Questions</span>
+                <span className="text-base text-[#a89f91]">Difficulty</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['easy', 'mixed', 'hard'] as const).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => sendMessage({ type: 'host:update_config', hostSecret, difficulty: d })}
+                      aria-pressed={roomState.difficulty === d}
+                      className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                        roomState.difficulty === d
+                          ? 'bg-[#f6f2ea] text-[#13110f]'
+                          : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                      }`}
+                    >
+                      {DIFFICULTY_LABELS[d]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+                <span className="text-base text-[#a89f91]">Mood</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (
                     <button

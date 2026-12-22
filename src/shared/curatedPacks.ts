@@ -1,3 +1,4 @@
+import { HARD_DECK } from './hardDeck';
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { CURATED_DECK, getPromptEasiness, getShengWordLabel, plainSlangQuestion } from './decks';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
@@ -223,6 +224,7 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
     ...PUB_NOSTALGIA_DECK,
     ...SPORTS_CLASSICS_DECK,
     ...TWIST_DECK,
+    ...HARD_DECK,
     ...musicPrompts,
     ...countyPrompts,
   ];
@@ -232,7 +234,9 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts;
     case 'pub_night': {
       const pubIds = new Set(PUB_NOSTALGIA_DECK.map((p) => p.id));
-      const sportsIds = new Set(SPORTS_CLASSICS_DECK.map((p) => p.id));
+      const sportsIds = new Set(
+        [...SPORTS_CLASSICS_DECK, ...HARD_DECK.filter((p) => p.format === 'pub_nostalgia')].map((p) => p.id)
+      );
       return allPrompts.filter(
         (item) =>
           pubIds.has(item.id) ||
@@ -243,7 +247,7 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       );
     }
     case 'sports_classics':
-      return [...SPORTS_CLASSICS_DECK];
+      return [...SPORTS_CLASSICS_DECK, ...HARD_DECK.filter((p) => p.category === 'Kenyan Sports')];
     case 'tile_reveal_2000s':
       return PUB_NOSTALGIA_DECK.filter((item) => item.tileReveal === true);
     case 'sheng_street':

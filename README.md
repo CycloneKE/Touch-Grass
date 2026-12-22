@@ -14,6 +14,10 @@ An East African shared-screen party game. One TV or laptop hosts; every phone jo
 
 Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in `src/shared/twistDeck.ts`, and the scoring rules in `src/shared/twistScoring.ts`. All questions are marked `reviewed: false` until someone has checked the facts against a source. Lite pass-and-play has no number box, so Closest Guess questions fall back to four options there.
 
+### Difficulty
+
+The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
+
 ## Run locally
 
 ```bash
