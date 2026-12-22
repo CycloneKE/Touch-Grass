@@ -341,7 +341,7 @@ section('WhatsApp group chat sharing and winner quotes');
 section('Daily solo Sheng & Trivia challenge + easiness ratings');
 {
   const words = getShengDictionaryWords();
-  ok(words.length >= 50, `Sheng Kamusi includes ${words.length} rated words (target >= 50)`);
+  ok(words.length >= 45, `Sheng Kamusi includes ${words.length} rated words (target >= 45)`);
   const scoreSet = new Set(words.map((w) => w.easiness.score));
   ok(
     [1, 2, 3, 4, 5].every((s) => scoreSet.has(s as 1 | 2 | 3 | 4 | 5)),

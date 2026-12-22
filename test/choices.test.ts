@@ -32,7 +32,7 @@ const badCounty = buildCountyClashPrompts(COUNTY_FACTS).filter((q) => new Set(q.
 ok(badCounty.length === 0, `every county question has four different choices ${badCounty.join(', ')}`.trim());
 
 console.log('\n2. The right slang meaning does not stand out');
-for (const q of CURATED_DECK.filter((x) => x.format === 'sheng_bluff' && !['sh-17', 'sh-19', 'sh-47'].includes(x.id))) {
+for (const q of CURATED_DECK.filter((x) => x.format === 'sheng_bluff')) {
   const [right, ...wrong] = q.options!;
   const long = Math.max(...wrong.map((o) => o.length));
   if (new Set(q.options).size !== 4 || new Set(q.swahiliOptions).size !== 4 || right.length > long + 12 || Math.max(right.length, long) > 48) {
