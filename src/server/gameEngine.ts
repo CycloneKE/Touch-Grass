@@ -10,7 +10,7 @@ import {
   formatPromptText,
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks.ts';
-import { getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
+import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
 import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
 import {
   buildFriendCode,
@@ -35,6 +35,8 @@ import {
   MUSIC_ERAS,
   MUSIC_THEMES,
   TIER_POINTS,
+  isBluffFormat,
+  normalizeDifficulty,
   normalizeLanguageMix,
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
@@ -42,6 +44,7 @@ import {
   type CommunityRiddleRecord,
   type ContributorProfile,
   type CountyFactItem,
+  type DifficultyPreference,
   type EnergyLevel,
   type GamePhase,
   type LanguageMix,
@@ -127,6 +130,7 @@ interface InternalRoom {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
+  difficulty: DifficultyPreference;
   languageMix: LanguageMix;
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;
@@ -204,6 +208,29 @@ function shuffleWithCorrectIndex(options: string[], correctIndex: number): {
     options: tagged.map((t) => t.text),
     correctIndex: tagged.findIndex((t) => t.isCorrect),
   };
+}
+
+/** Compares two typed answers without minding capitals, punctuation or a leading "a" or "the". */
+function answerKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(a|an|the) /, '');
+}
+
+const RIDDLE_ANSWERS = [
+  'Kivuli (A shadow)', 'Yai (An egg)', 'Mwezi (The moon)', 'Mshumaa (A candle)', 'Moshi (Smoke)', 'Njia (A path)',
+  'Ulimi (The tongue)', 'Macho (The eyes)', 'Jina (A name)', 'Konokono (A snail)', 'Nyota (Stars)', 'Mvua (Rain)',
+];
+
+/** Three wrong answers for a community riddle: other well-known riddle answers, always the same for one riddle. */
+function riddleDecoys(id: string, answer: string): string[] {
+  const words = new Set(answer.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2 && w !== 'the'));
+  const pool = RIDDLE_ANSWERS.filter((a) => !a.toLowerCase().split(/[^\p{L}]+/u).some((w) => words.has(w)));
+  const start = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
+  return [0, 4, 8].map((step) => pool[(start + step) % pool.length]);
 }
 
 export class GameEngine {
@@ -352,6 +379,7 @@ export class GameEngine {
     mode?: PlayMode;
     occasion?: OccasionType;
     energy?: EnergyLevel;
+    difficulty?: DifficultyPreference;
     languageMix?: LanguageMix;
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
@@ -382,6 +410,7 @@ export class GameEngine {
       mode,
       occasion,
       energy,
+      difficulty: normalizeDifficulty(params?.difficulty),
       languageMix,
       musicTheme,
       musicEra,
@@ -1057,6 +1086,7 @@ export class GameEngine {
         if (msg.mode) room.mode = msg.mode as PlayMode;
         if (msg.occasion) room.occasion = msg.occasion as OccasionType;
         if (msg.energy) room.energy = msg.energy as EnergyLevel;
+        if (msg.difficulty) room.difficulty = normalizeDifficulty(msg.difficulty);
         if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
         if (typeof msg.musicTheme === 'string') {
           room.musicTheme =
@@ -1279,6 +1309,16 @@ export class GameEngine {
         const bluffText = containsProfanity(rawBluff)
           ? 'Showing up late with mandazi to make peace'
           : rawBluff;
+        const bluffKey = answerKey(bluffText);
+        const bluffPrompt = room.deck[room.roundIndex];
+        if (bluffPrompt && bluffKey === answerKey(formatPromptAnswer(bluffPrompt, room.languageMix))) {
+          ws.send(JSON.stringify({ type: 'error', message: 'That is too close to the real answer. Write a fake one.' }));
+          return;
+        }
+        if ([...room.bluffTexts].some(([id, text]) => id !== player.id && answerKey(text) === bluffKey)) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Someone already wrote that. Try something else.' }));
+          return;
+        }
         // Idempotent overwrite if player submits again before phase closes
         room.bluffTexts.set(player.id, bluffText);
         player.hasResponded = true;
@@ -1306,7 +1346,7 @@ export class GameEngine {
 
         const activePrompt = room.deck[room.roundIndex];
         if (
-          activePrompt?.format === 'sheng_bluff' &&
+          isBluffFormat(activePrompt?.format) &&
           room.bluffOptionsInternal.length > 0 &&
           !msg.skipped
         ) {
@@ -1634,8 +1674,11 @@ export class GameEngine {
     room.roundIndex = 0;
     room.lowAccuracyStreak = 0;
 
-    // Include only approved community riddles dynamically
-    const approvedRiddles = this.communityRiddles.filter((cr) => cr.status === 'approved');
+    // Approved community riddles join the full mix and the riddle pack, not packs about something else
+    const packTakesRiddles = getCuratedPackMeta(room.packId).formats.includes('kitendawili');
+    const approvedRiddles = packTakesRiddles
+      ? this.communityRiddles.filter((cr) => cr.status === 'approved')
+      : [];
     const communityPrompts: PromptItem[] = approvedRiddles.slice(0, 2).map((cr) => ({
       id: cr.id,
       format: 'kitendawili',
@@ -1644,7 +1687,7 @@ export class GameEngine {
       occasions: ['couples', 'squad', 'family', 'pub'],
       energies: ['chill', 'lit'],
       prompt: cr.riddle,
-      options: [cr.answer, 'Mwezi (The Moon)', 'Moto (Fire)', 'Samaki (Fish)'],
+      options: [cr.answer, ...riddleDecoys(cr.id, cr.answer)],
       correctIndex: 0,
       answer: cr.answer,
       acceptedKeywords: [cr.answer.toLowerCase()],
@@ -1657,6 +1700,7 @@ export class GameEngine {
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
+      difficulty: room.difficulty,
       totalRounds: room.totalRounds,
       spiceEnabled: this.isSpiceEnabled(room),
       extraPrompts: [...room.customDeck, ...communityPrompts],
@@ -1729,7 +1773,7 @@ export class GameEngine {
 
     // Bluff writing phase for Sheng Dictionary when >= 3 active non-audience players (otherwise fallback to multiple choice)
     const activeNonAudience = this.getActivePlayers(room).filter((p) => !p.isAudience);
-    if (prompt.format === 'sheng_bluff' && activeNonAudience.length >= 3) {
+    if (isBluffFormat(prompt.format) && activeNonAudience.length >= 3) {
       room.phase = 'BLUFF_WRITE';
       room.timerDurationMs = 28000;
       room.timerEndsAt = Date.now() + room.timerDurationMs;
@@ -1756,7 +1800,13 @@ export class GameEngine {
     const prompt = room.deck[room.roundIndex];
     const isTileReveal = Boolean(prompt?.tileReveal && prompt?.nostalgiaArtId);
     room.timerDurationMs =
-      prompt?.format === 'icebreaker' ? 35000 : isTileReveal ? 30000 : 25000;
+      prompt?.format === 'think_twice'
+        ? 45000
+        : prompt?.format === 'icebreaker'
+        ? 35000
+        : isTileReveal
+        ? 30000
+        : 25000;
     room.timerEndsAt = Date.now() + room.timerDurationMs;
 
     if (isTileReveal && prompt) {
@@ -1789,7 +1839,7 @@ export class GameEngine {
         id: 'real-meaning',
         text: realAnswer,
         authorId: 'system',
-        authorName: 'Real Sheng Meaning',
+        authorName: 'Real answer',
         isReal: true,
       },
     ];
@@ -1808,15 +1858,16 @@ export class GameEngine {
       });
     }
 
-    // Pad with curated decoys if fewer than 2 player bluffs were submitted
+    // Top up with written decoys so there are always at least four answers to choose from
     const localizedOptions = formatPromptOptions(prompt, room.languageMix);
-    if (options.length < 3 && localizedOptions) {
+    if (options.length < 4 && localizedOptions) {
       for (let i = 1; i < localizedOptions.length && options.length < 4; i++) {
+        if (options.some((o) => answerKey(o.text) === answerKey(localizedOptions[i]))) continue;
         options.push({
           id: `decoy-${i}`,
           text: localizedOptions[i],
           authorId: 'decoy',
-          authorName: 'Street Rumor',
+          authorName: 'The game',
           isReal: false,
         });
       }
@@ -1846,7 +1897,7 @@ export class GameEngine {
     let bluffReveal: BluffOptionPublic[] | undefined = undefined;
     let correctResponders = 0;
 
-    if (prompt.format === 'sheng_bluff' && room.bluffOptionsInternal.length > 0) {
+    if (isBluffFormat(prompt.format) && room.bluffOptionsInternal.length > 0) {
       const voterMap = new Map<string, string[]>();
       for (const opt of room.bluffOptionsInternal) {
         voterMap.set(opt.id, []);
@@ -1870,7 +1921,7 @@ export class GameEngine {
           player.streak += 1;
           player.lastPointsDelta += pts;
           player.stats.correctCount += 1;
-          winners.push({ playerId, name: player.name, points: pts, reason: 'Picked the real meaning' });
+          winners.push({ playerId, name: player.name, points: pts, reason: 'Picked the real answer' });
         } else if (chosen.authorId !== 'decoy' && chosen.authorId !== playerId) {
           // Author fooled another player!
           const author = room.players.get(chosen.authorId);
@@ -2292,7 +2343,7 @@ export class GameEngine {
       .sort((a, b) => b.score - a.score);
 
     const bluffChoices: BluffOptionPublic[] =
-      room.phase === 'QUESTION_ACTIVE' && prompt?.format === 'sheng_bluff'
+      room.phase === 'QUESTION_ACTIVE' && isBluffFormat(prompt?.format)
         ? room.bluffOptionsInternal.map((b) => ({
             id: b.id,
             text: b.text,
@@ -2305,6 +2356,7 @@ export class GameEngine {
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
+      difficulty: room.difficulty,
       languageMix: room.languageMix,
       musicTheme: room.musicTheme,
       musicEra: room.musicEra,

@@ -1666,7 +1666,7 @@ export const COUNTY_FACTS_PART_1: CountyFactItem[] = [
     county: 'West Pokot',
     category: 'History',
     fact: 'Kapenguria Museum in West Pokot preserves the historic cells where the Kapenguria Six (including Jomo Kenyatta) were tried in 1952–1953.',
-    questionPrompt: 'Which museum holds the cells where Kenyatta and the Kapenguria Six were tried?',
+    questionPrompt: 'Which museum holds the cells where Jomo Kenyatta was locked up during his 1952 trial?',
     answer: 'Kapenguria Museum',
     answerGroup: 'heritage_site',
     culturalNote: 'Each of the six cells tells the story of Bildad Kaggia, Kung’u Karumba, Fred Kubai, Paul Ngei, Achieng Oneko, and Kenyatta.',

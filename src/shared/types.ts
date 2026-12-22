@@ -9,6 +9,25 @@ export function normalizeLanguageMix(raw: unknown): LanguageMix {
 
 export type DifficultyTier = 'rahisi' | 'kati' | 'ngumu';
 
+/**
+ * How hard the host wants the game. Separate from EnergyLevel, which is about mood
+ * and how personal the questions get.
+ *  - easy:  mostly easy questions, never a hard one
+ *  - mixed: starts gently and gets harder towards the double-points finale
+ *  - hard:  never an easy question, hard ones first in line
+ */
+export type DifficultyPreference = 'easy' | 'mixed' | 'hard';
+
+export const DIFFICULTY_LABELS: Record<DifficultyPreference, string> = {
+  easy: 'Easy',
+  mixed: 'Mixed',
+  hard: 'Hard',
+};
+
+export function normalizeDifficulty(raw: unknown): DifficultyPreference {
+  return raw === 'easy' || raw === 'hard' ? raw : 'mixed';
+}
+
 export type RoundFormat =
   | 'kitendawili'
   | 'sheng_bluff'
@@ -18,6 +37,9 @@ export type RoundFormat =
   | 'name_the_jam'
   | 'county_clash'
   | 'una_uhakika'
+  | 'music_history'
+  | 'think_twice'
+  | 'bluff_facts'
   | 'pub_nostalgia'
   | 'icebreaker';
 
@@ -292,6 +314,7 @@ export interface PublicRoomState {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
+  difficulty: DifficultyPreference;
   languageMix: LanguageMix;
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;
@@ -361,6 +384,11 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
   { id: 'punda', label: 'Punda', accent: '#B5838D' },
 ];
 
+/** Rounds where players write a fake answer first, then hunt for the real one. */
+export function isBluffFormat(format: RoundFormat | undefined): boolean {
+  return format === 'sheng_bluff' || format === 'bluff_facts';
+}
+
 /**
  * What each round is called on screen. Plain English names a first-time player
  * understands without explanation; the internal ids above stay as they were.
@@ -416,6 +444,24 @@ export const FORMAT_META: Record<
     labelSw: 'Una Uhakika?',
     tagline: 'Questions that look easy until you answer them',
     shortTag: 'Trick',
+  },
+  music_history: {
+    label: 'Kenyan Music History',
+    labelSw: 'Historia ya Muziki',
+    tagline: 'Benga to genge: the people and stories behind the songs',
+    shortTag: 'Music history',
+  },
+  think_twice: {
+    label: 'Work It Out',
+    labelSw: 'Tumia Akili',
+    tagline: 'Short puzzles where your first answer is usually wrong',
+    shortTag: 'Puzzle',
+  },
+  bluff_facts: {
+    label: 'Fool Your Friends',
+    labelSw: 'Danganya Wenzako',
+    tagline: 'A true story that sounds made up. Write a fake answer and catch people with it',
+    shortTag: 'Bluff',
   },
   pub_nostalgia: {
     label: 'Throwback TV',

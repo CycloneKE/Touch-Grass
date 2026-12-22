@@ -14,6 +14,22 @@ An East African shared-screen party game. One TV or laptop hosts; every phone jo
 
 Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in `src/shared/twistDeck.ts`, and the scoring rules in `src/shared/twistScoring.ts`. All questions are marked `reviewed: false` until someone has checked the facts against a source. Lite pass-and-play has no number box, so Closest Guess questions fall back to four options there.
 
+### Difficulty
+
+The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
+
+### Close choices, bluffing, puzzles and music history
+
+Wrong answers should make people argue. County questions offer neighbouring counties, listed in `src/shared/countyChoices.ts`; where a neighbour would also be right, the choices there are picked by hand. `test/choices.test.ts` checks this.
+
+| Round | File | What it is |
+| --- | --- | --- |
+| Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, benga to genge. |
+| Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
+| Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
+
+Each has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
+
 ## Run locally
 
 ```bash

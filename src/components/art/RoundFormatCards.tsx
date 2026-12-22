@@ -20,6 +20,9 @@ export const ROUND_HUES: Record<RoundFormat, string> = {
   county_clash: '#b5e655',
   pub_nostalgia: '#6aa5ff',
   una_uhakika: '#a78bfa',
+  music_history: '#38bdf8',
+  think_twice: '#facc15',
+  bluff_facts: '#fb7185',
   icebreaker: '#ff7a9a',
 };
 
@@ -33,6 +36,9 @@ const FORMAT_ALT_TEXT: Record<RoundFormat, string> = {
   county_clash: 'Know Your Counties icon: a map pin',
   pub_nostalgia: 'Throwback TV icon: an old television with antennae',
   una_uhakika: 'Are You Sure icon: a question mark',
+  music_history: 'Kenyan Music History icon: a vinyl record',
+  think_twice: 'Work It Out icon: a light bulb',
+  bluff_facts: 'Fool Your Friends icon: a mask',
   icebreaker: 'Icebreakers icon: a heart with a sparkle',
 };
 
@@ -120,6 +126,28 @@ export function RoundFormatIllustration({ format, className = '' }: FormatIllust
           <circle cx="32" cy="32" r="28" fill={hue}/>
           <path d="M23 24 A9 9 0 1 1 36 32 C33 34 32 36 32 40" stroke={INK} strokeWidth="6" strokeLinecap="round" fill="none"/>
           <circle cx="32" cy="49" r="3.8" fill={INK}/>
+        </>
+      )}
+      {format === 'music_history' && (
+        <>
+          <circle cx="32" cy="32" r="28" fill={hue}/>
+          <circle cx="32" cy="32" r="21" stroke={INK} strokeOpacity=".45" strokeWidth="2" fill="none"/>
+          <circle cx="32" cy="32" r="15" stroke={INK} strokeOpacity=".45" strokeWidth="2" fill="none"/>
+          <circle cx="32" cy="32" r="9" fill={CREAM}/><circle cx="32" cy="32" r="2.5" fill={INK}/>
+        </>
+      )}
+      {format === 'think_twice' && (
+        <>
+          <path d="M32 4 A20 20 0 0 1 43 41 V46 H21 V41 A20 20 0 0 1 32 4 Z" fill={hue}/>
+          <path d="M26 26 L32 32 L38 26 M32 32 V44" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+          <rect x="22" y="49" width="20" height="4" rx="2" fill={CREAM}/><rect x="25" y="55" width="14" height="4" rx="2" fill={CREAM}/>
+        </>
+      )}
+      {format === 'bluff_facts' && (
+        <>
+          <path d="M6 12 C22 20 42 20 58 12 V30 C58 46 46 56 32 60 C18 56 6 46 6 30 Z" fill={hue}/>
+          <path d="M15 28 Q21 22 27 28 M37 28 Q43 22 49 28" stroke={INK} strokeWidth="4" strokeLinecap="round" fill="none"/>
+          <path d="M20 40 Q32 51 44 40" stroke={CREAM} strokeWidth="4" strokeLinecap="round" fill="none"/>
         </>
       )}
       {format === 'icebreaker' && (

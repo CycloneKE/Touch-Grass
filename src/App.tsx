@@ -18,6 +18,7 @@ import { TvHostView } from './views/TvHostView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
 import type {
+  DifficultyPreference,
   EnergyLevel,
   LanguageMix,
   MusicEraFilter,
@@ -55,6 +56,7 @@ type RouteState =
         mode: PlayMode;
         occasion: OccasionType;
         energy: EnergyLevel;
+        difficulty?: DifficultyPreference;
         languageMix: LanguageMix;
         packId?: PackId;
         musicTheme?: MusicThemeFilter;

@@ -1067,7 +1067,7 @@ export function DailyChallengeView({
             }}
           />
         ) : (
-          /* TAB 3: SHENG KAMUSI & EASINESS RATINGS BROWSER (ALL 50 WORDS) */
+          /* TAB 3: SHENG KAMUSI & EASINESS RATINGS BROWSER (ALL RATED WORDS) */
           <section className="space-y-6">
             {/* Search & Easiness Filters */}
             <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-5 space-y-4">

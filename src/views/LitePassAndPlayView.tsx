@@ -1,3 +1,4 @@
+import { isBluffFormat } from '../shared/types';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -75,6 +76,8 @@ import {
   normalizeLanguageMix,
   type BluffOptionPublic,
   type CountyFactItem,
+  DIFFICULTY_LABELS,
+  type DifficultyPreference,
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
@@ -100,6 +103,7 @@ interface LitePassAndPlayViewProps {
     mode: PlayMode;
     occasion: OccasionType;
     energy: EnergyLevel;
+    difficulty?: DifficultyPreference;
     languageMix: LanguageMix;
     packId?: PackId;
     musicTheme?: MusicThemeFilter;
@@ -126,7 +130,7 @@ const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 /** Points for one correct answer in this round, before the 2x final-round multiplier. */
 function pointsPerCorrect(prompt: PromptItem): number {
-  if (prompt.format === 'sheng_bluff') return 300;
+  if (isBluffFormat(prompt.format)) return 300;
   if (prompt.format === 'icebreaker') {
     if (prompt.icebreakerSubType === 'most_likely') return 150;
     if (prompt.icebreakerSubType === 'couple_match') return TIER_POINTS[prompt.tier];
@@ -247,6 +251,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [mode, setMode] = useState<PlayMode>(saved?.mode ?? initialConfig.mode);
   const [occasion] = useState<OccasionType>(saved?.occasion ?? initialConfig.occasion);
   const [energy, setEnergy] = useState<EnergyLevel>(saved?.energy ?? initialConfig.energy);
+  const [difficulty, setDifficulty] = useState<DifficultyPreference>(initialConfig.difficulty ?? 'mixed');
   const [languageMix, setLanguageMix] = useState<LanguageMix>(
     normalizeLanguageMix(saved?.languageMix ?? initialConfig.languageMix)
   );
@@ -561,7 +566,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     if (item.format === 'kitendawili') {
       setBluffSubPhase(null);
       setStage('TEGA_WAIT');
-    } else if (item.format === 'sheng_bluff' && currentPlayers.length >= 3) {
+    } else if (isBluffFormat(item.format) && currentPlayers.length >= 3) {
       setBluffSubPhase('write');
       setStage('PASS_CURTAIN');
     } else {
@@ -606,6 +611,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       mode,
       occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
       energy,
+      difficulty,
       totalRounds: 7,
       spiceEnabled: spiceConsent,
       extraPrompts: aiCustomPrompts,
@@ -636,7 +642,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       stats: { ...p.stats },
     }));
 
-    if (currentPrompt.format === 'sheng_bluff' && localBluffChoices.length > 0) {
+    if (isBluffFormat(currentPrompt.format) && localBluffChoices.length > 0) {
       const voterMap = new Map<string, string[]>();
       localBluffChoices.forEach((opt) => voterMap.set(opt.id, []));
 
@@ -782,7 +788,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           id: 'real-meaning',
           text: realAnswer,
           authorId: 'system',
-          authorName: 'Real Sheng Meaning',
+          authorName: 'Real answer',
           isReal: true,
         },
       ];
@@ -797,6 +803,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             isReal: false,
           });
         }
+      });
+      // Top up with written decoys so there are always at least four answers to choose from
+      (formatPromptOptions(currentPrompt, languageMix) ?? []).slice(1).forEach((text, i) => {
+        if (options.length >= 4 || options.some((o) => normalizeText(o.text) === normalizeText(text))) return;
+        options.push({ id: `decoy-${i}`, text, authorId: 'decoy', authorName: 'The game', isReal: false });
       });
       for (let i = options.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -956,6 +967,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </div>
 
             <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
+              <span className="text-xs text-[#a89f91] block">Difficulty</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['easy', 'mixed', 'hard'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDifficulty(d)}
+                    aria-pressed={difficulty === d}
+                    className={`min-h-[42px] rounded-xl text-xs font-semibold ${
+                      difficulty === d ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/50' : 'bg-[#13110f] text-[#a89f91]'
+                    }`}
+                  >
+                    {DIFFICULTY_LABELS[d]}
+                  </button>
+                ))}
+              </div>
               <span className="text-xs text-[#a89f91] block">Energy</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (

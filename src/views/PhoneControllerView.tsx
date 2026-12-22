@@ -1,3 +1,4 @@
+import { isBluffFormat } from '../shared/types';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
@@ -741,6 +742,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     {bluffInput.length}/80
                   </div>
                 </div>
+                {errorMsg && <p role="alert" className="text-base text-[#e8736c] font-medium">{errorMsg}</p>}
                 <button
                   type="submit"
                   className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
@@ -767,7 +769,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 </span>
                 <span className="capitalize shrink-0 whitespace-nowrap">
                   {prompt.tier} ·{' '}
-                  {(prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0
+                  {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
                     ? 300
                     : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
                   {copy.ptsUnit}
@@ -877,7 +879,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       <Send className="w-4 h-4" /> {copy.closestGuessSubmit}
                     </button>
                   </form>
-                ) : prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
+                ) : isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0 ? (
                   <>
                     {roomState.bluffChoices.map((b, idx) => (
                       <AnswerOptionTile
