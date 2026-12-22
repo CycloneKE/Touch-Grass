@@ -1,4 +1,5 @@
-import type { DifficultyTier, IcebreakerSubType, OccasionType, PlayMode, PromptItem, RoundFormat, TwistKind } from './types';
+import type { IcebreakerSubType, OccasionType, PlayMode, PromptItem } from './types';
+import { NEEDS_SOURCE, WEB_CHECKED, question as hard } from './questionBuilder';
 
 /**
  * Harder questions, plus extra group icebreakers.
@@ -15,59 +16,8 @@ import type { DifficultyTier, IcebreakerSubType, OccasionType, PlayMode, PromptI
 const MODES: PlayMode[] = ['couples', 'squad', 'big_room'];
 const OCCASIONS: OccasionType[] = ['couples', 'squad', 'family', 'icebreaker', 'pub'];
 
-type Four = [string, string, string, string];
-
-interface HardInput {
-  id: string;
-  format: RoundFormat;
-  tier?: DifficultyTier;
-  en: string;
-  sw: string;
-  /** The right answer always comes first; the game shuffles before showing. */
-  options: Four;
-  swOptions?: Four;
-  note: string;
-  swNote: string;
-  check: string;
-  category?: string;
-  twistKind?: TwistKind;
-  /** Closest-guess questions only. */
-  value?: number;
-  unit?: string;
-  scale?: number;
-}
-
-function hard(q: HardInput): PromptItem {
-  const swOptions = q.swOptions ?? q.options;
-  return {
-    id: q.id,
-    format: q.format,
-    tier: q.tier ?? 'ngumu',
-    modes: MODES,
-    occasions: OCCASIONS,
-    energies: ['chill', 'lit', 'savage'],
-    prompt: q.en,
-    englishPrompt: q.en,
-    swahiliPrompt: q.sw,
-    options: [...q.options],
-    swahiliOptions: [...swOptions],
-    correctIndex: 0,
-    answer: q.options[0],
-    swahiliAnswer: swOptions[0],
-    culturalNote: q.note,
-    swahiliCulturalNote: q.swNote,
-    category: q.category,
-    twistKind: q.twistKind ?? (q.format === 'una_uhakika' ? 'trap' : undefined),
-    numericAnswer: q.value,
-    unit: q.unit,
-    scoreScale: q.scale,
-    reviewed: false,
-    reviewerNote: q.check,
-  };
-}
-
-const WEB = 'Web-checked December 2026.';
-const TODO = 'Needs source: written from general knowledge, not yet looked up.';
+const WEB = WEB_CHECKED;
+const TODO = NEEDS_SOURCE;
 
 export const HARD_QUESTIONS: PromptItem[] = [
   // Are You Sure? The famous answer is on the list, and it is wrong.
@@ -109,16 +59,6 @@ export const HARD_QUESTIONS: PromptItem[] = [
     check: `${WEB} Sources give 212 to 220 sq km.`,
   }),
   hard({
-    id: 'hq-trap-5', format: 'una_uhakika',
-    en: 'In the 1400s, the ruler of Malindi sent the Emperor of China a famous gift. What was it?',
-    sw: 'Miaka ya 1400, mtawala wa Malindi alimtumia Mfalme wa China zawadi maarufu. Ilikuwa nini?',
-    options: ['A giraffe', 'A lion', 'An elephant', 'A dhow'],
-    swOptions: ['Twiga', 'Simba', 'Ndovu', 'Jahazi'],
-    note: 'The Chinese court took the giraffe for a qilin, a magical animal said to appear under a good ruler.',
-    swNote: 'Wachina walidhani twiga huyo ni qilin, mnyama wa hadithi anayeleta baraka.',
-    check: `${WEB} Smithsonian and Science News; arrival about 1415.`,
-  }),
-  hard({
     id: 'hq-trap-6', format: 'una_uhakika',
     en: 'The Portuguese built Fort Jesus. Where was the man who designed it from?',
     sw: 'Wareno walijenga Fort Jesus. Aliyeichora ramani yake alitoka wapi?',
@@ -142,8 +82,8 @@ export const HARD_QUESTIONS: PromptItem[] = [
     id: 'hq-trap-8', format: 'una_uhakika',
     en: "On Kenya's coat of arms, what is the cockerel holding?",
     sw: 'Kwenye nembo ya taifa la Kenya, jogoo ameshika nini?',
-    options: ['An axe', 'A spear', 'A flag', 'A maize cob'],
-    swOptions: ['Shoka', 'Mkuki', 'Bendera', 'Hindi'],
+    options: ['An axe', 'A spear', 'A shield', 'A branch'],
+    swOptions: ['Shoka', 'Mkuki', 'Ngao', 'Tawi'],
     note: 'You have carried it in your pocket for years. The lions hold the spears; the cockerel has an axe.',
     swNote: 'Umeibeba mfukoni kwa miaka. Simba wameshika mikuki; jogoo ameshika shoka.',
     check: TODO,
@@ -152,7 +92,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     id: 'hq-guess-1', format: 'una_uhakika', twistKind: 'closest_guess', value: 1966, unit: 'year', scale: 30,
     en: 'Take a guess! In which year did Kenya start using its own shilling?',
     sw: 'Kadiria! Kenya ilianza kutumia shilingi yake mwaka gani?',
-    options: ['1966', '1963', '1972', '1978'],
+    options: ['1966', '1964', '1968', '1971'],
     note: 'Until then Kenya, Uganda and Tanzania shared the East African shilling.',
     swNote: 'Kabla ya hapo Kenya, Uganda na Tanzania zilitumia shilingi moja ya Afrika Mashariki.',
     check: TODO,
@@ -161,7 +101,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     id: 'hq-guess-2', format: 'una_uhakika', twistKind: 'closest_guess', value: 1987, unit: 'year', scale: 30,
     en: 'Take a guess! In which year did Nairobi host the All-Africa Games at Kasarani?',
     sw: 'Kadiria! Nairobi iliandaa Michezo ya Afrika Kasarani mwaka gani?',
-    options: ['1987', '1978', '1993', '2003'],
+    options: ['1987', '1983', '1989', '1991'],
     note: 'The Kasarani stadium was built for those Games.',
     swNote: 'Uwanja wa Kasarani ulijengwa kwa ajili ya michezo hiyo.',
     check: TODO,
@@ -170,7 +110,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     id: 'hq-guess-3', format: 'una_uhakika', twistKind: 'closest_guess', value: 117, unit: 'sq km',
     en: 'Take a guess! How big is Nairobi National Park, in square kilometres?',
     sw: 'Kadiria! Mbuga ya Kitaifa ya Nairobi ina ukubwa wa kilomita ngapi za mraba?',
-    options: ['117 sq km', '45 sq km', '310 sq km', '720 sq km'],
+    options: ['117 sq km', '96 sq km', '142 sq km', '180 sq km'],
     note: 'That is about one sixth of the whole of Nairobi County.',
     swNote: 'Hiyo ni takriban moja kwa sita ya Kaunti nzima ya Nairobi.',
     check: TODO,

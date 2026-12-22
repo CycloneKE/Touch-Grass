@@ -37,6 +37,9 @@ export type RoundFormat =
   | 'name_the_jam'
   | 'county_clash'
   | 'una_uhakika'
+  | 'music_history'
+  | 'think_twice'
+  | 'bluff_facts'
   | 'pub_nostalgia'
   | 'icebreaker';
 
@@ -381,6 +384,11 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
   { id: 'punda', label: 'Punda', accent: '#B5838D' },
 ];
 
+/** Rounds where players write a fake answer first, then hunt for the real one. */
+export function isBluffFormat(format: RoundFormat | undefined): boolean {
+  return format === 'sheng_bluff' || format === 'bluff_facts';
+}
+
 /**
  * What each round is called on screen. Plain English names a first-time player
  * understands without explanation; the internal ids above stay as they were.
@@ -436,6 +444,24 @@ export const FORMAT_META: Record<
     labelSw: 'Una Uhakika?',
     tagline: 'Questions that look easy until you answer them',
     shortTag: 'Trick',
+  },
+  music_history: {
+    label: 'Kenyan Music History',
+    labelSw: 'Historia ya Muziki',
+    tagline: 'Benga to genge: the people and stories behind the songs',
+    shortTag: 'Music history',
+  },
+  think_twice: {
+    label: 'Work It Out',
+    labelSw: 'Tumia Akili',
+    tagline: 'Short puzzles where your first answer is usually wrong',
+    shortTag: 'Puzzle',
+  },
+  bluff_facts: {
+    label: 'Fool Your Friends',
+    labelSw: 'Danganya Wenzako',
+    tagline: 'A true story that sounds made up. Write a fake answer and catch people with it',
+    shortTag: 'Bluff',
   },
   pub_nostalgia: {
     label: 'Throwback TV',

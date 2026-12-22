@@ -1,3 +1,4 @@
+import { isBluffFormat } from '../shared/types';
 import { COUNTY_FACTS, buildCountyClashPrompts } from '../shared/countyFacts';
 import {
   CURATED_DECK,
@@ -160,7 +161,7 @@ function getSoloTriviaPool(): PromptItem[] {
   ];
 
   cachedTriviaPool = combined.filter((item) => {
-    if (item.format === 'sheng_bluff' || item.format === 'icebreaker') return false;
+    if (isBluffFormat(item.format) || item.format === 'icebreaker') return false;
     if (item.twistKind === 'closest_guess') return false;
     if (!item.options || item.options.length < 2) return false;
     if (!item.swahiliOptions || item.swahiliOptions.length !== item.options.length) return false;

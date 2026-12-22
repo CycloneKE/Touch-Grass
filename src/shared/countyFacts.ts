@@ -1,3 +1,4 @@
+import { COUNTY_NEIGHBOURS, WRONG_ANSWERS } from './countyChoices';
 import { COUNTY_FACTS_PART_1 } from './countyFactsPart1';
 import { COUNTY_FACTS_PART_2 } from './countyFactsPart2';
 import type { CountyFactCategory, CountyFactItem, PromptItem } from './types';
@@ -37,51 +38,17 @@ const HARD_FACT_IDS = new Set([
   'cf-046-geo', 'cf-046-tou', 'cf-046-eco', 'cf-046-cul',
 ]);
 
-function deterministicPickDistractors(
-  target: CountyFactItem,
-  allFacts: CountyFactItem[],
-  count = 3
-): string[] {
-  const seenAnswers = new Set<string>([target.answer.trim().toLowerCase()]);
-  const sameGroupPool: string[] = [];
-  const fallbackCountyPool: string[] = [];
-
-  for (const item of allFacts) {
-    if (item.countyCode === target.countyCode) continue;
-    const ans = item.answer.trim();
-    const norm = ans.toLowerCase();
-    if (!ans || seenAnswers.has(norm)) continue;
-
-    if (item.answerGroup === target.answerGroup) {
-      seenAnswers.add(norm);
-      sameGroupPool.push(ans);
-    } else if (item.answerGroup === 'county_name') {
-      fallbackCountyPool.push(ans);
-    }
-  }
-
-  // Shuffle sameGroupPool so every round gets fresh plausible wrong answers from other counties
-  const shuffledSame = [...sameGroupPool].sort(() => Math.random() - 0.5);
-  const picks = shuffledSame.slice(0, count);
-
-  if (picks.length < count) {
-    const uniqueFallback = Array.from(
-      new Set(fallbackCountyPool.filter((c) => !seenAnswers.has(c.toLowerCase())))
-    ).sort(() => Math.random() - 0.5);
-    for (const fb of uniqueFallback) {
-      if (picks.length >= count) break;
-      picks.push(fb);
-    }
-  }
-
-  return picks;
+/** Three wrong answers close enough to make people think: see countyChoices.ts. */
+function pickWrongAnswers(target: CountyFactItem): string[] {
+  const wrong = WRONG_ANSWERS[target.id];
+  if (wrong) return [...wrong];
+  return [...(COUNTY_NEIGHBOURS[target.county] ?? [])].sort(() => Math.random() - 0.5).slice(0, 3);
 }
 
 export function countyFactToPromptItem(
-  fact: CountyFactItem,
-  allFacts: CountyFactItem[] = COUNTY_FACTS
+  fact: CountyFactItem
 ): PromptItem {
-  const wrongAnswers = deterministicPickDistractors(fact, allFacts, 3);
+  const wrongAnswers = pickWrongAnswers(fact);
   const options = [fact.answer, ...wrongAnswers];
 
   const tier: PromptItem['tier'] = EASY_FACT_IDS.has(fact.id)
@@ -127,7 +94,7 @@ export function buildCountyClashPrompts(
     categoryFilter && categoryFilter !== 'all'
       ? facts.filter((f) => f.category === categoryFilter)
       : facts;
-  return filtered.map((fact) => countyFactToPromptItem(fact, facts));
+  return filtered.map((fact) => countyFactToPromptItem(fact));
 }
 
 /**

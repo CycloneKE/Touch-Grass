@@ -161,7 +161,7 @@ export function LandingHub({
     } else {
       setShengModeEnabled(false);
     }
-    if (pack.id === 'pub_night' || pack.id === 'tile_reveal_2000s' || pack.id === 'sports_classics') {
+    if (pack.id === 'pub_night' || pack.id === 'tile_reveal_2000s' || pack.id === 'sports_classics' || pack.id === 'music_history') {
       setOccasion('pub');
     } else if (pack.id === 'icebreakers_squad') {
       setOccasion('icebreaker');

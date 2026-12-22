@@ -1,3 +1,4 @@
+import { isBluffFormat } from '../shared/types';
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../lib/authContext';
 import { aiAllowanceLine, hostAuthHeaders, useHostAccount } from '../lib/hostAccount';
@@ -1433,8 +1434,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </h1>
           <p className="text-2xl text-[#cfc6b8] max-w-[52rem] leading-snug">
             {sw
-              ? 'Andika maana feki inayoonekana ya kweli kwenye simu yako. Unapata alama kwa kila mtu utakayemdanganya.'
-              : 'On your phone, write a fake meaning that sounds real. You score for everyone who falls for it.'}
+              ? 'Andika jibu feki linaloonekana la kweli kwenye simu yako. Unapata alama kwa kila mtu utakayemdanganya.'
+              : 'On your phone, write a fake answer that sounds real. You score for everyone who falls for it.'}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             {roomState.players.map((p) => (
@@ -1472,10 +1473,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 )}
                 <span aria-hidden="true">·</span>
                 <span>
-                  {prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0
+                  {isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
                     ? sw
-                      ? 'Hatua ya 2: chagua maana halisi'
-                      : 'Step 2 of 2: pick the real meaning'
+                      ? 'Hatua ya 2: chagua jibu la kweli'
+                      : 'Step 2 of 2: pick the real answer'
                     : `${tierLabel(prompt.tier, roomState.languageMix)} · ${TIER_POINTS[prompt.tier]} ${sw ? 'alama' : 'points'}`}
                 </span>
                 {roomState.isDoublePoints && (
@@ -1553,7 +1554,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <p className="text-lg text-[#a89f91]">{sw ? 'Imetumwa na' : 'Sent in by'} {prompt.credit}</p>
               )}
 
-              {prompt.format === 'sheng_bluff' && roomState.bluffChoices.length > 0 ? (
+              {isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0 ? (
                 <OptionGrid options={roomState.bluffChoices.map((b) => b.text)} />
               ) : prompt.options && prompt.options.length > 0 ? (
                 <OptionGrid options={prompt.options} />
@@ -1692,7 +1693,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       >
                         <div className="text-xl font-semibold text-[#f6f2ea] leading-snug">{b.text}</div>
                         <div className="text-base text-[#a89f91] mt-1.5">
-                          {b.isReal ? (sw ? 'Maana halisi' : 'Real meaning') : sw ? `Feki ya ${b.authorName}` : `${b.authorName}’s fake`} ·{' '}
+                          {b.isReal ? (sw ? 'Jibu la kweli' : 'Real answer') : sw ? `Feki ya ${b.authorName}` : `${b.authorName}’s fake`} ·{' '}
                           <span className="tabular-nums">
                             {b.voterIds?.length ?? 0} {(b.voterIds?.length ?? 0) === 1 ? (sw ? 'kura' : 'vote') : sw ? 'kura' : 'votes'}
                           </span>

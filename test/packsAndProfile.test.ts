@@ -33,8 +33,8 @@ function createMemoryStorage() {
   };
 }
 
-// 1. All 8 curated packs return non-empty deterministic arrays
-assert.equal(CURATED_PACKS.length, 8, 'Expected 8 curated packs');
+// 1. All 11 curated packs return non-empty deterministic arrays
+assert.equal(CURATED_PACKS.length, 11, 'Expected 11 curated packs');
 for (const pack of CURATED_PACKS) {
   const first = getPackPrompts(pack.id);
   const second = getPackPrompts(pack.id);

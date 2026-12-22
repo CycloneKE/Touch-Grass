@@ -7,8 +7,9 @@
  */
 import { buildCuratedDeck } from '../src/shared/decks.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
-import { GROUP_ICEBREAKERS, HARD_DECK, HARD_QUESTIONS } from '../src/shared/hardDeck.ts';
+import { GROUP_ICEBREAKERS } from '../src/shared/hardDeck.ts';
 import { DifficultyPreference, PromptItem, normalizeDifficulty } from '../src/shared/types.ts';
+import { EXTRA_DECKS } from '../src/shared/extraDecks.ts';
 import { GameEngine } from '../src/server/gameEngine.ts';
 
 let passed = 0;
@@ -34,7 +35,7 @@ function standsOut(options: string[], correct: number): boolean {
 }
 
 console.log('\n1. New questions do not give themselves away');
-for (const q of HARD_QUESTIONS.filter((x) => (x.options?.length ?? 0) === 4)) {
+for (const q of EXTRA_DECKS.filter((x) => x.format !== 'icebreaker' && (x.options?.length ?? 0) === 4)) {
   const i = q.correctIndex!;
   const versions: [string, string, string[]][] = [
     ['English', q.englishPrompt ?? q.prompt, q.options!],
@@ -42,7 +43,8 @@ for (const q of HARD_QUESTIONS.filter((x) => (x.options?.length ?? 0) === 4)) {
   ];
   const problems = versions.flatMap(([lang, prompt, options]) => {
     if (!prompt || options.length !== 4) return [`${lang} is missing`];
-    const leaks = leakedWords(prompt, options, i);
+    // A puzzle hides its answer in plain sight on purpose.
+    const leaks = q.format === 'think_twice' ? [] : leakedWords(prompt, options, i);
     return [
       ...(leaks.length ? [`${lang} question contains "${leaks.join(', ')}"`] : []),
       ...(standsOut(options, i) ? [`${lang} right answer is much longer than the rest`] : []),
@@ -51,7 +53,7 @@ for (const q of HARD_QUESTIONS.filter((x) => (x.options?.length ?? 0) === 4)) {
   });
   ok(problems.length === 0, `${q.id} ${problems.join('; ')}`.trim());
 }
-ok(HARD_DECK.every((q) => q.reviewed === false && !!q.reviewerNote), 'every new card waits for a human check and says why');
+ok(EXTRA_DECKS.every((q) => q.reviewed === false && !!q.reviewerNote), 'every new card waits for a human check and says why');
 ok(GROUP_ICEBREAKERS.length === 12, 'twelve group icebreakers');
 const allIds = getPackPrompts('all_star').map((q) => q.id);
 ok(new Set(allIds).size === allIds.length, 'no two questions share an id');

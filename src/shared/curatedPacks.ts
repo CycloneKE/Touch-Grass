@@ -1,4 +1,4 @@
-import { HARD_DECK } from './hardDeck';
+import { EXTRA_DECKS } from './extraDecks';
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { CURATED_DECK, getPromptEasiness, getShengWordLabel, plainSlangQuestion } from './decks';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
@@ -6,6 +6,7 @@ import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import type { LanguageMix, PromptItem, RoundFormat } from './types';
+import { isBluffFormat } from './types';
 
 export type PackId =
   | 'all_star'
@@ -15,7 +16,10 @@ export type PackId =
   | 'sheng_street'
   | 'swahili_vitendawili'
   | 'county_clash_47'
-  | 'icebreakers_squad';
+  | 'icebreakers_squad'
+  | 'music_history'
+  | 'big_brain'
+  | 'bluff_night';
 
 export type DisplayLocaleMode = LanguageMix | 'x-sheng';
 
@@ -68,6 +72,9 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'name_the_jam',
       'county_clash',
       'una_uhakika',
+      'music_history',
+      'think_twice',
+      'bluff_facts',
       'pub_nostalgia',
       'icebreaker',
     ],
@@ -103,9 +110,57 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     primaryLocale: 'en',
     accentHex: '#e09f3e',
     iconKey: 'beer',
-    formats: ['pub_nostalgia', 'name_the_jam', 'una_uhakika', 'sheng_bluff'],
+    formats: ['pub_nostalgia', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'bluff_facts'],
     isFeatured: true,
     approxSizeKb: 92,
+  },
+  {
+    id: 'music_history',
+    slug: 'kenyan-music-history',
+    titleEn: 'Kenyan Music History',
+    titleSw: 'Historia ya Muziki wa Kenya',
+    titleSheng: 'Muziki ya Kitambo',
+    taglineEn: 'Benga to genge: who made it, where and why.',
+    taglineSw: 'Benga hadi genge: nani, wapi na kwa nini.',
+    taglineSheng: 'Kutoka benga hadi genge, unajua story?',
+    primaryLocale: 'en',
+    accentHex: '#38bdf8',
+    iconKey: 'trophy',
+    formats: ['music_history'],
+    isFeatured: true,
+    approxSizeKb: 24,
+  },
+  {
+    id: 'bluff_night',
+    slug: 'bluff-night',
+    titleEn: 'Bluff Night',
+    titleSw: 'Usiku wa Uongo',
+    titleSheng: 'Vako Night',
+    taglineEn: 'Write fake answers and catch your friends. Best with 3 or more.',
+    taglineSw: 'Andika majibu ya uongo na uwanase marafiki. Bora kwa watu 3 au zaidi.',
+    taglineSheng: 'Piga vako, nasa mabeste. Watu 3 ama zaidi.',
+    primaryLocale: 'en',
+    accentHex: '#f26419',
+    iconKey: 'flame',
+    formats: ['sheng_bluff', 'bluff_facts'],
+    isFeatured: true,
+    approxSizeKb: 24,
+  },
+  {
+    id: 'big_brain',
+    slug: 'work-it-out',
+    titleEn: 'Work It Out',
+    titleSw: 'Tumia Akili',
+    titleSheng: 'Tumia Ubongo',
+    taglineEn: 'Short puzzles where your first answer is usually wrong.',
+    taglineSw: 'Mafumbo mafupi ambayo jibu la kwanza huwa si sahihi.',
+    taglineSheng: 'Puzzle fupi. Jibu ya kwanza huwa trap.',
+    primaryLocale: 'en',
+    accentHex: '#a78bfa',
+    iconKey: 'sparkles',
+    formats: ['think_twice'],
+    isFeatured: true,
+    approxSizeKb: 24,
   },
   {
     id: 'sports_classics',
@@ -224,7 +279,7 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
     ...PUB_NOSTALGIA_DECK,
     ...SPORTS_CLASSICS_DECK,
     ...TWIST_DECK,
-    ...HARD_DECK,
+    ...EXTRA_DECKS,
     ...musicPrompts,
     ...countyPrompts,
   ];
@@ -235,7 +290,7 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
     case 'pub_night': {
       const pubIds = new Set(PUB_NOSTALGIA_DECK.map((p) => p.id));
       const sportsIds = new Set(
-        [...SPORTS_CLASSICS_DECK, ...HARD_DECK.filter((p) => p.format === 'pub_nostalgia')].map((p) => p.id)
+        [...SPORTS_CLASSICS_DECK, ...EXTRA_DECKS.filter((p) => p.format === 'pub_nostalgia')].map((p) => p.id)
       );
       return allPrompts.filter(
         (item) =>
@@ -243,11 +298,12 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
           sportsIds.has(item.id) ||
           item.format === 'name_the_jam' ||
           item.format === 'una_uhakika' ||
-          item.format === 'sheng_bluff'
+          item.format === 'music_history' ||
+          isBluffFormat(item.format)
       );
     }
     case 'sports_classics':
-      return [...SPORTS_CLASSICS_DECK, ...HARD_DECK.filter((p) => p.category === 'Kenyan Sports')];
+      return [...SPORTS_CLASSICS_DECK, ...EXTRA_DECKS.filter((p) => p.category === 'Kenyan Sports')];
     case 'tile_reveal_2000s':
       return PUB_NOSTALGIA_DECK.filter((item) => item.tileReveal === true);
     case 'sheng_street':
@@ -263,6 +319,12 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return countyPrompts;
     case 'icebreakers_squad':
       return allPrompts.filter((item) => item.format === 'icebreaker');
+    case 'music_history':
+      return allPrompts.filter((item) => item.format === 'music_history');
+    case 'big_brain':
+      return allPrompts.filter((item) => item.format === 'think_twice');
+    case 'bluff_night':
+      return allPrompts.filter((item) => isBluffFormat(item.format));
     default:
       return allPrompts;
   }

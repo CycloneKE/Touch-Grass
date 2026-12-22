@@ -1,0 +1,96 @@
+/**
+ * Wrong answers and the bluff rounds.
+ *   npm test
+ *
+ * Wrong answers must be close to the right one, and a bluff vote must always have enough choices.
+ */
+import { COUNTY_NEIGHBOURS, WRONG_ANSWERS } from '../src/shared/countyChoices.ts';
+import { COUNTY_FACTS, buildCountyClashPrompts } from '../src/shared/countyFacts.ts';
+import { getPackPrompts } from '../src/shared/curatedPacks.ts';
+import { CURATED_DECK } from '../src/shared/decks.ts';
+import { BLUFF_FACTS_DECK } from '../src/shared/bluffFactsDeck.ts';
+import { GameEngine } from '../src/server/gameEngine.ts';
+
+let passed = 0;
+let failed = 0;
+function ok(cond: boolean, name: string) {
+  if (cond) passed++;
+  else failed++;
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}`);
+}
+
+console.log('\n1. County questions offer the counties next door');
+const counties = new Set(COUNTY_FACTS.map((f) => f.county));
+ok(counties.size === 47 && [...counties].every((c) => COUNTY_NEIGHBOURS[c]?.length >= 3), 'all 47 counties have neighbours listed');
+const strangers = Object.entries(COUNTY_NEIGHBOURS).flatMap(([c, ns]) => ns.filter((n) => !counties.has(n) || n === c));
+ok(strangers.length === 0, `every neighbour is another real county ${strangers.join(', ')}`.trim());
+const factIds = new Set(COUNTY_FACTS.map((f) => f.id));
+ok(Object.keys(WRONG_ANSWERS).every((id) => factIds.has(id)), 'every hand-picked list belongs to a question');
+const unlisted = COUNTY_FACTS.filter((f) => f.answer !== f.county && !WRONG_ANSWERS[f.id]).map((f) => f.id);
+ok(unlisted.length === 0, `questions about towns, parks and dishes have hand-picked wrong answers ${unlisted.join(', ')}`.trim());
+const badCounty = buildCountyClashPrompts(COUNTY_FACTS).filter((q) => new Set(q.options).size !== 4).map((q) => q.id);
+ok(badCounty.length === 0, `every county question has four different choices ${badCounty.join(', ')}`.trim());
+
+console.log('\n2. The right slang meaning does not stand out');
+for (const q of CURATED_DECK.filter((x) => x.format === 'sheng_bluff' && !['sh-17', 'sh-19', 'sh-47'].includes(x.id))) {
+  const [right, ...wrong] = q.options!;
+  const long = Math.max(...wrong.map((o) => o.length));
+  if (new Set(q.options).size !== 4 || new Set(q.swahiliOptions).size !== 4 || right.length > long + 12 || Math.max(right.length, long) > 48) {
+    ok(false, `${q.id} choices repeat, stand out or run long`);
+  }
+}
+ok(true, 'slang choices checked');
+
+console.log('\n3. New packs');
+for (const [id, min] of [['music_history', 25], ['big_brain', 20], ['bluff_night', 40]] as const) {
+  ok(getPackPrompts(id).length >= min, `${id} has at least ${min} questions`);
+}
+
+{
+  const engine: any = new GameEngine();
+  const deal = (packId: string) => {
+    const code = engine.createRoom({ mode: 'squad', occasion: 'squad', energy: 'lit', languageMix: 'english', totalRounds: 7, packId }).code;
+    const room = engine.rooms.get(code);
+    engine.startNewGame(room);
+    engine.clearRoomTimer(room);
+    return room.deck.map((q: any) => q.format as string);
+  };
+  ok(deal('music_history').every((f: string) => f === 'music_history'), 'the music history pack deals only music history');
+  ok(deal('big_brain').every((f: string) => f === 'think_twice'), 'the puzzle pack deals only puzzles');
+}
+
+console.log('\n4. A bluff round with three players');
+{
+  const engine: any = new GameEngine();
+  const prompt = BLUFF_FACTS_DECK[0];
+  const code = engine.createRoom({ mode: 'squad', occasion: 'squad', energy: 'lit', languageMix: 'english', totalRounds: 7 }).code;
+  const room = engine.rooms.get(code);
+  const sent = new Map<string, any[]>();
+  const sockets = ['Amina', 'Otieno', 'Njeri'].map((name) => {
+    const log: any[] = [];
+    sent.set(name, log);
+    const ws: any = { readyState: 1, send: (raw: string) => log.push(JSON.parse(raw)), on() {}, close() {}, ping() {} };
+    engine.handleSocketMessage(ws, JSON.stringify({ type: 'player:join', roomCode: code, name }));
+    return ws;
+  });
+  const players: any[] = [...room.players.values()];
+  ok(players.length === 3, 'three players joined');
+  room.deck[0] = prompt;
+  room.roundIndex = 0;
+  room.phase = 'BLUFF_WRITE';
+  const bluff = (i: number, text: string) =>
+    engine.handleSocketMessage(sockets[i], JSON.stringify({ type: 'player:submit_bluff', roomCode: code, playerId: players[i].id, reconnectToken: players[i].reconnectToken, text }));
+  bluff(0, '  tinder! ');
+  ok(!room.bluffTexts.has(players[0].id), 'typing the real answer is refused');
+  bluff(0, 'Jiji');
+  bluff(1, 'jiji');
+  ok(room.bluffTexts.size === 1, 'copying another player is refused');
+  engine.buildBluffChoicesAndStartVote(room);
+  const texts = room.bluffOptionsInternal.map((c: any) => c.text);
+  ok(texts.length >= 4 && new Set(texts).size === texts.length, `one fake answer is topped up to ${texts.length} choices`);
+  ok(room.bluffOptionsInternal.filter((c: any) => c.isReal).length === 1 && texts.includes('Jiji'), 'the real answer and the fake are both there');
+  if (room.timerHandle) clearTimeout(room.timerHandle);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

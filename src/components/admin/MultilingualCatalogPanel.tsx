@@ -62,6 +62,9 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'name_the_jam',
   'county_clash',
   'una_uhakika',
+  'music_history',
+  'think_twice',
+  'bluff_facts',
   'pub_nostalgia',
   'icebreaker',
 ];

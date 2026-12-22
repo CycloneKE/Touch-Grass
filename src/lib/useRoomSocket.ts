@@ -13,6 +13,7 @@ interface UseRoomSocketOptions {
 export function useRoomSocket(options: UseRoomSocketOptions) {
   const { roomCode, role, hostSecret, playerName, avatarId, autoJoin = true } = options;
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
+  const stepRef = useRef('');
   const [playerId, setPlayerId] = useState<string | null>(() => {
     if (typeof window === 'undefined' || !roomCode) return null;
     return window.sessionStorage.getItem(`tg_player_${roomCode.toUpperCase()}`);
@@ -112,7 +113,14 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
         try {
           const msg = JSON.parse(event.data as string);
           if (msg.type === 'room:state') {
-            setRoomState(msg.state as PublicRoomState);
+            const next = msg.state as PublicRoomState;
+            // A message about one step means nothing on the next one
+            const step = `${next.phase}:${next.roundIndex}`;
+            if (stepRef.current !== step) {
+              stepRef.current = step;
+              setErrorMsg(null);
+            }
+            setRoomState(next);
           } else if (msg.type === 'player:assigned' && typeof msg.playerId === 'string') {
             setPlayerId(msg.playerId);
             window.sessionStorage.setItem(`tg_player_${upperCode}`, msg.playerId);
