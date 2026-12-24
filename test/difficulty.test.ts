@@ -106,7 +106,7 @@ console.log('\n4. A game moves through moods');
   ok(roots > 40, `Where We Come From turns up in ordinary games (${roots} of 200)`);
 }
 
-console.log('\n5. Riddles, slang, counties and music history run deep');
+console.log('\n5. Every round runs deep');
 {
   const everything = getPackPrompts('all_star');
   const count = (format: string) => everything.filter((q) => q.format === format).length;
@@ -114,6 +114,11 @@ console.log('\n5. Riddles, slang, counties and music history run deep');
   ok(count('sheng_bluff') >= 72, `${count('sheng_bluff')} slang questions`);
   ok(count('county_clash') >= 265, `${count('county_clash')} county questions`);
   ok(count('music_history') >= 59, `${count('music_history')} music history questions`);
+  const deepest: Array<[string, number]> = [
+    ['matatu_madness', 30], ['mama_mboga', 29], ['bluff_facts', 34], ['kcpe_revenge', 50],
+    ['roots', 56], ['think_twice', 38], ['icebreaker', 46], ['una_uhakika', 73],
+  ];
+  for (const [format, least] of deepest) ok(count(format) >= least, `${count(format)} ${format} questions`);
   const storyIds = EXTRA_DECKS.filter((q) => q.format === 'county_clash').map((q) => q.id);
   const countyPack = new Set(getPackPrompts('county_clash_47').map((q) => q.id));
   ok(storyIds.every((id) => countyPack.has(id)), 'the counties pack includes the county stories');
