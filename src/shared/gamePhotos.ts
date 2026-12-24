@@ -1,3 +1,4 @@
+import { REFERENCE_PHOTOS } from './referenceDeck';
 import type { RoundFormat } from './types';
 
 /**
@@ -157,6 +158,12 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
     paint: ORANGE,
     credit: flickr('Cottontail Rabbit', 'Clinton & Charles Robertson', 'dad_and_clint/252040022'),
   },
+  guess_reference: {
+    src: '/game/rounds/guess_reference.webp',
+    alt: 'an old film camera',
+    paint: BLUE,
+    credit: flickr('Olympus OM-30 (front)', 'Tim Williams', 'timmythesuk/195779313'),
+  },
   pub_nostalgia: {
     src: '/game/rounds/pub_nostalgia.webp',
     alt: 'an old television showing static',
@@ -249,3 +256,12 @@ export const GAME_PHOTO_CREDITS: GamePhoto[] = [
     [HERO_PHOTO, ...Object.values(ROUND_PHOTOS), ...Object.values(ANIMAL_PHOTOS)].map((p) => [p.src, p])
   ).values(),
 ];
+
+/** The photo hints in Guess the Reference. */
+export const PICTURE_CREDITS: GamePhoto[] = Object.values(REFERENCE_PHOTOS).map(({ id, alt, title, creator, sourceUrl }) => {
+  return {
+    src: `/pictures/${id}-480.webp`,
+    alt,
+    credit: { ...flickr(title, creator, ''), sourceUrl, changes: 'Cropped' },
+  };
+});

@@ -275,7 +275,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
 
             {stats.packBreakdown.length === 0 ? (
               <p className="text-sm text-muted">
-                Complete a match in Daily Solo, Pass &amp; Play, Friend Duel, or Tile Reveal to see
+                Complete a match in Daily Solo, Pass &amp; Play, Friend Duel, or Guess the Reference to see
                 your pack stats here.
               </p>
             ) : (
@@ -375,7 +375,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
             <div className="p-8 rounded-2xl bg-panel text-center space-y-2">
               <p className="text-sm font-semibold text-fg">No completed matches yet</p>
               <p className="text-xs text-muted">
-                Play a round of Daily Solo, Pass &amp; Play, Friend Duel, or Tile Reveal and your
+                Play a round of Daily Solo, Pass &amp; Play, Friend Duel, or Guess the Reference and your
                 scores will appear here automatically.
               </p>
             </div>

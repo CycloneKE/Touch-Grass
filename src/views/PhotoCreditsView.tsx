@@ -1,12 +1,48 @@
 import { ArrowLeft, ExternalLink } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
-import { GAME_PHOTO_CREDITS } from '../shared/gamePhotos';
+import { GAME_PHOTO_CREDITS, PICTURE_CREDITS } from '../shared/gamePhotos';
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
 
 interface PhotoCreditsViewProps {
   onExitHome: () => void;
   onOpenLegal: (doc: 'privacy' | 'terms') => void;
+}
+
+function CreditList({ photos }: { photos: typeof GAME_PHOTO_CREDITS }) {
+  return (
+    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {photos.map(({ src, alt, credit }) => (
+        <li key={src} className="rounded-xl bg-panel p-3 flex items-center gap-4">
+          <img src={src} alt={alt} loading="lazy" className="w-20 h-20 shrink-0 object-contain" />
+          <div className="min-w-0 text-sm space-y-0.5">
+            <a
+              href={credit.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold hover:underline break-words"
+            >
+              {credit.title}
+            </a>
+            <p className="text-muted">{credit.creator}</p>
+            {credit.licenceUrl ? (
+              <a
+                href={credit.licenceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent font-semibold hover:underline"
+              >
+                {credit.licence}
+              </a>
+            ) : (
+              <p className="font-semibold">{credit.licence}</p>
+            )}
+            {credit.changes && <p className="text-muted">{credit.changes}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewProps) {
@@ -107,37 +143,17 @@ export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewPr
               are shared under that same licence.
             </p>
           </div>
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {GAME_PHOTO_CREDITS.map(({ src, alt, credit }) => (
-              <li key={src} className="rounded-xl bg-panel p-3 flex items-center gap-4">
-                <img src={src} alt={alt} loading="lazy" className="w-20 h-20 shrink-0 object-contain" />
-                <div className="min-w-0 text-sm space-y-0.5">
-                  <a
-                    href={credit.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold hover:underline break-words"
-                  >
-                    {credit.title}
-                  </a>
-                  <p className="text-muted">{credit.creator}</p>
-                  {credit.licenceUrl ? (
-                    <a
-                      href={credit.licenceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent font-semibold hover:underline"
-                    >
-                      {credit.licence}
-                    </a>
-                  ) : (
-                    <p className="font-semibold">{credit.licence}</p>
-                  )}
-                  {credit.changes && <p className="text-muted">{credit.changes}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <CreditList photos={GAME_PHOTO_CREDITS} />
+        </section>
+
+        <section className="space-y-4">
+          <div className="space-y-1 max-w-3xl">
+            <h2 className="text-2xl font-display">Guess the Reference photos</h2>
+            <p className="text-sm text-muted leading-relaxed">
+              The photo hints in the cartoon and advert questions. Each one was cropped to fit.
+            </p>
+          </div>
+          <CreditList photos={PICTURE_CREDITS} />
         </section>
       </main>
     </div>

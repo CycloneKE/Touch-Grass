@@ -3,6 +3,7 @@ import { BLUFF_FACTS_DECK } from './bluffFactsDeck';
 import { DEEP_CUTS_DECK } from './deepCutsDeck';
 import { HARD_DECK } from './hardDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
+import { REFERENCE_DECK } from './referenceDeck';
 import { ROOTS_DECK } from './rootsDeck';
 import { THINKING_DECK } from './thinkingDeck';
 
@@ -14,4 +15,5 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...BLUFF_FACTS_DECK,
   ...ROOTS_DECK,
   ...DEEP_CUTS_DECK,
+  ...REFERENCE_DECK,
 ];

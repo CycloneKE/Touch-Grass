@@ -21,11 +21,8 @@ const MusicGenreArt = lazy(() =>
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
 );
-const PubNostalgiaMedia = lazy(() =>
-  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
-);
-const TileRevealBoard = lazy(() =>
-  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
+const ReferencePhoto = lazy(() =>
+  import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 import {
   getOrCreateDeviceId,
@@ -773,7 +770,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
               {prompt.format !== 'county_clash' &&
                 prompt.format !== 'name_the_jam' &&
-                !(prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId) && (
+                !prompt.pictureId && (
                   <Suspense fallback={null}>
                     <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
                       <RoundFormatIllustration format={prompt.format} />
@@ -781,24 +778,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   </Suspense>
                 )}
 
-              {prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
+              {prompt.pictureId && (
                 <Suspense fallback={null}>
-                  <div className="mx-auto w-full" style={{ maxWidth: prompt.tileReveal ? '48dvh' : '44dvh' }}>
-                    {prompt.tileReveal && roomState.tileRevealState ? (
-                      <TileRevealBoard
-                        artId={prompt.nostalgiaArtId}
-                        revealedIndices={roomState.tileRevealState.revealedIndices}
-                        totalTiles={roomState.tileRevealState.totalTiles}
-                        multiplier={roomState.isDoublePoints ? 2 : 1}
-                        languageMix={roomState.languageMix}
-                        compact
-                      />
-                    ) : (
-                      <PubNostalgiaMedia
-                        artId={prompt.nostalgiaArtId}
-                        languageMix={roomState.languageMix}
-                      />
-                    )}
+                  <div className="mx-auto w-full" style={{ maxWidth: '48dvh' }}>
+                    <ReferencePhoto photoId={prompt.pictureId} languageMix={roomState.languageMix} />
                   </div>
                 </Suspense>
               )}
@@ -1028,25 +1011,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     </div>
                   </Suspense>
                 )}
-                {prompt?.format === 'pub_nostalgia' && prompt.nostalgiaArtId && (
+                {prompt?.pictureId && (
                   <Suspense fallback={null}>
                     <div className="mx-auto w-full" style={{ maxWidth: '40dvh' }}>
-                      {prompt.tileReveal ? (
-                        <TileRevealBoard
-                          artId={prompt.nostalgiaArtId}
-                          revealedIndices={roomState.tileRevealState?.revealedIndices ?? []}
-                          totalTiles={roomState.tileRevealState?.totalTiles ?? 9}
-                          revealAll
-                          languageMix={roomState.languageMix}
-                          compact
-                        />
-                      ) : (
-                        <PubNostalgiaMedia
-                          artId={prompt.nostalgiaArtId}
-                          languageMix={roomState.languageMix}
-                          compact
-                        />
-                      )}
+                      <ReferencePhoto photoId={prompt.pictureId} languageMix={roomState.languageMix} />
                     </div>
                   </Suspense>
                 )}

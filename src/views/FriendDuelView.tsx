@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -28,20 +28,10 @@ import {
 import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
-import {
-  TILE_REVEAL_INITIAL_OPEN,
-  TILE_REVEAL_INTERVAL_MS,
-  TILE_REVEAL_TOTAL_TILES,
-  buildTileRevealOrder,
-  getTileRevealBonus,
-} from '../shared/pubNostalgiaArt';
 import { AVATAR_OPTIONS, type LanguageMix } from '../shared/types';
 
-const TileRevealBoard = lazy(() =>
-  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
-);
-const PubNostalgiaMedia = lazy(() =>
-  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+const ReferencePhoto = lazy(() =>
+  import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 
 interface FriendDuelViewProps {
@@ -77,39 +67,9 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   const [score, setScore] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [questionStartedAt, setQuestionStartedAt] = useState<number>(Date.now());
-  const [revealedTiles, setRevealedTiles] = useState<number[]>([]);
   const [copied, setCopied] = useState(false);
 
   const currentQuestion = questions[qIndex] ?? null;
-  const isTileReveal = Boolean(currentQuestion?.prompt.tileReveal && currentQuestion?.prompt.nostalgiaArtId);
-  const revealOrder = useMemo(
-    () =>
-      currentQuestion && isTileReveal
-        ? buildTileRevealOrder(`${activeSeed}-${currentQuestion.prompt.id}`)
-        : [],
-    [activeSeed, currentQuestion, isTileReveal]
-  );
-
-  useEffect(() => {
-    if (stage !== 'playing' || !isTileReveal) {
-      setRevealedTiles([]);
-      return;
-    }
-    setRevealedTiles(revealOrder.slice(0, TILE_REVEAL_INITIAL_OPEN));
-  }, [stage, qIndex, isTileReveal, revealOrder]);
-
-  useEffect(() => {
-    if (stage !== 'playing' || !isTileReveal || selectedIdx !== null) return;
-    if (revealedTiles.length >= TILE_REVEAL_TOTAL_TILES - 1) return;
-    const id = window.setTimeout(() => {
-      const next = revealOrder.find((idx) => !revealedTiles.includes(idx));
-      if (typeof next === 'number') {
-        soundFx.playTileFlip();
-        setRevealedTiles((prev) => [...prev, next]);
-      }
-    }, TILE_REVEAL_INTERVAL_MS);
-    return () => window.clearTimeout(id);
-  }, [stage, isTileReveal, selectedIdx, revealedTiles, revealOrder]);
 
   const handleStartDuel = (opts?: { isRematch?: boolean }) => {
     const cleanName = playerName.trim() || generateEastAfricanNickname();
@@ -140,9 +100,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
     const isCorrect = idx === currentQuestion.correctDisplayIndex;
     const elapsedSec = (Date.now() - questionStartedAt) / 1000;
     const speedBonus = Math.max(0, Math.round((15 - elapsedSec) * 8));
-    const hiddenTiles = isTileReveal ? Math.max(0, TILE_REVEAL_TOTAL_TILES - revealedTiles.length) : 0;
-    const tileBonus = isTileReveal ? getTileRevealBonus(hiddenTiles, 1) : 0;
-    const earned = isCorrect ? 150 + speedBonus + tileBonus : 0;
+    const earned = isCorrect ? 150 + speedBonus : 0;
 
     if (isCorrect) {
       soundFx.playCorrect();
@@ -151,10 +109,6 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       }
     } else {
       soundFx.playWrong();
-    }
-
-    if (isTileReveal) {
-      setRevealedTiles([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     }
 
     setScore((prev) => prev + earned);
@@ -172,7 +126,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       const packMap: Record<DuelDeckId, { id: string; title: string }> = {
         mixed: { id: 'all_star', title: 'Friend Duel Mix' },
         sports: { id: 'sports_classics', title: 'Kenyan Sports Classics' },
-        nostalgia_reveal: { id: 'tile_reveal_2000s', title: '2000s Cartoons & Billboards' },
+        nostalgia_reveal: { id: 'guess_reference', title: 'Guess the Reference' },
         sheng: { id: 'sheng_street', title: 'Sheng & Street Talk' },
       };
       const duelPack = packMap[activeDeckId] ?? packMap.mixed;
@@ -450,36 +404,15 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                 ))}
               </div>
 
-              {isTileReveal && currentQuestion.prompt.nostalgiaArtId && (
+              {currentQuestion.prompt.pictureId && (
                 <div className="max-w-md mx-auto w-full">
                   <Suspense fallback={null}>
-                    <TileRevealBoard
-                      artId={currentQuestion.prompt.nostalgiaArtId}
-                      revealedIndices={revealedTiles}
-                      revealAll={selectedIdx !== null}
-                      interactive={selectedIdx === null}
-                      languageMix={languageMix}
-                      onRevealTile={(tileIdx) => {
-                        if (selectedIdx !== null || revealedTiles.includes(tileIdx)) return;
-                        setRevealedTiles((prev) => [...prev, tileIdx]);
-                      }}
-                    />
+                    <ReferencePhoto photoId={currentQuestion.prompt.pictureId} languageMix={languageMix} />
                   </Suspense>
                 </div>
               )}
 
-              {!isTileReveal && currentQuestion.prompt.nostalgiaArtId && (
-                <div className="max-w-xs mx-auto w-full">
-                  <Suspense fallback={null}>
-                    <PubNostalgiaMedia
-                      artId={currentQuestion.prompt.nostalgiaArtId}
-                      languageMix={languageMix}
-                    />
-                  </Suspense>
-                </div>
-              )}
-
-              <h2 className="text-xl sm:text-3xl font-display leading-snug text-fg">
+              <h2 className="text-xl sm:text-3xl font-question leading-snug text-fg">
                 {loc.text}
               </h2>
 

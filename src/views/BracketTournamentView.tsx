@@ -49,14 +49,10 @@ import {
   type DisplayLocaleMode,
   type PackId,
 } from '../shared/curatedPacks';
-import {
-  TILE_REVEAL_INITIAL_OPEN,
-  buildTileRevealOrder,
-} from '../shared/pubNostalgiaArt';
 import type { PromptItem } from '../shared/types';
 
-const TileRevealBoard = lazy(() =>
-  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
+const ReferencePhoto = lazy(() =>
+  import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 
 interface BracketTournamentViewProps {
@@ -153,7 +149,6 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   const [answerShown, setAnswerShown] = useState(false);
   const [scoreA, setScoreA] = useState(0);
   const [scoreB, setScoreB] = useState(0);
-  const [revealedTiles, setRevealedTiles] = useState<number[]>([]);
   const [matchStartedAtMs, setMatchStartedAtMs] = useState<number>(0);
 
   // Persist tournament to localStorage
@@ -172,22 +167,6 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   );
 
   const currentPrompt = faceOffQuestions[qIdx] ?? null;
-  const isTileReveal = Boolean(currentPrompt?.tileReveal && currentPrompt?.nostalgiaArtId);
-  const tileOrder = useMemo(
-    () =>
-      currentPrompt && isTileReveal
-        ? buildTileRevealOrder(`br-${activeMatchId}-${currentPrompt.id}`)
-        : [],
-    [activeMatchId, currentPrompt, isTileReveal]
-  );
-
-  useEffect(() => {
-    if (!currentPrompt || !isTileReveal) {
-      setRevealedTiles([]);
-      return;
-    }
-    setRevealedTiles(tileOrder.slice(0, TILE_REVEAL_INITIAL_OPEN));
-  }, [currentPrompt, isTileReveal, tileOrder]);
 
   const localizedPrompt = useMemo(() => {
     if (!currentPrompt) return null;
@@ -1211,20 +1190,10 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
             {/* Active Question Card */}
             {currentPrompt && localizedPrompt && (
               <div className="p-5 sm:p-6 rounded-2xl bg-panel space-y-5">
-                {isTileReveal && currentPrompt.nostalgiaArtId && (
+                {currentPrompt.pictureId && (
                   <div className="max-w-md mx-auto">
                     <Suspense fallback={null}>
-                      <TileRevealBoard
-                        artId={currentPrompt.nostalgiaArtId}
-                        revealedIndices={revealedTiles}
-                        revealAll={answerShown}
-                        interactive={!answerShown}
-                        languageMix={localeMode === 'swahili' ? 'swahili' : 'english'}
-                        onRevealTile={(tileIdx) => {
-                          if (revealedTiles.includes(tileIdx)) return;
-                          setRevealedTiles((prev) => [...prev, tileIdx]);
-                        }}
-                      />
+                      <ReferencePhoto photoId={currentPrompt.pictureId} languageMix={localeMode === 'swahili' ? 'swahili' : 'english'} />
                     </Suspense>
                   </div>
                 )}
@@ -1235,7 +1204,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       Sudden-Death Tie-Breaker
                     </p>
                   )}
-                  <h2 className="text-xl sm:text-3xl font-display leading-snug text-fg">
+                  <h2 className="text-xl sm:text-3xl font-question leading-snug text-fg">
                     {localizedPrompt.promptText}
                   </h2>
                   {localeMode === 'x-sheng' && localizedPrompt.englishNote && (

@@ -61,7 +61,7 @@ interface LandingHubProps {
     musicEra?: MusicEraFilter;
   }) => void;
   onOpenDailyChallenge: (lang: LanguageMix) => void;
-  onOpenTileReveal: (lang: LanguageMix) => void;
+  onOpenReference: (lang: LanguageMix) => void;
   onOpenDuel: () => void;
   onOpenBrackets: () => void;
   onOpenProfile: () => void;
@@ -70,16 +70,13 @@ interface LandingHubProps {
   onOpenAdmin: () => void;
 }
 
-/** Two rounds take a double-width card, so the thirteen rounds fill complete rows. */
-const WIDE_ROUNDS = new Set<RoundFormat>(['matatu_madness']);
-
 export function LandingHub({
   initialJoinCode = '',
   onHostCreated,
   onJoinRoom,
   onOpenLocalPlay,
   onOpenDailyChallenge,
-  onOpenTileReveal,
+  onOpenReference,
   onOpenDuel,
   onOpenBrackets,
   onOpenProfile,
@@ -165,7 +162,7 @@ export function LandingHub({
     } else {
       setShengModeEnabled(false);
     }
-    if (pack.id === 'pub_night' || pack.id === 'tile_reveal_2000s' || pack.id === 'sports_classics' || pack.id === 'music_history') {
+    if (pack.id === 'pub_night' || pack.id === 'guess_reference' || pack.id === 'sports_classics' || pack.id === 'music_history') {
       setOccasion('pub');
     } else if (pack.id === 'icebreakers_squad') {
       setOccasion('icebreaker');
@@ -401,7 +398,7 @@ export function LandingHub({
               width={HERO_PHOTO.width}
               height={HERO_PHOTO.height}
               fetchPriority="high"
-              className="relative z-10 block w-[112%] max-w-none lg:w-[150%] lg:-ml-[10%] -mb-6 lg:-mb-10"
+              className="relative z-10 block w-[112%] max-w-none lg:w-[150%] lg:-ml-[10%] -mb-5 lg:-mb-6"
             />
           </div>
         </div>
@@ -468,9 +465,9 @@ export function LandingHub({
                 open: () => onOpenDailyChallenge(languageMix),
               },
               {
-                title: 'Tile reveal',
-                text: 'Guess the old advert or cartoon.',
-                open: () => onOpenTileReveal(languageMix),
+                title: 'Guess the reference',
+                text: 'Cartoons and adverts, from a clue and a photo.',
+                open: () => onOpenReference(languageMix),
               },
               { title: 'Friend duel', text: 'Send a link. Same six questions.', open: onOpenDuel },
               { title: 'Pub bracket', text: 'A knockout for 4 or 8 teams.', open: onOpenBrackets },
@@ -728,15 +725,10 @@ export function LandingHub({
             {formats.map(([key, meta]) => (
               <div
                 key={key}
-                className={`bg-panel rounded-xl p-2 sm:p-2.5 pb-4 flex flex-col gap-3 ${
-                  WIDE_ROUNDS.has(key) ? 'col-span-2' : key === 'icebreaker' ? 'max-md:col-span-2' : ''
-                }`}
+                className="bg-panel rounded-xl p-2 sm:p-2.5 pb-4 flex flex-col gap-3 max-md:last:odd:col-span-2"
               >
                 <Suspense fallback={<div className="aspect-[16/10] rounded-lg bg-raised" />}>
-                  <RoundFormatIllustration
-                    format={key}
-                    className={WIDE_ROUNDS.has(key) ? 'lg:aspect-auto lg:h-full lg:min-h-40' : ''}
-                  />
+                  <RoundFormatIllustration format={key} />
                 </Suspense>
                 <div className="px-1.5 space-y-1">
                   <h3 className="text-base sm:text-lg font-display leading-tight">{meta.label}</h3>

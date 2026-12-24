@@ -21,14 +21,7 @@ import { FORMAT_META, formatLabel, tierLabel } from '../src/shared/types.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songToPromptItem } from '../src/shared/musicCatalog.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
-import {
-  NOSTALGIA_ART_CATALOG,
-  TILE_REVEAL_INITIAL_OPEN,
-  TILE_REVEAL_TOTAL_TILES,
-  buildTileRevealOrder,
-  getNostalgiaArt,
-  getTileRevealBonus,
-} from '../src/shared/pubNostalgiaArt.ts';
+import { REFERENCE_DECK, REFERENCE_PHOTOS } from '../src/shared/referenceDeck.ts';
 import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
@@ -564,53 +557,14 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
     `expanded PUB_NOSTALGIA_DECK has at least 45 items (got ${PUB_NOSTALGIA_DECK.length})`
   );
 
-  const visualCards = PUB_NOSTALGIA_DECK.filter((p) => Boolean(p.nostalgiaArtId));
-  ok(
-    visualCards.length >= 12,
-    `PUB_NOSTALGIA_DECK has at least 12 visual character-ID cards (got ${visualCards.length})`
+  // These cards once came with a drawing. They must now make sense as words alone.
+  const leansOnPicture = PUB_NOSTALGIA_DECK.filter(
+    (p) => p.pictureId || /\btiles?\b|\bvigae\b|shown here|look at this/i.test(`${p.prompt} ${p.swahiliPrompt ?? ''}`)
   );
-
-  let resolvedImageCards = 0;
-  let resolvedSvgCards = 0;
-  for (const item of visualCards) {
-    const art = getNostalgiaArt(item.nostalgiaArtId);
-    ok(Boolean(art), `nostalgiaArtId ${item.nostalgiaArtId} resolves cleanly for ${item.id}`);
-    if (art?.kind === 'image') resolvedImageCards += 1;
-    if (art?.kind === 'svg') resolvedSvgCards += 1;
-
-    const enPromptLower = item.prompt.toLowerCase();
-    const swPromptLower = (item.swahiliPrompt ?? '').toLowerCase();
-    const enAnswerLower = item.answer.toLowerCase();
-    const swAnswerLower = (item.swahiliAnswer ?? '').toLowerCase();
-    ok(
-      !enPromptLower.includes(enAnswerLower) &&
-        (!swAnswerLower || !swPromptLower.includes(swAnswerLower)),
-      `visual card ${item.id} does not leak the answer in its prompt`
-    );
-  }
-
   ok(
-    resolvedImageCards >= 6 && resolvedSvgCards >= 6,
-    `visual cards include >= 6 generated image clues (${resolvedImageCards}) and >= 6 SVG clues (${resolvedSvgCards})`
+    leansOnPicture.length === 0,
+    `no throwback question refers to a picture (${leansOnPicture.map((p) => p.id).join(', ') || 'none'})`
   );
-
-  for (const meta of Object.values(NOSTALGIA_ART_CATALOG)) {
-    ok(
-      Boolean(meta.alt && meta.swahiliAlt && meta.clueLabel && meta.swahiliClueLabel),
-      `NOSTALGIA_ART_CATALOG entry ${meta.id} has complete English & Kiswahili clue metadata`
-    );
-    if (meta.kind === 'image') {
-      ok(Boolean(meta.imageUrl), `image art ${meta.id} defines imageUrl`);
-      // Pictures are served from the public folder, e.g. /art/x.jpg is public/art/x.jpg.
-      const diskPath = path.join(process.cwd(), 'public', (meta.imageUrl ?? '').replace(/^\//, ''));
-      ok(existsSync(diskPath), `generated character image exists on disk at ${meta.imageUrl}`);
-      const webpFiles = (meta.webpSrcSet ?? '').split(',').map((part) => part.trim().split(' ')[0]).filter(Boolean);
-      ok(
-        webpFiles.length === 2 && webpFiles.every((f) => existsSync(path.join(process.cwd(), 'public', f.replace(/^\//, '')))),
-        `smaller WebP copies exist for ${meta.id}`
-      );
-    }
-  }
 
   for (const item of PUB_NOSTALGIA_DECK) {
     const opts = item.options ?? [];
@@ -628,67 +582,49 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
       `pub_nostalgia item ${item.id} has complete Kiswahili translation fields`
     );
   }
-
-  const builtVisualDeck = buildCuratedDeck({
-    mode: 'big_room',
-    occasion: 'pub',
-    energy: 'lit',
-    totalRounds: 46,
-    spiceEnabled: false,
-  });
-  ok(
-    builtVisualDeck.some((p) => p.format === 'pub_nostalgia' && Boolean(p.nostalgiaArtId)),
-    'buildCuratedDeck preserves nostalgiaArtId on pub_nostalgia prompts'
-  );
 }
 
 // ---------------------------------------------------------------------------
-// 12. Pub Nostalgia tile-by-tile image-reveal mini-round
+// 12. Guess the Reference: a clue and a photo hint
 // ---------------------------------------------------------------------------
-section('Pub Nostalgia tile-by-tile image-reveal mini-round');
+section('Guess the Reference: a clue and a photo hint');
 {
+  ok(REFERENCE_DECK.length >= 18, `at least 18 questions (got ${REFERENCE_DECK.length})`);
   ok(
-    PUB_NOSTALGIA_DECK.length >= 55,
-    `PUB_NOSTALGIA_DECK now has at least 55 items (got ${PUB_NOSTALGIA_DECK.length})`
+    new Set(REFERENCE_DECK.map((p) => p.pictureId)).size === Object.keys(REFERENCE_PHOTOS).length,
+    'every photo belongs to exactly one question'
   );
 
-  const revealCards = PUB_NOSTALGIA_DECK.filter((p) => p.tileReveal);
-  const billboardCards = revealCards.filter((p) => p.tileRevealGroup === 'kenyan_billboard');
-  const propCards = revealCards.filter((p) => p.tileRevealGroup === 'cartoon_prop');
-
-  ok(
-    revealCards.length === 16 && billboardCards.length === 8 && propCards.length === 8,
-    `tile-reveal mini-round has 8 Kenyan billboards and 8 cartoon props (got ${billboardCards.length}/${propCards.length})`
-  );
-
-  for (const item of revealCards) {
-    const art = getNostalgiaArt(item.nostalgiaArtId);
+  for (const item of REFERENCE_DECK) {
+    const photo = REFERENCE_PHOTOS[item.pictureId ?? ''];
+    // The clue has to point at the photo, or the round would work just as well without it.
+    ok(/\b(this|these)\b/i.test(item.prompt), `${item.id} needs its photo to make sense`);
+    const shownText = `${item.prompt} ${item.swahiliPrompt} ${photo.alt} ${photo.swahiliAlt}`.toLowerCase();
+    ok(!shownText.includes(item.answer.toLowerCase()), `${item.id} does not name its answer`);
+    const files = [photo.imageUrl, ...photo.webpSrcSet.split(',').map((part) => part.trim().split(' ')[0])];
     ok(
-      Boolean(art) && art?.tileRevealGroup === item.tileRevealGroup,
-      `tile-reveal card ${item.id} maps to matching ${item.tileRevealGroup} artwork`
+      files.every((f) => existsSync(path.join(process.cwd(), 'public', f.replace(/^\//, '')))),
+      `${item.id} has both sizes of its photo on disk`
     );
+    ok(
+      Boolean(photo.title && photo.creator) && photo.sourceUrl.startsWith('https://www.flickr.com/photos/'),
+      `${item.id} credits its photographer`
+    );
+    for (const opts of [item.options ?? [], item.swahiliOptions ?? []]) {
+      ok(new Set(opts.map((o) => o.toLowerCase())).size === 4, `${item.id} has 4 different answers`);
+    }
   }
 
-  let badOrders = 0;
-  for (let i = 0; i < 20; i++) {
-    const order = buildTileRevealOrder(`seed-test-${i}-${i * 31}`);
-    const unique = new Set(order);
-    const hasAllNine = order.length === TILE_REVEAL_TOTAL_TILES && unique.size === 9 && [...unique].every((n) => n >= 0 && n <= 8);
-    const opensCenter = order.slice(0, TILE_REVEAL_INITIAL_OPEN).includes(4);
-    if (!hasAllNine || opensCenter) badOrders++;
-  }
+  const pubGame = buildCuratedDeck({
+    mode: 'big_room',
+    occasion: 'pub',
+    energy: 'lit',
+    totalRounds: 7,
+    spiceEnabled: false,
+  });
   ok(
-    badOrders === 0,
-    'buildTileRevealOrder produces 9 unique indices and never reveals center tile 4 on opening flip'
-  );
-
-  ok(
-    getTileRevealBonus(7, 1) === 280 &&
-      getTileRevealBonus(7, 2) === 560 &&
-      getTileRevealBonus(0, 1) === 0 &&
-      getTileRevealBonus(-3, 1) === 0 &&
-      getTileRevealBonus(99, 1) === 360,
-    'getTileRevealBonus computes +40 pts per hidden tile with multiplier & safe bounds'
+    pubGame.some((p) => p.format === 'guess_reference' && Boolean(p.pictureId)),
+    'a pub game always includes a photo clue'
   );
 }
 

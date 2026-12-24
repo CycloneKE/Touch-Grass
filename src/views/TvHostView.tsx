@@ -67,11 +67,8 @@ const MusicGenreArt = lazy(() =>
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
 );
-const PubNostalgiaMedia = lazy(() =>
-  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
-);
-const TileRevealBoard = lazy(() =>
-  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
+const ReferencePhoto = lazy(() =>
+  import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 const PodiumIllustration = lazy(() =>
   import('../components/art/PodiumIllustration').then((m) => ({ default: m.PodiumIllustration }))
@@ -242,20 +239,12 @@ function TvVisual({
   landmark,
   languageMix,
   compact = false,
-  tileRevealState,
-  revealAll = false,
-  multiplier = 1,
-  onRevealTile,
 }: {
   prompt: TvPrompt;
   landmark: ReturnType<typeof matchCountyLandmark>;
   languageMix?: LanguageMix;
   /** Smaller panel, so a long list of results below it still fits without scrolling. */
   compact?: boolean;
-  tileRevealState?: PublicRoomState['tileRevealState'];
-  revealAll?: boolean;
-  multiplier?: number;
-  onRevealTile?: (tileIndex?: number) => void;
 }) {
   return (
     <div
@@ -269,22 +258,9 @@ function TvVisual({
           <CountyThemePanel category={prompt.category ?? 'Geography'} />
         ) : prompt.format === 'name_the_jam' ? (
           <MusicGenreArt theme={prompt.musicTheme ?? prompt.category} era={prompt.musicEra} />
-        ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId && prompt.tileReveal ? (
-          <TileRevealBoard
-            artId={prompt.nostalgiaArtId}
-            revealedIndices={tileRevealState?.revealedIndices ?? []}
-            totalTiles={tileRevealState?.totalTiles ?? 9}
-            revealAll={revealAll}
-            multiplier={multiplier}
-            languageMix={languageMix}
-            interactive={!revealAll && Boolean(onRevealTile)}
-            onRevealTile={onRevealTile ? (idx) => onRevealTile(idx) : undefined}
-            onRevealNext={onRevealTile ? () => onRevealTile() : undefined}
-            compact={compact}
-          />
-        ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId ? (
-          <PubNostalgiaMedia artId={prompt.nostalgiaArtId} languageMix={languageMix} compact={compact} />
-                ) : (
+        ) : prompt.pictureId ? (
+          <ReferencePhoto photoId={prompt.pictureId} languageMix={languageMix} />
+        ) : (
           <RoundFormatIllustration format={prompt.format} />
         )}
       </Suspense>
@@ -735,7 +711,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const isPictureQuestion = Boolean(
     prompt &&
       ((prompt.format === 'county_clash' && countyLandmark) ||
-        (prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId))
+        prompt.pictureId)
   );
 
   const sw = normalizeLanguageMix(roomState.languageMix) === 'swahili';
@@ -1515,18 +1491,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 prompt={prompt}
                 landmark={countyLandmark}
                 languageMix={roomState.languageMix}
-                tileRevealState={roomState.tileRevealState}
-                multiplier={roomState.isDoublePoints ? 2 : 1}
-                onRevealTile={
-                  prompt.tileReveal
-                    ? (tileIndex) =>
-                        sendMessage({
-                          type: 'host:reveal_tile',
-                          hostSecret,
-                          tileIndex,
-                        })
-                    : undefined
-                }
               />
             </div>
 
@@ -1737,9 +1701,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       prompt={prompt}
                       landmark={countyLandmark}
                       languageMix={roomState.languageMix}
-                      tileRevealState={roomState.tileRevealState}
-                      revealAll={Boolean(prompt.tileReveal)}
-                      multiplier={roomState.isDoublePoints ? 2 : 1}
                       compact={roomState.reveal.winners.length > 2}
                     />
                   </div>

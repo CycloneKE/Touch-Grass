@@ -67,6 +67,7 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'think_twice',
   'bluff_facts',
   'pub_nostalgia',
+  'guess_reference',
   'icebreaker',
 ];
 
@@ -213,8 +214,6 @@ function buildLocalPreviewCatalog(): CatalogItemRecord[] {
                 p.options && p.options.length > 0 ? 'multiple_choice' : 'open_text',
               category: p.category,
               countyName: p.countyName,
-              tileReveal: p.tileReveal,
-              tileRevealGroup: p.tileRevealGroup,
             },
           }
         : kind === 'riddle'

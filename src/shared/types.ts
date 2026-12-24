@@ -42,6 +42,7 @@ export type RoundFormat =
   | 'think_twice'
   | 'bluff_facts'
   | 'pub_nostalgia'
+  | 'guess_reference'
   | 'icebreaker';
 
 /**
@@ -208,10 +209,8 @@ export interface PromptItem {
   mood?: QuestionMood;
   category?: string;
   countyName?: string;
-  nostalgiaArtId?: string;
-  /** True when this pub_nostalgia card is played as a 3x3 tile-by-tile image reveal mini-round. */
-  tileReveal?: boolean;
-  tileRevealGroup?: 'kenyan_billboard' | 'cartoon_prop';
+  /** guess_reference only: the photo hint, a key of REFERENCE_PHOTOS. */
+  pictureId?: string;
   musicTheme?: MusicTheme;
   musicEra?: MusicEra;
   /** Una Uhakika? only: which twist this question uses. */
@@ -356,19 +355,12 @@ export interface PublicRoomState {
     isAiGenerated?: boolean;
     category?: string;
     countyName?: string;
-    nostalgiaArtId?: string;
-    tileReveal?: boolean;
-    tileRevealGroup?: 'kenyan_billboard' | 'cartoon_prop';
+    pictureId?: string;
     musicTheme?: MusicTheme;
     musicEra?: MusicEra;
     twistKind?: TwistKind;
     /** closest_guess only: unit label shown beside the number box. */
     unit?: string;
-  } | null;
-  tileRevealState: {
-    totalTiles: number;
-    revealedIndices: number[];
-    nextRevealAt: number | null;
   } | null;
   bluffChoices: BluffOptionPublic[];
   reveal: RoundRevealSummary | null;
@@ -485,6 +477,12 @@ export const FORMAT_META: Record<
     labelSw: 'Danganya Wenzako',
     tagline: 'A true story that sounds made up. Write a fake answer and catch people with it',
     shortTag: 'Bluff',
+  },
+  guess_reference: {
+    label: 'Guess the Reference',
+    labelSw: 'Dokezo la Picha',
+    tagline: 'A clue and a photo. Name the cartoon or the advert',
+    shortTag: 'Reference',
   },
   pub_nostalgia: {
     label: 'Throwback TV',
