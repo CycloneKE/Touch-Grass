@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { CategoryGrid } from '../components/CategoryGrid';
-import { ArrowLeft, Save, Trash2 } from '../components/icons';
+import { ArrowLeft, Pencil, Save, Trash2 } from '../components/icons';
+import { OwnQuestionsDialog } from '../components/OwnQuestionsDialog';
 import { moodVars } from '../lib/mood';
+import { newOwnLinkId, useOwnLink } from '../lib/ownLink';
 import { createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import { useSavedEvents, type StoredEvent } from '../lib/savedEvents';
 import { useTvTextSize } from '../lib/useTvTextSize';
@@ -15,6 +17,7 @@ import {
   uniqueEventName,
   type EventSetup,
 } from '../shared/events';
+import type { OwnCategory } from '../shared/ownQuestions';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD } from '../shared/moods';
 import {
@@ -56,6 +59,10 @@ export function EventSetupView({
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [writing, setWriting] = useState(false);
+  /** Set once the QR code has been shown for this event. The phone can send from then on. */
+  const [linkId, setLinkId] = useState<string | null>(null);
+  const tellPhone = useOwnLink(linkId, (own) => change({ own }));
 
   useEffect(() => {
     if (!deleteArmed) return;
@@ -64,8 +71,10 @@ export function EventSetupView({
   }, [deleteArmed]);
 
   const openDraft = (event: EventSetup, id: string | null) => {
-    const { name, formats, totalRounds, difficulty, mode, occasion, energy } = event;
-    setDraft({ name, formats, totalRounds, difficulty, mode, occasion, energy });
+    const { name, formats, totalRounds, difficulty, mode, occasion, energy, own = null } = event;
+    setDraft({ name, formats, totalRounds, difficulty, mode, occasion, energy, own });
+    setLinkId(null);
+    setWriting(false);
     setSavedId(id);
     setNotice(null);
     setDeleteArmed(false);
@@ -142,8 +151,22 @@ export function EventSetupView({
   }
 
   const savedEvent = saved.find((e) => e.id === savedId);
-  const empty = draft.formats.length === 0;
+  const own = draft.own ?? null;
+  const empty = draft.formats.length === 0 && !own;
   const name = normalizeEventName(draft.name) || EMPTY_EVENT.name;
+
+  const openWriting = () => {
+    const id = linkId ?? newOwnLinkId();
+    if (!linkId) {
+      setLinkId(id);
+      if (own) void tellPhone(id, own);
+    }
+    setWriting(true);
+  };
+  const changeOwn = (next: OwnCategory | null) => {
+    change({ own: next });
+    if (linkId) void tellPhone(linkId, next);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -217,7 +240,10 @@ export function EventSetupView({
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={() => setDraft(null)}
+            onClick={() => {
+              setDraft(null);
+              setLinkId(null);
+            }}
             className="min-h-[3rem] px-4 rounded-lg bg-raised text-lg font-bold flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -229,6 +255,20 @@ export function EventSetupView({
           chosen={draft.formats}
           onChange={(formats) => change({ formats })}
           languageMix={languageMix}
+          lead={
+            <button
+              type="button"
+              onClick={openWriting}
+              className={`p-1.5 rounded-xl flex flex-col cursor-pointer ${own ? 'bg-pick ring-4 ring-gold' : 'bg-raised'}`}
+            >
+              <span className="w-full h-[4.6rem] rounded-lg bg-well flex items-center justify-center">
+                <Pencil className="w-9 h-9 text-accent" />
+              </span>
+              <span className="flex-1 w-full min-h-[2.4rem] px-1 flex items-center justify-center text-center text-base font-bold leading-tight break-words">
+                {own ? `${own.name} (${own.questions.length})` : 'Write your own'}
+              </span>
+            </button>
+          }
         />
       </div>
 
@@ -266,7 +306,7 @@ export function EventSetupView({
           </div>
         </fieldset>
         <p aria-live="polite" className="text-lg leading-snug">
-          {describeMix(draft.totalRounds, draft.formats.length)}
+          {describeMix(draft.totalRounds, draft.formats.length, own?.questions.length)}
         </p>
 
         <div className="mt-auto space-y-3">
@@ -316,6 +356,14 @@ export function EventSetupView({
       {/* On a phone the button stays in view while the host scrolls the categories. */}
       <div className="lg:hidden h-20" />
       <div className="lg:hidden fixed inset-x-4 bottom-4 z-10">{openButton('')}</div>
+      {writing && linkId && (
+        <OwnQuestionsDialog
+          linkId={linkId}
+          value={own}
+          onChange={changeOwn}
+          onClose={() => setWriting(false)}
+        />
+      )}
     </main>
   );
 }

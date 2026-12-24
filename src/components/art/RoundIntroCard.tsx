@@ -7,6 +7,8 @@ interface RoundIntroCardProps {
   roundNumber: number;
   totalRounds: number;
   format: RoundFormat;
+  /** Set for a host's own question: the name they gave their category. */
+  ownCategory?: string;
   isDoublePoints?: boolean;
   languageMix?: LanguageMix;
 }
@@ -20,6 +22,7 @@ export function RoundIntroCard({
   roundNumber,
   totalRounds,
   format,
+  ownCategory,
   isDoublePoints = false,
   languageMix,
 }: RoundIntroCardProps) {
@@ -44,7 +47,7 @@ export function RoundIntroCard({
   if (!visible) return null;
 
   const sw = normalizeLanguageMix(languageMix) === 'swahili';
-  const name = formatLabel(format, languageMix);
+  const name = ownCategory ?? formatLabel(format, languageMix);
   const roundLine = sw ? `Raundi ${roundNumber} kati ya ${totalRounds}` : `Round ${roundNumber} of ${totalRounds}`;
 
   return (
@@ -61,8 +64,8 @@ export function RoundIntroCard({
         </div>
         <div className="space-y-4">
           <p className="text-2xl font-semibold text-muted">{roundLine}</p>
-          <h2 className="text-7xl font-display text-fg leading-[1.05]">{name}</h2>
-          <p className="text-2xl text-soft leading-snug">{FORMAT_META[format]?.tagline}</p>
+          <h2 className="text-7xl font-display text-fg leading-[1.05] break-words">{name}</h2>
+          <p className="text-2xl text-soft leading-snug">{ownCategory ? 'Questions your host wrote for this event' : FORMAT_META[format]?.tagline}</p>
           {isDoublePoints && (
             <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-gold text-ink text-xl font-bold">
               {sw ? 'Raundi ya mwisho: alama mara mbili' : 'Last round: double points'}

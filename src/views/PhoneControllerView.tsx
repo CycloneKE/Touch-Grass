@@ -763,7 +763,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3 text-sm text-muted">
                 <span className="text-accent font-semibold min-w-0">
-                  {formatMeta?.label}
+                  {prompt?.ownCategory ?? formatMeta?.label}
                   {prompt.category ? ` · ${prompt.category}` : ''}
                   {prompt.isAiGenerated && (
                     <span className="ml-2 text-xs font-normal text-muted">· {copy.aiGeneratedTag}</span>

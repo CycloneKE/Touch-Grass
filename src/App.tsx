@@ -16,6 +16,7 @@ import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
 import { ReferenceRoundView } from './views/ReferenceRoundView';
 import { EventSetupView } from './views/EventSetupView';
+import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
@@ -34,6 +35,7 @@ type RouteState =
   | { view: 'landing'; initialJoinCode?: string }
   | { view: 'host'; roomCode: string; hostSecret: string }
   | { view: 'play'; roomCode: string }
+  | { view: 'write'; linkId: string }
   | { view: 'admin' }
   | { view: 'privacy' }
   | { view: 'terms' }
@@ -116,6 +118,9 @@ function resolveInitialRoute(): RouteState {
       message:
         'A host link only works in the browser that created the room. Open the home page and choose Host Shared Screen to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
     };
+  }
+  if (path.startsWith('/write/')) {
+    return { view: 'write', linkId: path.replace('/write/', '').replace(/\/+$/, '') };
   }
   if (path.startsWith('/play/') || path.startsWith('/join/')) {
     const code = path.replace(/^\/(play|join)\//, '').replace(/\/+$/, '').toUpperCase().trim();
@@ -238,6 +243,10 @@ export default function App() {
           onExitHome={navigateHome}
         />
       );
+    }
+
+    if (route.view === 'write') {
+      return <WriteQuestionsView linkId={route.linkId} />;
     }
 
     if (route.view === 'play') {

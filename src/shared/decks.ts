@@ -2838,9 +2838,21 @@ export function buildCuratedDeck(params: {
   packItems?: PromptItem[];
   /** The host's own choice of categories. Takes the place of a pack, and only these are played. */
   formats?: RoundFormat[] | null;
+  /** The host's own questions. All of them are played; the rest of the deck fills up around them. */
+  ownPrompts?: PromptItem[];
   /** Ids dealt in recent games. They are held back unless nothing fresh is left. */
   recentIds?: Iterable<string>;
 }): PromptItem[] {
+  const own = params.ownPrompts ?? [];
+  if (own.length > 0) {
+    const rest = params.totalRounds - own.length;
+    const onlyOwn = params.formats?.length === 0;
+    const others = rest > 0 && !onlyOwn
+      ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
+      : [];
+    return orderRounds([...own, ...others], params.difficulty ?? 'mixed');
+  }
+
   const recent = new Set(params.recentIds ?? []);
   const difficulty = params.difficulty ?? 'mixed';
   const allExtras = params.extraPrompts ?? [];
@@ -3010,7 +3022,12 @@ export function buildCuratedDeck(params: {
     if (!picked) break;
   }
 
-  // 5. Order rounds so no two identical formats sit back-to-back (and shuffle non-adjacent order)
+  return orderRounds(selected, difficulty);
+}
+
+/** Orders rounds so no two of the same kind sit back to back where that can be avoided. */
+function orderRounds(selected: PromptItem[], difficulty: DifficultyPreference): PromptItem[] {
+  const kind = (it: PromptItem | undefined) => (it?.ownCategory ? 'own' : it?.format);
   const ordered: PromptItem[] = [];
   // Mixed games climb: gentle openers first, the hardest questions near the double-points
   // finale. The random part keeps the order from feeling mechanical.
@@ -3023,10 +3040,10 @@ export function buildCuratedDeck(params: {
     .sort((a, b) => a.at - b.at)
     .map((x) => x.item);
   while (remaining.length > 0) {
-    const lastFmt = ordered[ordered.length - 1]?.format;
+    const lastKind = kind(ordered[ordered.length - 1]);
     const lastMood = ordered[ordered.length - 1]?.mood;
-    const freshIdx = remaining.findIndex((it) => it.format !== lastFmt && (!lastMood || it.mood !== lastMood));
-    const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => it.format !== lastFmt);
+    const freshIdx = remaining.findIndex((it) => kind(it) !== lastKind && (!lastMood || it.mood !== lastMood));
+    const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => kind(it) !== lastKind);
     const idx = diffIdx >= 0 ? diffIdx : 0;
     ordered.push(remaining.splice(idx, 1)[0]);
   }

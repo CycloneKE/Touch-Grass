@@ -32,6 +32,12 @@ import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistSco
 import { FirestoreStore } from './firestoreStore.ts';
 import { containsProfanity } from './moderation.ts';
 import {
+  normalizeOwnCategory,
+  ownQuestionsToPrompts,
+  roundsWithOwn,
+  type OwnCategory,
+} from '../shared/ownQuestions.ts';
+import {
   AVATAR_OPTIONS,
   COUNTY_FACT_CATEGORIES,
   MUSIC_ERAS,
@@ -141,6 +147,8 @@ interface InternalRoom {
   packId: PackId;
   /** The host's own choice of categories. When set, it takes the place of the pack. */
   formats: RoundFormat[] | null;
+  /** Questions the host wrote for this event. */
+  own: OwnCategory | null;
   eventName: string;
   totalRounds: number;
   roundIndex: number;
@@ -391,6 +399,7 @@ export class GameEngine {
     musicEra?: MusicEraFilter;
     packId?: PackId | string;
     formats?: unknown;
+    own?: unknown;
     eventName?: unknown;
     totalRounds?: number;
   }): { code: string; hostSecret: string } {
@@ -409,6 +418,8 @@ export class GameEngine {
     const packId: PackId = isValidPackId(params?.packId) ? params.packId : 'all_star';
     const totalRounds = Math.min(Math.max(params?.totalRounds ?? 7, 3), 12);
 
+    const own = normalizeOwnCategory(params?.own);
+
     const room: InternalRoom = {
       code,
       hostSecret,
@@ -421,7 +432,9 @@ export class GameEngine {
       musicTheme,
       musicEra,
       packId,
-      formats: normalizeFormats(params?.formats),
+      // An empty list means the host's own questions and nothing else.
+      formats: normalizeFormats(params?.formats) ?? (own ? [] : null),
+      own,
       eventName: normalizeEventName(params?.eventName),
       totalRounds,
       roundIndex: 0,
@@ -1690,7 +1703,8 @@ export class GameEngine {
       occasion: room.occasion,
       energy: room.energy,
       difficulty: room.difficulty,
-      totalRounds: room.totalRounds,
+      totalRounds: this.plannedRounds(room),
+      ownPrompts: ownQuestionsToPrompts(room.own),
       spiceEnabled: this.isSpiceEnabled(room),
       extraPrompts: [...room.customDeck, ...communityPrompts],
       musicTheme: room.musicTheme,
@@ -1701,9 +1715,13 @@ export class GameEngine {
       packItems: room.packId !== 'all_star' ? getPackPrompts(room.packId) : undefined,
       recentIds: this.recentPromptIds,
     });
-    this.recentPromptIds = [...this.recentPromptIds, ...room.deck.map((d) => d.id)].slice(-RECENT_PROMPT_MEMORY);
+    this.recentPromptIds = [...this.recentPromptIds, ...room.deck.filter((d) => !d.ownCategory).map((d) => d.id)].slice(-RECENT_PROMPT_MEMORY);
 
     this.startRound(room);
+  }
+
+  private plannedRounds(room: InternalRoom): number {
+    return roundsWithOwn(room.totalRounds, room.formats?.length ?? 1, room.own?.questions.length ?? 0);
   }
 
   private startRound(room: InternalRoom) {
@@ -2208,11 +2226,12 @@ export class GameEngine {
       musicEra: room.musicEra,
       packId: room.packId,
       formats: room.formats,
+      ownCategory: room.own ? { name: room.own.name, count: room.own.questions.length } : null,
       eventName: room.eventName,
-      totalRounds: room.deck.length > 0 ? room.deck.length : room.totalRounds,
+      totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
-      isDoublePoints: room.roundIndex === (room.deck.length > 0 ? room.deck.length : room.totalRounds) - 1 && room.phase !== 'LOBBY',
+      isDoublePoints: room.roundIndex === (room.deck.length > 0 ? room.deck.length : this.plannedRounds(room)) - 1 && room.phase !== 'LOBBY',
       spiceActive: this.isSpiceEnabled(room),
       timerEndsAt: room.timerEndsAt,
       timerDurationMs: room.timerDurationMs,
@@ -2237,6 +2256,7 @@ export class GameEngine {
             category: prompt.category,
             countyName: prompt.countyName,
             pictureId: prompt.pictureId,
+            ownCategory: prompt.ownCategory,
             musicTheme: prompt.musicTheme,
             musicEra: prompt.musicEra,
             twistKind: prompt.twistKind,
