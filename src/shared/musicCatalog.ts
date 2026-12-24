@@ -1,3 +1,4 @@
+import { SONG_CLUES_SW } from './kiswahiliQuestions';
 import type { PromptItem, SongCatalogItem } from './types';
 
 export const MUSIC_CATALOG: SongCatalogItem[] = [
@@ -1459,6 +1460,8 @@ export function songToPromptItem(song: SongCatalogItem): PromptItem {
     occasions,
     energies,
     prompt: song.clue.replace(/^Name the Jam:\s*/i, ''),
+    // A clue rewritten in the admin page no longer matches the Kiswahili version.
+    swahiliPrompt: song.editedInAdmin ? undefined : SONG_CLUES_SW[song.id],
     options: [...song.options],
     correctIndex: 0,
     answer: `${song.title} — ${song.artist} (${song.year})`,

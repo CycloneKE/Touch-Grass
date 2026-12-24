@@ -2,10 +2,11 @@ import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, type WebSocket } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
 import {
   AiAllowance,
@@ -30,7 +31,9 @@ import {
   type PaymentRecord,
 } from './src/server/mpesa.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
+import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { CupLinks } from './src/server/cupLinks.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -41,6 +44,7 @@ import {
   createOAuthState,
   deleteSocialSession,
   fetchSocialUserProfile,
+  getExpectedOrigin,
   getProviderCredentials,
   getRedirectUri,
   getSocialSession,
@@ -1085,6 +1089,8 @@ async function bootstrap() {
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  const cupWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  const cupLinks = new CupLinks();
 
   // Vite middleware in dev, static dist in production
   const isProd = process.env.NODE_ENV === 'production';
@@ -1107,17 +1113,27 @@ async function bootstrap() {
     // Landmark photos never change under the same name, so browsers may keep them for a week.
     app.use('/photos', express.static(path.join(distDir, 'photos'), { maxAge: '7d' }));
     app.use('/pictures', express.static(path.join(distDir, 'pictures'), { maxAge: '7d' }));
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { index: false }));
     // An unknown /api address must answer with an error the app can read, never the home page.
     app.use('/api', (_req, res) => {
       res.status(404).json({ error: 'Not found' });
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
-      res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));
+      const host = req.get('host') ?? '';
+      const origin =
+        !process.env['APP_URL'] && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+          ? `${req.protocol}://${host}`
+          : getExpectedOrigin();
+      res
+        .status(known ? 200 : 404)
+        .set('Cache-Control', 'no-cache')
+        .type('html')
+        .send(withLinkPreview(shell, origin, req.originalUrl));
     });
   }
 
@@ -1126,6 +1142,10 @@ async function bootstrap() {
     if (pathname === '/ws') {
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/ws/cup') {
+      cupWss.handleUpgrade(request, socket, head, (ws) => {
+        cupWss.emit('connection', ws, request);
       });
     } else if (pathname !== '/__vite_hmr') {
       socket.destroy();
@@ -1140,6 +1160,23 @@ async function bootstrap() {
       engine.handleSocketClose(ws);
     });
   });
+
+  // The pub cup's moderator phone. A phone that goes to sleep or out of range closes nothing, so
+  // each side is asked for a sign of life, and the TV can say when the phone is really gone.
+  const alive = new WeakSet<WebSocket>();
+  cupWss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (data) => cupLinks.handleMessage(ws, data.toString()));
+    ws.on('close', () => cupLinks.handleClose(ws));
+  });
+  setInterval(() => {
+    for (const ws of cupWss.clients) {
+      if (!alive.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+  }, 10_000).unref();
 
   const PORT = Number(process.env.PORT || 3000);
   server.listen(PORT, '0.0.0.0', () => {

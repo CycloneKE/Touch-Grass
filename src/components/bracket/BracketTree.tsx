@@ -14,6 +14,8 @@ interface BracketTreeProps {
   localeMode: DisplayLocaleMode;
   onSelectMatch: (match: BracketMatch) => void;
   onReopenMatch: (matchId: string) => void;
+  /** Nothing can be pressed: the moderator's phone is in control and this screen is for the crowd. */
+  readOnly?: boolean;
 }
 
 interface MatchCardProps {
@@ -22,6 +24,8 @@ interface MatchCardProps {
   localeMode: DisplayLocaleMode;
   onSelectMatch: (match: BracketMatch) => void;
   onReopenMatch: (matchId: string) => void;
+  /** Nothing can be pressed: the moderator's phone is in control and this screen is for the crowd. */
+  readOnly?: boolean;
 }
 
 function MatchNodeCard({
@@ -30,6 +34,7 @@ function MatchNodeCard({
   localeMode,
   onSelectMatch,
   onReopenMatch,
+  readOnly = false,
 }: MatchCardProps) {
   const isReady = Boolean(
     match.teamA && match.teamB && (match.status === 'pending' || match.status === 'live')
@@ -100,8 +105,8 @@ function MatchNodeCard({
                 : 'bg-panel border-fg/10'
       }`}
     >
-      {/* Quiet metadata line */}
-      <div className="px-3.5 pt-2.5 pb-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+      {/* Quiet metadata line, left out for the crowd so that a whole bracket fits the screen */}
+      <div className={`px-3.5 pt-2.5 pb-1 ${readOnly ? 'hidden' : 'flex'} items-center justify-between gap-2 text-[0.7rem] text-muted`}>
         <span className="font-mono-tabular whitespace-nowrap">
           {match.isThirdPlace ? '3rd Place' : `M${match.roundIdx + 1}.${match.slotIdx + 1}`}
         </span>
@@ -125,15 +130,15 @@ function MatchNodeCard({
       {/* Team Rows */}
       <button
         type="button"
-        disabled={!isReady}
+        disabled={!isReady || readOnly}
         onClick={() => onSelectMatch(match)}
-        className={`w-full text-left px-3.5 pb-2.5 space-y-1.5 ${
-          isReady ? 'cursor-pointer' : 'cursor-default'
+        className={`w-full text-left px-3.5 ${readOnly ? 'py-1 space-y-0.5' : 'pb-2.5 space-y-1.5'} ${
+          isReady && !readOnly ? 'cursor-pointer' : 'cursor-default'
         }`}
       >
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[11px] font-mono-tabular text-muted shrink-0">
+            <span className="w-5 text-[0.7rem] font-mono-tabular text-muted shrink-0">
               {match.teamA ? `#${match.teamA.seed}` : '–'}
             </span>
             <span
@@ -164,7 +169,7 @@ function MatchNodeCard({
 
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[11px] font-mono-tabular text-muted shrink-0">
+            <span className="w-5 text-[0.7rem] font-mono-tabular text-muted shrink-0">
               {match.teamB ? `#${match.teamB.seed}` : '–'}
             </span>
             <span
@@ -193,7 +198,7 @@ function MatchNodeCard({
       </button>
 
       {/* Bottom Action Footer (only when interactive) */}
-      {(isReady || isCompleted) && (
+      {!readOnly && (isReady || isCompleted) && (
         <div className="px-3.5 pb-2.5 pt-1 border-t border-fg/8 flex items-center justify-between gap-2">
           {isReady ? (
             <button
@@ -208,7 +213,7 @@ function MatchNodeCard({
             <button
               type="button"
               onClick={() => onReopenMatch(match.id)}
-              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
+              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-[0.7rem] font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               {reopenText}
@@ -225,6 +230,7 @@ export function BracketTree({
   localeMode,
   onSelectMatch,
   onReopenMatch,
+  readOnly = false,
 }: BracketTreeProps) {
   const totalRounds = getTotalRounds(tournament.bracketSlots);
   const [mobileRoundIdx, setMobileRoundIdx] = useState<number>(0);
@@ -279,6 +285,7 @@ export function BracketTree({
             localeMode={localeMode}
             onSelectMatch={onSelectMatch}
             onReopenMatch={onReopenMatch}
+            readOnly={readOnly}
           />
         ))}
         {thirdPlaceMatch && safeMobileIdx === totalRounds - 1 && (
@@ -292,6 +299,7 @@ export function BracketTree({
               localeMode={localeMode}
               onSelectMatch={onSelectMatch}
               onReopenMatch={onReopenMatch}
+              readOnly={readOnly}
             />
           </div>
         )}
@@ -302,8 +310,8 @@ export function BracketTree({
         <div
           className="grid gap-0 items-stretch"
           style={{
-            gridTemplateColumns: `repeat(${totalRounds}, minmax(248px, 1fr))`,
-            minWidth: `${totalRounds * 256}px`,
+            gridTemplateColumns: `repeat(${totalRounds}, minmax(15.5rem, 1fr))`,
+            minWidth: `${totalRounds * 16}rem`,
           }}
         >
           {rounds.map((round) => {
@@ -333,7 +341,7 @@ export function BracketTree({
                     return (
                       <div
                         key={match.id}
-                        className="relative flex items-center py-3 px-4 flex-1"
+                        className={`relative flex items-center ${readOnly ? 'py-1.5' : 'py-3'} px-4 flex-1`}
                       >
                         {/* Left incoming connector from previous round */}
                         {hasPrev && (
@@ -350,6 +358,7 @@ export function BracketTree({
                             localeMode={localeMode}
                             onSelectMatch={onSelectMatch}
                             onReopenMatch={onReopenMatch}
+                            readOnly={readOnly}
                           />
                         </div>
 
@@ -380,7 +389,7 @@ export function BracketTree({
         {/* Separate 3rd-Place Playoff below Grand Final */}
         {thirdPlaceMatch && (
           <div className="mt-4 pt-4 border-t border-fg/10 flex justify-end px-4">
-            <div className="w-full max-w-[260px] space-y-2">
+            <div className="w-full max-w-[16.25rem] space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
                 <Trophy className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                 <span>{localeMode === 'swahili' ? 'Mshindi wa 3' : '3rd-Place Playoff'}</span>
@@ -391,6 +400,7 @@ export function BracketTree({
                 localeMode={localeMode}
                 onSelectMatch={onSelectMatch}
                 onReopenMatch={onReopenMatch}
+                readOnly={readOnly}
               />
             </div>
           </div>
