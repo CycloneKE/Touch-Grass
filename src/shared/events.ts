@@ -1,0 +1,219 @@
+/**
+ * Events: a named game setup a host can start from, change and save.
+ *
+ * An event says which categories to play, how many rounds and how hard. The ready-made
+ * ones are below; to change what "Family gathering" contains, edit its list here.
+ * Categories are the round formats, so a new round shows up on the setup screen by itself.
+ */
+import {
+  FORMAT_META,
+  normalizeDifficulty,
+  type DifficultyPreference,
+  type EnergyLevel,
+  type OccasionType,
+  type PlayMode,
+  type RoundFormat,
+} from './types.ts';
+
+export interface EventSetup {
+  name: string;
+  formats: RoundFormat[];
+  totalRounds: number;
+  difficulty: DifficultyPreference;
+  mode: PlayMode;
+  occasion: OccasionType;
+  energy: EnergyLevel;
+}
+
+export interface SavedEvent extends EventSetup {
+  id: string;
+  savedAt: number;
+}
+
+export interface EventTemplate extends EventSetup {
+  id: string;
+  line: string;
+  /** The round whose photograph stands for this event, and the paint behind it. */
+  picture: RoundFormat;
+  paint: string;
+}
+
+export const EVENT_NAME_MAX = 32;
+export const MAX_SAVED_EVENTS = 20;
+export const EVENT_ROUND_CHOICES = [5, 7, 10, 12] as const;
+
+/** Order on the setup screen. Rounds missing here are added at the end. */
+const CATEGORY_ORDER: RoundFormat[] = [
+  'kitendawili',
+  'county_clash',
+  'roots',
+  'kcpe_revenge',
+  'mama_mboga',
+  'name_the_jam',
+  'music_history',
+  'icebreaker',
+  'sheng_bluff',
+  'bluff_facts',
+  'think_twice',
+  'una_uhakika',
+  'pub_nostalgia',
+  'guess_reference',
+  'matatu_madness',
+];
+
+const ALL_FORMATS = Object.keys(FORMAT_META) as RoundFormat[];
+
+export const EVENT_CATEGORIES: RoundFormat[] = [
+  ...CATEGORY_ORDER,
+  ...ALL_FORMATS.filter((f) => !CATEGORY_ORDER.includes(f)),
+];
+
+// Everything except Date night uses "big group", so nobody is turned away: after eight
+// players, the rest join as the audience.
+export const EVENT_TEMPLATES: EventTemplate[] = [
+  {
+    id: 'family',
+    name: 'Family gathering',
+    line: 'Riddles, food, school days and songs',
+    picture: 'kitendawili',
+    paint: '#ffc629',
+    formats: ['kitendawili', 'county_clash', 'kcpe_revenge', 'mama_mboga', 'roots', 'name_the_jam', 'icebreaker'],
+    totalRounds: 7,
+    difficulty: 'easy',
+    mode: 'big_room',
+    occasion: 'family',
+    energy: 'chill',
+  },
+  {
+    id: 'birthday',
+    name: 'Birthday party',
+    line: 'Icebreakers, songs, bluffing and old TV',
+    picture: 'name_the_jam',
+    paint: '#ee6c1a',
+    formats: ['icebreaker', 'name_the_jam', 'bluff_facts', 'guess_reference', 'pub_nostalgia', 'sheng_bluff'],
+    totalRounds: 7,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
+  },
+  {
+    id: 'office',
+    name: 'Office party',
+    line: 'Icebreakers, puzzles and trick questions',
+    picture: 'icebreaker',
+    paint: '#0f7f57',
+    formats: ['icebreaker', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
+    totalRounds: 7,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
+  },
+  {
+    id: 'pub',
+    name: 'Pub quiz',
+    line: 'Old TV, music and street slang',
+    picture: 'pub_nostalgia',
+    paint: '#1f5fc4',
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness'],
+    totalRounds: 10,
+    difficulty: 'hard',
+    mode: 'big_room',
+    occasion: 'pub',
+    energy: 'lit',
+  },
+  {
+    id: 'date',
+    name: 'Date night',
+    line: 'For two: icebreakers, songs and puzzles',
+    picture: 'music_history',
+    paint: '#d9342b',
+    formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
+    totalRounds: 7,
+    difficulty: 'mixed',
+    mode: 'couples',
+    occasion: 'couples',
+    energy: 'lit',
+  },
+  {
+    id: 'community',
+    name: 'Community group',
+    line: 'Heritage, counties and proverbs',
+    picture: 'roots',
+    paint: '#ffc629',
+    formats: ['kitendawili', 'roots', 'county_clash', 'music_history', 'una_uhakika', 'mama_mboga'],
+    totalRounds: 7,
+    difficulty: 'easy',
+    mode: 'big_room',
+    occasion: 'family',
+    energy: 'chill',
+  },
+];
+
+export const EMPTY_EVENT: EventSetup = {
+  name: 'My event',
+  formats: [],
+  totalRounds: 7,
+  difficulty: 'mixed',
+  mode: 'big_room',
+  occasion: 'squad',
+  energy: 'lit',
+};
+
+/** Keeps only real categories, once each. Returns null when none are left. */
+export function normalizeFormats(raw: unknown): RoundFormat[] | null {
+  if (!Array.isArray(raw)) return null;
+  const chosen = ALL_FORMATS.filter((f) => raw.includes(f));
+  return chosen.length > 0 ? chosen : null;
+}
+
+export function normalizeEventName(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, EVENT_NAME_MAX) : '';
+}
+
+function oneOf<T extends string>(raw: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(raw as T) ? (raw as T) : fallback;
+}
+
+/** Checks a saved event from a browser or the database. Null when it cannot be played. */
+export function normalizeSavedEvent(raw: unknown): SavedEvent | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const e = raw as Record<string, unknown>;
+  const formats = normalizeFormats(e.formats);
+  const name = normalizeEventName(e.name);
+  if (!formats || !name || typeof e.id !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(e.id)) return null;
+  const rounds = Number(e.totalRounds);
+  return {
+    id: e.id,
+    name,
+    formats,
+    totalRounds: Number.isFinite(rounds) ? Math.min(Math.max(Math.round(rounds), 3), 12) : 7,
+    difficulty: normalizeDifficulty(e.difficulty),
+    mode: oneOf(e.mode, ['couples', 'squad', 'big_room'], 'big_room'),
+    occasion: oneOf(e.occasion, ['couples', 'squad', 'family', 'icebreaker', 'pub'], 'squad'),
+    // Never "savage": that mood needs the 18+ check in the room itself.
+    energy: oneOf(e.energy, ['chill', 'lit'], 'lit'),
+    savedAt: Number.isFinite(e.savedAt) ? Number(e.savedAt) : 0,
+  };
+}
+
+/** "Birthday party", then "Birthday party 2", so two saved events never look the same. */
+export function uniqueEventName(name: string, taken: string[]): string {
+  const used = new Set(taken.map((t) => t.toLowerCase()));
+  if (!used.has(name.toLowerCase())) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const next = name.slice(0, EVENT_NAME_MAX - suffix.length) + suffix;
+    if (!used.has(next.toLowerCase())) return next;
+  }
+}
+
+/** One plain line on what the chosen mix will do. */
+export function describeMix(rounds: number, categories: number): string {
+  if (categories === 0) return 'Choose at least one category.';
+  if (categories > rounds) {
+    return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;
+  }
+  return `${rounds} rounds from ${categories} ${categories === 1 ? 'category' : 'categories'}.`;
+}
