@@ -2,6 +2,17 @@
 
 An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
+### How icebreakers are won
+
+You score by matching the room, never by being popular. The rule is shown on the TV and on every phone before anybody chooses, and lives in `src/shared/icebreakerRules.ts`.
+
+| Icebreaker | Who scores |
+| --- | --- |
+| Most likely to | Players who named the room's top pick (at least two votes). You cannot name yourself, unless only two are playing. |
+| Would you rather | The bigger side. An even split pays everyone 50. |
+| Couple match | Both players if they pick the same. Different answers pay 50 each. |
+| Dares | One named player performs and the others judge. At least half must say yes. Passing costs nothing. |
+
 ### Una Uhakika? (the twist round)
 
 "Are you sure?" takes questions every Kenyan thinks they already know and adds a catch, so players learn something at the reveal. It has three kinds of question:

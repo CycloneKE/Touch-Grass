@@ -42,6 +42,13 @@ export interface UiCopy {
   rankLabel: string;
   streakLabel: string;
   theAnswerLabel: string;
+  theResultLabel: string;
+  howToWinLabel: string;
+  onTheSpotTitle: string;
+  onTheSpotDesc: string;
+  onTheSpotOther: (name: string) => string;
+  passDareBtn: string;
+  askRoomVerdict: (name: string) => string;
   youChoseRevealLabel: string;
   liveStandingsTitle: string;
   youAreRank: (rank: number) => string;
@@ -68,12 +75,7 @@ export interface UiCopy {
   vibeCheckTag: string;
   doubleFinalTag: string;
   saveBluffPassBtn: string;
-  coupleMatchWin: string;
-  coupleMatchMiss: string;
   answerCulturalNoteLabel: string;
-  nobodyVoted: string;
-  mostLikelySingle: (name: string) => string;
-  mostLikelyTie: (names: string) => string;
   voteWord: (count: number) => string;
   trueMeaningLabel: string;
   bluffByLabel: (name: string) => string;
@@ -86,7 +88,6 @@ export interface UiCopy {
   playAgainBtn: string;
   bluffTooCloseError: string;
   bluffDuplicateError: string;
-  fallbackIcebreakerOptions: [string, string];
 }
 
 const ENGLISH_COPY: UiCopy = {
@@ -131,6 +132,13 @@ const ENGLISH_COPY: UiCopy = {
   rankLabel: 'Rank',
   streakLabel: 'Streak',
   theAnswerLabel: 'The answer',
+  theResultLabel: 'What the room said',
+  howToWinLabel: 'How to win',
+  onTheSpotTitle: 'You are on the spot!',
+  onTheSpotDesc: 'Do it now. The others are judging on their phones.',
+  onTheSpotOther: (name) => `${name} is on the spot`,
+  passDareBtn: 'Pass (no points lost)',
+  askRoomVerdict: (name) => `Ask the room: did ${name} earn it?`,
   youChoseRevealLabel: 'You chose:',
   liveStandingsTitle: 'Scores',
   youAreRank: (rank) => `You are #${rank}`,
@@ -156,12 +164,7 @@ const ENGLISH_COPY: UiCopy = {
   vibeCheckTag: 'Icebreaker',
   doubleFinalTag: 'Double points',
   saveBluffPassBtn: 'Save and pass the phone',
-  coupleMatchWin: 'You both picked the same!',
-  coupleMatchMiss: 'You picked differently. Explain yourselves!',
   answerCulturalNoteLabel: 'Answer',
-  nobodyVoted: 'Nobody got a vote',
-  mostLikelySingle: (name) => `Most likely: ${name}`,
-  mostLikelyTie: (names) => `A tie: ${names}`,
   voteWord: (count) => (count === 1 ? 'vote' : 'votes'),
   trueMeaningLabel: 'Real answer',
   bluffByLabel: (name) => `${name}’s fake`,
@@ -174,7 +177,6 @@ const ENGLISH_COPY: UiCopy = {
   playAgainBtn: 'Play Again',
   bluffTooCloseError: 'That is too close to the real answer. Try something else.',
   bluffDuplicateError: 'Someone already wrote that. Try something else.',
-  fallbackIcebreakerOptions: ['Done it (+150 pts)', 'Skip (no penalty)'],
 };
 
 const SWAHILI_COPY: UiCopy = {
@@ -219,6 +221,13 @@ const SWAHILI_COPY: UiCopy = {
   rankLabel: 'Nafasi',
   streakLabel: 'Mfululizo',
   theAnswerLabel: 'Jibu sahihi',
+  theResultLabel: 'Uamuzi wa wengi',
+  howToWinLabel: 'Jinsi ya kushinda',
+  onTheSpotTitle: 'Ni zamu yako!',
+  onTheSpotDesc: 'Fanya sasa. Wengine wanaamua kwenye simu zao.',
+  onTheSpotOther: (name) => `Ni zamu ya ${name}`,
+  passDareBtn: 'Ruka (hupotezi alama)',
+  askRoomVerdict: (name) => `Waulize wote: ${name} amestahili?`,
   youChoseRevealLabel: 'Ulichagua:',
   liveStandingsTitle: 'Msimamo wa Alama',
   youAreRank: (rank) => `Uko nafasi ya #${rank}`,
@@ -244,12 +253,7 @@ const SWAHILI_COPY: UiCopy = {
   vibeCheckTag: 'Tujuane',
   doubleFinalTag: '2× Fainali',
   saveBluffPassBtn: 'Hifadhi Uongo & Pitisha',
-  coupleMatchWin: 'Mawazo Yamefanana!',
-  coupleMatchMiss: 'Majibu Tofauti — Jadilini!',
   answerCulturalNoteLabel: 'Jibu & Maelezo ya Utamaduni',
-  nobodyVoted: 'Hakuna aliyepata kura',
-  mostLikelySingle: (name) => `Aliyechaguliwa zaidi: ${name}`,
-  mostLikelyTie: (names) => `Sare: ${names}`,
   voteWord: (count) => (count === 1 ? 'kura' : 'kura'),
   trueMeaningLabel: 'Jibu la Kweli',
   bluffByLabel: (name) => `Uongo wa ${name}`,
@@ -262,7 +266,6 @@ const SWAHILI_COPY: UiCopy = {
   playAgainBtn: 'Cheza Tena',
   bluffTooCloseError: 'Hiyo iko karibu sana na jibu la kweli. Andika uongo mwingine.',
   bluffDuplicateError: 'Mchezaji mwingine tayari ameandika uongo huo. Andika mwingine.',
-  fallbackIcebreakerOptions: ['Nimekamilisha (+150 alama)', 'Ruka (Bila Adhabu)'],
 };
 
 export function getUiCopy(mix?: LanguageMix | string): UiCopy {

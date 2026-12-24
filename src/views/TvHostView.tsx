@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
+import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
@@ -99,6 +100,8 @@ import {
   type PromptItem,
   type PublicRoomState,
 } from '../shared/types';
+import { icebreakerPoints } from '../shared/icebreakerRules';
+import { getUiCopy } from '../lib/uiCopy';
 
 type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
 
@@ -751,6 +754,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   );
 
   const sw = normalizeLanguageMix(roomState.languageMix) === 'swahili';
+  const copy = getUiCopy(roomState.languageMix);
+  const performer = roomState.players.find((p) => p.id === prompt?.performerId);
   const roundName = prompt ? formatLabel(prompt.format, roomState.languageMix) : '';
   const joinHost = window.location.host;
 
@@ -1478,6 +1483,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     ? sw
                       ? 'Hatua ya 2: chagua jibu la kweli'
                       : 'Step 2 of 2: pick the real answer'
+                    : prompt.icebreakerSubType
+                    ? `${icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier])} ${sw ? 'alama' : 'points'}`
                     : `${tierLabel(prompt.tier, roomState.languageMix)} · ${TIER_POINTS[prompt.tier]} ${sw ? 'alama' : 'points'}`}
                 </span>
                 {roomState.isDoublePoints && (
@@ -1547,6 +1554,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </p>
               )}
 
+              {performer && (
+                <p className="flex items-center justify-center lg:justify-start gap-4 text-4xl font-extrabold font-display text-[#e09f3e]">
+                  <AvatarMark avatarId={performer.avatarId} size={64} />
+                  {copy.onTheSpotOther(performer.name)}
+                </p>
+              )}
+
               <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
                 {prompt.prompt}
               </h1>
@@ -1569,7 +1583,21 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </p>
                 </div>
               ) : (
-                <p className="text-2xl text-[#cfc6b8]">{sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}</p>
+                <p className="text-2xl text-[#cfc6b8]">
+                  {performer
+                    ? sw ? 'Waamuzi, pigeni kura kwenye simu zenu.' : 'Judges, vote on your phones.'
+                    : sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}
+                </p>
+              )}
+              {prompt.icebreakerSubType && (
+                <IcebreakerRuleCard
+                  large
+                  kind={prompt.icebreakerSubType}
+                  tier={prompt.tier}
+                  multiplier={roomState.isDoublePoints ? 2 : 1}
+                  languageMix={roomState.languageMix}
+                  performerName={performer?.name}
+                />
               )}
             </div>
           </div>
@@ -1648,20 +1676,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <div className="rounded-2xl bg-[#1c1916] border-l-8 border-[#2d936c] p-7 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold">
                     <span className="flex items-center gap-2 text-[#5cc49b]">
-                      <CheckCircle2 className="w-6 h-6" /> {sw ? 'Jibu' : 'The answer'}
+                      <CheckCircle2 className="w-6 h-6" /> {prompt.format === 'icebreaker' ? copy.theResultLabel : sw ? 'Jibu' : 'The answer'}
                       {roomState.reveal.countyName && (
                         <span className="ml-1 font-normal text-[#a89f91]">
                           · {roomState.reveal.countyName.replace(/\s*\(\d+\)$/, '')}
                         </span>
                       )}
                     </span>
-                    {roomState.reveal.coupleMatched !== undefined && (
-                      <span className="text-[#f6f2ea]">
-                        {roomState.reveal.coupleMatched
-                          ? sw ? 'Mmechagua sawa!' : 'You both picked the same!'
-                          : sw ? 'Mmechagua tofauti. Elezeni!' : 'You picked differently. Explain yourselves!'}
-                      </span>
-                    )}
                   </div>
 
                   <h2

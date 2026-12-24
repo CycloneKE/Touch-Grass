@@ -19,6 +19,14 @@ import {
   sortLeaderboardEntries,
   type DailyLeaderboardEntry,
 } from '../shared/leaderboard.ts';
+import {
+  DARE_TIMER_MS,
+  canVoteForSelf,
+  icebreakerKind,
+  pickPerformer,
+  scoreIcebreaker,
+  type IcebreakerVote,
+} from '../shared/icebreakerRules.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import {
   TILE_REVEAL_INITIAL_OPEN,
@@ -49,6 +57,7 @@ import {
   type DifficultyPreference,
   type EnergyLevel,
   type GamePhase,
+  type IcebreakerSubType,
   type LanguageMix,
   type MusicEraFilter,
   type MusicThemeFilter,
@@ -153,6 +162,9 @@ interface InternalRoom {
     isReal: boolean;
   }>;
   tegaReadyIds: Set<string>;
+  /** Dares only: the player on the spot this round. */
+  performerId: string | null;
+  performerTurns: Map<string, number>;
   players: Map<string, InternalPlayer>;
   submissions: Map<string, SubmissionRecord>;
   reveal: RoundRevealSummary | null;
@@ -425,6 +437,8 @@ export class GameEngine {
       bluffTexts: new Map(),
       bluffOptionsInternal: [],
       tegaReadyIds: new Set(),
+      performerId: null,
+      performerTurns: new Map(),
       players: new Map(),
       submissions: new Map(),
       reveal: null,
@@ -1358,6 +1372,19 @@ export class GameEngine {
           }
         }
 
+        const breaker = icebreakerKind(activePrompt);
+        const isPerformer = player.id === room.performerId;
+        if (breaker === 'dare_story' && !msg.skipped) {
+          if (isPerformer || (msg.optionIndex !== 0 && msg.optionIndex !== 1)) return;
+        }
+        if (breaker === 'most_likely' && !msg.skipped) {
+          if (typeof msg.targetPlayerId !== 'string' || !room.players.has(msg.targetPlayerId)) return;
+          if (msg.targetPlayerId === player.id && !canVoteForSelf(this.getActivePlayers(room).length)) {
+            ws.send(JSON.stringify({ type: 'error', message: 'You cannot vote for yourself. Pick somebody else.' }));
+            return;
+          }
+        }
+
         let numericGuess: number | undefined;
         if (isClosestGuessPrompt(activePrompt) && !msg.skipped) {
           const parsed = parseGuess(msg.numericGuess);
@@ -1386,7 +1413,8 @@ export class GameEngine {
         player.hasResponded = true;
 
         const activePlayers = this.getActivePlayers(room);
-        if (activePlayers.length > 0 && activePlayers.every((p) => p.hasResponded)) {
+        const performerPassed = isPerformer && Boolean(msg.skipped);
+        if (performerPassed || (activePlayers.length > 0 && activePlayers.every((p) => p.hasResponded))) {
           this.resolveActiveRound(room);
         } else {
           this.broadcastRoomState(room);
@@ -1673,6 +1701,7 @@ export class GameEngine {
     }
     room.roundIndex = 0;
     room.lowAccuracyStreak = 0;
+    room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
     const packTakesRiddles = getCuratedPackMeta(room.packId).formats.includes('kitendawili');
@@ -1733,6 +1762,7 @@ export class GameEngine {
     room.revealedTileIndices = [];
     room.nextTileRevealAt = null;
     room.reveal = null;
+    room.performerId = null;
     for (const p of room.players.values()) {
       p.hasResponded = false;
       p.lastPointsDelta = 0;
@@ -1798,10 +1828,24 @@ export class GameEngine {
     room.phase = 'QUESTION_ACTIVE';
     room.roundStartedAt = Date.now();
     const prompt = room.deck[room.roundIndex];
+    if (icebreakerKind(prompt) === 'dare_story') {
+      const performer = pickPerformer(
+        this.getActivePlayers(room).filter((p) => !p.isAudience),
+        room.performerTurns
+      );
+      if (performer) {
+        room.performerId = performer.id;
+        room.performerTurns.set(performer.id, (room.performerTurns.get(performer.id) ?? 0) + 1);
+        // The performer does not vote, so the round never waits for them. They can still pass.
+        performer.hasResponded = true;
+      }
+    }
     const isTileReveal = Boolean(prompt?.tileReveal && prompt?.nostalgiaArtId);
     room.timerDurationMs =
       prompt?.format === 'think_twice'
         ? 45000
+        : icebreakerKind(prompt) === 'dare_story'
+        ? DARE_TIMER_MS
         : prompt?.format === 'icebreaker'
         ? 35000
         : isTileReveal
@@ -1894,6 +1938,7 @@ export class GameEngine {
     const winners: RoundRevealSummary['winners'] = [];
     let voteTallies: RoundRevealSummary['voteTallies'] = undefined;
     let coupleMatched: boolean | undefined = undefined;
+    let icebreakerHeadline: string | undefined = undefined;
     let bluffReveal: BluffOptionPublic[] | undefined = undefined;
     let correctResponders = 0;
 
@@ -1950,128 +1995,48 @@ export class GameEngine {
         voterIds: voterMap.get(opt.id) ?? [],
       }));
     } else if (prompt.format === 'icebreaker') {
-      if (prompt.icebreakerSubType === 'couple_match') {
-        const entries = Array.from(room.submissions.entries()).filter(([, s]) => !s.skipped);
-        const picks = entries.map(([, s]) => s.optionIndex).filter((v) => typeof v === 'number');
-        const allSame = picks.length >= 2 && picks.every((p) => p === picks[0]);
-        coupleMatched = allSame;
-
-        if (allSame) {
-          for (const [pid] of entries) {
-            const player = room.players.get(pid);
-            if (!player) continue;
-            const pts = basePoints;
-            player.score += pts;
-            player.streak += 1;
-            player.lastPointsDelta = pts;
-            player.stats.correctCount += 1;
-            winners.push({ playerId: pid, name: player.name, points: pts, reason: 'You both picked the same' });
-          }
-        } else {
-          for (const [pid, sub] of room.submissions.entries()) {
-            const player = room.players.get(pid);
-            if (!player) continue;
-            if (sub.skipped) {
-              player.stats.skippedCount += 1;
-              continue;
-            }
-            const pts = 50 * multiplier;
-            player.score += pts;
-            player.lastPointsDelta = pts;
-          }
+      const kind = icebreakerKind(prompt) as IcebreakerSubType;
+      const performer = room.performerId ? room.players.get(room.performerId) : undefined;
+      const votes: IcebreakerVote[] = [];
+      for (const [pid, sub] of room.submissions.entries()) {
+        const player = room.players.get(pid);
+        if (!player) continue;
+        if (sub.skipped) {
+          player.stats.skippedCount += 1;
+          continue;
         }
-        const counts = new Map<string, string[]>();
-        for (const [pid, sub] of entries) {
-          const p = room.players.get(pid);
-          const label =
-            typeof sub.optionIndex === 'number'
-              ? room.shuffledOptions[sub.optionIndex] ?? 'Choice'
-              : 'Answered';
-          if (!counts.has(label)) counts.set(label, []);
-          if (p) counts.get(label)!.push(p.name);
-        }
-        voteTallies = Array.from(counts.entries()).map(([label, voterNames]) => ({
-          label,
-          count: voterNames.length,
-          voterNames,
-          isWinner: allSame,
-        }));
-      } else if (prompt.icebreakerSubType === 'most_likely') {
-        const targetCounts = new Map<string, string[]>();
-        for (const [pid, sub] of room.submissions.entries()) {
-          const voter = room.players.get(pid);
-          if (!voter) continue;
-          if (sub.skipped) {
-            voter.stats.skippedCount += 1;
-            continue;
-          }
-          if (!sub.targetPlayerId) continue;
-          if (!targetCounts.has(sub.targetPlayerId)) targetCounts.set(sub.targetPlayerId, []);
-          targetCounts.get(sub.targetPlayerId)!.push(voter.name);
-        }
-
-        let maxVotes = 0;
-        let topTargetId = '';
-        for (const [tid, voters] of targetCounts.entries()) {
-          if (voters.length > maxVotes) {
-            maxVotes = voters.length;
-            topTargetId = tid;
-          }
-        }
-
-        voteTallies = Array.from(targetCounts.entries()).map(([tid, voterNames]) => ({
-          label: room.players.get(tid)?.name ?? 'Player',
-          count: voterNames.length,
-          voterNames,
-          isWinner: tid === topTargetId && maxVotes > 0,
-        }));
-
-        if (topTargetId) {
-          const chosen = room.players.get(topTargetId);
-          if (chosen) {
-            const pts = 150 * multiplier;
-            chosen.score += pts;
-            chosen.lastPointsDelta = pts;
-            winners.push({
-              playerId: chosen.id,
-              name: chosen.name,
-              points: pts,
-              reason: `Most votes (${maxVotes})`,
-            });
-          }
-        }
-      } else {
-        // would_you_rather or dare_story
-        const counts = new Map<string, string[]>();
-        for (const [pid, sub] of room.submissions.entries()) {
-          const player = room.players.get(pid);
-          if (!player) continue;
-          if (
-            sub.skipped ||
-            (typeof sub.optionIndex === 'number' &&
-              /\bskip\b|\bruka\b/i.test(room.shuffledOptions[sub.optionIndex] ?? ''))
-          ) {
-            player.stats.skippedCount += 1;
-            continue;
-          }
-          const pts = 120 * multiplier;
-          player.score += pts;
-          player.lastPointsDelta = pts;
-          winners.push({ playerId: pid, name: player.name, points: pts, reason: 'Played along' });
-
-          const label =
-            typeof sub.optionIndex === 'number'
-              ? room.shuffledOptions[sub.optionIndex] ?? 'Completed'
-              : 'Completed';
-          if (!counts.has(label)) counts.set(label, []);
-          counts.get(label)!.push(player.name);
-        }
-        voteTallies = Array.from(counts.entries()).map(([label, voterNames]) => ({
-          label,
-          count: voterNames.length,
-          voterNames,
-        }));
+        votes.push({
+          voterId: pid,
+          voterName: player.name,
+          optionIndex: sub.optionIndex,
+          targetId: sub.targetPlayerId,
+        });
       }
+      const result = scoreIcebreaker({
+        kind,
+        votes,
+        options: room.shuffledOptions,
+        nameOf: (id) => room.players.get(id)?.name ?? 'Player',
+        performer,
+        performerPassed: Boolean(room.performerId && room.submissions.get(room.performerId)?.skipped),
+        tierPoints: TIER_POINTS[prompt.tier],
+        multiplier,
+        sw: room.languageMix === 'swahili',
+      });
+      for (const award of result.awards) {
+        const player = room.players.get(award.playerId);
+        if (!player) continue;
+        player.score += award.points;
+        player.lastPointsDelta = award.points;
+        if (result.coupleMatched) {
+          player.streak += 1;
+          player.stats.correctCount += 1;
+        }
+        winners.push({ ...award, name: player.name });
+      }
+      voteTallies = result.tallies;
+      coupleMatched = result.coupleMatched;
+      icebreakerHeadline = result.headline;
     } else if (isClosestGuessPrompt(prompt)) {
       // Una Uhakika? closest guess: nearest number wins, near misses earn partial points.
       const guessEntries: { playerId: string; guess: number; submittedAt: number }[] = [];
@@ -2215,7 +2180,7 @@ export class GameEngine {
     room.phase = 'ROUND_REVEAL';
     room.timerEndsAt = null;
     room.reveal = {
-      correctAnswer: formatPromptAnswer(prompt, room.languageMix),
+      correctAnswer: icebreakerHeadline ?? formatPromptAnswer(prompt, room.languageMix),
       culturalNote: formatPromptCulturalNote(prompt, room.languageMix),
       category: prompt.category,
       countyName: prompt.countyName,
@@ -2376,10 +2341,12 @@ export class GameEngine {
             tier: prompt.tier,
             prompt: formatPromptText(prompt, room.languageMix),
             options:
-              room.phase === 'QUESTION_ACTIVE' || room.phase === 'ROUND_REVEAL'
+              icebreakerKind(prompt) !== 'dare_story' &&
+              (room.phase === 'QUESTION_ACTIVE' || room.phase === 'ROUND_REVEAL')
                 ? room.shuffledOptions
                 : undefined,
-            icebreakerSubType: prompt.icebreakerSubType,
+            icebreakerSubType: icebreakerKind(prompt),
+            performerId: room.performerId ?? undefined,
             isSpicy: prompt.isSpicy,
             credit: prompt.credit,
             isAiGenerated: prompt.isAiGenerated,

@@ -85,7 +85,7 @@ section('Bilingual UI copy');
   ok(en.lockedTitle !== sw.lockedTitle, 'english and swahili lock-in titles differ');
   ok(/\bskip\b/i.test(en.skipPromptZeroPenalty), 'english skip text matches skip pattern');
   ok(/\bruka\b/i.test(sw.skipPromptZeroPenalty), 'swahili skip text matches Ruka pattern');
-  ok(/\bskip\b|\bruka\b/i.test(sw.fallbackIcebreakerOptions[1]), 'swahili fallback skip option matches Ruka');
+  ok(/\bpass\b/i.test(en.passDareBtn) && /\bruka\b/i.test(sw.passDareBtn), 'a dare can be passed in both languages');
 }
 
 section('East African nickname generator');

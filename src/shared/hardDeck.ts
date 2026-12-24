@@ -399,7 +399,7 @@ export const GROUP_ICEBREAKERS: PromptItem[] = [
   breaker({ id: 'ib-g1', type: 'most_likely',
     en: 'Who is most likely to say "niko njiani" while still in bed?',
     sw: 'Nani anaweza kusema "niko njiani" akiwa bado kitandani?',
-    note: 'If they won, check what time they arrived today.', swNote: 'Akishinda, muulize alifika saa ngapi leo.' }),
+    note: 'Check what time they arrived today.', swNote: 'Muulize alifika saa ngapi leo.' }),
   breaker({ id: 'ib-g2', type: 'most_likely',
     en: 'Who is most likely to vanish when the bill arrives?',
     sw: 'Nani anaweza kutoweka bili ikifika?',
