@@ -392,6 +392,24 @@ input.number-plate-input:focus-visible {
   box-shadow: 0 0 0 0.5rem #1f5fc4;
 }
 
+/* The TV and phones drawn around the screenshots on the home page. */
+.device-tv {
+  padding: 0.5rem 0.5rem 0.8rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, #3a4254, #090c13 25%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 2.2rem 4rem -1.2rem rgb(0 0 0 / 0.8);
+}
+.device-phone {
+  padding: 0.3rem;
+  border-radius: 1.3rem;
+  background: linear-gradient(145deg, #4b5468, #0a0d14 30%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 1.5rem 2.5rem -0.7rem rgb(0 0 0 / 0.8);
+}
+
 /* Objects cut out of photographs sit just above the painted card. */
 .cutout {
   filter: drop-shadow(0 0.3rem 0.35rem rgb(0 0 0 / 0.28));

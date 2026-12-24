@@ -137,7 +137,7 @@ export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewPr
 
         <section className="space-y-4">
           <div className="space-y-1 max-w-3xl">
-            <h2 className="text-2xl font-display">Rounds and player animals</h2>
+            <h2 className="text-2xl font-display">Rounds</h2>
             <p className="text-sm text-muted leading-relaxed">
               We removed the background from each of these photos. Pictures based on a CC BY-SA photo
               are shared under that same licence.

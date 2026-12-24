@@ -1,6 +1,4 @@
-import { useId } from 'react';
-import { ANIMAL_PHOTOS, type AnimalPhoto } from '../shared/gamePhotos';
-import { BottleTop } from './kit/BottleTop';
+import { AVATAR_OPTIONS } from '../shared/types';
 
 interface AvatarMarkProps {
   avatarId: string;
@@ -8,38 +6,35 @@ interface AvatarMarkProps {
   className?: string;
 }
 
-function animalFor(avatarId: string): AnimalPhoto {
-  return ANIMAL_PHOTOS[avatarId] ?? ANIMAL_PHOTOS.simba;
+function animalFor(avatarId: string) {
+  return AVATAR_OPTIONS.find((a) => a.id === avatarId) ?? AVATAR_OPTIONS[0];
 }
 
-/** A player's animal: the head cut out of a real photograph, on a painted bottle top. */
+/** Each animal is one drawing with its own colour, bold enough to recognise beside a name. */
+function avatarSrc(avatarId: string): string {
+  return `/game/animals/${animalFor(avatarId).id}.svg`;
+}
+
+/** A player's animal, on a rounded square of that animal's colour. */
 export function AvatarMark({ avatarId, size = 40, className = '' }: AvatarMarkProps) {
-  const clip = useId().replace(/:/g, '');
-  const animal = animalFor(avatarId);
   return (
-    <BottleTop paint={animal.paint} shade={animal.shade} size={size} className={className} label={animal.label}>
-      <clipPath id={clip}>
-        <circle cx="50" cy="50" r="42" />
-      </clipPath>
-      <image
-        href={animal.src}
-        x="8"
-        y="8"
-        width="84"
-        height="84"
-        preserveAspectRatio="xMidYMid meet"
-        clipPath={`url(#${clip})`}
-      />
-    </BottleTop>
+    <img
+      src={avatarSrc(avatarId)}
+      alt={animalFor(avatarId).label}
+      width={size}
+      height={size}
+      draggable={false}
+      className={`shrink-0 ${className}`}
+    />
   );
 }
 
 const loaded = new Map<string, HTMLImageElement>();
 
-/** Loads the animal pictures, so the shareable result image can draw them straight away. */
+/** Loads the animals, so the shareable result image can draw them straight away. */
 export function preloadAvatars(avatarIds: string[]): Promise<void> {
   const jobs = avatarIds.map((id) => {
-    const { src } = animalFor(id);
+    const src = avatarSrc(id);
     if (loaded.has(src)) return Promise.resolve();
     return new Promise<void>((resolve) => {
       const img = new Image();
@@ -55,8 +50,8 @@ export function preloadAvatars(avatarIds: string[]): Promise<void> {
 }
 
 /**
- * Draws the same animal onto the recap image canvas, inside a circle of the given radius.
- * Call preloadAvatars first; an animal that has not loaded shows as a plain painted top.
+ * Draws the same animal onto the recap image canvas, centred on the given point.
+ * Call preloadAvatars first; an animal that has not loaded is left out.
  */
 export function renderAvatarOnCanvas(
   ctx: CanvasRenderingContext2D,
@@ -65,24 +60,6 @@ export function renderAvatarOnCanvas(
   cy: number,
   radius: number
 ) {
-  const animal = animalFor(avatarId);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = animal.shade;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.9, 0, Math.PI * 2);
-  ctx.fillStyle = animal.paint;
-  ctx.fill();
-  ctx.clip();
-  const img = loaded.get(animal.src);
-  if (img) {
-    const box = radius * 1.8;
-    const scale = Math.min(box / img.naturalWidth, box / img.naturalHeight);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
-  }
-  ctx.restore();
+  const img = loaded.get(avatarSrc(avatarId));
+  if (img) ctx.drawImage(img, cx - radius, cy - radius, radius * 2, radius * 2);
 }
