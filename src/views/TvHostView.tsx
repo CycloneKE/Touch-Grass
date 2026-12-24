@@ -1137,7 +1137,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               {(() => {
                 const toolsExpanded = lobbyToolsOpen || aiDraftPrompts.length > 0 || Boolean(aiError);
                 const activeToolSummary = [
-                  roomState.musicTheme !== 'all' ? roomState.musicTheme : null,
+                  roomState.musicTheme === 'kenya' ? null : roomState.musicTheme === 'all' ? 'Kenyan and world music' : roomState.musicTheme,
                   roomState.musicEra !== 'all' ? roomState.musicEra : null,
                   roomState.customDeckCount > 0 ? `${roomState.customDeckCount} of your own` : null,
                 ]
@@ -1183,7 +1183,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                             }
                             className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
                           >
-                            <option value="all">Music: all styles</option>
+                            <option value="kenya">Music: Kenyan songs</option>
+                            <option value="all">Music: Kenya and the world</option>
                             {MUSIC_THEMES.map((theme) => (
                               <option key={theme} value={theme}>
                                 {theme}

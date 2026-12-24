@@ -38,7 +38,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Before smartphones, Sunday nights stopped across Kenya as contestants gambled cash prizes inside sealed Omo boxes with Regina Mutoko and Lorna Irungu.',
     swahiliCulturalNote: 'Kabla ya simu janja, Jumapili jioni Kenya nzima ilitulia kuwatazama Regina Mutoko na Lorna Irungu wakiwapima washiriki kuchagua boksi la ushindi.',
     reviewed: false,
-    reviewerNote: 'Verify Omo Pick a Box KBC hosts Regina Mutoko & Lorna Irungu.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Lorna_Irungu',
   },
   {
     id: 'pn-2',
@@ -68,7 +68,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Rukia and Rehema kept households glued to KBC every Sunday, alongside Baraza, Lindi, Master Sugu, and gatekeeper Mponda.',
     swahiliCulturalNote: 'Ugomvi wa Rukia na Rehema, pamoja na Baraza, Lindi, Master Sugu na bawabu Mponda, uliifanya "Tausi" kuwa gumzo la taifa kila Jumapili.',
     reviewed: false,
-    reviewerNote: 'Verify Tausi characters Rukia and Rehema.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001484008',
   },
   {
     id: 'pn-3',
@@ -98,7 +98,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Just hearing the opening keyboard chords makes any 90s Kenyan bar table sing the entire Blue Band margarine jingle in unison.',
     swahiliCulturalNote: 'Ukiimba tu mstari wa kwanza baa, kizazi cha miaka ya 90 humalizia wimbo wote wa Blue Band kwa sauti moja.',
     reviewed: false,
-    reviewerNote: 'Verify Blue Band 1990s Kenya jingle wording.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'pn-4',
@@ -125,10 +125,10 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     correctIndex: 0,
     answer: 'Kona Mbaya Police Station',
     swahiliAnswer: 'Kituo cha Polisi Kona Mbaya',
-    culturalNote: 'Davis Mwamburi’s Inspekta Mwala ruled Kona Mbaya alongside officers Abdi and Muliro, turning petty crime calls into Sunday comedy.',
+    culturalNote: 'Davis Mwabili’s Inspekta Mwala ruled Kona Mbaya alongside officers Abdi and Muliro, turning petty crime calls into Sunday comedy.',
     swahiliCulturalNote: 'Davis Mwamburi kama Inspekta Mwala aliongoza Kituo cha Kona Mbaya pamoja na Abdi na Muliro kwa ucheshi mkubwa.',
     reviewed: false,
-    reviewerNote: 'Verify Kona Mbaya Police Station name.',
+    reviewerNote: 'Web-checked December 2026: kenyans.co.ke/node/65306',
   },
   {
     id: 'pn-5',
@@ -138,8 +138,8 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['pub', 'squad', 'couples'],
     energies: ['chill', 'lit', 'savage'],
-    prompt: 'Which trio of comedians broke barriers on Nation TV in the late 1990s by boldly satirising President Moi and top politicians on "Redykulass"?',
-    swahiliPrompt: 'Wachekeshaji gani watatu walivunja mipaka kwenye Nation TV mwishoni mwa miaka ya 90 kwa kuwaiga viongozi wakuu kwenye kipindi cha "Redykulass"?',
+    prompt: 'Which trio of comedians broke barriers on Kenyan TV in the late 1990s by boldly satirising President Moi and top politicians on "Redykulass"?',
+    swahiliPrompt: 'Wachekeshaji gani watatu walivunja mipaka kwenye runinga za Kenya mwishoni mwa miaka ya 90 kwa kuwaiga viongozi wakuu kwenye kipindi cha "Redykulass"?',
     options: [
       'Walter Mong’are (Nyambane), Tony Njuguna & John Kiarie (KJ)',
       'Daniel Ndambuki (Churchill), Eric Omondi & Jalang’o',
@@ -155,10 +155,10 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     correctIndex: 0,
     answer: 'Walter Mong’are (Nyambane), Tony Njuguna & John Kiarie (KJ)',
     swahiliAnswer: 'Walter Mong’are (Nyambane), Tony Njuguna na John Kiarie (KJ)',
-    culturalNote: 'Coming out of Kenyatta University, Redykulass turned political parody into prime-time Kenyan television history.',
+    culturalNote: 'Redykulass turned political parody into prime-time Kenyan television history.',
     swahiliCulturalNote: 'Walioanzia Chuo Kikuu cha Kenyatta, kundi la Redykulass lilifungua ukurasa mpya wa ucheshi wa kisiasa nchini Kenya.',
     reviewed: false,
-    reviewerNote: 'Verify Redykulass founding trio.',
+    reviewerNote: 'Web-checked December 2026: thekenyatimes.com/?p=109910 and kenyans.co.ke/news/73333-where-are-they-now-retracing-redykyulass-comedians',
   },
   {
     id: 'pn-tv-1',
@@ -178,7 +178,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Baha, Govi and the gang made Machachari a family favourite on weekday evenings.',
     swahiliCulturalNote: 'Baha, Govi na wenzao walifanya Machachari kipindi pendwa cha familia.',
     reviewed: false,
-    reviewerNote: 'Verify Machachari aired on Citizen TV.',
+    reviewerNote: 'Web-checked December 2026: pulselive.co.ke/articles/entertainment/where-are-they-now-machachari-stars-and-their-current-lives-2024112213220576954',
   },
   {
     id: 'pn-tv-2',
@@ -218,7 +218,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Created by cartoonist Gado, the show turned Kenya’s top politicians into puppets.',
     swahiliCulturalNote: 'Ilianzishwa na mchoraji Gado, na iliwageuza wanasiasa wakubwa kuwa vikaragosi.',
     reviewed: false,
-    reviewerNote: 'Verify XYZ Show puppet format and Gado credit.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/The_XYZ_Show',
   },
   {
     id: 'pn-tv-4',
@@ -238,7 +238,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Young singers from across East Africa lived in an academy and the public voted every week.',
     swahiliCulturalNote: 'Waimbaji chipukizi kutoka Afrika Mashariki waliishi pamoja na umma ulipiga kura kila wiki.',
     reviewed: false,
-    reviewerNote: 'Verify Tusker Project Fame singing format.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Tusker_Project_Fame',
   },
   {
     id: 'pn-6',
@@ -250,15 +250,15 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     energies: ['chill', 'lit'],
     prompt: 'On Citizen TV’s "Tahidi High", what was Omosh’s (Joseph Kinuthia’s) official job on the school compound?',
     swahiliPrompt: 'Katika tamthilia ya "Tahidi High" kwenye Citizen TV, kazi rasmi ya Omosh (Joseph Kinuthia) shuleni ilikuwa ipi?',
-    options: ['School caretaker', 'School cook', 'School watchman', 'School driver'],
-    swahiliOptions: ['Mtunza shule', 'Mpishi wa shule', 'Mlinzi wa shule', 'Dereva wa shule'],
+    options: ['School gardener', 'School cook', 'School watchman', 'School driver'],
+    swahiliOptions: ['Mtunza bustani', 'Mpishi wa shule', 'Mlinzi wa shule', 'Dereva wa shule'],
     correctIndex: 0,
-    answer: 'School caretaker',
-    swahiliAnswer: 'Mtunza shule',
-    culturalNote: 'Every student scheme at Tahidi High somehow ran past Omosh leaning on his broom near the staffroom corridor.',
-    swahiliCulturalNote: 'Kila mpango wa wanafunzi wa Tahidi High ulikuwa ukimfikia Omosh akiwa na ufagio wake kwenye korido ya shule.',
+    answer: 'School gardener',
+    swahiliAnswer: 'Mtunza bustani',
+    culturalNote: 'Every student scheme at Tahidi High somehow ran past Omosh somewhere on the school compound.',
+    swahiliCulturalNote: 'Kila mpango wa wanafunzi wa Tahidi High ulikuwa ukimfikia Omosh mahali fulani shuleni.',
     reviewed: false,
-    reviewerNote: 'Verify Omosh role on Tahidi High.',
+    reviewerNote: 'Web-checked December 2026: businesstoday.co.ke/tahidi-high-what-the-thespians-have-been-doing',
   },
   {
     id: 'pn-7',
@@ -278,7 +278,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Papa Shirandula’s oversized suit, Wilbroda’s loud gossip, Njoroge’s scheming, and Awinja’s village arrivals became instant classics.',
     swahiliCulturalNote: 'Suti kubwa ya Papa Shirandula, kelele za Wilbroda, ujanja wa Njoroge na vituko vya Awinja vilibaki alama ya ucheshi wa Kenya.',
     reviewed: false,
-    reviewerNote: 'Verify Papa Shirandula watchman premise.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001379273',
   },
   {
     id: 'pn-8',
@@ -308,7 +308,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Lucy Wangui presided as the no-nonsense Judge while Gibson Gathu prosecuted and Ondiek, Makokha, and Alexander argued wild excuses.',
     swahiliCulturalNote: 'Lucy Wangui alikuwa Hakimu mkali huku marehemu Gibson Gathu akiwa mwendesha mashtaka dhidi ya Ondiek, Makokha na Alexander.',
     reviewed: false,
-    reviewerNote: 'Verify Lucy Wangui (Judge) and Gibson Gathu (Prosecutor).',
+    reviewerNote: 'Web-checked December 2026: sectors.kenyayearbook.go.ke/?p=1795',
   },
   {
     id: 'pn-9',
@@ -318,8 +318,8 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['pub', 'squad', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'On Saturday mornings in the 1990s, what KBC children’s programme famously entertained Kenyan kids with cartoons, games, and birthday shout-outs?',
-    swahiliPrompt: 'Jumamosi asubuhi miaka ya 90, ni kipindi gani cha watoto kwenye KBC kilichotumbuiza kwa katuni, michezo na salamu za siku ya kuzaliwa?',
+    prompt: 'Kids ran home from school to catch the cartoons on which KTN children’s programme?',
+    swahiliPrompt: 'Watoto walikimbia nyumbani kutoka shule kutazama katuni kwenye kipindi gani cha watoto cha KTN?',
     options: [
       'Club Kiboko',
       'Tinga Tinga Tales',
@@ -335,10 +335,10 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     correctIndex: 0,
     answer: 'Club Kiboko',
     swahiliAnswer: 'Club Kiboko',
-    culturalNote: 'Waking up early on Saturday to catch Club Kiboko on KBC (and later Joy Bringers on Sundays) is peak Kenyan 90s childhood.',
+    culturalNote: 'It aired on KTN in the late afternoon, right after school. The Standard Group later brought the name back as a children’s festival.',
     swahiliCulturalNote: 'Kuamka mapema Jumamosi kutazama Club Kiboko kwenye KBC ilikuwa ibada ya kila mtoto miaka ya 90.',
     reviewed: false,
-    reviewerNote: 'Verify Club Kiboko KBC Saturday kids show.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001476265/ktn-home-flashback-5-tv-shows-we-never-forget',
   },
   {
     id: 'pn-10',
@@ -368,7 +368,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Produced by Mediae, Makutano Junction wove health, farming, and civic lessons into juicy soap drama around Mabuki’s Bar and Red’s cyber café.',
     swahiliCulturalNote: 'Tamthilia ya Makutano Junction ilichanganya mafundisho ya maisha na vituko moto moto kati ya Mabuki’s Bar na saibakafe ya Red.',
     reviewed: false,
-    reviewerNote: 'Verify Mabuki’s Bar on Makutano Junction.',
+    reviewerNote: 'Partly checked December 2026: Mediae and Kenyan press coverage. The Mabuki family is confirmed; the name of the bar is not.',
   },
   {
     id: 'pn-11',
@@ -388,7 +388,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'From muddy school shorts to grass stains, Omo commercials turned laundry day into prime-time Kenyan drama.',
     swahiliCulturalNote: 'Kuanzia sare za shule zenye matope hadi madoa ya nyasi, matangazo ya Omo yalibadilisha siku ya kufua kuwa hadithi za luninga.',
     reviewed: false,
-    reviewerNote: 'Verify Omo advert slogan.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Lorna_Irungu',
   },
   {
     id: 'pn-12',
@@ -408,7 +408,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Mzee Ojwang (Benson Wanjau) and Mama Kayai (Mary Khavere) anchored Vitimbi from the late 1980s, delighting generations of Kenyan families.',
     swahiliCulturalNote: 'Mzee Ojwang (Benson Wanjau) na Mama Kayai (Mary Khavere) walishikilia bendera ya Vitimbi kwa miongo kadhaa kwenye KBC.',
     reviewed: false,
-    reviewerNote: 'Verify Mama Kayai real name Mary Khavere.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/entertainment/article/2001369563/the-untold-story-of-mary-khavere-alias-mama-kayai',
   },
 
   // ==========================================
@@ -432,7 +432,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'In the Season 1 episode "The Big Cheese", whispering "omelette du fromage" turns Dexter into an accidental overnight celebrity—until his lab self-destructs.',
     swahiliCulturalNote: 'Katika sehemu ya "The Big Cheese", neno hilo la jibini lilimfanya Dexter kuwa maarufu ghafla hadi maabara yake ilipoharibika.',
     reviewed: false,
-    reviewerNote: 'Verify Dexter episode "The Big Cheese" quote.',
+    reviewerNote: 'Web-checked December 2026: tvtropes.org/pmwiki/pmwiki.php/Recap/DextersLaboratory',
   },
   {
     id: 'pn-14',
@@ -462,7 +462,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Every creepier-than-expected Saturday afternoon episode began with "Abandoned as a pup, he was found by Muriel, who lives in the middle of Nowhere!"',
     swahiliCulturalNote: 'Townsville ni ya Powerpuff Girls, Endsville ni ya Billy & Mandy, na Porkbelly ni ya Johnny Test—Nowhere, Kansas ni nyumbani kwa Courage!',
     reviewed: false,
-    reviewerNote: 'Verify Nowhere, Kansas setting.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'pn-15',
@@ -492,7 +492,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'In McCracken’s 1992 CalArts student film, Professor Utonium accidentally spilled a can of "Whoopass" instead of Chemical X—later renamed for TV.',
     swahiliCulturalNote: 'Katika filamu yake ya chuo mwaka 1992, Chemical X iliitwa "Whoopass"—ikabadilishwa kabla ya kuonyeshwa kwenye runinga.',
     reviewed: false,
-    reviewerNote: 'Verify Powerpuff Girls original working title.',
+    reviewerNote: 'Web-checked December 2026: fatherly.com/entertainment/powerpuff-girls-retrospective-whoopass-girls',
   },
   {
     id: 'pn-16',
@@ -512,7 +512,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Heatblast, Wildmutt, Diamondhead, XLR8, Grey Matter, Four Arms, Stinkfly, Ripjaws, Upgrade, and Ghostfreak kicked off every Kenyan playground argument.',
     swahiliCulturalNote: 'Kuanzia Heatblast na Four Arms hadi XLR8 na Diamondhead—viumbe 10 wa mwanzo walizua ubishi mkali uwanjani.',
     reviewed: false,
-    reviewerNote: 'Verify original 10 aliens in Ben 10.',
+    reviewerNote: 'Web-checked December 2026: giantbomb.com/wiki/Characters/Ben_Tennyson',
   },
   {
     id: 'pn-17',
@@ -532,7 +532,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Wait for a quarter-dollar jawbreaker big enough to stretch a cartoon jaw like a bowling ball—every cul-de-sac scheme led back to the candy store.',
     swahiliCulturalNote: 'Kila ujanja wa mtaa ulikuwa na lengo moja tu: kununua pipi kubwa ya Jawbreaker!',
     reviewed: false,
-    reviewerNote: 'Verify Ed, Edd n Eddy jawbreakers.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
 
   // ==========================================
@@ -566,7 +566,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: '"Would you like AM or FMMM?!" London calling the gearshift "the PRNDL" while gripping the wheel at the Tipton Hotel remains peak Disney Channel comedy.',
     swahiliCulturalNote: '"Would you like AM or FMMM?!" London Tipton kuita gia "PRNDL" ni kati ya vipande visivyosahaulika vya Disney Channel.',
     reviewed: false,
-    reviewerNote: 'Verify London Tipton PRNDL episode.',
+    reviewerNote: 'Web-checked December 2026: cinemablend.com/television/suite-life-of-zack-and-cody-brenda-song-recalls-london-prndl-line',
   },
   {
     id: 'pn-19',
@@ -596,7 +596,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'A burrito stuffed with nacho cheese and chips—Ron’s Bueno Nacho Naco even earned Rufus the naked mole rat his favorite snack spot.',
     swahiliCulturalNote: 'Katika Bueno Nacho, Ron na panya wake Rufus waliunda Naco na kuufanya mgahawa huo sehemu yao ya kila siku.',
     reviewed: false,
-    reviewerNote: 'Verify Bueno Nacho on Kim Possible.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'pn-20',
@@ -626,7 +626,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Major Monogram admitted they picked the name solely so O.W.C.A. would exist—while Dr. Doofenshmirtz kept inventing "-inators" across Danville.',
     swahiliCulturalNote: 'Meja Monogram alikiri walichagua jina hilo makusudi, huku Dkt. Doofenshmirtz akiendelea kutengeneza mitambo yake jijini Danville.',
     reviewed: false,
-    reviewerNote: 'Verify O.W.C.A. acronym in Phineas and Ferb.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Perry_the_Platypus',
   },
   {
     id: 'pn-21',
@@ -656,7 +656,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Raven-Symoné’s psychic fashionista Raven Baxter shattered Disney’s 65-episode cap, paving the way for multi-season teen sitcoms.',
     swahiliCulturalNote: 'Tamthilia ya Raven Baxter ("That’s So Raven") ilivunja kikomo cha vipindi 65 na kufungua milango kwa misimu mirefu kwenye Disney Channel.',
     reviewed: false,
-    reviewerNote: 'Verify That’s So Raven reaching 100 episodes.',
+    reviewerNote: 'Web-checked December 2026: movieweb.com/thats-so-raven-disney-cancelled/',
   },
 
   // ==========================================
@@ -680,7 +680,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Hillenburg taught at the Orange County Marine Institute and wrote an educational comic called "The Intertidal Zone" that later inspired SpongeBob.',
     swahiliCulturalNote: 'Hillenburg alikuwa mwalimu wa viumbe vya baharini na alitumia michoro kufundishia wanafunzi kabla ya kuunda SpongeBob.',
     reviewed: false,
-    reviewerNote: 'Verify Stephen Hillenburg marine biology teacher background.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Stephen_Hillenburg',
   },
   {
     id: 'pn-23',
@@ -710,7 +710,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'And fittingly, the rival Chum Bucket across the street is shaped like a giant metal bait bucket with a clenched fist on top.',
     swahiliCulturalNote: 'Nalo duka la mpinzani wake Plankton (Chum Bucket) limeundwa kama ndoo ya chambo.',
     reviewed: false,
-    reviewerNote: 'Verify Krusty Krab lobster trap design.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'pn-24',
@@ -740,7 +740,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'After fleeing the Fire Nation, Iroh’s dream wasn’t conquest—it was brewing legendary jasmine tea in the Upper Ring of Ba Sing Se.',
     swahiliCulturalNote: 'Baada ya vita vyote, ndoto ya kweli ya Uncle Iroh ilikuwa kuendesha mgahawa wa chai uitwao The Jasmine Dragon.',
     reviewed: false,
-    reviewerNote: 'Verify Uncle Iroh Jasmine Dragon tea shop.',
+    reviewerNote: 'Web-checked December 2026: hero.fandom.com/wiki/Iroh_(Avatar)',
   },
   {
     id: 'pn-25',
@@ -770,7 +770,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Nickelodeon aired seasons 1–4 (1991–1994) of Doug before Disney bought creator Jim Jinkins’ studio Jumbo Pictures and continued it in 1996.',
     swahiliCulturalNote: 'Nickelodeon ilirusha misimu minne ya kwanza ya Doug kabla ya Disney kununua haki zake na kuendeleza kisa cha Bluffington.',
     reviewed: false,
-    reviewerNote: 'Verify Doug move from Nickelodeon to Disney.',
+    reviewerNote: 'Web-checked December 2026: wikipedia.org/wiki/Doug_(series)',
   },
   {
     id: 'pn-26',
@@ -790,7 +790,7 @@ export const PUB_NOSTALGIA_DECK: PromptItem[] = [
     culturalNote: 'Introduced in the late 1980s, the bright orange Nickelodeon blimp remains one of childhood TV’s most recognizable trophies.',
     swahiliCulturalNote: 'Puto hilo la rangi ya machungwa limebaki kuwa alama kuu ya tuzo za watoto tangu mwishoni mwa miaka ya 80.',
     reviewed: false,
-    reviewerNote: 'Verify Nickelodeon Kids Choice Awards orange blimp trophy.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
 
   // ==========================================

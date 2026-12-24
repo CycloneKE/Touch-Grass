@@ -158,7 +158,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Kilimanjaro (5,895 m) is across the border in Tanzania. Mount Kenya is Africa\'s second-highest mountain, its peak Batian reaches 5,199 m, and the country is named after it.',
     swahiliNote: 'Ulijua? Kilimanjaro (mita 5,895) uko upande wa Tanzania. Mlima Kenya ndio wa pili Afrika kwa kilele cha Batian (mita 5,199).',
-    verify: 'Verify Mount Kenya Batian height (5,199 m) and Kilimanjaro height (5,895 m).',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Mount_Kenya',
   }),
   trap({
     id: 'tw-trap-2',
@@ -171,7 +171,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Kenya owns only about 6% of Lake Victoria, since Tanzania and Uganda hold most of it. Lake Turkana, the "Jade Sea", is the world\'s largest permanent desert lake.',
     swahiliNote: 'Ulijua? Kenya inamiliki takriban asilimia 6 tu ya Ziwa Victoria. Ziwa Turkana ndilo ziwa kubwa zaidi la jangwani duniani.',
-    verify: 'Verify Kenya share of Lake Victoria (about 6%) and Turkana desert-lake claim.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Lake_Victoria and en.wikipedia.org/wiki/Lake_Turkana',
   }),
   trap({
     id: 'tw-trap-3',
@@ -184,7 +184,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? The Tana flows about 1,000 km from the Aberdares and Mount Kenya foothills to the Indian Ocean. It powers the Seven Forks dams that light up a big share of Kenya.',
     swahiliNote: 'Ulijua? Mto Tana hutiririka takriban kilomita 1,000 hadi Bahari ya Hindi na kuendesha mabwawa ya umeme ya Seven Forks.',
-    verify: 'Verify Tana length (about 1,000 km) and that it is Kenya\'s longest river.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Tana_River_(Kenya)',
   }),
   trap({
     id: 'tw-trap-4',
@@ -197,7 +197,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? The Big Five are lion, leopard, elephant, rhino and buffalo. Hunters named them as the five hardest animals to track on foot. The cheetah is the fastest land animal but is not on the list.',
     swahiliNote: 'Ulijua? Big Five ni simba, chui, tembo, kifaru na nyati. Duma ndiye mnyama mwenye kasi zaidi ardhini lakini hayumo humo.',
-    verify: 'Verify Big Five list and origin of the term.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Big_five_game',
   }),
   trap({
     id: 'tw-trap-5',
@@ -210,7 +210,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? The herds live mostly in Tanzania\'s Serengeti. They cross the Mara River into the Maasai Mara roughly between July and October, chasing the rains and fresh grass.',
     swahiliNote: 'Ulijua? Makundi mengi huishi Serengeti nchini Tanzania na huvuka Mto Mara kuingia Kenya kati ya Julai na Oktoba.',
-    verify: 'Verify typical Mara arrival window (roughly July to October).',
+    verify: 'Web-checked December 2026: asiliaafrica.com/blog/understanding-the-great-migration-a-year-round-wildlife-spectacle/',
   }),
   trap({
     id: 'tw-trap-6',
@@ -223,7 +223,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? At independence Kenyatta was Prime Minister, and the Queen was still head of state through a Governor-General. He became President when Kenya turned Republic on 12 December 1964, with Oginga Odinga as Vice President.',
     swahiliNote: 'Ulijua? Mwaka 1963 Kenyatta alikuwa Waziri Mkuu; alikuwa Rais mwaka mmoja baadaye Kenya ilipokuwa Jamhuri tarehe 12 Desemba 1964.',
-    verify: 'Verify 1963 Prime Minister role, 1964 Republic date and first Vice President.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Dominion_of_Kenya',
   }),
   trap({
     id: 'tw-trap-7',
@@ -236,7 +236,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Kenya borders exactly five countries: Uganda, Tanzania, Ethiopia, South Sudan and Somalia. Rwanda sits behind Uganda and Tanzania, so it does not touch Kenya.',
     swahiliNote: 'Ulijua? Kenya inapakana na nchi tano pekee: Uganda, Tanzania, Ethiopia, Sudan Kusini na Somalia. Rwanda iko nyuma ya Uganda na Tanzania.',
-    verify: 'Verify Kenya has five land neighbours and Rwanda is not one.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Geography_of_Kenya',
   }),
   trap({
     id: 'tw-trap-8',
@@ -249,7 +249,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Safari simply means a journey. It comes from the Arabic "safar", which is why you wish someone "safari njema" whether they are off to the Mara or just to shags.',
     swahiliNote: 'Ulijua? Neno "safari" linamaanisha mwenendo au mwendo wa kwenda mahali, kutoka neno la Kiarabu "safar".',
-    verify: 'Verify Arabic origin (safar) and common usage of "safari njema".',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Safari',
   }),
   trap({
     id: 'tw-trap-9',
@@ -262,7 +262,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Harambee is a call to pool effort. It grew into the spirit of community fundraising for schools, hospitals and even funerals. "Umoja ni nguvu" is unity is strength, and "Uhuru na Kazi" is freedom and work.',
     swahiliNote: 'Ulijua? Harambee ni mwito wa kuvuta pamoja kwa mshikamano katika kujenga shule, hospitali na jamii.',
-    verify: 'Verify literal meaning of Harambee and coat of arms wording.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Coat_of_arms_of_Kenya',
   }),
   trap({
     id: 'tw-trap-10',
@@ -273,9 +273,9 @@ export const TWIST_DECK: PromptItem[] = [
     options: ['Rotating pacemakers and a pace car helped him', 'The course was mostly downhill', 'The clock was started late', 'A strong tailwind blew all the way'],
     swahiliOptions: ['Wasaidizi wa kasi walibadilishana na gari la mwongozo lilitumika', 'Njia ilikuwa na mteremko mwingi', 'Saa ilianzishwa kwa kuchelewa', 'Upepo mkali ulimsukuma mbele'],
     correct: 0,
-    note: 'Ulijua? The run was a staged event: fresh pacemakers swapped in and out, a pace car shone a laser line on the road to guide him, and drinks were handed over on the move. Record rules do not allow any of that, so his official best at the time was 2:01:09 in Berlin in 2022.',
+    note: 'Ulijua? The run was a staged event: fresh pacemakers swapped in and out, a pace car shone a laser line on the road to guide him, and drinks were handed over on the move. Record rules do not allow any of that, so his official best at the time stayed at 2:01:39, from Berlin in 2018.',
     swahiliNote: 'Ulijua? Mbio hizo zilikuwa maalum: wakimbiaji wa kasi walibadilishana na gari lilimulika mwanga wa leza barabarani, kinyume na sheria za rekodi rasmi.',
-    verify: 'Verify the Vienna 2019 conditions and 1:59:40 time.',
+    verify: 'Web-checked December 2026: worldathletics.org/news/report/eliud-kipchoge-breaks-two-hours-vienna',
   }),
   trap({
     id: 'tw-trap-11',
@@ -288,7 +288,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Nairobi National Park opened in 1946, with lions and rhinos against a city skyline. Tsavo followed in 1948. The Maasai Mara is not even a national park: it is a national reserve run by a county government.',
     swahiliNote: 'Ulijua? Mbuga ya Taifa ya Nairobi ilifunguliwa mwaka 1946, kabla ya Tsavo (1948). Maasai Mara ni hifadhi ya kaunti, si mbuga ya taifa.',
-    verify: 'Verify 1946 opening of Nairobi National Park and 1948 Tsavo date.',
+    verify: 'Web-checked December 2026: kws.go.ke/park/nairobi-national-park/',
   }),
   trap({
     id: 'tw-trap-12',
@@ -301,7 +301,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? The 2019 census counted about 8.1 million Kikuyu, roughly 17% of Kenyans. Next came the Luhya (about 6.8 million), the Kalenjin (about 6.4 million) and the Luo (about 5.1 million).',
     swahiliNote: 'Ulijua? Sensa ya 2019 ilihesabu takriban Wakikuyu milioni 8.1, wakifuatiwa na Waluhya (milioni 6.8), Wakalenjin (milioni 6.4) na Waluo (milioni 5.1).',
-    verify: 'Verify 2019 census ethnic group figures (KNBS).',
+    verify: 'Web-checked December 2026: nation.africa/kenya/news/kenya-s-most-populous-communities-revealed-252820',
   }),
   trap({
     id: 'tw-trap-13',
@@ -314,20 +314,20 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Moi was President for about 24 years, from 1978 to 2002. Jomo Kenyatta served about 14 years, from 1964 to 1978, while Mwai Kibaki and Uhuru Kenyatta each served about ten.',
     swahiliNote: 'Ulijua? Rais Daniel arap Moi aliongoza kwa miaka 24 (1978 hadi 2002), ikilinganishwa na miaka 14 ya Kenyatta na 10 ya Kibaki na Uhuru.',
-    verify: 'Verify the terms of office of all four presidents.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Presidency_of_Daniel_arap_Moi',
   }),
   trap({
     id: 'tw-trap-14',
     tier: 'rahisi',
-    prompt: 'Uganda has the crowned crane on its flag. Which colourful bird is Kenya\'s national bird?',
-    englishPrompt: 'Uganda has the crowned crane on its flag. Which colourful bird is Kenya\'s national bird?',
-    swahiliPrompt: 'Uganda ina korongo kwenye bendera yao. Ni ndege yupi mwenye rangi za kuvutia aliye ndege wa taifa la Kenya?',
+    prompt: 'Uganda has the crowned crane on its flag. Which colourful bird do many people call Kenya\'s national bird?',
+    englishPrompt: 'Uganda has the crowned crane on its flag. Which colourful bird do many people call Kenya\'s national bird?',
+    swahiliPrompt: 'Uganda ina korongo kwenye bendera yao. Ni ndege yupi mwenye rangi za kuvutia ambaye wengi humwita ndege wa taifa la Kenya?',
     options: ['Lilac-breasted roller', 'Grey crowned crane', 'African fish eagle', 'Ostrich'],
     swahiliOptions: ['Kware wa kidari cha zambarau (Lilac-breasted roller)', 'Korongo', 'Tai wa samaki', 'Mbuni'],
     correct: 0,
-    note: 'Ulijua? The lilac-breasted roller is Kenya\'s national bird, and its feathers flash turquoise, lilac and green when it flies. The grey crowned crane is the one on Uganda\'s flag.',
-    swahiliNote: 'Ulijua? Lilac-breasted roller ndiye ndege wa taifa la Kenya akimetameta kwa rangi za buluu, zambarau na kijani anaporuka.',
-    verify: 'Verify the lilac-breasted roller as Kenya\'s national bird.',
+    note: 'Ulijua? It has never been made official, but the lilac-breasted roller is the usual answer. Its feathers flash turquoise, lilac and green when it flies. The grey crowned crane is the one on Uganda\'s flag.',
+    swahiliNote: 'Ulijua? Lilac-breasted roller hutajwa sana kama ndege wa taifa, ingawa si rasmi. Humetameta kwa rangi za buluu, zambarau na kijani anaporuka.',
+    verify: 'Partly checked December 2026: standardmedia.co.ke. The roller is widely called the national bird but has no official status, so the question says so.',
   }),
   trap({
     id: 'tw-trap-15',
@@ -340,7 +340,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Samuel Wanjiru won in an Olympic record time when he was only 21. Eliud Kipchoge, the name most people guess, won the Olympic marathon later, in 2016 and again in 2021.',
     swahiliNote: 'Ulijua? Samuel Wanjiru alishinda akiwa na miaka 21 tu mwaka 2008! Eliud Kipchoge alishinda dhahabu zake za Olimpiki 2016 na 2021.',
-    verify: 'Verify Wanjiru 2008 gold and Kipchoge golds.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Samuel_Wanjiru',
   }),
   trap({
     id: 'tw-trap-16',
@@ -353,7 +353,7 @@ export const TWIST_DECK: PromptItem[] = [
     correct: 0,
     note: 'Ulijua? Mashujaa (Heroes) Day replaced Kenyatta Day. On 20 October 1952 a State of Emergency was declared and Jomo Kenyatta and five others, the Kapenguria Six, were arrested. Today the day honours all of Kenya\'s heroes.',
     swahiliNote: 'Ulijua? Kabla ya Katiba ya 2010 ilikuwa Siku ya Kenyatta kukumbuka kukamatwa kwa Kapenguria Six tarehe 20 Oktoba 1952.',
-    verify: 'Verify pre-2010 name and 20 October 1952 events.',
+    verify: 'Web-checked December 2026: officeholidays.com/holidays/kenya/mashujaa-day',
   }),
 
   // ---------------------------------------------------------------
@@ -367,7 +367,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: false,
     note: 'Ulijua? Madaraka Day marks 1 June 1963, when Kenya won internal self-rule. Independence came on 12 December 1963, and the Republic on 12 December 1964, which is why 12 December is Jamhuri Day.',
     swahiliNote: 'Ulijua? Siku ya Madaraka (1 Juni 1963) ilikuwa mamlaka ya ndani tu; uhuru kamili ulifika tarehe 12 Desemba 1963 (Jamhuri Day).',
-    verify: 'Verify Madaraka Day (1 June 1963) and independence (12 December 1963).',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Madaraka_Day',
   }),
   myth({
     id: 'tw-myth-2',
@@ -375,9 +375,9 @@ export const TWIST_DECK: PromptItem[] = [
     statement: '"Kiswahili is an Arabic language."',
     swahiliStatement: '"Lugha ya Kiswahili ni lugha ya Kiarabu."',
     isFact: false,
-    note: 'Ulijua? Kiswahili is a Bantu language, with Bantu grammar and core words. It borrowed from Arabic (safari, kitabu), Portuguese (meza), Persian, Hindi and English because of centuries of coastal trade.',
+    note: 'Ulijua? Kiswahili is a Bantu language, with Bantu grammar and core words. It borrowed from Arabic (safari, kitabu), Portuguese (gereza, leso), Persian, Hindi and English because of centuries of coastal trade.',
     swahiliNote: 'Ulijua? Kiswahili ni lugha ya Kibantu yenye sarufi ya Kibantu, ingawa ilikopa msamiati kutoka Kiarabu, Kireno na Kihindi kupitia biashara za pwani.',
-    verify: 'Verify Bantu classification and sample loanwords.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Swahili_language',
   }),
   myth({
     id: 'tw-myth-3',
@@ -387,7 +387,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Nairobi sits at about 1 degree 17 minutes south, so it is just below the equator. The equator crosses Kenya further north, near Nanyuki.',
     swahiliNote: 'Ulijua? Nairobi iko kusini kidogo tu mwa mstari wa Ikweta unaovuka nchi karibu na Nanyuki.',
-    verify: 'Verify Nairobi latitude and equator crossing near Nanyuki.',
+    verify: 'Partly checked December 2026: en.wikipedia.org/wiki/Nairobi. The latitude itself was not found in the pages searched.',
   }),
   myth({
     id: 'tw-myth-4',
@@ -397,7 +397,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Nairobi comes from the Maasai "Enkare Nairobi", meaning the place of cool waters, after the stream beside the railway depot founded in 1899.',
     swahiliNote: 'Ulijua? Nairobi linatokana na "Enkare Nairobi", yaani mahali pa maji baridi kwa Kimaasai.',
-    verify: 'Verify Maasai origin of Nairobi.',
+    verify: 'Web-checked December 2026: nairobi.go.ke/history',
   }),
   myth({
     id: 'tw-myth-5',
@@ -407,7 +407,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Black is for the people, red for the blood shed in the struggle, green for the land and its wealth, and white for peace. The shield and crossed spears stand for defending that freedom.',
     swahiliNote: 'Ulijua? Nyeusi ni watu, nyekundu ni damu ya ukombozi, kijani ni ardhi na mali asili, na nyeupe ni amani.',
-    verify: 'Verify official flag colour meanings.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Flag_of_Kenya',
   }),
   myth({
     id: 'tw-myth-6',
@@ -417,7 +417,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Professor Wangari Maathai won it in 2004 for the Green Belt Movement, which has planted tens of millions of trees. She was the first African woman to receive the prize.',
     swahiliNote: 'Ulijua? Profesa Wangari Maathai alishinda tuzo hiyo mwaka 2004 na kuwa mwanamke wa kwanza Mwafrika kuipokea.',
-    verify: 'Verify Wangari Maathai Nobel Peace Prize (2004).',
+    verify: 'Web-checked December 2026: nobelprize.org/prizes/peace/2004/maathai/biographical',
   }),
   myth({
     id: 'tw-myth-7',
@@ -427,7 +427,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: false,
     note: 'Ulijua? The Great Rift Valley system runs thousands of kilometres, from the Jordan Valley in the Middle East all the way down to Mozambique. Kenya has a famous stretch, but it neither starts nor ends here.',
     swahiliNote: 'Ulijua? Bonde Kuu la Ufa huanza Mashariki ya Kati na kushuka hadi Msumbiji; Kenya ina sehemu maarufu tu ya bonde hilo.',
-    verify: 'Verify extent of the Great Rift Valley.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Great_Rift_Valley',
   }),
   myth({
     id: 'tw-myth-8',
@@ -435,9 +435,9 @@ export const TWIST_DECK: PromptItem[] = [
     statement: '"Mount Kenya is an extinct volcano."',
     swahiliStatement: '"Mlima Kenya ni volkano iliyokwisha (extinct volcano)."',
     isFact: true,
-    note: 'Ulijua? Mount Kenya is the worn-down remains of a volcano that stopped erupting millions of years ago. Its glaciers are shrinking fast. Its Kikuyu name, Kirinyaga, is often translated as the mountain of brightness.',
+    note: 'Ulijua? Mount Kenya is the worn-down remains of a volcano that stopped erupting millions of years ago. Its glaciers are shrinking fast. Its Kikuyu name is Kirinyaga.',
     swahiliNote: 'Ulijua? Mlima Kenya ni mabaki ya volkano iliyoacha kulipuka mamilioni ya miaka iliyopita.',
-    verify: 'Verify extinct stratovolcano status.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Mount_Kenya',
   }),
   myth({
     id: 'tw-myth-9',
@@ -447,7 +447,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: false,
     note: 'Ulijua? Kenya is one of the world\'s biggest black tea exporters, and the great majority of the crop is sold abroad through the Mombasa tea auction. Our daily chai uses only a small share.',
     swahiliNote: 'Ulijua? Asilimia kubwa sana ya chai ya Kenya huuzwa nje ya nchi kupitia mnada wa Mombasa.',
-    verify: 'Verify share of Kenyan tea exported.',
+    verify: 'Web-checked December 2026: intracen.org/es/media/6479',
   }),
   myth({
     id: 'tw-myth-10',
@@ -457,7 +457,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? The country took the mountain\'s name, which Europeans first wrote down in the 1840s, probably from the Kamba "Kiinyaa" or the Kikuyu "Kirinyaga".',
     swahiliNote: 'Ulijua? Jina Kenya lilitokana na mlima huo, labda kutokana na "Kiinyaa" kwa Kikamba au "Kirinyaga" kwa Kikikuyu.',
-    verify: 'Verify etymology of Kenya.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Mount_Kenya',
   }),
   myth({
     id: 'tw-myth-11',
@@ -467,7 +467,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Mount Kenya sits almost exactly on the equator, and its highest peaks still hold small glaciers. The biggest, the Lewis Glacier, has shrunk dramatically in the last century.',
     swahiliNote: 'Ulijua? Mlima Kenya uko karibu kabisa na Ikweta na vilele vyake bado vina barafu na theluji.',
-    verify: 'Verify Mount Kenya latitude and glaciers.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Mount_Kenya',
   }),
   myth({
     id: 'tw-myth-12',
@@ -477,7 +477,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: false,
     note: 'Ulijua? Flamingo chicks are born grey or white. They turn pink from natural pigments in the algae and tiny shrimps they eat in alkaline lakes like Nakuru, Bogoria and Elementaita. A bright pink flamingo is a well-fed flamingo.',
     swahiliNote: 'Ulijua? Vifaranga vya flamingo huzaliwa vikiwa vyeupe au vya kijivu; rangi ya waridi hutokana na mwani wanaokula ziwani.',
-    verify: 'Verify flamingo colour change from diet.',
+    verify: 'Web-checked December 2026: livescience.com/32968-why-are-flamingos-pink.html',
   }),
   myth({
     id: 'tw-myth-13',
@@ -485,9 +485,9 @@ export const TWIST_DECK: PromptItem[] = [
     statement: '"Maize, the grain behind our ugali, is originally from Africa."',
     swahiliStatement: '"Mahindi tunayotumia kupika ugali asili yake ni barani Afrika."',
     isFact: false,
-    note: 'Ulijua? Maize comes from Mexico and reached Africa in the 1500s with Portuguese traders. Older staples here were sorghum, millet and cassava, and many communities still make ugali from millet or sorghum.',
-    swahiliNote: 'Ulijua? Asili ya mahindi ni Mexico na yaliletwa Afrika miaka ya 1500; vyakula vya asili vilikuwa wimbi, mtama na mhogo.',
-    verify: 'Verify American origin of maize.',
+    note: 'Ulijua? Maize comes from Mexico and is usually said to have reached Africa in the 1500s with Portuguese traders. Older staples here were sorghum and millet, and many communities still make ugali from millet or sorghum.',
+    swahiliNote: 'Ulijua? Asili ya mahindi ni Mexico na yaliletwa Afrika miaka ya 1500; vyakula vya asili vilikuwa wimbi na mtama.',
+    verify: 'Web-checked December 2026: standardmedia.co.ke/amp/article/2001458081/maize-hybrid-and-genetic-modification',
   }),
   myth({
     id: 'tw-myth-14',
@@ -497,7 +497,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Sukuma means push and wiki means week. The cheap, filling greens help a family stretch the budget until payday.',
     swahiliNote: 'Ulijua? Mboga hizi rahisi na zinazoshibisha husaidia familia kusukuma wiki hadi siku ya mshahara.',
-    verify: 'Verify literal meaning of sukuma wiki.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Sukuma_wiki',
   }),
   myth({
     id: 'tw-myth-15',
@@ -507,7 +507,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: false,
     note: 'Ulijua? Hakuna matata is real Swahili for "there are no worries". The Kenyan band Them Mushrooms sang it in "Jambo Bwana" in the early 1980s, long before The Lion King (1994) made it world famous.',
     swahiliNote: 'Ulijua? Them Mushrooms wa Kenya waliimba "Hakuna Matata" kwenye wimbo wa Jambo Bwana mwaka 1982, miaka kumi kabla ya Lion King.',
-    verify: 'Verify Them Mushrooms Jambo Bwana (1982).',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Jambo_Bwana',
   }),
   myth({
     id: 'tw-myth-16',
@@ -517,7 +517,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? The UN Office at Nairobi, in Gigiri, is one of only four UN headquarters-level offices in the world, alongside New York, Geneva and Vienna. It is the only one in the Global South, and it hosts the UN Environment Programme.',
     swahiliNote: 'Ulijua? Ofisi ya UN iliyoko Gigiri, Nairobi ni mojawapo ya ofisi nne kuu za Umoja wa Mataifa duniani na ya pekee barani Kusini.',
-    verify: 'Verify UN Office at Nairobi status.',
+    verify: 'Web-checked December 2026: wikiwand.com/en/articles/United_Nations_Office_at_Nairobi',
   }),
   myth({
     id: 'tw-myth-17',
@@ -527,7 +527,7 @@ export const TWIST_DECK: PromptItem[] = [
     isFact: true,
     note: 'Ulijua? Kenya\'s sites include Lamu Old Town, Fort Jesus in Mombasa, Mount Kenya, Lake Turkana National Parks, the Rift Valley lakes, the Mijikenda Kaya forests and Thimlich Ohinga in Migori County.',
     swahiliNote: 'Ulijua? Maeneo hayo ni pamoja na Lamu, Ngome ya Yesu (Fort Jesus), Mlima Kenya, Turkana, maziwa ya Ufa, misitu ya Kaya na Thimlich Ohinga.',
-    verify: 'Verify Kenyan UNESCO World Heritage Sites.',
+    verify: 'Web-checked December 2026: whc.unesco.org/en/statesparties/ke',
   }),
 
   // ---------------------------------------------------------------
@@ -546,7 +546,7 @@ export const TWIST_DECK: PromptItem[] = [
     swahiliFallback: ['Mita 5,199', 'Mita 4,985', 'Mita 5,642', 'Mita 5,895'],
     note: 'Ulijua? Batian is 5,199 m and its neighbour Nelion is 5,188 m. Both need real rock climbing. Trekkers aim for Point Lenana at 4,985 m, and 5,895 m is Kilimanjaro, over in Tanzania.',
     swahiliNote: 'Ulijua? Kilele cha Batian ni mita 5,199, Nelion ni 5,188, na Point Lenana ni 4,985. Kilimanjaro kiko mita 5,895.',
-    verify: 'Verify Batian (5,199 m), Nelion (5,188 m) and Point Lenana (4,985 m).',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Mount_Kenya',
   }),
   guess({
     id: 'tw-guess-2',
@@ -560,7 +560,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? Nairobi began in 1899 as a supply camp on the Uganda Railway line from Mombasa to Lake Victoria. A few years later it replaced Mombasa as the colonial capital.',
     swahiliNote: 'Ulijua? Nairobi lilianza mwaka 1899 kama kituo cha ujenzi wa reli ya kutoka Mombasa kwenda Ziwa Victoria.',
-    verify: 'Verify 1899 founding date of Nairobi.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Uganda_Railway',
   }),
   guess({
     id: 'tw-guess-3',
@@ -573,7 +573,7 @@ export const TWIST_DECK: PromptItem[] = [
     fallback: ['472 km', '440 km', '510 km', '585 km'],
     note: 'Ulijua? The Madaraka Express line is about 472 km long. It opened for passengers on 31 May 2017, the day before Madaraka Day.',
     swahiliNote: 'Ulijua? Njia ya reli ya Madaraka Express ina urefu wa takriban kilomita 472 na ilifunguliwa Mei 31, 2017.',
-    verify: 'Verify SGR Mombasa to Nairobi length (472 km).',
+    verify: 'Web-checked December 2026: railjournal.com/regions/africa/kenya-inaugurates-standard-gauge-railway/',
   }),
   guess({
     id: 'tw-guess-4',
@@ -588,7 +588,7 @@ export const TWIST_DECK: PromptItem[] = [
     swahiliFallback: ['Milioni 47.6', 'Milioni 44.2', 'Milioni 50.1', 'Milioni 52.4'],
     note: 'Ulijua? The 2019 census counted 47.6 million Kenyans, up from about 38.6 million in 2009. Nairobi County alone had around 4.4 million people.',
     swahiliNote: 'Ulijua? Sensa ya 2019 ilihesabu Wakenya milioni 47.6, ikiongezeka kutoka milioni 38.6 mwaka 2009.',
-    verify: 'Verify 2019 census total (47,564,296).',
+    verify: 'Web-checked December 2026: kenyans.co.ke/news/49978',
   }),
   guess({
     id: 'tw-guess-5',
@@ -603,7 +603,7 @@ export const TWIST_DECK: PromptItem[] = [
     swahiliFallback: ['Mita 1,795', 'Mita 1,580', 'Mita 1,950', 'Mita 2,100'],
     note: 'Ulijua? Nairobi sits at roughly 1,795 m, which explains the chilly July evenings. Mombasa, by contrast, is right at sea level.',
     swahiliNote: 'Ulijua? Mwinuko wa mita 1,795 ndio unaofanya jioni za Julai jijini Nairobi kuwa baridi sana.',
-    verify: 'Verify Nairobi elevation (about 1,795 m).',
+    verify: 'Partly checked December 2026: en.wikipedia.org/wiki/Nairobi. Sources give between 1,661 m and 1,795 m.',
   }),
   guess({
     id: 'tw-guess-6',
@@ -617,7 +617,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? Kenya\'s first Olympic golds came in Mexico City in 1968, won by Naftali Temu (10,000 m), Kipchoge Keino (1,500 m) and Amos Biwott (steeplechase). Kenya\'s first medal of any colour was Wilson Kiprugut\'s bronze in 1964.',
     swahiliNote: 'Ulijua? Dhahabu za kwanza zilipatikana Mexico City mwaka 1968 kupitia Naftali Temu, Kipchoge Keino na Amos Biwott.',
-    verify: 'Verify 1968 Olympic gold medallists.',
+    verify: 'Web-checked December 2026: olympics.com and en.wikipedia.org/wiki/Wilson_Kiprugut',
   }),
   guess({
     id: 'tw-guess-7',
@@ -632,7 +632,7 @@ export const TWIST_DECK: PromptItem[] = [
     swahiliFallback: ['Takriban km² elfu 580', 'Takriban km² elfu 510', 'Takriban km² elfu 640', 'Takriban km² elfu 720'],
     note: 'Ulijua? Kenya covers about 580,000 square kilometres, a little bigger than mainland France. Yet a big share of it is dry country in the north and east.',
     swahiliNote: 'Ulijua? Kenya ina ukubwa wa takriban kilomita za mraba 580,000, ikiwa kubwa kidogo kuliko Ufaransa.',
-    verify: 'Verify Kenya total area.',
+    verify: 'Web-checked December 2026: cia.gov/the-world-factbook/about/archives/2023/countries/kenya',
   }),
   guess({
     id: 'tw-guess-8',
@@ -646,7 +646,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? Kenyans voted for it in a referendum on 4 August 2010, and it was promulgated on 27 August 2010 at Uhuru Park. It created the 47 counties, which started running after the 2013 election.',
     swahiliNote: 'Ulijua? Iliidhinishwa kwa kura tarehe 4 Agosti 2010 na kutangazwa Uhuru Park tarehe 27 Agosti 2010.',
-    verify: 'Verify referendum date (4 August 2010) and promulgation.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/2010_Kenyan_constitutional_referendum',
   }),
   guess({
     id: 'tw-guess-9',
@@ -660,7 +660,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? Jomo Kenyatta, born around 1897, died in Mombasa on 22 August 1978. Vice President Daniel arap Moi took over as acting President.',
     swahiliNote: 'Ulijua? Mzee Jomo Kenyatta alifariki jijini Mombasa tarehe 22 Agosti 1978, na Daniel arap Moi akachukua usukani.',
-    verify: 'Verify 22 August 1978 date.',
+    verify: 'Partly checked December 2026: en.wikipedia.org/wiki/Daniel_arap_Moi. The date is confirmed; Mombasa as the place was not found in the pages searched.',
   }),
   guess({
     id: 'tw-guess-10',
@@ -673,7 +673,7 @@ export const TWIST_DECK: PromptItem[] = [
     fallback: ['536 km', '480 km', '610 km', '680 km'],
     note: 'Ulijua? Kenya\'s coastline is about 536 km long, running from near the Somali border at Kiunga down to Vanga near Tanzania. It is home to Mombasa, Malindi, Lamu and the coral reefs.',
     swahiliNote: 'Ulijua? Pwani ya Kenya ina urefu wa takriban kilomita 536 kutoka Kiunga hadi Vanga.',
-    verify: 'Verify coastline length (about 536 km).',
+    verify: 'Web-checked December 2026: cia.gov/the-world-factbook/about/archives/2023/countries/kenya',
   }),
   guess({
     id: 'tw-guess-11',
@@ -687,7 +687,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? The railway reached Kisumu in December 1901, after about five years of building. It was nicknamed the "Lunatic Express", and the Tsavo man-eating lions attacked its workers in 1898.',
     swahiliNote: 'Ulijua? Reli hiyo ilifika Kisumu Desemba 1901 baada ya miaka mitano ya ujenzi uliokumbwa na simba wa Tsavo mwaka 1898.',
-    verify: 'Verify 1901 arrival at Kisumu.',
+    verify: 'Web-checked December 2026: en.wikipedia.org/wiki/Uganda_Railway',
   }),
   guess({
     id: 'tw-guess-12',
@@ -702,7 +702,7 @@ export const TWIST_DECK: PromptItem[] = [
     swahiliFallback: ['Wabunge 349', 'Wabunge 290', 'Wabunge 337', 'Wabunge 416'],
     note: 'Ulijua? The National Assembly has 349 members: 290 elected from constituencies, 47 women representatives from the counties, and 12 nominated members for special interests. The Senate is separate, with 67.',
     swahiliNote: 'Ulijua? Kuna wabunge 290 wa majimbo, wawakilishi wa wanawake 47 wa kaunti, na wateule 12 (jumla 349), mbali na maseneta 67.',
-    verify: 'Verify Article 97 composition (349 members).',
+    verify: 'Web-checked December 2026: parliament.go.ke/node/24154',
   }),
   guess({
     id: 'tw-guess-13',
@@ -716,7 +716,7 @@ export const TWIST_DECK: PromptItem[] = [
     scale: YEAR_SCALE,
     note: 'Ulijua? M-Pesa launched in March 2007 ("pesa" is Swahili for money) and turned Kenya into a world leader in mobile money. Today a very large share of Kenyan adults use it.',
     swahiliNote: 'Ulijua? M-Pesa ilizinduliwa Machi 2007 na kubadilisha kabisa namna Wakenya na dunia nzima wanavyotumia pesa kwa simu.',
-    verify: 'Verify March 2007 launch date.',
+    verify: 'Web-checked December 2026: vodafone.com/news/newsroom/digital-society/m-pesa-created',
   }),
 ];
 

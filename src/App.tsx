@@ -128,7 +128,7 @@ function resolveInitialRoute(): RouteState {
         occasion: 'squad',
         energy: 'lit',
         languageMix: 'english',
-        musicTheme: 'all',
+        musicTheme: 'kenya',
         musicEra: 'all',
       },
     };

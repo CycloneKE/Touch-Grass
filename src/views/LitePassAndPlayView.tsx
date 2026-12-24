@@ -72,6 +72,7 @@ import {
   FORMAT_META,
   MUSIC_ERAS,
   MUSIC_THEMES,
+  DEFAULT_MUSIC_THEME,
   TIER_POINTS,
   normalizeLanguageMix,
   type BluffOptionPublic,
@@ -255,7 +256,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [languageMix, setLanguageMix] = useState<LanguageMix>(
     normalizeLanguageMix(saved?.languageMix ?? initialConfig.languageMix)
   );
-  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? 'all');
+  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? DEFAULT_MUSIC_THEME);
   const [musicEra, setMusicEra] = useState<MusicEraFilter>(saved?.musicEra ?? initialConfig.musicEra ?? 'all');
   const [liveSongs, setLiveSongs] = useState<SongCatalogItem[] | undefined>(undefined);
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
@@ -1031,7 +1032,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
                 className="min-h-[40px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
               >
-                <option value="all">Music: Mix everything</option>
+                <option value="kenya">Music: Kenyan songs</option>
+                <option value="all">Music: Kenya and the world</option>
                 {MUSIC_THEMES.map((theme) => (
                   <option key={theme} value={theme}>
                     {theme}

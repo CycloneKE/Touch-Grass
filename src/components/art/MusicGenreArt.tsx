@@ -18,6 +18,7 @@ const THEME_ALT: Record<MusicTheme, string> = {
   'Sheng Hip-Hop': 'Illustrated Sheng Hip-Hop soundcard with retro boombox and studio microphone',
   Kapuka: 'Illustrated Kapuka soundcard with twin turntables and golden synth pulses',
   'Benga and Ohangla': 'Illustrated Benga and Ohangla soundcard with electric acoustic guitar strings and traditional drum',
+  'Kenya by Region': 'Illustrated soundcard of Kenya from the coast to Mount Kenya, with a dhow, the mountain and a drum',
   'Kenyan Love Songs': 'Illustrated Kenyan Love Songs soundcard with acoustic guitar, heart, and desert rose petals',
   Gospel: 'Illustrated Gospel soundcard with joyful choir robes and radiant golden light beams',
   'Bongo Flava': 'Illustrated Bongo Flava soundcard with coastal palm silhouette and ocean drums',
@@ -102,6 +103,20 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
           <rect x="98" y="52" width="54" height="10" rx="3" fill="#e09f3e" stroke="#13110f" strokeWidth="2.5" />
           <polygon points="154,28 192,36 186,80 158,84" fill="#2d936c" stroke="#13110f" strokeWidth="3" />
           <path d="M158 34 L184 74 M186 38 L160 76" stroke="#f6f2ea" strokeWidth="2" />
+        </g>
+      )}
+
+      {safeTheme === 'Kenya by Region' && (
+        <g>
+          {/* Coast dhow, Mount Kenya, drum */}
+          <path d="M14 82 Q28 76 42 82 T70 82" fill="none" stroke="#1b9aaa" strokeWidth="4" strokeLinecap="round" />
+          <polygon points="22,68 64,68 56,78 30,78" fill="#f26419" stroke="#13110f" strokeWidth="2.5" />
+          <polygon points="42,24 42,64 68,64" fill="#f6f2ea" stroke="#13110f" strokeWidth="2.5" />
+          <polygon points="74,82 110,28 146,82" fill="#2d936c" stroke="#13110f" strokeWidth="3" />
+          <polygon points="110,28 98,46 106,43 111,49 116,43 122,46" fill="#f6f2ea" stroke="#13110f" strokeWidth="2" />
+          <polygon points="156,40 200,40 192,82 164,82" fill="#c83e37" stroke="#13110f" strokeWidth="3" />
+          <ellipse cx="178" cy="40" rx="22" ry="7" fill="#e09f3e" stroke="#13110f" strokeWidth="2.5" />
+          <path d="M160 48 L172 80 L178 48 L184 80 L196 48" fill="none" stroke="#f6f2ea" strokeWidth="2" />
         </g>
       )}
 
