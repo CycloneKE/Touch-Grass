@@ -11,6 +11,7 @@ import {
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks.ts';
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
+import { normalizeEventName, normalizeFormats } from '../shared/events.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songWording } from '../shared/musicCatalog.ts';
 import {
   buildFriendCode,
@@ -62,6 +63,7 @@ import {
   type QuestionReportRecord,
   type RoundRevealSummary,
   type SongCatalogItem,
+  type RoundFormat,
 } from '../shared/types.ts';
 
 export function validateContributorContact(raw: string): {
@@ -137,6 +139,9 @@ interface InternalRoom {
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;
   packId: PackId;
+  /** The host's own choice of categories. When set, it takes the place of the pack. */
+  formats: RoundFormat[] | null;
+  eventName: string;
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
@@ -385,6 +390,8 @@ export class GameEngine {
     musicTheme?: MusicThemeFilter;
     musicEra?: MusicEraFilter;
     packId?: PackId | string;
+    formats?: unknown;
+    eventName?: unknown;
     totalRounds?: number;
   }): { code: string; hostSecret: string } {
     const code = generateRoomCode(this.rooms);
@@ -414,6 +421,8 @@ export class GameEngine {
       musicTheme,
       musicEra,
       packId,
+      formats: normalizeFormats(params?.formats),
+      eventName: normalizeEventName(params?.eventName),
       totalRounds,
       roundIndex: 0,
       phase: 'LOBBY',
@@ -1097,6 +1106,8 @@ export class GameEngine {
               ? (msg.musicEra as MusicEraFilter)
               : 'all';
         }
+        const formats = normalizeFormats(msg.formats);
+        if (formats) room.formats = formats;
         if (typeof msg.totalRounds === 'number') {
           room.totalRounds = Math.min(Math.max(msg.totalRounds, 3), 12);
         }
@@ -1653,7 +1664,7 @@ export class GameEngine {
     room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
-    const packTakesRiddles = getCuratedPackMeta(room.packId).formats.includes('kitendawili');
+    const packTakesRiddles = (room.formats ?? getCuratedPackMeta(room.packId).formats).includes('kitendawili');
     const approvedRiddles = packTakesRiddles
       ? this.communityRiddles.filter((cr) => cr.status === 'approved')
       : [];
@@ -1686,6 +1697,7 @@ export class GameEngine {
       musicEra: room.musicEra,
       songCatalog: this.songs,
       countyFacts: this.countyFacts,
+      formats: room.formats,
       packItems: room.packId !== 'all_star' ? getPackPrompts(room.packId) : undefined,
       recentIds: this.recentPromptIds,
     });
@@ -2194,6 +2206,9 @@ export class GameEngine {
       languageMix: room.languageMix,
       musicTheme: room.musicTheme,
       musicEra: room.musicEra,
+      packId: room.packId,
+      formats: room.formats,
+      eventName: room.eventName,
       totalRounds: room.deck.length > 0 ? room.deck.length : room.totalRounds,
       roundIndex: room.roundIndex,
       phase: room.phase,

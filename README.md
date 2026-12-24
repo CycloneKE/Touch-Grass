@@ -29,6 +29,14 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
+### Events and categories
+
+"Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. Rounds are shared evenly between the chosen categories, whatever their size. Categories can still be changed in the lobby before the game starts.
+
+An event can be saved to use again. It stays on that device, or with the host's account when they are signed in and the database is connected (`FIREBASE_SERVICE_ACCOUNT_JSON`).
+
+To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself. `test/events.test.ts` checks that every event can fill its game.
+
 ### Close choices, bluffing, puzzles and music history
 
 Wrong answers should make people argue. County questions offer neighbouring counties, listed in `src/shared/countyChoices.ts`; where a neighbour would also be right, the choices there are picked by hand. `test/choices.test.ts` checks this.

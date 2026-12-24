@@ -16,6 +16,7 @@ import {
   type OccasionType,
   type PlayMode,
   type PromptItem,
+  type RoundFormat,
   type SongCatalogItem,
 } from './types';
 
@@ -2835,6 +2836,8 @@ export function buildCuratedDeck(params: {
   countyFacts?: CountyFactItem[];
   /** Optional curated/offline pack items to build this game exclusively from. */
   packItems?: PromptItem[];
+  /** The host's own choice of categories. Takes the place of a pack, and only these are played. */
+  formats?: RoundFormat[] | null;
   /** Ids dealt in recent games. They are held back unless nothing fresh is left. */
   recentIds?: Iterable<string>;
 }): PromptItem[] {
@@ -2847,7 +2850,8 @@ export function buildCuratedDeck(params: {
   }
   const enabledFormatSet = new Set(enabledFormats);
 
-  const hasCustomPack = Array.isArray(params.packItems) && params.packItems.length > 0;
+  const mix = params.formats && params.formats.length > 0 ? new Set(params.formats) : null;
+  const hasCustomPack = !mix && Array.isArray(params.packItems) && params.packItems.length > 0;
   const activeSongs = filterSongCatalog(
     params.songCatalog ?? MUSIC_CATALOG,
     params.musicTheme ?? DEFAULT_MUSIC_THEME,
@@ -2859,8 +2863,20 @@ export function buildCuratedDeck(params: {
   // Packs carry every song, so the music setting has to be applied to them here.
   const activeSongIds = new Set(activeSongs.map((song) => song.id));
 
-  const pool = hasCustomPack
-    ? [...allExtras, ...params.packItems!].filter((item) => {
+  const everything = () => [
+    ...allExtras,
+    ...CURATED_DECK,
+    ...PUB_NOSTALGIA_DECK,
+    ...SPORTS_CLASSICS_DECK,
+    ...TWIST_DECK,
+    ...EXTRA_DECKS,
+    ...musicPrompts,
+    ...countyPrompts,
+  ];
+
+  const pool = mix || hasCustomPack
+    ? (mix ? everything() : [...allExtras, ...params.packItems!]).filter((item) => {
+        if (mix && !item.isAiGenerated && !mix.has(item.format)) return false;
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
@@ -2873,16 +2889,7 @@ export function buildCuratedDeck(params: {
         }
         return true;
       })
-    : [
-        ...allExtras,
-        ...CURATED_DECK,
-        ...PUB_NOSTALGIA_DECK,
-        ...SPORTS_CLASSICS_DECK,
-        ...TWIST_DECK,
-        ...EXTRA_DECKS,
-        ...musicPrompts,
-        ...countyPrompts,
-      ].filter((item) => {
+    : everything().filter((item) => {
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
         if (!item.modes.includes(params.mode)) return false;
@@ -2920,11 +2927,14 @@ export function buildCuratedDeck(params: {
   };
 
   // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
-  pickItem((it) => it.format === 'icebreaker');
-  pickItem((it) => it.format === 'name_the_jam');
+  // (A host's own mix has no favourites: every chosen category gets the same chance.)
+  if (!mix) {
+    pickItem((it) => it.format === 'icebreaker');
+    pickItem((it) => it.format === 'name_the_jam');
+  }
 
   // Pub nights and big rooms always get a throwback question and a photo to shout at.
-  if (params.occasion === 'pub' || params.mode === 'big_room') {
+  if (!mix && (params.occasion === 'pub' || params.mode === 'big_room')) {
     pickItem((it) => it.format === 'pub_nostalgia');
     pickItem((it) => it.format === 'guess_reference');
   }
@@ -2936,6 +2946,26 @@ export function buildCuratedDeck(params: {
       usedIds.add(aiItem.id);
       usedFormats.add(aiItem.format);
       selected.push(aiItem);
+    }
+  }
+
+  // A host's own mix: share the rounds out evenly between the chosen categories, in random
+  // order, so one with 200 questions does not crowd out one with 20.
+  if (mix) {
+    const played = new Map<PromptItem['format'], number>();
+    for (const it of selected) played.set(it.format, (played.get(it.format) ?? 0) + 1);
+    let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
+    let left = [...mix];
+    while (selected.length < params.totalRounds && left.length > 0) {
+      const fewest = Math.min(...left.map((f) => played.get(f) ?? 0));
+      const next = left.filter((f) => (played.get(f) ?? 0) === fewest);
+      const format = next[Math.floor(Math.random() * next.length)];
+      const easy = easyLeft > 0 && format !== 'icebreaker'
+        ? pickItem((it) => it.format === format && it.tier === 'rahisi' && !recent.has(it.id))
+        : null;
+      if (easy) easyLeft -= 1;
+      if (easy ?? pickItem((it) => it.format === format)) played.set(format, fewest + 1);
+      else left = left.filter((f) => f !== format);
     }
   }
 
