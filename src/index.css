@@ -1,71 +1,261 @@
 @import "tailwindcss";
 
+/*
+ * THE LOOK, IN ONE PLACE
+ *
+ * Frosted glass panels over coloured light. The light is the mood of the round: cool teal for
+ * riddles, red and orange for speed rounds, plum for bluffing (see src/shared/moods.ts).
+ * Yellow is kept for the main button and the room code, so the next step is always obvious.
+ *
+ * Screens never name a colour directly. They use the words below:
+ *   bg-panel   a sheet of glass          bg-well    a recessed area inside it
+ *   bg-raised  a brighter control        bg-pick    the chosen option
+ *   text-fg, text-soft, text-muted       main, secondary and quiet text
+ */
 @theme {
-  --color-canvas: #13110f;
-  --color-surface: #201d1a;
-  --color-surface-elevated: #2a2622;
-  --color-ink: #f6f2ea;
-  --color-muted: #a89f91;
-  --color-gold: #e09f3e;
-  --color-emerald: #2d936c;
-  --color-crimson: #c83e37;
-  --color-flame: #f26419;
-  --color-ocean: #1b9aaa;
-  --color-amber: #ebb156;
+  --color-gold: #ffc53d;
+  --color-gold-hi: #ffd56b;
+  --color-leaf: #0f7f5a;
+  --color-leaf-hi: #12936a;
+  --color-tomato: #cf3338;
+  --color-sky: #2563c9;
+  --color-hot: #ff9a52;
+  --color-ink: #1a1420;
+  --color-paper: #ffffff;
 
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-ground: #10182a;
+  --color-well: rgb(255 255 255 / 0.08);
+  --color-raised: rgb(255 255 255 / 0.17);
+  --color-pick: rgb(255 197 61 / 0.24);
+  --color-fg: #ffffff;
+  --color-soft: rgb(255 255 255 / 0.93);
+  --color-muted: rgb(255 255 255 / 0.84);
+  --color-accent: #ffce5c;
+  --color-good: #86f2bd;
+  --color-bad: #ffb9b0;
+  --color-info: #b3d6ff;
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.7rem;
+  --radius-xl: 0.95rem;
+  --radius-2xl: 1.35rem;
+  --radius-3xl: 1.75rem;
+
+  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-sans: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-mono: "Archivo", system-ui, sans-serif;
+}
+
+/* Registered as colours so that one mood fades into the next. Values come from src/lib/mood.ts. */
+@property --mood-base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b1a2e;
+}
+@property --mood-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0663f;
+}
+@property --mood-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c6ea4;
+}
+@property --mood-c {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2a541;
 }
 
 :root {
-  --background: #13110f;
-  --surface: #201d1a;
-  --surface-elevated: #2a2622;
-  --border-hairline: rgba(246, 242, 234, 0.1);
-  --ink: #f6f2ea;
-  --muted: #a89f91;
-  --primary: #e09f3e;
-  --primary-ink: #13110f;
-  --emerald: #2d936c;
-  --crimson: #c83e37;
+  color-scheme: dark;
+  transition:
+    --mood-base 900ms ease,
+    --mood-a 900ms ease,
+    --mood-b 900ms ease,
+    --mood-c 900ms ease;
+}
+
+.mood-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The same light, also used by full-screen covers such as the round title. */
+.mood-backdrop,
+.mood-curtain {
+  background:
+    radial-gradient(70vmax 55vmax at 100% 0%, color-mix(in srgb, var(--mood-b) 62%, transparent), transparent 72%),
+    radial-gradient(75vmax 55vmax at 0% 100%, color-mix(in srgb, var(--mood-a) 58%, transparent), transparent 70%),
+    var(--mood-base);
+}
+/* Clear-edged discs of light: glass only reads as glass when something sharp turns soft behind it. */
+.mood-orb {
+  position: absolute;
+  border-radius: 50%;
+}
+.mood-orb-a {
+  width: 46vmax;
+  height: 46vmax;
+  right: -13vmax;
+  bottom: -17vmax;
+  background: linear-gradient(150deg, var(--mood-a), color-mix(in srgb, var(--mood-a) 15%, var(--mood-base)) 78%);
+  opacity: 0.6;
+}
+.mood-orb-b {
+  width: 30vmax;
+  height: 30vmax;
+  left: -9vmax;
+  top: -8vmax;
+  background: linear-gradient(200deg, var(--mood-b), color-mix(in srgb, var(--mood-b) 15%, var(--mood-base)) 82%);
+  opacity: 0.62;
+}
+.mood-orb-c {
+  width: 13vmax;
+  height: 13vmax;
+  left: 38vmax;
+  bottom: -5vmax;
+  background: linear-gradient(140deg, var(--mood-c), color-mix(in srgb, var(--mood-a) 55%, var(--mood-base)));
+  opacity: 0.44;
+}
+
+@layer components {
+  /*
+   * A sheet of frosted glass. The tint underneath keeps white text readable over the brightest
+   * light. The blur sits on a pseudo-element because a blur on the panel itself would trap any
+   * full-screen dialog opened from inside it.
+   */
+  .bg-panel {
+    position: relative;
+    isolation: isolate;
+    color: var(--color-fg);
+    background-origin: border-box;
+    background-color: color-mix(in srgb, var(--mood-base) 60%, transparent);
+    background-image: linear-gradient(160deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08) 45%, rgb(255 255 255 / 0.13));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.2),
+      inset 0 1px 0 rgb(255 255 255 / 0.36),
+      0 0.9rem 1.5rem -1.1rem rgb(0 0 0 / 0.6);
+  }
+  .bg-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    -webkit-backdrop-filter: blur(28px) saturate(1.3);
+    backdrop-filter: blur(28px) saturate(1.3);
+  }
+  /* Glass inside glass is a recessed area, not a second sheet. */
+  .bg-panel .bg-panel {
+    background-color: var(--color-well);
+    background-image: none;
+    box-shadow: none;
+  }
+  .bg-panel .bg-panel::before {
+    display: none;
+  }
+
+  /* A bar that stays at the top while the page scrolls under it. */
+  .bg-bar {
+    background-color: color-mix(in srgb, var(--mood-base) 78%, transparent);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  /* Dialogs cover a busy screen, so their glass is nearly solid. */
+  .fixed .bg-panel:not(.bg-panel .bg-panel) {
+    background-color: color-mix(in srgb, var(--mood-base) 90%, transparent);
+  }
+
+  /* The stand for a round's photograph, lit by that round's own mood. */
+  .mood-card {
+    background:
+      radial-gradient(75% 95% at 78% 8%, var(--mood-b), transparent 75%),
+      radial-gradient(85% 100% at 12% 100%, var(--mood-a), transparent 78%),
+      color-mix(in srgb, var(--mood-base) 68%, var(--mood-a));
+  }
+}
+
+/* People who ask their device for less transparency get solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  .bg-panel,
+  .bg-bar {
+    background-color: var(--mood-base);
+  }
+  .bg-panel::before {
+    display: none;
+  }
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--background);
-    color: var(--ink);
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    color: var(--color-fg);
+    font-family: var(--font-sans);
     min-height: 100%;
     overflow-x: hidden;
   }
 
+  /* Only the page itself is painted, so the backdrop can sit between it and the screen. */
+  html {
+    background-color: var(--mood-base);
+  }
+
+  option {
+    background-color: var(--color-ground);
+  }
+
   h1,
   h2,
-  h3,
-  .font-display {
-    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  h3 {
     text-wrap: balance;
   }
 
+  /* Titles: the wide cut of the same typeface used for questions. */
+  .font-display {
+    font-weight: 800 !important;
+    font-stretch: 116%;
+    letter-spacing: -0.025em;
+  }
+
+  /* Questions and answers: heavy but narrow, so long ones stay easy to read. */
+  .font-question {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-stretch: 88%;
+    letter-spacing: -0.012em;
+  }
+
   .font-mono-tabular {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Coloured buttons: a soft light along the top edge and a glow of their own colour. */
+  button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip) {
+    background-image: linear-gradient(rgb(255 255 255 / 0.22), transparent 55%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 0.6rem 1.4rem -0.6rem rgb(0 0 0 / 0.55);
+  }
+  button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip):active {
+    background-image: none;
+    box-shadow: inset 0 0.15rem 0.3rem rgb(0 0 0 / 0.25);
+  }
+
+  ::selection {
+    background: #ffc53d;
+    color: #1a1420;
   }
 }
 
 /* TV overscan safe-zone margin for 3-meter living room legibility */
 .tv-safe-zone {
   padding: clamp(1rem, 3vw, 2.75rem);
-}
-
-/* Subtle Kanga geometric border motif (SVG pattern) */
-.kanga-divider {
-  height: 10px;
-  width: 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 L10 0 L20 5 L10 10 Z M20 5 L30 0 L40 5 L30 10 Z' fill='none' stroke='%23e09f3e' stroke-opacity='0.28' stroke-width='1'/%3E%3Ccircle cx='10' cy='5' r='1.3' fill='%23e09f3e' fill-opacity='0.4'/%3E%3Ccircle cx='30' cy='5' r='1.3' fill='%23e09f3e' fill-opacity='0.4'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
 }
 
 @keyframes tvRoundIntroFade {
@@ -83,18 +273,8 @@
   animation: tvRoundIntroFade 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes leaderAuraPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(224, 159, 62, 0.32), 0 12px 32px -12px rgba(224, 159, 62, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(224, 159, 62, 0.14), 0 14px 40px -8px rgba(224, 159, 62, 0.45);
-  }
-}
-
 .leader-pulse-glow {
-  animation: leaderAuraPulse 2.1s ease-in-out infinite;
+  box-shadow: 0 0 0 0.2rem #ffc53d;
 }
 
 @keyframes scorePopIn {
@@ -116,363 +296,26 @@
   animation: scorePopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes crownFloat {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-    filter: drop-shadow(0 2px 6px rgba(224, 159, 62, 0.45));
-  }
-  25% {
-    transform: translateY(-6px) rotate(-3deg);
-    filter: drop-shadow(0 6px 12px rgba(235, 177, 86, 0.65));
-  }
-  50% {
-    transform: translateY(-2px) rotate(0deg);
-    filter: drop-shadow(0 4px 10px rgba(224, 159, 62, 0.55));
-  }
-  75% {
-    transform: translateY(-7px) rotate(3deg);
-    filter: drop-shadow(0 8px 14px rgba(235, 177, 86, 0.7));
-  }
-}
-
-.crown-float-anim {
-  animation: crownFloat 2.8s ease-in-out infinite;
-  will-change: transform, filter;
-}
-
-@keyframes goldenWinnerAura {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(224, 159, 62, 0.45),
-      0 0 18px 2px rgba(224, 159, 62, 0.28),
-      0 14px 36px -10px rgba(235, 177, 86, 0.35);
-  }
-  50% {
-    box-shadow:
-      0 0 0 4px rgba(235, 177, 86, 0.32),
-      0 0 32px 8px rgba(224, 159, 62, 0.48),
-      0 18px 46px -8px rgba(235, 177, 86, 0.55);
-  }
-}
-
 .winner-golden-aura {
-  animation: goldenWinnerAura 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 0.2rem #ffc53d;
 }
 
-@keyframes ambiance-drift {
+@keyframes loaderHop {
   0%,
+  45%,
   100% {
-    transform: translate3d(-4%, -2%, 0) scale(1);
-    opacity: 0.42;
-  }
-  50% {
-    transform: translate3d(4%, 3%, 0) scale(1.08);
-    opacity: 0.62;
-  }
-}
-
-.ambiance-orb-primary {
-  animation: ambiance-drift 18s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.ambiance-orb-secondary {
-  animation: ambiance-drift 23s ease-in-out infinite reverse;
-  will-change: transform, opacity;
-}
-
-@keyframes logoTilePop {
-  0% {
-    opacity: 0;
-    transform: scale(0.76);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes logoBladeGrowLeft {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.04) rotate(-18deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scaleY(1.06) rotate(4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1) rotate(0deg);
-  }
-}
-
-@keyframes logoBladeGrowRight {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.04) rotate(18deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scaleY(1.06) rotate(-4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1) rotate(0deg);
-  }
-}
-
-@keyframes logoBladeGrowCenter {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.03);
-  }
-  62% {
-    opacity: 1;
-    transform: scaleY(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-}
-
-@keyframes logoBladeSwayLeft {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-5.5deg);
-  }
-}
-
-@keyframes logoBladeSwayRight {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-@keyframes logoBladeSwayCenter {
-  0%,
-  100% {
-    transform: rotate(-2deg);
-  }
-  50% {
-    transform: rotate(3.2deg);
-  }
-}
-
-@keyframes logoBladeGust {
-  0% {
-    transform: rotate(0deg) scaleY(1);
-  }
-  20% {
-    transform: rotate(11deg) scaleY(0.92);
-  }
-  44% {
-    transform: rotate(-8deg) scaleY(1.05);
-  }
-  68% {
-    transform: rotate(4.5deg) scaleY(0.98);
-  }
-  86% {
-    transform: rotate(-2deg) scaleY(1.01);
-  }
-  100% {
-    transform: rotate(0deg) scaleY(1);
-  }
-}
-
-@keyframes logoSunRise {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.4);
-  }
-  65% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes logoSunHalo {
-  0% {
-    opacity: 0;
-    transform: scale(0.75);
-  }
-  30% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.8);
-  }
-}
-
-@keyframes logoSunRipple {
-  0% {
-    opacity: 0.65;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(3.8);
-  }
-}
-
-@keyframes logoWordmarkRise {
-  0% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  100% {
-    opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes loaderSweep {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(250%);
+  20% {
+    transform: translateY(-1.1rem);
   }
 }
 
-.tg-logo-tile {
-  transform-box: view-box;
-  transform-origin: 32px 32px;
-  animation: logoTilePop 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.tg-logo-blade-left-grow {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeGrowLeft 1250ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
-}
-
-.tg-logo-blade-left-sway {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeSwayLeft 5400ms ease-in-out 1500ms infinite;
-}
-
-.tg-logo-blade-right-grow {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeGrowRight 1250ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
-}
-
-.tg-logo-blade-right-sway {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeSwayRight 5900ms ease-in-out 1680ms infinite;
-}
-
-.tg-logo-blade-center-grow {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeGrowCenter 1400ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
-}
-
-.tg-logo-blade-center-sway {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeSwayCenter 5000ms ease-in-out 1950ms infinite;
-}
-
-.tg-logo-blade-gust-left {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeGust 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.tg-logo-blade-gust-right {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeGust 1250ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
-}
-
-.tg-logo-blade-gust-center {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeGust 1050ms cubic-bezier(0.22, 1, 0.36, 1) 35ms both;
-}
-
-.tg-logo-sun {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunRise 1300ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
-}
-
-.tg-logo-sun-halo {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunHalo 3200ms cubic-bezier(0.16, 1, 0.3, 1) 1400ms infinite;
-}
-
-.tg-logo-sun-ripple {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunRipple 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.tg-logo-wordmark {
-  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 950ms both;
-}
-
-.tg-logo-subline {
-  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 1280ms both;
-}
-
-.tg-loader-bar {
-  animation: loaderSweep 2600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform;
+.loader-top {
+  animation: loaderHop 1100ms cubic-bezier(0.3, 0, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambiance-orb-primary,
-  .ambiance-orb-secondary,
-  .tg-logo-tile,
-  .tg-logo-blade-left-grow,
-  .tg-logo-blade-left-sway,
-  .tg-logo-blade-right-grow,
-  .tg-logo-blade-right-sway,
-  .tg-logo-blade-center-grow,
-  .tg-logo-blade-center-sway,
-  .tg-logo-blade-gust-left,
-  .tg-logo-blade-gust-right,
-  .tg-logo-blade-gust-center,
-  .tg-logo-sun,
-  .tg-logo-sun-halo,
-  .tg-logo-sun-ripple,
-  .tg-logo-wordmark,
-  .tg-logo-subline,
-  .tg-loader-bar {
-    animation: none !important;
-  }
-  .ambiance-orb-primary,
-  .ambiance-orb-secondary {
-    opacity: 0.25 !important;
-  }
-  .tg-logo-sun-halo {
-    opacity: 0 !important;
-  }
   *,
   *::before,
   *::after {
@@ -485,14 +328,89 @@
 
 /*
  * TV remote highlight. On the host screen the D-pad moves focus from button to
- * button, so the focused one needs to be obvious from across a room: a thick
- * light outline with a gap, never a faint glow.
+ * button, so the focused one must be obvious from across a room: a thick blue ring
+ * with a white edge, which stands out on every mood, on glass and
+ * around yellow buttons alike. "data-tv-editing" marks a field that is being typed in.
  */
-.tv-root :is(button, select, input, a, [tabindex]):focus-visible {
-  outline: 0.25rem solid #f6f2ea;
-  outline-offset: 0.2rem;
-  box-shadow: none;
+.tv-root :is(button, select, input, textarea, a, [tabindex]):focus-visible {
+  outline: 0.3rem solid #ffffff;
+  outline-offset: 0.3rem;
+  box-shadow: 0 0 0 0.3rem #1f5fc4;
+  position: relative;
+  z-index: 5;
 }
-.tv-root :is(button, select, input, a, [tabindex]):focus:not(:focus-visible) {
+.tv-root .bg-panel :is(button, select, input, textarea, a, [tabindex]):focus-visible {
+  outline-color: #ffffff;
+  box-shadow: 0 0 0 0.3rem #1f5fc4;
+}
+.tv-root :is(input, textarea, select)[data-tv-editing="true"] {
+  background-color: rgb(255 197 61 / 0.35);
+}
+.tv-root :is(button, select, input, textarea, a, [tabindex]):focus:not(:focus-visible) {
   outline: none;
+}
+
+/* Kenyan rear number plate, used for the room code. All sizes follow the font size. */
+.number-plate {
+  display: inline-block;
+  padding: 0.07em;
+  border-radius: 0.13em;
+  background: #ffc53d;
+  color: #1a1420;
+  line-height: 1;
+  box-shadow: 0 0.05em 0 rgb(0 0 0 / 0.4);
+}
+.number-plate-face {
+  display: block;
+  padding: 0.12em 0.22em 0.1em 0.34em;
+  border: 0.045em solid #1a1420;
+  border-radius: 0.08em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+}
+input.number-plate-input {
+  background: #ffc53d;
+  color: #1a1420;
+  border: 0.18rem solid #1a1420;
+  outline: 0.28rem solid #ffc53d;
+  outline-offset: 0;
+  border-radius: 0.3rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+input.number-plate-input::placeholder {
+  color: rgb(26 20 32 / 0.32);
+}
+input.number-plate-input:focus-visible {
+  box-shadow: 0 0 0 0.5rem #1f5fc4;
+}
+
+/* The TV and phones drawn around the screenshots on the home page. */
+.device-tv {
+  padding: 0.5rem 0.5rem 0.8rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, #3a4254, #090c13 25%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 2.2rem 4rem -1.2rem rgb(0 0 0 / 0.8);
+}
+.device-phone {
+  padding: 0.3rem;
+  border-radius: 1.3rem;
+  background: linear-gradient(145deg, #4b5468, #0a0d14 30%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 1.5rem 2.5rem -0.7rem rgb(0 0 0 / 0.8);
+}
+
+/* Objects cut out of photographs sit just above the painted card. */
+.cutout {
+  filter: drop-shadow(0 0.3rem 0.35rem rgb(0 0 0 / 0.28));
 }

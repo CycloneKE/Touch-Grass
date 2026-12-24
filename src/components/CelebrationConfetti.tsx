@@ -18,7 +18,7 @@ interface Particle {
   shape: 'rect' | 'diamond';
 }
 
-const PALETTE = ['#e09f3e', '#2d936c', '#f26419', '#1b9aaa', '#f6f2ea'];
+const PALETTE = ['#ffc629', '#d9342b', '#1f5fc4', '#ee6c1a', '#fffdf7'];
 
 export function CelebrationConfetti({
   variant = 'scoreboard',

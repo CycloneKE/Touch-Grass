@@ -2739,7 +2739,7 @@ export function formatPromptCulturalNote(item: PromptItem, mix: LanguageMix): st
 }
 
 const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'think_twice', 'bluff_facts'],
+  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'think_twice', 'bluff_facts', 'guess_reference'],
   squad: [
     'icebreaker',
     'name_the_jam',
@@ -2751,9 +2751,11 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'county_clash',
     'una_uhakika',
     'music_history',
+    'roots',
     'think_twice',
     'bluff_facts',
     'pub_nostalgia',
+    'guess_reference',
   ],
   big_room: [
     'icebreaker',
@@ -2766,9 +2768,11 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'county_clash',
     'una_uhakika',
     'music_history',
+    'roots',
     'think_twice',
     'bluff_facts',
     'pub_nostalgia',
+    'guess_reference',
   ],
 };
 
@@ -2860,6 +2864,13 @@ export function buildCuratedDeck(params: {
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
+        // Group votes need a group, and questions about a partner are for couples only.
+        // Couples may still get group dares and choices, which work for two.
+        if (item.format === 'icebreaker') {
+          return params.mode === 'couples'
+            ? item.icebreakerSubType !== 'most_likely'
+            : item.modes.includes(params.mode);
+        }
         return true;
       })
     : [
@@ -2912,13 +2923,10 @@ export function buildCuratedDeck(params: {
   pickItem((it) => it.format === 'icebreaker');
   pickItem((it) => it.format === 'name_the_jam');
 
-  // If the group picked Pub Quiz occasion, guarantee a Pub Nostalgia showdown too!
-  // Prefer visual/tile-reveal nostalgia items when available so pub nights always get an art round.
+  // Pub nights and big rooms always get a throwback question and a photo to shout at.
   if (params.occasion === 'pub' || params.mode === 'big_room') {
-    const pickedVisual = pickItem((it) => it.format === 'pub_nostalgia' && Boolean(it.nostalgiaArtId));
-    if (!pickedVisual) {
-      pickItem((it) => it.format === 'pub_nostalgia');
-    }
+    pickItem((it) => it.format === 'pub_nostalgia');
+    pickItem((it) => it.format === 'guess_reference');
   }
 
   // 2. Include any custom AI prompts without repeating formats prematurely
@@ -2935,6 +2943,17 @@ export function buildCuratedDeck(params: {
   if (difficulty === 'mixed') {
     for (let left = Math.max(1, Math.round(params.totalRounds / 7)); left > 0 && selected.length < params.totalRounds; left--) {
       if (!pickItem((it) => it.tier === 'rahisi' && !recent.has(it.id) && !usedFormats.has(it.format))) break;
+    }
+  }
+
+  // A longer game gets one question that goes quiet or proud and one that gets a laugh, so the
+  // room does not stay on one note. The difficulty setting still decides which are allowed.
+  if (params.totalRounds >= 5) {
+    const allowed = (it: PromptItem) =>
+      TIER_PULL[difficulty][it.tier] > -200 && !recent.has(it.id) && !usedFormats.has(it.format);
+    for (const moods of [['moving', 'proud'], ['funny']]) {
+      if (selected.length >= params.totalRounds) break;
+      pickItem((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it));
     }
   }
 
@@ -2975,7 +2994,9 @@ export function buildCuratedDeck(params: {
     .map((x) => x.item);
   while (remaining.length > 0) {
     const lastFmt = ordered[ordered.length - 1]?.format;
-    const diffIdx = remaining.findIndex((it) => it.format !== lastFmt);
+    const lastMood = ordered[ordered.length - 1]?.mood;
+    const freshIdx = remaining.findIndex((it) => it.format !== lastFmt && (!lastMood || it.mood !== lastMood));
+    const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => it.format !== lastFmt);
     const idx = diffIdx >= 0 ? diffIdx : 0;
     ordered.push(remaining.splice(idx, 1)[0]);
   }

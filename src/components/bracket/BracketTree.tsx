@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Crown, Play, RotateCcw, Trophy } from 'lucide-react';
+import { Crown, Play, RotateCcw, Trophy } from '../icons';
 import {
   getRoundLabel,
   getRoundLabelSw,
@@ -90,32 +90,32 @@ function MatchNodeCard({
     <div
       className={`rounded-2xl border transition-colors ${
         isLive
-          ? 'bg-[#2a241c] border-[#e09f3e]'
+          ? 'bg-pick border-accent'
           : isReady
-            ? 'bg-[#201d1a] border-[#e09f3e]/55 hover:border-[#e09f3e]'
+            ? 'bg-panel border-accent/55 hover:border-accent'
             : isFinal && isCompleted
-              ? 'bg-[#252019] border-[#e09f3e]/70'
+              ? 'bg-raised border-accent/70'
               : isBye
-                ? 'bg-[#1a1714] border-[#f6f2ea]/8 opacity-75'
-                : 'bg-[#201d1a]/85 border-[#f6f2ea]/10'
+                ? 'bg-panel border-fg/8 opacity-75'
+                : 'bg-panel border-fg/10'
       }`}
     >
       {/* Quiet metadata line */}
-      <div className="px-3.5 pt-2.5 pb-1 flex items-center justify-between gap-2 text-[11px] text-[#a89f91]">
+      <div className="px-3.5 pt-2.5 pb-1 flex items-center justify-between gap-2 text-[11px] text-muted">
         <span className="font-mono-tabular whitespace-nowrap">
           {match.isThirdPlace ? '3rd Place' : `M${match.roundIdx + 1}.${match.slotIdx + 1}`}
         </span>
         <span
           className={`font-semibold whitespace-nowrap ${
             isLive
-              ? 'text-[#e09f3e]'
+              ? 'text-accent'
               : isUpset
-                ? 'text-[#e09f3e]'
+                ? 'text-accent'
                 : isCompleted
-                  ? 'text-[#2d936c]'
+                  ? 'text-good'
                   : isReady
-                    ? 'text-[#e09f3e]'
-                    : 'text-[#a89f91]'
+                    ? 'text-accent'
+                    : 'text-muted'
           }`}
         >
           {statusText}
@@ -133,58 +133,58 @@ function MatchNodeCard({
       >
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[11px] font-mono-tabular text-[#a89f91] shrink-0">
+            <span className="w-5 text-[11px] font-mono-tabular text-muted shrink-0">
               {match.teamA ? `#${match.teamA.seed}` : '–'}
             </span>
             <span
               className={`text-sm font-semibold truncate ${
                 isTeamAWinner
-                  ? 'text-[#e09f3e]'
+                  ? 'text-accent'
                   : match.teamA
-                    ? 'text-[#f6f2ea]'
-                    : 'text-[#a89f91]/60'
+                    ? 'text-fg'
+                    : 'text-muted/60'
               }`}
             >
               {match.teamA ? match.teamA.name : isBye ? 'BYE' : 'TBD'}
             </span>
             {isFinal && isTeamAWinner && (
-              <Crown className="w-3.5 h-3.5 text-[#e09f3e] shrink-0" aria-hidden="true" />
+              <Crown className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
             )}
           </div>
           <span
             className={`font-mono-tabular text-sm font-bold shrink-0 ${
-              isTeamAWinner ? 'text-[#e09f3e]' : 'text-[#a89f91]'
+              isTeamAWinner ? 'text-accent' : 'text-muted'
             }`}
           >
             {isCompleted || isLive ? match.scoreA : ''}
           </span>
         </div>
 
-        <div className="h-px bg-[#f6f2ea]/8" />
+        <div className="h-px bg-fg/8" />
 
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[11px] font-mono-tabular text-[#a89f91] shrink-0">
+            <span className="w-5 text-[11px] font-mono-tabular text-muted shrink-0">
               {match.teamB ? `#${match.teamB.seed}` : '–'}
             </span>
             <span
               className={`text-sm font-semibold truncate ${
                 isTeamBWinner
-                  ? 'text-[#e09f3e]'
+                  ? 'text-accent'
                   : match.teamB
-                    ? 'text-[#f6f2ea]'
-                    : 'text-[#a89f91]/60'
+                    ? 'text-fg'
+                    : 'text-muted/60'
               }`}
             >
               {match.teamB ? match.teamB.name : isBye ? 'BYE' : 'TBD'}
             </span>
             {isFinal && isTeamBWinner && (
-              <Crown className="w-3.5 h-3.5 text-[#e09f3e] shrink-0" aria-hidden="true" />
+              <Crown className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
             )}
           </div>
           <span
             className={`font-mono-tabular text-sm font-bold shrink-0 ${
-              isTeamBWinner ? 'text-[#e09f3e]' : 'text-[#a89f91]'
+              isTeamBWinner ? 'text-accent' : 'text-muted'
             }`}
           >
             {isCompleted || isLive ? match.scoreB : ''}
@@ -194,12 +194,12 @@ function MatchNodeCard({
 
       {/* Bottom Action Footer (only when interactive) */}
       {(isReady || isCompleted) && (
-        <div className="px-3.5 pb-2.5 pt-1 border-t border-[#f6f2ea]/8 flex items-center justify-between gap-2">
+        <div className="px-3.5 pb-2.5 pt-1 border-t border-fg/8 flex items-center justify-between gap-2">
           {isReady ? (
             <button
               type="button"
               onClick={() => onSelectMatch(match)}
-              className="w-full min-h-[40px] rounded-xl bg-[#e09f3e]/15 hover:bg-[#e09f3e] text-[#e09f3e] hover:text-[#13110f] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="w-full min-h-[40px] rounded-xl bg-pick hover:bg-gold text-accent hover:text-ink text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               {actionText}
@@ -208,7 +208,7 @@ function MatchNodeCard({
             <button
               type="button"
               onClick={() => onReopenMatch(match.id)}
-              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 whitespace-nowrap"
+              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               {reopenText}
@@ -252,7 +252,7 @@ export function BracketTree({
   return (
     <div className="space-y-4">
       {/* Mobile Round Switcher */}
-      <div className="flex md:hidden items-center gap-1 p-1 rounded-xl bg-[#201d1a] overflow-x-auto">
+      <div className="flex md:hidden items-center gap-1 p-1 rounded-xl bg-panel overflow-x-auto">
         {rounds.map((round) => (
           <button
             key={round.rIdx}
@@ -260,8 +260,8 @@ export function BracketTree({
             onClick={() => setMobileRoundIdx(round.rIdx)}
             className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 flex-1 transition-colors ${
               safeMobileIdx === round.rIdx
-                ? 'bg-[#e09f3e] text-[#13110f]'
-                : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                ? 'bg-gold text-ink'
+                : 'text-muted hover:text-fg'
             }`}
           >
             {round.label}
@@ -283,7 +283,7 @@ export function BracketTree({
         ))}
         {thirdPlaceMatch && safeMobileIdx === totalRounds - 1 && (
           <div className="pt-3 space-y-2">
-            <p className="text-xs font-semibold text-[#a89f91]">
+            <p className="text-xs font-semibold text-muted">
               {localeMode === 'swahili' ? 'Mshindi wa 3' : '3rd-Place Playoff'}
             </p>
             <MatchNodeCard
@@ -316,10 +316,10 @@ export function BracketTree({
               <div key={round.rIdx} className="flex flex-col">
                 {/* Round Header */}
                 <div className="px-3 pb-3 flex items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#f6f2ea] whitespace-nowrap">
+                  <h3 className="text-sm font-bold text-fg whitespace-nowrap">
                     {round.label}
                   </h3>
-                  <span className="text-xs font-mono-tabular text-[#a89f91] whitespace-nowrap">
+                  <span className="text-xs font-mono-tabular text-muted whitespace-nowrap">
                     {completedCount}/{round.matches.length}
                   </span>
                 </div>
@@ -339,7 +339,7 @@ export function BracketTree({
                         {hasPrev && (
                           <span
                             aria-hidden="true"
-                            className="absolute left-0 top-1/2 w-4 h-px bg-[#f6f2ea]/18"
+                            className="absolute left-0 top-1/2 w-4 h-px bg-fg/18"
                           />
                         )}
 
@@ -358,11 +358,11 @@ export function BracketTree({
                           <>
                             <span
                               aria-hidden="true"
-                              className="absolute right-0 top-1/2 w-4 h-px bg-[#f6f2ea]/18"
+                              className="absolute right-0 top-1/2 w-4 h-px bg-fg/18"
                             />
                             <span
                               aria-hidden="true"
-                              className={`absolute right-0 w-px bg-[#f6f2ea]/18 ${
+                              className={`absolute right-0 w-px bg-fg/18 ${
                                 isTopOfPair ? 'top-1/2 bottom-0' : 'top-0 bottom-1/2'
                               }`}
                             />
@@ -379,10 +379,10 @@ export function BracketTree({
 
         {/* Separate 3rd-Place Playoff below Grand Final */}
         {thirdPlaceMatch && (
-          <div className="mt-4 pt-4 border-t border-[#f6f2ea]/10 flex justify-end px-4">
+          <div className="mt-4 pt-4 border-t border-fg/10 flex justify-end px-4">
             <div className="w-full max-w-[260px] space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#a89f91]">
-                <Trophy className="w-3.5 h-3.5 text-[#e09f3e]" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <Trophy className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                 <span>{localeMode === 'swahili' ? 'Mshindi wa 3' : '3rd-Place Playoff'}</span>
               </div>
               <MatchNodeCard

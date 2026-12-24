@@ -12,7 +12,7 @@ import {
   Save,
   ShieldCheck,
   XCircle,
-} from 'lucide-react';
+} from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 import { MultilingualCatalogPanel } from '../components/admin/MultilingualCatalogPanel';
 import { HostAccountsPanel } from '../components/admin/HostAccountsPanel';
@@ -487,24 +487,24 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col">
-      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-[#f6f2ea]/10">
+    <div className="min-h-screen text-fg flex flex-col">
+      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
         <div className="flex items-center gap-3">
           <button
             onClick={onExitHome}
-            className="min-h-[42px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5"
+            className="min-h-[42px] px-3 rounded-xl bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Home
           </button>
           <BrandLogo size="sm" />
-          <span className="text-sm font-medium text-[#a89f91] hidden sm:inline">Admin Moderation</span>
+          <span className="text-sm font-medium text-muted hidden sm:inline">Admin Moderation</span>
           {!statusLoading && persistenceConnected !== null && (
             <span
               className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                 persistenceConnected
-                  ? 'bg-[#2d936c]/15 border-[#2d936c]/50 text-[#2d936c]'
-                  : 'bg-[#c83e37]/15 border-[#c83e37]/50 text-[#e09f3e]'
+                  ? 'bg-leaf/15 border-good/50 text-good'
+                  : 'bg-tomato/15 border-bad/50 text-accent'
               }`}
             >
               {persistenceConnected ? 'Connected' : 'Fallback'}
@@ -514,14 +514,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
 
         {token && (
           <div className="flex items-center gap-3">
-            <div className="flex items-center bg-[#201d1a] border border-[#f6f2ea]/10 rounded-xl p-1 text-xs">
+            <div className="flex items-center bg-panel rounded-xl p-1 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab('riddles')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   activeTab === 'riddles'
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 Riddles &amp; Reports ({pendingRiddles.length})
@@ -534,8 +534,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   activeTab === 'content'
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 Content Review
@@ -545,8 +545,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 onClick={() => setActiveTab('multilingual')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   activeTab === 'multilingual'
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 Multilingual Catalog
@@ -556,8 +556,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 onClick={() => setActiveTab('hosts')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   activeTab === 'hosts'
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 Hosts
@@ -565,7 +565,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
             </div>
             <button
               onClick={handleLogout}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 rounded-xl bg-panel text-xs font-semibold text-muted hover:text-fg flex items-center gap-1.5"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -578,9 +578,9 @@ export function AdminView({ onExitHome }: AdminViewProps) {
         {!statusLoading && persistenceConnected === false && (
           <div
             role="status"
-            className="mb-6 p-4 rounded-2xl bg-[#c83e37]/15 border border-[#c83e37]/50 flex items-center gap-3 text-sm text-[#f6f2ea]"
+            className="mb-6 p-4 rounded-2xl bg-tomato/15 border border-bad/50 flex items-center gap-3 text-sm text-fg"
           >
-            <AlertTriangle className="w-5 h-5 text-[#e09f3e] shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-accent shrink-0" />
             <span className="font-medium">
               Persistence not connected, data will be lost on restart.
             </span>
@@ -588,30 +588,30 @@ export function AdminView({ onExitHome }: AdminViewProps) {
         )}
 
         {!token ? (
-          <div className="max-w-md mx-auto bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 sm:p-8 space-y-5 mt-8">
-            <div className="flex items-center gap-2 text-[#e09f3e] text-xs font-semibold">
+          <div className="max-w-md mx-auto bg-panel rounded-2xl p-6 sm:p-8 space-y-5 mt-8">
+            <div className="flex items-center gap-2 text-accent text-xs font-semibold">
               <Lock className="w-4 h-4" />
               <span>Protected Moderation Area</span>
             </div>
 
             {statusLoading ? (
-              <p className="text-xs text-[#a89f91]">Checking server status...</p>
+              <p className="text-xs text-muted">Checking server status...</p>
             ) : !envConfigured ? (
               <div className="space-y-3" role="status">
-                <h1 className="text-2xl font-bold font-display">Admin Disabled</h1>
-                <p className="text-sm text-[#e09f3e] font-medium">
+                <h1 className="text-2xl font-display">Admin Disabled</h1>
+                <p className="text-sm text-accent font-medium">
                   Admin is disabled until ADMIN_PASSWORD is configured.
                 </p>
-                <p className="text-xs text-[#a89f91] leading-relaxed">
-                  Set the <code className="text-[#f6f2ea]">ADMIN_PASSWORD</code> environment secret
+                <p className="text-xs text-muted leading-relaxed">
+                  Set the <code className="text-fg">ADMIN_PASSWORD</code> environment secret
                   on the server and reload to unlock moderation and content review.
                 </p>
               </div>
             ) : (
               <>
                 <div className="space-y-1.5">
-                  <h1 className="text-2xl font-bold font-display">Admin Sign-In</h1>
-                  <p className="text-xs text-[#a89f91] leading-relaxed">
+                  <h1 className="text-2xl font-display">Admin Sign-In</h1>
+                  <p className="text-xs text-muted leading-relaxed">
                     Enter the ADMIN_PASSWORD configured in your environment to review pending
                     riddles, flagged questions, and catalog facts.
                   </p>
@@ -619,7 +619,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
 
                 <form onSubmit={handleAuthSubmit} className="space-y-4">
                   <div>
-                    <label htmlFor="admin-password" className="block text-xs text-[#a89f91] mb-1.5">
+                    <label htmlFor="admin-password" className="block text-xs text-muted mb-1.5">
                       Admin Password
                     </label>
                     <input
@@ -629,12 +629,12 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter password"
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   {authError && (
-                    <p className="text-xs text-[#c83e37] font-medium" role="alert">
+                    <p className="text-xs text-bad font-medium" role="alert">
                       {authError}
                     </p>
                   )}
@@ -642,7 +642,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                   <button
                     type="submit"
                     disabled={submittingAuth}
-                    className="w-full min-h-[46px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-sm hover:bg-[#ebb156] disabled:opacity-50"
+                    className="w-full min-h-[46px] rounded-xl bg-gold text-ink font-bold text-sm hover:bg-gold-hi disabled:opacity-50"
                   >
                     {submittingAuth ? 'Verifying...' : 'Unlock Moderation Console'}
                   </button>
@@ -652,27 +652,27 @@ export function AdminView({ onExitHome }: AdminViewProps) {
           </div>
         ) : activeTab === 'riddles' ? (
           <div className="space-y-10">
-            {dataError && <p className="text-sm text-[#c83e37]">{dataError}</p>}
+            {dataError && <p className="text-sm text-bad">{dataError}</p>}
 
             {/* Pending Community Riddles */}
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#e09f3e]" />
-                  <h1 className="text-2xl font-bold font-display">
+                  <ShieldCheck className="w-5 h-5 text-accent" />
+                  <h1 className="text-2xl font-display">
                     Pending Community Riddles ({pendingRiddles.length})
                   </h1>
                 </div>
                 <button
                   onClick={() => loadOverview(token)}
-                  className="text-xs text-[#e09f3e] hover:underline"
+                  className="text-xs text-accent hover:underline"
                 >
                   Refresh
                 </button>
               </div>
 
               {pendingRiddles.length === 0 ? (
-                <div className="p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm text-[#a89f91]">
+                <div className="p-6 rounded-2xl bg-panel text-sm text-muted">
                   No pending riddles in queue right now.
                 </div>
               ) : (
@@ -689,38 +689,38 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     return (
                       <div
                         key={item.id}
-                        className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/35 space-y-4"
+                        className="p-5 rounded-2xl bg-panel space-y-4"
                       >
                         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                           <div className="space-y-1.5 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-semibold text-[#f6f2ea]">
+                              <span className="font-semibold text-fg">
                                 {item.authorName} · {item.county}
                               </span>
                               {item.originCommunity && (
-                                <span className="px-2 py-0.5 rounded bg-[#13110f] border border-[#f6f2ea]/15 text-[#a89f91]">
+                                <span className="px-2 py-0.5 rounded bg-well border border-fg/15 text-muted">
                                   Origin: {item.originCommunity}
                                 </span>
                               )}
                               {contrib?.trustLevel === 'trusted' && (
-                                <span className="px-2 py-0.5 rounded bg-[#2d936c]/20 border border-[#2d936c]/50 text-[#2d936c] font-semibold flex items-center gap-1">
+                                <span className="px-2 py-0.5 rounded bg-leaf/20 border border-good/50 text-good font-semibold flex items-center gap-1">
                                   <Award className="w-3 h-3" />
                                   Trusted Contributor
                                 </span>
                               )}
                               {contrib?.trustLevel === 'banned' && (
-                                <span className="px-2 py-0.5 rounded bg-[#c83e37]/20 border border-[#c83e37]/50 text-[#c83e37] font-semibold">
+                                <span className="px-2 py-0.5 rounded bg-tomato/20 border border-bad/50 text-bad font-semibold">
                                   Banned
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-base font-semibold text-[#f6f2ea]">{item.riddle}</p>
-                            <p className="text-sm text-[#2d936c] font-medium">
+                            <p className="text-base font-semibold text-fg">{item.riddle}</p>
+                            <p className="text-sm text-good font-medium">
                               Answer: {item.answer}
                             </p>
 
-                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#a89f91]">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                               {item.sourceTeacher && (
                                 <span>Source / Teacher: {item.sourceTeacher}</span>
                               )}
@@ -733,7 +733,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             </div>
 
                             {item.duplicateWarning && (
-                              <div className="mt-2 p-2.5 rounded-xl bg-[#e09f3e]/15 border border-[#e09f3e]/40 text-xs text-[#e09f3e] flex items-start gap-2">
+                              <div className="mt-2 p-2.5 rounded-xl bg-pick border border-accent/40 text-xs text-accent flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                                 <span>Possible duplicate: {item.duplicateWarning}</span>
                               </div>
@@ -743,14 +743,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               onClick={() => handleModerateRiddle(item.id, 'approve')}
-                              className="min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
+                              className="min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Approve
                             </button>
                             <button
                               onClick={() => handleModerateRiddle(item.id, 'reject')}
-                              className="min-h-[40px] px-4 rounded-xl bg-[#c83e37]/20 border border-[#c83e37]/50 text-[#f6f2ea] text-xs font-bold flex items-center gap-1.5 hover:bg-[#c83e37]/30"
+                              className="min-h-[40px] px-4 rounded-xl bg-tomato/20 border border-bad/50 text-fg text-xs font-bold flex items-center gap-1.5 hover:bg-tomato/30"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               Reject
@@ -759,20 +759,20 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         </div>
 
                         {contrib && draft && (
-                          <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-3 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[#a89f91]">
+                          <div className="pt-3 border-t border-fg/10 space-y-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-muted">
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                                 <span>
                                   Private Contact:{' '}
-                                  <strong className="text-[#f6f2ea]">{contrib.contact}</strong>
+                                  <strong className="text-fg">{contrib.contact}</strong>
                                 </span>
                                 <span className="font-mono-tabular">
                                   History: {contrib.stats.totalSubmitted} submitted ·{' '}
-                                  <span className="text-[#2d936c]">
+                                  <span className="text-good">
                                     {contrib.stats.approvedCount} approved
                                   </span>{' '}
                                   ·{' '}
-                                  <span className="text-[#c83e37]">
+                                  <span className="text-bad">
                                     {contrib.stats.rejectedCount} rejected
                                   </span>{' '}
                                   · {contrib.stats.reportsCount} reports
@@ -790,8 +790,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                 }
                                 className={`min-h-[32px] px-3 rounded-lg border font-semibold flex items-center gap-1.5 ${
                                   contrib.trustLevel === 'banned'
-                                    ? 'bg-[#2a2622] border-[#f6f2ea]/20 text-[#f6f2ea]'
-                                    : 'bg-[#c83e37]/15 border-[#c83e37]/40 text-[#c83e37] hover:bg-[#c83e37]/25'
+                                    ? 'bg-raised border-fg/20 text-fg'
+                                    : 'bg-tomato/15 border-bad/40 text-bad hover:bg-tomato/25'
                                 }`}
                               >
                                 <Ban className="w-3.5 h-3.5" />
@@ -802,7 +802,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             </div>
 
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                              <label className="flex items-center gap-2 text-[#f6f2ea] shrink-0 cursor-pointer">
+                              <label className="flex items-center gap-2 text-fg shrink-0 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={draft.contactedVerified}
@@ -815,7 +815,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                       },
                                     }))
                                   }
-                                  className="h-4 w-4 accent-[#2d936c]"
+                                  className="h-4 w-4 accent-good"
                                 />
                                 <span>Contacted / verified</span>
                               </label>
@@ -833,14 +833,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                   }))
                                 }
                                 placeholder="Internal moderator notes (never shown publicly)..."
-                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-well border border-fg/15 text-xs text-fg"
                               />
 
                               <button
                                 type="button"
                                 disabled={savingContributorId === contrib.id}
                                 onClick={() => handleSaveContributorNotes(contrib.id)}
-                                className="min-h-[36px] px-3.5 rounded-lg bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] flex items-center gap-1.5 shrink-0"
+                                className="min-h-[36px] px-3.5 rounded-lg bg-raised border border-fg/15 text-xs font-semibold text-fg flex items-center gap-1.5 shrink-0"
                               >
                                 <Save className="w-3.5 h-3.5" />
                                 Save notes
@@ -856,32 +856,32 @@ export function AdminView({ onExitHome }: AdminViewProps) {
 
               {reviewedRiddles.length > 0 && (
                 <div className="pt-2 space-y-2">
-                  <h2 className="text-xs font-semibold text-[#a89f91]">
+                  <h2 className="text-xs font-semibold text-muted">
                     Previously Reviewed ({reviewedRiddles.length})
                   </h2>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {reviewedRiddles.map((item) => (
                       <div
                         key={item.id}
-                        className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1.5"
+                        className="p-4 rounded-xl bg-panel space-y-1.5"
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-[#a89f91]">
+                          <span className="text-muted">
                             {item.authorName} · {item.county}
                             {item.contributor?.trustLevel === 'trusted' ? ' · Trusted' : ''}
                           </span>
                           <span
                             className={`font-semibold capitalize ${
-                              item.status === 'approved' ? 'text-[#2d936c]' : 'text-[#c83e37]'
+                              item.status === 'approved' ? 'text-good' : 'text-bad'
                             }`}
                           >
                             {item.status}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-[#f6f2ea]">{item.riddle}</p>
-                        <p className="text-xs text-[#a89f91]">Answer: {item.answer}</p>
+                        <p className="text-sm font-medium text-fg">{item.riddle}</p>
+                        <p className="text-xs text-muted">Answer: {item.answer}</p>
                         {item.contributor && (
-                          <div className="flex items-center justify-between pt-1 text-[11px] text-[#a89f91]">
+                          <div className="flex items-center justify-between pt-1 text-[11px] text-muted">
                             <span>
                               Contact: {item.contributor.contact} (
                               {item.contributor.stats.approvedCount}✓/{item.contributor.stats.rejectedCount}✗)
@@ -894,7 +894,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                   item.contributor!.trustLevel === 'banned'
                                 )
                               }
-                              className="text-[#c83e37] hover:underline"
+                              className="text-bad hover:underline"
                             >
                               {item.contributor.trustLevel === 'banned' ? 'Unban' : 'Ban'}
                             </button>
@@ -907,19 +907,18 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               )}
             </section>
 
-            <div className="kanga-divider" />
 
             {/* Flagged Questions Reports */}
             <section className="space-y-4">
               <div className="flex items-center gap-2">
-                <Flag className="w-5 h-5 text-[#c83e37]" />
-                <h2 className="text-2xl font-bold font-display">
+                <Flag className="w-5 h-5 text-bad" />
+                <h2 className="text-2xl font-display">
                   Flagged Questions ({openReports.length} open)
                 </h2>
               </div>
 
               {reports.length === 0 ? (
-                <div className="p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm text-[#a89f91]">
+                <div className="p-6 rounded-2xl bg-panel text-sm text-muted">
                   No question reports logged yet.
                 </div>
               ) : (
@@ -927,31 +926,31 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                   {[...openReports, ...resolvedReports].map((rep) => (
                     <div
                       key={rep.id}
-                      className={`p-5 rounded-2xl bg-[#201d1a] border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                        rep.status === 'open' ? 'border-[#c83e37]/40' : 'border-[#f6f2ea]/10 opacity-70'
+                      className={`p-5 rounded-2xl bg-panel border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                        rep.status === 'open' ? 'border-bad/40' : 'border-fg/10 opacity-70'
                       }`}
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-[#e09f3e] font-mono-tabular">
+                        <div className="flex items-center gap-2 text-xs text-accent font-mono-tabular">
                           <span>ID: {rep.questionId}</span>
                           <span>·</span>
                           <span>{rep.format}</span>
                           <span>·</span>
                           <span>{rep.source === 'tv_host' ? 'TV Reveal' : 'Pass & Play'}</span>
                         </div>
-                        <p className="text-sm font-semibold text-[#f6f2ea]">{rep.promptText}</p>
-                        <p className="text-xs text-[#c83e37] font-medium">Reason: {rep.reason}</p>
+                        <p className="text-sm font-semibold text-fg">{rep.promptText}</p>
+                        <p className="text-xs text-bad font-medium">Reason: {rep.reason}</p>
                       </div>
 
                       {rep.status === 'open' ? (
                         <button
                           onClick={() => handleResolveReport(rep.id)}
-                          className="min-h-[38px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] shrink-0"
+                          className="min-h-[38px] px-4 rounded-xl bg-raised border border-fg/15 text-xs font-semibold text-fg shrink-0"
                         >
                           Mark Resolved
                         </button>
                       ) : (
-                        <span className="text-xs text-[#2d936c] font-semibold shrink-0">
+                        <span className="text-xs text-good font-semibold shrink-0">
                           Resolved
                         </span>
                       )}
@@ -974,70 +973,70 @@ export function AdminView({ onExitHome }: AdminViewProps) {
         ) : (
           /* CONTENT REVIEW TAB */
           <div className="space-y-6">
-            {dataError && <p className="text-sm text-[#c83e37]">{dataError}</p>}
+            {dataError && <p className="text-sm text-bad">{dataError}</p>}
 
             {!contentData ? (
-              <div className="p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm text-[#a89f91]">
+              <div className="p-6 rounded-2xl bg-panel text-sm text-muted">
                 Loading songs and county fact sheet...
               </div>
             ) : (
               <>
                 <div className="grid sm:grid-cols-4 gap-3">
-                  <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-                    <p className="text-xs text-[#a89f91]">Name the Jam Catalog</p>
-                    <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea]">
+                  <div className="p-4 rounded-2xl bg-panel">
+                    <p className="text-xs text-muted">Name the Jam Catalog</p>
+                    <p className="text-2xl font-bold font-mono-tabular text-fg">
                       {contentData.summary.totalSongs} songs
                     </p>
-                    <p className="text-xs text-[#e09f3e]">
+                    <p className="text-xs text-accent">
                       {contentData.summary.reviewedSongs} reviewed
                     </p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-                    <p className="text-xs text-[#a89f91]">County Clash Fact Sheet</p>
-                    <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea]">
+                  <div className="p-4 rounded-2xl bg-panel">
+                    <p className="text-xs text-muted">County Clash Fact Sheet</p>
+                    <p className="text-2xl font-bold font-mono-tabular text-fg">
                       {contentData.summary.totalCountyFacts} facts
                     </p>
-                    <p className="text-xs text-[#2d936c]">
+                    <p className="text-xs text-good">
                       {contentData.summary.uniqueCounties} counties covered
                     </p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-                    <p className="text-xs text-[#a89f91]">County Facts Reviewed</p>
-                    <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea]">
+                  <div className="p-4 rounded-2xl bg-panel">
+                    <p className="text-xs text-muted">County Facts Reviewed</p>
+                    <p className="text-2xl font-bold font-mono-tabular text-fg">
                       {contentData.summary.reviewedCountyFacts} /{' '}
                       {contentData.summary.totalCountyFacts}
                     </p>
-                    <p className="text-xs text-[#a89f91]">Source + confidence tracked</p>
+                    <p className="text-xs text-muted">Source + confidence tracked</p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-                    <p className="text-xs text-[#a89f91]">Active Filter Match</p>
-                    <p className="text-2xl font-bold font-mono-tabular text-[#e09f3e]">
+                  <div className="p-4 rounded-2xl bg-panel">
+                    <p className="text-xs text-muted">Active Filter Match</p>
+                    <p className="text-2xl font-bold font-mono-tabular text-accent">
                       {filteredSongs.length + filteredFacts.length}
                     </p>
-                    <p className="text-xs text-[#a89f91]">
+                    <p className="text-xs text-muted">
                       {filteredSongs.length} songs · {filteredFacts.length} facts
                     </p>
                   </div>
                 </div>
 
                 {/* Human Review Counters + One-Click High-Confidence Approval */}
-                <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="p-4 rounded-2xl bg-panel flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-[#e09f3e]">
+                    <p className="text-xs font-semibold text-accent">
                       Human Review Queue
                     </p>
-                    <p className="text-sm text-[#f6f2ea]">
-                      <strong className="font-mono-tabular text-[#e09f3e]">
+                    <p className="text-sm text-fg">
+                      <strong className="font-mono-tabular text-accent">
                         {mediumFactsNeedingReviewCount}
                       </strong>{' '}
                       medium-confidence county facts and{' '}
-                      <strong className="font-mono-tabular text-[#e09f3e]">
+                      <strong className="font-mono-tabular text-accent">
                         {flaggedSongsNeedingReviewCount}
                       </strong>{' '}
                       flagged songs still need human review.
                     </p>
                     {bulkActionNotice && (
-                      <p className="text-xs text-[#2d936c] font-semibold" role="status">
+                      <p className="text-xs text-good font-semibold" role="status">
                         {bulkActionNotice}
                       </p>
                     )}
@@ -1052,21 +1051,21 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           setBulkActionNotice(null);
                           setConfirmApproveHigh(true);
                         }}
-                        className="min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold hover:bg-[#35a97d] disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5"
+                        className="min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-hi disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Approve all high confidence ({unreviewedHighConfidenceCount})
                       </button>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-[#13110f] border border-[#e09f3e]/50">
-                        <span className="text-xs text-[#f6f2ea] px-1">
+                      <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-well border border-accent/50">
+                        <span className="text-xs text-fg px-1">
                           Approve {unreviewedHighConfidenceCount} high-confidence facts?
                         </span>
                         <button
                           type="button"
                           disabled={approvingHighConfidence}
                           onClick={handleApproveAllHighConfidence}
-                          className="min-h-[34px] px-3 rounded-lg bg-[#2d936c] text-[#f6f2ea] text-xs font-bold disabled:opacity-50"
+                          className="min-h-[34px] px-3 rounded-lg bg-leaf text-paper text-xs font-bold disabled:opacity-50"
                         >
                           {approvingHighConfidence ? 'Approving...' : 'Confirm'}
                         </button>
@@ -1074,7 +1073,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           type="button"
                           disabled={approvingHighConfidence}
                           onClick={() => setConfirmApproveHigh(false)}
-                          className="min-h-[34px] px-3 rounded-lg bg-[#201d1a] border border-[#f6f2ea]/15 text-xs text-[#a89f91]"
+                          className="min-h-[34px] px-3 rounded-lg bg-panel text-xs text-muted"
                         >
                           Cancel
                         </button>
@@ -1084,7 +1083,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 </div>
 
                 {/* Filters */}
-                <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 grid sm:grid-cols-5 gap-3">
+                <div className="p-4 rounded-2xl bg-panel grid sm:grid-cols-5 gap-3">
                   <select
                     aria-label="Content type filter"
                     value={contentTypeFilter}
@@ -1092,7 +1091,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       setContentTypeFilter(e.target.value as typeof contentTypeFilter);
                       setSubCategoryFilter('all');
                     }}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Content</option>
                     <option value="songs">Songs (Name the Jam)</option>
@@ -1103,7 +1102,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Reviewed status filter"
                     value={reviewedFilter}
                     onChange={(e) => setReviewedFilter(e.target.value as typeof reviewedFilter)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Review Statuses</option>
                     <option value="unreviewed">Unreviewed Only</option>
@@ -1114,7 +1113,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Confidence filter"
                     value={confidenceFilter}
                     onChange={(e) => setConfidenceFilter(e.target.value as typeof confidenceFilter)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Confidences (Medium First)</option>
                     <option value="medium">Medium Confidence</option>
@@ -1125,7 +1124,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Theme or category filter"
                     value={subCategoryFilter}
                     onChange={(e) => setSubCategoryFilter(e.target.value)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Themes &amp; Categories</option>
                     {contentTypeFilter !== 'county' &&
@@ -1147,7 +1146,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     value={contentSearch}
                     onChange={(e) => setContentSearch(e.target.value)}
                     placeholder="Search song, county, source..."
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
 
@@ -1155,16 +1154,16 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 {editingSong && (
                   <form
                     onSubmit={handleSaveSongEdit}
-                    className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e] space-y-3"
+                    className="p-5 rounded-2xl bg-panel border border-accent space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-[#e09f3e]">
+                      <h2 className="text-sm font-bold text-accent">
                         Editing Song: {editingSong.title} ({editingSong.id})
                       </h2>
                       <button
                         type="button"
                         onClick={() => setEditingSong(null)}
-                        className="text-xs text-[#a89f91]"
+                        className="text-xs text-muted"
                       >
                         Cancel
                       </button>
@@ -1175,14 +1174,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingSong.title}
                         onChange={(e) => setEditingSong({ ...editingSong, title: e.target.value })}
                         placeholder="Song title"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
                         value={editingSong.artist}
                         onChange={(e) => setEditingSong({ ...editingSong, artist: e.target.value })}
                         placeholder="Artist"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                     </div>
                     <textarea
@@ -1190,7 +1189,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       value={editingSong.clue}
                       onChange={(e) => setEditingSong({ ...editingSong, clue: e.target.value })}
                       placeholder="Descriptive clue (no lyrics)"
-                      className="w-full p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                      className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="grid sm:grid-cols-2 gap-3">
                       <input
@@ -1198,7 +1197,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingSong.source}
                         onChange={(e) => setEditingSong({ ...editingSong, source: e.target.value })}
                         placeholder="Reference source"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
@@ -1207,7 +1206,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           setEditingSong({ ...editingSong, reviewerNote: e.target.value })
                         }
                         placeholder="Reviewer note"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                     </div>
                     <div className="flex items-center justify-between pt-1">
@@ -1218,14 +1217,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           onChange={(e) =>
                             setEditingSong({ ...editingSong, reviewed: e.target.checked })
                           }
-                          className="h-4 w-4 accent-[#2d936c]"
+                          className="h-4 w-4 accent-good"
                         />
                         <span>Mark as verified &amp; reviewed</span>
                       </label>
                       <button
                         type="submit"
                         disabled={savingContentId === editingSong.id}
-                        className="min-h-[38px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold"
+                        className="min-h-[38px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold"
                       >
                         Save Song Changes
                       </button>
@@ -1237,17 +1236,17 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 {editingFact && (
                   <form
                     onSubmit={handleSaveFactEdit}
-                    className="p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e] space-y-3"
+                    className="p-5 rounded-2xl bg-panel border border-accent space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-[#e09f3e]">
+                      <h2 className="text-sm font-bold text-accent">
                         Editing {editingFact.county} ({editingFact.countyCode}) ·{' '}
                         {editingFact.category}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setEditingFact(null)}
-                        className="text-xs text-[#a89f91]"
+                        className="text-xs text-muted"
                       >
                         Cancel
                       </button>
@@ -1259,7 +1258,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         setEditingFact({ ...editingFact, questionPrompt: e.target.value })
                       }
                       placeholder="Question prompt"
-                      className="w-full p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                      className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="grid sm:grid-cols-3 gap-3">
                       <input
@@ -1267,14 +1266,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingFact.answer}
                         onChange={(e) => setEditingFact({ ...editingFact, answer: e.target.value })}
                         placeholder="Correct answer"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
                         value={editingFact.source}
                         onChange={(e) => setEditingFact({ ...editingFact, source: e.target.value })}
                         placeholder="Source"
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <select
                         value={editingFact.confidence}
@@ -1284,7 +1283,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             confidence: e.target.value as 'high' | 'medium',
                           })
                         }
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       >
                         <option value="high">Confidence: high</option>
                         <option value="medium">Confidence: medium</option>
@@ -1297,7 +1296,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         setEditingFact({ ...editingFact, culturalNote: e.target.value })
                       }
                       placeholder="Reveal cultural note"
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="flex items-center justify-between pt-1">
                       <label className="flex items-center gap-2 text-xs">
@@ -1307,14 +1306,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           onChange={(e) =>
                             setEditingFact({ ...editingFact, reviewed: e.target.checked })
                           }
-                          className="h-4 w-4 accent-[#2d936c]"
+                          className="h-4 w-4 accent-good"
                         />
                         <span>Mark as verified &amp; reviewed</span>
                       </label>
                       <button
                         type="submit"
                         disabled={savingContentId === editingFact.id}
-                        className="min-h-[38px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold"
+                        className="min-h-[38px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold"
                       >
                         Save Fact Changes
                       </button>
@@ -1325,39 +1324,39 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 {/* Songs List */}
                 {filteredSongs.length > 0 && (
                   <section className="space-y-3">
-                    <h2 className="text-sm font-bold text-[#e09f3e]">
+                    <h2 className="text-sm font-bold text-accent">
                       Name the Jam Songs ({filteredSongs.length})
                     </h2>
                     <div className="space-y-2.5">
                       {(showAllRows ? filteredSongs : filteredSongs.slice(0, 40)).map((song) => (
                         <div
                           key={song.id}
-                          className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="p-4 rounded-2xl bg-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="space-y-1 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-bold text-[#f6f2ea]">
+                              <span className="font-bold text-fg">
                                 {song.title} — {song.artist} ({song.year})
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-[#13110f] text-[#e09f3e]">
+                              <span className="px-2 py-0.5 rounded bg-well text-accent">
                                 {song.theme} · {song.era}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded font-semibold ${
                                   song.reviewed
-                                    ? 'bg-[#2d936c]/20 text-[#2d936c]'
-                                    : 'bg-[#e09f3e]/15 text-[#e09f3e]'
+                                    ? 'bg-leaf/20 text-good'
+                                    : 'bg-pick text-accent'
                                 }`}
                               >
                                 {song.reviewed ? 'Reviewed' : 'Unreviewed'}
                               </span>
                             </div>
-                            <p className="text-xs text-[#f6f2ea]/90">{song.clue}</p>
-                            <p className="text-[11px] text-[#a89f91]">
+                            <p className="text-xs text-fg/90">{song.clue}</p>
+                            <p className="text-[11px] text-muted">
                               Source: {song.source} · {song.country}
                             </p>
                             {song.reviewerNote && (
-                              <p className="text-[11px] text-[#e09f3e]">
+                              <p className="text-[11px] text-accent">
                                 Review note: {song.reviewerNote}
                               </p>
                             )}
@@ -1367,7 +1366,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             <button
                               type="button"
                               onClick={() => setEditingSong({ ...song })}
-                              className="min-h-[36px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold flex items-center gap-1"
+                              className="min-h-[36px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold flex items-center gap-1"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               Edit
@@ -1378,8 +1377,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               onClick={() => handleToggleSongReviewed(song)}
                               className={`min-h-[36px] px-3 rounded-xl text-xs font-bold ${
                                 song.reviewed
-                                  ? 'bg-[#2a2622] text-[#a89f91]'
-                                  : 'bg-[#2d936c] text-[#f6f2ea]'
+                                  ? 'bg-raised text-muted'
+                                  : 'bg-leaf text-paper'
                               }`}
                             >
                               {song.reviewed ? 'Unmark' : 'Mark Reviewed'}
@@ -1394,28 +1393,28 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                 {/* County Facts List */}
                 {filteredFacts.length > 0 && (
                   <section className="space-y-3">
-                    <h2 className="text-sm font-bold text-[#2d936c]">
+                    <h2 className="text-sm font-bold text-good">
                       County Clash Facts ({filteredFacts.length})
                     </h2>
                     <div className="space-y-2.5">
                       {(showAllRows ? filteredFacts : filteredFacts.slice(0, 40)).map((fact) => (
                         <div
                           key={fact.id}
-                          className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="p-4 rounded-2xl bg-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="space-y-1 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-bold text-[#f6f2ea]">
+                              <span className="font-bold text-fg">
                                 {fact.countyCode} {fact.county}
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-[#13110f] text-[#e09f3e]">
+                              <span className="px-2 py-0.5 rounded bg-well text-accent">
                                 {fact.category}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded font-semibold ${
                                   fact.confidence === 'medium'
-                                    ? 'bg-[#e09f3e]/15 text-[#e09f3e]'
-                                    : 'bg-[#13110f] text-[#a89f91]'
+                                    ? 'bg-pick text-accent'
+                                    : 'bg-well text-muted'
                                 }`}
                               >
                                 Confidence: {fact.confidence}
@@ -1423,20 +1422,20 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               <span
                                 className={`px-2 py-0.5 rounded font-semibold ${
                                   fact.reviewed
-                                    ? 'bg-[#2d936c]/20 text-[#2d936c]'
-                                    : 'bg-[#e09f3e]/15 text-[#e09f3e]'
+                                    ? 'bg-leaf/20 text-good'
+                                    : 'bg-pick text-accent'
                                 }`}
                               >
                                 {fact.reviewed ? 'Reviewed' : 'Unreviewed'}
                               </span>
                             </div>
-                            <p className="text-xs text-[#f6f2ea]/90">
-                              <strong className="text-[#2d936c]">{fact.answer}</strong> —{' '}
+                            <p className="text-xs text-fg/90">
+                              <strong className="text-good">{fact.answer}</strong> —{' '}
                               {fact.questionPrompt}
                             </p>
-                            <p className="text-[11px] text-[#a89f91]">Source: {fact.source}</p>
+                            <p className="text-[11px] text-muted">Source: {fact.source}</p>
                             {fact.reviewerNote && (
-                              <p className="text-[11px] text-[#e09f3e]">
+                              <p className="text-[11px] text-accent">
                                 Review note: {fact.reviewerNote}
                               </p>
                             )}
@@ -1446,7 +1445,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             <button
                               type="button"
                               onClick={() => setEditingFact({ ...fact })}
-                              className="min-h-[36px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold flex items-center gap-1"
+                              className="min-h-[36px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold flex items-center gap-1"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               Edit
@@ -1457,8 +1456,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               onClick={() => handleToggleFactReviewed(fact)}
                               className={`min-h-[36px] px-3 rounded-xl text-xs font-bold ${
                                 fact.reviewed
-                                  ? 'bg-[#2a2622] text-[#a89f91]'
-                                  : 'bg-[#2d936c] text-[#f6f2ea]'
+                                  ? 'bg-raised text-muted'
+                                  : 'bg-leaf text-paper'
                               }`}
                             >
                               {fact.reviewed ? 'Unmark' : 'Mark Reviewed'}
@@ -1474,7 +1473,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                   <button
                     type="button"
                     onClick={() => setShowAllRows(true)}
-                    className="w-full min-h-[42px] rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#e09f3e]"
+                    className="w-full min-h-[42px] rounded-xl bg-panel text-xs font-semibold text-accent"
                   >
                     Show All {filteredSongs.length + filteredFacts.length} Matching Items
                   </button>

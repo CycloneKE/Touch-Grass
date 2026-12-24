@@ -49,7 +49,7 @@ export function RoundIntroCard({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-[#13110f] flex items-center justify-center p-10 tv-round-intro-anim"
+      className="fixed inset-0 z-40 mood-curtain flex items-center justify-center p-10 tv-round-intro-anim"
       role="status"
       aria-live="polite"
       aria-label={`${roundLine}: ${name}`}
@@ -60,11 +60,11 @@ export function RoundIntroCard({
           <RoundFormatIllustration format={format} />
         </div>
         <div className="space-y-4">
-          <p className="text-2xl font-semibold text-[#a89f91]">{roundLine}</p>
-          <h2 className="text-7xl font-extrabold font-display text-[#f6f2ea] leading-[1.05]">{name}</h2>
-          <p className="text-2xl text-[#cfc6b8] leading-snug">{FORMAT_META[format]?.tagline}</p>
+          <p className="text-2xl font-semibold text-muted">{roundLine}</p>
+          <h2 className="text-7xl font-display text-fg leading-[1.05]">{name}</h2>
+          <p className="text-2xl text-soft leading-snug">{FORMAT_META[format]?.tagline}</p>
           {isDoublePoints && (
-            <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-[#e09f3e] text-[#13110f] text-xl font-bold">
+            <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-gold text-ink text-xl font-bold">
               {sw ? 'Raundi ya mwisho: alama mara mbili' : 'Last round: double points'}
             </p>
           )}

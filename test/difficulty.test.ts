@@ -5,7 +5,7 @@
  * Checks that Easy, Mixed and Hard really deal different questions, and that new
  * questions do not give their own answers away.
  */
-import { buildCuratedDeck } from '../src/shared/decks.ts';
+import { buildCuratedDeck, isEverydaySlang } from '../src/shared/decks.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
 import { GROUP_ICEBREAKERS } from '../src/shared/hardDeck.ts';
 import { DifficultyPreference, PromptItem, normalizeDifficulty } from '../src/shared/types.ts';
@@ -95,7 +95,40 @@ console.log('\n3. Mixed games climb');
   ok(avg(decks.flatMap((d) => d.slice(-2))) > avg(decks.flatMap((d) => d.slice(0, 2))) + 0.5, 'the last two questions are clearly harder than the first two');
 }
 
-console.log('\n4. A bad setting falls back safely');
+console.log('\n4. A game moves through moods');
+{
+  const decks = deal('mixed', 'lit', 200);
+  ok(decks.every((d) => d.some((q) => q.mood === 'moving' || q.mood === 'proud')), 'every game has a moving or proud question');
+  ok(decks.every((d) => d.some((q) => q.mood === 'funny')), 'every game has a funny question');
+  const moods = new Set(EXTRA_DECKS.filter((q) => q.format === 'roots').map((q) => q.tier));
+  ok(moods.size === 3, 'Where We Come From has easy, medium and hard questions');
+  const roots = decks.filter((d) => d.some((q) => q.format === 'roots')).length;
+  ok(roots > 40, `Where We Come From turns up in ordinary games (${roots} of 200)`);
+}
+
+console.log('\n5. Every round runs deep');
+{
+  const everything = getPackPrompts('all_star');
+  const count = (format: string) => everything.filter((q) => q.format === format).length;
+  ok(count('kitendawili') >= 50, `${count('kitendawili')} riddles and proverbs`);
+  ok(count('sheng_bluff') >= 72, `${count('sheng_bluff')} slang questions`);
+  ok(count('county_clash') >= 265, `${count('county_clash')} county questions`);
+  ok(count('music_history') >= 59, `${count('music_history')} music history questions`);
+  const deepest: Array<[string, number]> = [
+    ['matatu_madness', 30], ['mama_mboga', 29], ['bluff_facts', 34], ['kcpe_revenge', 50],
+    ['roots', 56], ['think_twice', 38], ['icebreaker', 46], ['una_uhakika', 73],
+  ];
+  for (const [format, least] of deepest) ok(count(format) >= least, `${count(format)} ${format} questions`);
+  const storyIds = EXTRA_DECKS.filter((q) => q.format === 'county_clash').map((q) => q.id);
+  const countyPack = new Set(getPackPrompts('county_clash_47').map((q) => q.id));
+  ok(storyIds.every((id) => countyPack.has(id)), 'the counties pack includes the county stories');
+  const hidden = EXTRA_DECKS.filter((q) => q.format === 'sheng_bluff' && !isEverydaySlang(q));
+  ok(hidden.length === 0, `every new slang card can be dealt ${hidden.map((q) => q.id)}`.trim());
+  // A photo of the wrong county, or of the answer, must never appear on these.
+  ok(EXTRA_DECKS.filter((q) => q.format === 'county_clash').every((q) => !q.countyName), 'county stories show no county photo');
+}
+
+console.log('\n6. A bad setting falls back safely');
 ok(normalizeDifficulty('hard') === 'hard' && normalizeDifficulty('impossible') === 'mixed' && normalizeDifficulty(undefined) === 'mixed', 'unknown values become Mixed');
 
 {

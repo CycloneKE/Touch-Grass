@@ -1,5 +1,5 @@
 import { CURATED_DECK } from '../shared/decks';
-import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
+import { REFERENCE_DECK } from '../shared/referenceDeck';
 import { SPORTS_CLASSICS_DECK } from '../shared/sportsDeck';
 import {
   formatPromptAnswer,
@@ -9,6 +9,7 @@ import {
 } from '../shared/decks';
 import type { LanguageMix, PromptItem } from '../shared/types';
 
+/** 'nostalgia_reveal' is Guess the Reference. The old id stays because it is inside links people have already sent. */
 export type DuelDeckId = 'mixed' | 'nostalgia_reveal' | 'sports' | 'sheng';
 
 export const DUEL_QUESTION_COUNT = 6;
@@ -20,8 +21,8 @@ export const DUEL_DECK_META: Record<
   mixed: {
     label: 'All-Star Mix',
     swLabel: 'Mchanganyiko',
-    description: 'Sports, Sheng, Kenyan trivia & tile-reveal nostalgia',
-    swDescription: 'Michezo, Sheng, historia na kumbukumbu za picha',
+    description: 'Sports, Sheng, Kenyan trivia and picture clues',
+    swDescription: 'Michezo, Sheng, historia na madokezo ya picha',
   },
   sports: {
     label: 'Kenyan Sports',
@@ -30,10 +31,10 @@ export const DUEL_DECK_META: Record<
     swDescription: 'Harambee Stars, Olimpiki, Shujaa, Safari Rally na zaidi',
   },
   nostalgia_reveal: {
-    label: 'Tile Reveal Duel',
-    swLabel: 'Pambano la Picha',
-    description: 'Classic 2000s Kenyan billboards & cartoon props',
-    swDescription: 'Mabango ya 2000s na vifaa vya katuni za utotoni',
+    label: 'Guess the Reference',
+    swLabel: 'Dokezo la Picha',
+    description: 'Cartoons and adverts from a clue and a photo',
+    swDescription: 'Katuni na matangazo kwa dokezo na picha',
   },
   sheng: {
     label: 'Sheng Showdown',
@@ -97,13 +98,13 @@ function getPoolForDeck(deckId: DuelDeckId): PromptItem[] {
     case 'sports':
       return SPORTS_CLASSICS_DECK.filter(hasFourOptions);
     case 'nostalgia_reveal':
-      return PUB_NOSTALGIA_DECK.filter((p) => p.tileReveal && hasFourOptions(p));
+      return REFERENCE_DECK.filter(hasFourOptions);
     case 'sheng':
       return CURATED_DECK.filter((p) => p.format === 'sheng_bluff' && hasFourOptions(p));
     case 'mixed':
     default: {
       const sports = SPORTS_CLASSICS_DECK.filter(hasFourOptions);
-      const reveal = PUB_NOSTALGIA_DECK.filter((p) => p.tileReveal && hasFourOptions(p));
+      const reveal = REFERENCE_DECK.filter(hasFourOptions);
       const sheng = CURATED_DECK.filter((p) => p.format === 'sheng_bluff' && hasFourOptions(p));
       const trivia = CURATED_DECK.filter(
         (p) => (p.format === 'kcpe_revenge' || p.format === 'kitendawili' || p.format === 'matatu_madness') && hasFourOptions(p)

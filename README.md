@@ -2,6 +2,17 @@
 
 An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
+### How icebreakers are won
+
+You score by matching the room, never by being popular. The rule is shown on the TV and on every phone before anybody chooses, and lives in `src/shared/icebreakerRules.ts`.
+
+| Icebreaker | Who scores |
+| --- | --- |
+| Most likely to | Players who named the room's top pick (at least two votes). You cannot name yourself, unless only two are playing. |
+| Would you rather | The bigger side. An even split pays everyone 50. |
+| Couple match | Both players if they pick the same. Different answers pay 50 each. |
+| Dares | One named player performs and the others judge. At least half must say yes. Passing costs nothing. |
+
 ### Una Uhakika? (the twist round)
 
 "Are you sure?" takes questions every Kenyan thinks they already know and adds a catch, so players learn something at the reveal. It has three kinds of question:
@@ -25,10 +36,24 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | Round | File | What it is |
 | --- | --- | --- |
 | Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, from taarab and mugithi to benga and genge. |
+| Where We Come From | `src/shared/rootsDeck.ts` | How the languages, communities and names of East Africa began. Origin stories are told as tradition, not as proven history. |
+| East African stories | `src/shared/deepCutsDeck.ts` | True stories spread over the other rounds and tagged funny, surprising, moving or proud. Games of five rounds or more include one that is moving or proud and one that is funny. |
+| More riddles and proverbs | `src/shared/riddlesDeck.ts` | Kiswahili riddles, and riddles and proverbs from the Kikuyu, Kamba, Maasai, Luo, Meru and Somali. |
+| More slang | `src/shared/slangDeck.ts` | New and old Sheng. Only easy and medium slang is dealt, so do not mark a card `ngumu`. |
+| County stories | `src/shared/countyStoriesDeck.ts` | What happened in a county and why, instead of "which county?". |
+| Everyday Kenya | `src/shared/everydayDeck.ts` | More for the road, food, school, bluffing, names, puzzle and sports rounds, one list for each. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
 
-Each has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
+The three "more" and "stories" files for riddles, slang and counties join the packs those rounds already have. The East African stories are spread over other rounds; every other round above has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
+
+### Guess the Reference (cartoons and adverts)
+
+Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. Questions live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
+
+### Photographs and credits
+
+Round pictures, player animals and photo clues are real photographs under open licences. The licences require a credit, so every photo must have its title, photographer and source in `src/shared/gamePhotos.ts` or `src/shared/referenceDeck.ts`. The Photo Credits page (`/credits`) is built from those lists.
 
 ### Using a TV remote
 
