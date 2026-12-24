@@ -349,6 +349,8 @@ export interface PublicRoomState {
     prompt: string;
     options?: string[];
     icebreakerSubType?: IcebreakerSubType;
+    /** Dares only: the player on the spot. */
+    performerId?: string;
     isSpicy?: boolean;
     credit?: string;
     isAiGenerated?: boolean;
@@ -493,7 +495,7 @@ export const FORMAT_META: Record<
   icebreaker: {
     label: 'Icebreakers',
     labelSw: 'Tujuane',
-    tagline: 'Who is most likely to, would you rather, and light dares',
+    tagline: 'Read the room: score by guessing what the others will pick',
     shortTag: 'Icebreaker',
   },
 };

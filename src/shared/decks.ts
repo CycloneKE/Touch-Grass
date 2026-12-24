@@ -2862,6 +2862,13 @@ export function buildCuratedDeck(params: {
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
+        // Group votes need a group, and questions about a partner are for couples only.
+        // Couples may still get group dares and choices, which work for two.
+        if (item.format === 'icebreaker') {
+          return params.mode === 'couples'
+            ? item.icebreakerSubType !== 'most_likely'
+            : item.modes.includes(params.mode);
+        }
         return true;
       })
     : [
