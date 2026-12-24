@@ -322,6 +322,11 @@ export function DailyChallengeView({
   const activeQuestions = isBonusPractice ? bonusQuestions : dailyQuestions;
   const activeAttempt = isBonusPractice ? bonusResult : savedToday;
   const currentQ = activeQuestions[questionIdx];
+  // An app update can change today's questions after someone has played. Their score stays, but
+  // the list of answers would then describe questions they never saw.
+  const canReviewAnswers = Boolean(
+    activeAttempt && activeQuestions.every((q, i) => activeAttempt.answers[i]?.questionId === q.id)
+  );
 
   const allShengWords = useMemo(() => getShengDictionaryWords(), []);
   const filteredWords = useMemo(() => {
@@ -459,7 +464,7 @@ export function DailyChallengeView({
     setRunCombo(0);
   };
 
-  const shareOrigin = typeof window !== 'undefined' ? `${window.location.origin}/?daily=1` : undefined;
+  const shareOrigin = typeof window !== 'undefined' ? `${window.location.origin}/daily` : undefined;
   const shareText = activeAttempt
     ? formatDailyShareText({
         attempt: activeAttempt,
@@ -776,7 +781,7 @@ export function DailyChallengeView({
               </div>
 
               {/* Question-by-question breakdown with Easiness Rating */}
-              <div className="space-y-3">
+              {canReviewAnswers && <div className="space-y-3">
                 <h3 className="text-base font-display text-fg">
                   {isSwahili
                     ? 'Uhakiki wa Maswali na Viwango vya Urahisi'
@@ -837,7 +842,7 @@ export function DailyChallengeView({
                     );
                   })}
                 </div>
-              </div>
+              </div>}
             </section>
           ) : currentQ ? (
             /* ACTIVE SOLO QUESTION GAMEPLAY */
