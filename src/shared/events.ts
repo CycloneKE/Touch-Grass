@@ -100,9 +100,9 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'office',
     name: 'Office party',
-    line: 'Icebreakers, puzzles and trick questions',
+    line: 'Icebreakers, African brands and puzzles',
     picture: 'icebreaker',
-    formats: ['icebreaker', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
+    formats: ['icebreaker', 'made_in_africa', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
     totalRounds: 7,
     difficulty: 'mixed',
     mode: 'big_room',

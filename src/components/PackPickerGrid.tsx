@@ -35,6 +35,7 @@ const PACK_COUNTS: Record<PackId, number> = {
   icebreakers_squad: getPackItemCount('icebreakers_squad'),
   music_history: getPackItemCount('music_history'),
   roots: getPackItemCount('roots'),
+  made_in_africa: getPackItemCount('made_in_africa'),
   big_brain: getPackItemCount('big_brain'),
   bluff_night: getPackItemCount('bluff_night'),
 };
@@ -51,6 +52,7 @@ const PACK_COVER: Record<PackId, RoundFormat> = {
   icebreakers_squad: 'icebreaker',
   music_history: 'music_history',
   roots: 'roots',
+  made_in_africa: 'made_in_africa',
   big_brain: 'think_twice',
   bluff_night: 'bluff_facts',
 };

@@ -44,17 +44,16 @@ import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
 import {
-  directionForKey,
   ignoreKeysForMs,
   isBackKey,
   isNextKey,
   isPauseKey,
-  pickSpatialTarget,
   primaryActionForPhase,
   primaryActionHint,
   rankByScore,
   scoreBarPercent,
 } from '../lib/tvControls';
+import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
 import { useTvTextSize } from '../lib/useTvTextSize';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { getCuratedPackMeta } from '../shared/curatedPacks';
@@ -103,24 +102,6 @@ import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
 
 type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
-
-/** Everything the TV remote's arrows can land on. */
-const TV_FOCUSABLE = 'button:not([disabled]), select:not([disabled]), input:not([disabled]), a[href], [data-tv-focusable]';
-
-function isShown(el: HTMLElement): boolean {
-  if (el.closest('[aria-hidden="true"]')) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
-}
-
-/** Focus an element with the remote highlight showing, and keep it on screen. */
-function focusForRemote(el: HTMLElement | null | undefined) {
-  if (!el) return;
-  // focusVisible is honoured by current Chrome and Firefox; older browsers ignore it.
-  el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
 
 /**
  * Keeps a screen's content inside the space available. A TV cannot scroll, so if
@@ -373,6 +354,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       }
       prevPhase.current = roomState.phase;
       phaseChangedAt.current = Date.now();
+      holdPresses(ignoreKeysForMs(roomState.phase));
     }
   }, [roomState]);
 
@@ -475,32 +457,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     return () => window.cancelAnimationFrame(id);
   }, [currentPhase, roundIndex, hasPlayers, modalOpen]);
 
-  const moveRemoteFocus = (dir: Parameters<typeof pickSpatialTarget>[2]) => {
-    const root = rootRef.current;
-    if (!root) return;
-    const all = Array.from(root.querySelectorAll<HTMLElement>(TV_FOCUSABLE)).filter(isShown);
-    if (all.length === 0) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (!active || !root.contains(active) || !all.includes(active)) {
-      // Nothing highlighted yet: start on the main button, else the first one.
-      focusForRemote(root.querySelector<HTMLElement>('[data-tv-primary]:not([disabled])') ?? all[0]);
-      return;
-    }
-    const others = all.filter((el) => el !== active);
-    const idx = pickSpatialTarget(
-      active.getBoundingClientRect(),
-      others.map((el) => el.getBoundingClientRect()),
-      dir
-    );
-    if (idx >= 0) focusForRemote(others[idx]);
-  };
-
   const togglePause = () => sendMessage({ type: 'host:pause_timer', hostSecret });
 
   useEffect(() => {
     if (!currentPhase) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (modalOpen) return;
+      // The arrows, and every key while a dialog is open, belong to remoteNavigation.ts.
+      if (modalOpen || isDialogOpen()) return;
       const target = e.target as HTMLElement | null;
       const info = {
         key: e.key,
@@ -524,13 +487,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       }
       if (plain && (e.key === 'b' || e.key === 'B')) {
         handleToggleBeat();
-        return;
-      }
-
-      const dir = directionForKey(info);
-      if (dir) {
-        e.preventDefault();
-        moveRemoteFocus(dir);
         return;
       }
 

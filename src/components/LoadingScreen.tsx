@@ -49,6 +49,7 @@ export function LoadingScreen({
       }`}
       role="status"
       aria-label={label}
+      data-tv-scope={leaving ? undefined : ''}
     >
       <BrandLogo size="xl" />
       <div className="flex gap-3">

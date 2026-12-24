@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MoodBackdrop } from './components/kit/MoodBackdrop';
 import { LoadingScreen } from './components/LoadingScreen';
+import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
@@ -177,6 +178,9 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // TV remote: arrows jump between buttons on every page.
+  useEffect(() => startRemoteNavigation(), []);
 
   const navigateHome = () => {
     window.history.pushState({}, '', '/');
