@@ -1,18 +1,20 @@
 import { FORMAT_META, type RoundFormat } from '../../shared/types';
+import { moodVars } from '../../lib/mood';
 import { ROUND_PHOTOS } from '../../shared/gamePhotos';
+import { ROUND_MOOD } from '../../shared/moods';
 
 interface FormatIllustrationProps {
   format: RoundFormat;
   className?: string;
 }
 
-/** Round picture: one real object, cut out of its photograph and laid on a flat painted card. */
+/** Round picture: one real object, cut out of its photograph and lit in the colours of its round. */
 export function RoundFormatIllustration({ format, className = '' }: FormatIllustrationProps) {
   const photo = ROUND_PHOTOS[format];
   return (
     <div
-      className={`relative w-full aspect-[16/10] rounded-lg overflow-hidden ${className}`}
-      style={{ backgroundColor: photo.paint }}
+      className={`mood-card relative w-full aspect-[16/10] rounded-lg overflow-hidden ${className}`}
+      style={moodVars(ROUND_MOOD[format])}
     >
       <img
         src={photo.src}

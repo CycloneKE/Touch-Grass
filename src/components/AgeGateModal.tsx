@@ -17,7 +17,7 @@ export function AgeGateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
@@ -43,7 +43,7 @@ export function AgeGateModal({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[46px] px-4 rounded-xl bg-ground border border-fg/15 text-sm font-semibold text-muted hover:text-fg"
+            className="flex-1 min-h-[46px] px-4 rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg"
           >
             Keep It Standard
           </button>

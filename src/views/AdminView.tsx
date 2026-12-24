@@ -487,7 +487,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   );
 
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col">
+    <div className="min-h-screen text-fg flex flex-col">
       <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
         <div className="flex items-center gap-3">
           <button
@@ -629,7 +629,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter password"
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                     />
                   </div>
 
@@ -698,7 +698,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                 {item.authorName} · {item.county}
                               </span>
                               {item.originCommunity && (
-                                <span className="px-2 py-0.5 rounded bg-ground border border-fg/15 text-muted">
+                                <span className="px-2 py-0.5 rounded bg-well border border-fg/15 text-muted">
                                   Origin: {item.originCommunity}
                                 </span>
                               )}
@@ -833,7 +833,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                                   }))
                                 }
                                 placeholder="Internal moderator notes (never shown publicly)..."
-                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-ground border border-fg/15 text-xs text-fg"
+                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-well border border-fg/15 text-xs text-fg"
                               />
 
                               <button
@@ -1057,7 +1057,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         Approve all high confidence ({unreviewedHighConfidenceCount})
                       </button>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-ground border border-accent/50">
+                      <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-well border border-accent/50">
                         <span className="text-xs text-fg px-1">
                           Approve {unreviewedHighConfidenceCount} high-confidence facts?
                         </span>
@@ -1091,7 +1091,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       setContentTypeFilter(e.target.value as typeof contentTypeFilter);
                       setSubCategoryFilter('all');
                     }}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Content</option>
                     <option value="songs">Songs (Name the Jam)</option>
@@ -1102,7 +1102,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Reviewed status filter"
                     value={reviewedFilter}
                     onChange={(e) => setReviewedFilter(e.target.value as typeof reviewedFilter)}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Review Statuses</option>
                     <option value="unreviewed">Unreviewed Only</option>
@@ -1113,7 +1113,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Confidence filter"
                     value={confidenceFilter}
                     onChange={(e) => setConfidenceFilter(e.target.value as typeof confidenceFilter)}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Confidences (Medium First)</option>
                     <option value="medium">Medium Confidence</option>
@@ -1124,7 +1124,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     aria-label="Theme or category filter"
                     value={subCategoryFilter}
                     onChange={(e) => setSubCategoryFilter(e.target.value)}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="all">All Themes &amp; Categories</option>
                     {contentTypeFilter !== 'county' &&
@@ -1146,7 +1146,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                     value={contentSearch}
                     onChange={(e) => setContentSearch(e.target.value)}
                     placeholder="Search song, county, source..."
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
 
@@ -1174,14 +1174,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingSong.title}
                         onChange={(e) => setEditingSong({ ...editingSong, title: e.target.value })}
                         placeholder="Song title"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
                         value={editingSong.artist}
                         onChange={(e) => setEditingSong({ ...editingSong, artist: e.target.value })}
                         placeholder="Artist"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                     </div>
                     <textarea
@@ -1189,7 +1189,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                       value={editingSong.clue}
                       onChange={(e) => setEditingSong({ ...editingSong, clue: e.target.value })}
                       placeholder="Descriptive clue (no lyrics)"
-                      className="w-full p-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                      className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="grid sm:grid-cols-2 gap-3">
                       <input
@@ -1197,7 +1197,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingSong.source}
                         onChange={(e) => setEditingSong({ ...editingSong, source: e.target.value })}
                         placeholder="Reference source"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
@@ -1206,7 +1206,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           setEditingSong({ ...editingSong, reviewerNote: e.target.value })
                         }
                         placeholder="Reviewer note"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                     </div>
                     <div className="flex items-center justify-between pt-1">
@@ -1258,7 +1258,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         setEditingFact({ ...editingFact, questionPrompt: e.target.value })
                       }
                       placeholder="Question prompt"
-                      className="w-full p-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                      className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="grid sm:grid-cols-3 gap-3">
                       <input
@@ -1266,14 +1266,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         value={editingFact.answer}
                         onChange={(e) => setEditingFact({ ...editingFact, answer: e.target.value })}
                         placeholder="Correct answer"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <input
                         type="text"
                         value={editingFact.source}
                         onChange={(e) => setEditingFact({ ...editingFact, source: e.target.value })}
                         placeholder="Source"
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       />
                       <select
                         value={editingFact.confidence}
@@ -1283,7 +1283,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             confidence: e.target.value as 'high' | 'medium',
                           })
                         }
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                       >
                         <option value="high">Confidence: high</option>
                         <option value="medium">Confidence: medium</option>
@@ -1296,7 +1296,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         setEditingFact({ ...editingFact, culturalNote: e.target.value })
                       }
                       placeholder="Reveal cultural note"
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
                     />
                     <div className="flex items-center justify-between pt-1">
                       <label className="flex items-center gap-2 text-xs">
@@ -1338,7 +1338,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               <span className="font-bold text-fg">
                                 {song.title} — {song.artist} ({song.year})
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-ground text-accent">
+                              <span className="px-2 py-0.5 rounded bg-well text-accent">
                                 {song.theme} · {song.era}
                               </span>
                               <span
@@ -1366,7 +1366,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             <button
                               type="button"
                               onClick={() => setEditingSong({ ...song })}
-                              className="min-h-[36px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold flex items-center gap-1"
+                              className="min-h-[36px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold flex items-center gap-1"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               Edit
@@ -1407,14 +1407,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               <span className="font-bold text-fg">
                                 {fact.countyCode} {fact.county}
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-ground text-accent">
+                              <span className="px-2 py-0.5 rounded bg-well text-accent">
                                 {fact.category}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded font-semibold ${
                                   fact.confidence === 'medium'
                                     ? 'bg-pick text-accent'
-                                    : 'bg-ground text-muted'
+                                    : 'bg-well text-muted'
                                 }`}
                               >
                                 Confidence: {fact.confidence}
@@ -1445,7 +1445,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                             <button
                               type="button"
                               onClick={() => setEditingFact({ ...fact })}
-                              className="min-h-[36px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold flex items-center gap-1"
+                              className="min-h-[36px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold flex items-center gap-1"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               Edit

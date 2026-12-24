@@ -52,10 +52,10 @@ export function BottleTop({ paint, shade, children, size, className = '', label 
 
 /** Paint for answers A to D, shared by the TV and the phones. */
 export const OPTION_PAINT = [
-  { paint: '#ffc629', shade: '#c98f06', text: '#15211b' },
-  { paint: '#1f5fc4', shade: '#143f86', text: '#fffdf7' },
-  { paint: '#d9342b', shade: '#96201a', text: '#fffdf7' },
-  { paint: '#0f7f57', shade: '#08523a', text: '#fffdf7' },
+  { paint: '#ffb930', shade: '#c98310', text: '#1a1420' },
+  { paint: '#2f6fdd', shade: '#1d4a9c', text: '#ffffff' },
+  { paint: '#dd4336', shade: '#9a281f', text: '#ffffff' },
+  { paint: '#12835d', shade: '#0a573e', text: '#ffffff' },
 ];
 
 /** Bottle top printed with an answer letter. */
@@ -71,7 +71,7 @@ export function LetterTop({
   dimmed?: boolean;
 }) {
   const p = dimmed
-    ? { paint: '#b9bdb4', shade: '#8f948b', text: '#fffdf7' }
+    ? { paint: '#6d7280', shade: '#4c505c', text: '#ffffff' }
     : OPTION_PAINT[index % OPTION_PAINT.length];
   return (
     <BottleTop paint={p.paint} shade={p.shade} size={size} className={className}>
@@ -81,8 +81,9 @@ export function LetterTop({
         textAnchor="middle"
         dominantBaseline="central"
         fill={p.text}
-        fontFamily='"Bowlby One", "Arial Black", sans-serif'
-        fontSize="44"
+        fontFamily="Archivo, sans-serif"
+        fontWeight="800"
+        fontSize="48"
       >
         {String.fromCharCode(65 + index)}
       </text>

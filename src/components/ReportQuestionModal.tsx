@@ -75,7 +75,7 @@ export function ReportQuestionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-q-title"
@@ -101,7 +101,7 @@ export function ReportQuestionModal({
           </button>
         </div>
 
-        <p className="text-xs text-muted line-clamp-2 bg-ground p-3 rounded-xl border border-fg/10">
+        <p className="text-xs text-muted line-clamp-2 bg-well p-3 rounded-xl border border-fg/10">
           [{questionId}] {promptText}
         </p>
 
@@ -114,7 +114,7 @@ export function ReportQuestionModal({
               className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-colors ${
                 selectedReason === r
                   ? 'bg-pick border-accent text-fg'
-                  : 'bg-ground border-fg/10 text-muted'
+                  : 'bg-well border-fg/10 text-muted'
               }`}
             >
               {r}
@@ -128,7 +128,7 @@ export function ReportQuestionModal({
           value={customNote}
           onChange={(e) => setCustomNote(e.target.value)}
           placeholder="Optional details for our reviewers..."
-          className="w-full min-h-[42px] px-3.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+          className="w-full min-h-[42px] px-3.5 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         />
 
         {error && <p className="text-xs text-bad">{error}</p>}
@@ -137,7 +137,7 @@ export function ReportQuestionModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 min-h-[44px] rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted"
+            className="flex-1 min-h-[44px] rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted"
           >
             Cancel
           </button>

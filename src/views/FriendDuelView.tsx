@@ -28,6 +28,7 @@ import {
 import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
+import { useMood } from '../lib/mood';
 import { AVATAR_OPTIONS, type LanguageMix } from '../shared/types';
 
 const ReferencePhoto = lazy(() =>
@@ -41,6 +42,7 @@ interface FriendDuelViewProps {
 type DuelStage = 'setup' | 'playing' | 'summary';
 
 export function FriendDuelView({ onBack }: FriendDuelViewProps) {
+  useMood('rush');
   const { recordCompletedMatch } = useAuth();
   const incomingDuel = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -180,12 +182,12 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   const didTie = activeOpponent ? score === activeOpponent.creatorScore : false;
 
   return (
-    <div className="min-h-screen bg-ground text-fg relative flex flex-col">
+    <div className="min-h-screen text-fg relative flex flex-col">
       <div className="fixed inset-0 pointer-events-none z-0">
         
       </div>
 
-      <header className="relative z-10 sticky top-0 bg-ground border-b border-fg/10">
+      <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -269,7 +271,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     placeholder={languageMix === 'swahili' ? 'Mfano: Wazito wa Rongai' : 'e.g. Wazito wa Rongai'}
-                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-ground border border-fg/15 text-fg placeholder:text-muted/60 focus:outline-none focus:border-accent"
+                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg placeholder:text-muted/60 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="button"
@@ -277,7 +279,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                       soundFx.playTap();
                       setPlayerName(generateEastAfricanNickname({ exclude: [playerName] }));
                     }}
-                    className="min-h-[48px] px-3.5 rounded-xl bg-ground border border-accent/45 text-accent text-xs font-semibold flex items-center gap-1.5 hover:bg-pick"
+                    className="min-h-[48px] px-3.5 rounded-xl bg-well border border-accent/45 text-accent text-xs font-semibold flex items-center gap-1.5 hover:bg-pick"
                     title="Random East African nickname"
                   >
                     <Dices className="w-4 h-4" />
@@ -302,7 +304,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                       className={`min-h-[48px] p-1.5 rounded-xl border flex flex-col items-center justify-center transition-all ${
                         avatarId === av.id
                           ? 'bg-pick border-accent'
-                          : 'bg-ground border-fg/10 hover:border-fg/30'
+                          : 'bg-well border-fg/10 hover:border-fg/30'
                       }`}
                     >
                       <AvatarMark avatarId={av.id} size={52} />
@@ -331,7 +333,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                           className={`p-3.5 rounded-xl border text-left transition-colors ${
                             active
                               ? 'bg-pick border-accent text-fg'
-                              : 'bg-ground border-fg/10 text-muted hover:text-fg'
+                              : 'bg-well border-fg/10 text-muted hover:text-fg'
                           }`}
                         >
                           <p className="font-bold text-sm text-fg">
@@ -511,11 +513,11 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
 
               {activeOpponent && (
                 <div className="grid grid-cols-2 gap-3 pt-2 max-w-sm mx-auto">
-                  <div className="p-3 rounded-xl bg-ground border border-fg/15">
+                  <div className="p-3 rounded-xl bg-well border border-fg/15">
                     <p className="text-xs text-muted truncate">{playerName}</p>
                     <p className="font-mono-tabular text-2xl font-extrabold text-fg">{score}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-ground border border-fg/15">
+                  <div className="p-3 rounded-xl bg-well border border-fg/15">
                     <p className="text-xs text-muted truncate">{activeOpponent.creatorName}</p>
                     <p className="font-mono-tabular text-2xl font-extrabold text-accent">
                       {activeOpponent.creatorScore}
@@ -559,7 +561,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             <button
               type="button"
               onClick={() => handleStartDuel({ isRematch: true })}
-              className="w-full min-h-[48px] rounded-xl bg-ground border border-fg/15 text-sm font-semibold text-muted hover:text-fg flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
               {languageMix === 'swahili' ? 'Pambano Jipya' : 'Start Fresh Duel'}

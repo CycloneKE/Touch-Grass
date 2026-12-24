@@ -40,6 +40,7 @@ import {
   timerFraction,
 } from '../lib/phoneHelpers';
 import { useRoomSocket } from '../lib/useRoomSocket';
+import { gameMood, useMood } from '../lib/mood';
 import { canVoteForSelf, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
 import { parseGuess } from '../shared/twistScoring';
 import type { PlayerPublic } from '../shared/types';
@@ -200,6 +201,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   });
 
   const me = roomState?.players.find((p) => p.id === playerId) ?? null;
+  const scored =
+    me && roomState?.phase === 'ROUND_REVEAL'
+      ? myRoundOutcome(roomState.reveal, me.id, me.lastPointsDelta).kind === 'scored'
+      : null;
+  useMood(
+    scored === null
+      ? gameMood(roomState?.phase, roomState?.currentPrompt?.format)
+      : scored
+        ? 'right'
+        : 'wrong'
+  );
 
   // Ask the server whether this room exists before the player types a nickname.
   const [roomCheck, setRoomCheck] = useState<RoomCheckResult | 'checking'>('checking');
@@ -346,7 +358,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   if (!hasSubmittedJoin || !me) {
     if (roomCheck === 'missing' || roomCheck === 'invalid') {
       return (
-        <div className="min-h-dvh bg-ground text-fg flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
+        <div className="min-h-dvh text-fg flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
           <div className="space-y-2">
             <p className="text-xs font-medium text-accent">Room not found</p>
             <h1 className="text-3xl font-display">
@@ -366,7 +378,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       );
     }
     return (
-      <div className="min-h-dvh bg-ground text-fg flex flex-col justify-between p-5 max-w-md mx-auto">
+      <div className="min-h-dvh text-fg flex flex-col justify-between p-5 max-w-md mx-auto">
         <header className="flex items-center justify-between h-12">
           <button
             onClick={onExitHome}
@@ -508,9 +520,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       : null;
 
   return (
-    <div className="min-h-dvh bg-ground text-fg flex flex-col justify-between max-w-md mx-auto">
+    <div className="min-h-dvh text-fg flex flex-col justify-between max-w-md mx-auto">
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
-      <header className="sticky top-0 z-30 h-14 px-4 bg-ground border-b border-fg/10 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 h-14 px-4 bg-bar border-b border-fg/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onExitHome}
@@ -560,7 +572,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
         {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
-          <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-ground">
+          <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-bar">
             {roomState.isPaused ? (
               <div className="py-1 text-center text-xs font-semibold text-accent">
                 Paused by Host
@@ -974,10 +986,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'ROUND_REVEAL' && (
           <div className="my-auto space-y-4">
             <div
-              className={`p-5 rounded-2xl border-4 text-center space-y-1.5 ${
-                outcome.kind === 'scored'
-                  ? 'bg-panel border-gold'
-                  : 'bg-panel border-transparent'
+              className={`p-5 rounded-2xl bg-panel text-center space-y-1.5 ${
+                outcome.kind === 'scored' ? 'outline-4 -outline-offset-4 outline-gold' : ''
               }`}
             >
               <p className="text-sm font-semibold text-accent">
@@ -1112,7 +1122,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       {/* Bottom Sheet for Submitting Community Riddle */}
       {showRiddleForm && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center"
           role="dialog"
           aria-modal="true"
         >
@@ -1141,7 +1151,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               value={newRiddle}
               onChange={(e) => setNewRiddle(e.target.value)}
               placeholder='Riddle e.g. "Nikitembea ananifuata..."'
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
             />
             <input
               type="text"
@@ -1149,7 +1159,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               value={newAnswer}
               onChange={(e) => setNewAnswer(e.target.value)}
               placeholder="Answer (e.g. Kivuli / Shadow)"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <input
@@ -1158,7 +1168,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 value={newAuthor}
                 onChange={(e) => setNewAuthor(e.target.value)}
                 placeholder="Your Name"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
               />
               <input
                 type="text"
@@ -1166,7 +1176,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 value={newCounty}
                 onChange={(e) => setNewCounty(e.target.value)}
                 placeholder="County (e.g. Kisumu)"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
               />
             </div>
 
@@ -1177,7 +1187,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 value={newContact}
                 onChange={(e) => setNewContact(e.target.value)}
                 placeholder="Private verification: +254712345678 or email"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
               />
               <span className="text-[11px] text-muted mt-1 block">
                 Required for verification only — never shown publicly.
@@ -1187,7 +1197,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             <select
               value={newOrigin}
               onChange={(e) => setNewOrigin(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-sm text-fg"
+              className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-sm text-fg"
             >
               <option value="">Community / Language of origin (optional)</option>
               {RIDDLE_ORIGIN_OPTIONS.map((origin) => (
@@ -1202,7 +1212,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               value={newSourceTeacher}
               onChange={(e) => setNewSourceTeacher(e.target.value)}
               placeholder="Who taught you this riddle / source (optional)"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
             />
 
             <label className="flex items-start gap-2.5 text-xs text-muted cursor-pointer select-none">

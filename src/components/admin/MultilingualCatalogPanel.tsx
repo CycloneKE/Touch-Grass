@@ -947,7 +947,7 @@ export function MultilingualCatalogPanel() {
           aria-label="Filter by content kind"
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value as ContentKind | 'all')}
-          className="min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {KIND_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -960,7 +960,7 @@ export function MultilingualCatalogPanel() {
           aria-label="Filter by workflow status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as ContentStatus | 'all')}
-          className="min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -973,7 +973,7 @@ export function MultilingualCatalogPanel() {
           aria-label="Preview display locale"
           value={localeFilter}
           onChange={(e) => setLocaleFilter(e.target.value)}
-          className="min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {EAST_AFRICAN_LOCALES.map((loc) => (
             <option key={loc.locale} value={loc.locale}>
@@ -988,7 +988,7 @@ export function MultilingualCatalogPanel() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search id, prompt, tag..."
-          className="min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
         />
       </div>
 
@@ -1080,7 +1080,7 @@ export function MultilingualCatalogPanel() {
                       <button
                         type="button"
                         onClick={() => openEditItem(rec.item)}
-                        className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
                       >
                         Edit Meta
                       </button>
@@ -1128,7 +1128,7 @@ export function MultilingualCatalogPanel() {
                 type="button"
                 aria-label="Close translation editor"
                 onClick={() => setSelectedRecordId(null)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-ground border border-fg/15 flex items-center justify-center text-muted hover:text-fg"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-well border border-fg/15 flex items-center justify-center text-muted hover:text-fg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1142,7 +1142,7 @@ export function MultilingualCatalogPanel() {
                 id="trans-locale-select"
                 value={editingLocale}
                 onChange={(e) => setEditingLocale(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
               >
                 {EAST_AFRICAN_LOCALES.map((loc) => (
                   <option key={loc.locale} value={loc.locale}>
@@ -1155,7 +1155,7 @@ export function MultilingualCatalogPanel() {
 
             {/* Live Fallback Chain Preview */}
             {selectedResolvedPreview && (
-              <div className="p-3 rounded-xl bg-ground border border-fg/10 space-y-1 text-xs">
+              <div className="p-3 rounded-xl bg-well border border-fg/10 space-y-1 text-xs">
                 <div className="flex items-center gap-1.5 text-good font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>
@@ -1185,7 +1185,7 @@ export function MultilingualCatalogPanel() {
                   onChange={(e) =>
                     setTranslationDraft((prev) => ({ ...prev, prompt: e.target.value }))
                   }
-                  className="w-full p-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -1201,7 +1201,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setTranslationDraft((prev) => ({ ...prev, answer: e.target.value }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
@@ -1217,7 +1217,7 @@ export function MultilingualCatalogPanel() {
                         translationStatus: e.target.value as TranslationStatus,
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     {TRANSLATION_STATUS_OPTIONS.map((st) => (
                       <option key={st} value={st}>
@@ -1242,7 +1242,7 @@ export function MultilingualCatalogPanel() {
                       options: e.target.value.split('\n'),
                     }))
                   }
-                  className="w-full p-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
@@ -1258,7 +1258,7 @@ export function MultilingualCatalogPanel() {
                   onChange={(e) =>
                     setTranslationDraft((prev) => ({ ...prev, culturalNote: e.target.value }))
                   }
-                  className="w-full p-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
@@ -1313,7 +1313,7 @@ export function MultilingualCatalogPanel() {
       {/* Create/Edit ContentItem Modal */}
       {itemModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="item-modal-title"
@@ -1327,7 +1327,7 @@ export function MultilingualCatalogPanel() {
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setItemModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-ground border border-fg/15 flex items-center justify-center text-muted"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-well border border-fg/15 flex items-center justify-center text-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1346,7 +1346,7 @@ export function MultilingualCatalogPanel() {
                     disabled={!editingIsNew}
                     value={itemDraft.id}
                     onChange={(e) => setItemDraft((prev) => ({ ...prev, id: e.target.value }))}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg disabled:opacity-60"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg disabled:opacity-60"
                   />
                 </div>
                 <div>
@@ -1387,7 +1387,7 @@ export function MultilingualCatalogPanel() {
                             : undefined,
                       }));
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg disabled:opacity-60"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg disabled:opacity-60"
                   >
                     <option value="trivia">Trivia</option>
                     <option value="riddle">Riddle / Kitendawili</option>
@@ -1407,7 +1407,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, format: e.target.value as RoundFormat }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     {FORMAT_OPTIONS.map((f) => (
                       <option key={f} value={f}>
@@ -1426,7 +1426,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, tier: e.target.value as DifficultyTier }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="rahisi">Rahisi (Easy)</option>
                     <option value="kati">Kati (Medium)</option>
@@ -1454,7 +1454,7 @@ export function MultilingualCatalogPanel() {
                           | 5,
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
@@ -1473,7 +1473,7 @@ export function MultilingualCatalogPanel() {
                     setItemDraft((prev) => ({ ...prev, canonicalPromptPreview: e.target.value }))
                   }
                   placeholder="Short preview for catalog list & moderation..."
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
@@ -1490,7 +1490,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, canonicalAnswerPreview: e.target.value }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
@@ -1509,7 +1509,7 @@ export function MultilingualCatalogPanel() {
                         correctOptionIndex: Math.max(-1, Math.min(5, Number(e.target.value) || 0)),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
@@ -1533,7 +1533,7 @@ export function MultilingualCatalogPanel() {
                           .slice(0, CONTENT_SCHEMA_LIMITS.maxCountryCodes),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
@@ -1554,7 +1554,7 @@ export function MultilingualCatalogPanel() {
                           .slice(0, CONTENT_SCHEMA_LIMITS.maxTags),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
@@ -1569,7 +1569,7 @@ export function MultilingualCatalogPanel() {
                 <button
                   type="button"
                   onClick={() => setItemModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted"
+                  className="min-h-[44px] px-4 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted"
                 >
                   Cancel
                 </button>

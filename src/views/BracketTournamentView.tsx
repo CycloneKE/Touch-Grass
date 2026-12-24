@@ -21,6 +21,7 @@ import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { getCachedPackItems, isPackCached } from '../lib/offlinePackCache';
 import { soundFx } from '../lib/soundFx';
+import { useMood } from '../lib/mood';
 import {
   advanceMatchResult,
   computeOpeningSlots,
@@ -117,6 +118,7 @@ function drawMatchQuestions(packId: PackId, count: number): PromptItem[] {
 }
 
 export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
+  useMood('rush');
   const { recordCompletedMatch } = useAuth();
 
   const [localeMode, setLocaleMode] = useState<DisplayLocaleMode>('english');
@@ -442,13 +444,13 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   const onLastQuestion = qIdx + 1 >= faceOffQuestions.length;
 
   return (
-    <div className="min-h-screen bg-ground text-fg relative flex flex-col">
+    <div className="min-h-screen text-fg relative flex flex-col">
       <div className="fixed inset-0 pointer-events-none z-0">
         
       </div>
 
       {/* Top Bar Contract: 3 clean single-line zones */}
-      <header className="relative z-10 sticky top-0 bg-ground/92 border-b border-fg/10">
+      <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -550,7 +552,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
                     placeholder="Friday Pub Night Cup"
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-ground border border-fg/12 text-sm font-semibold text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[46px] px-4 rounded-xl bg-well border border-fg/12 text-sm font-semibold text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
 
@@ -560,7 +562,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <span className="text-xs font-medium text-muted block">
                       {localeMode === 'swahili' ? 'Idadi ya Timu' : 'Number of Teams'}
                     </span>
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-ground">
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-well">
                       {SIZE_OPTIONS.map((n) => (
                         <button
                           key={n}
@@ -587,7 +589,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <span className="text-xs font-medium text-muted block">
                       {localeMode === 'swahili' ? 'Mpangilio wa Mbegu' : 'Seeding Mode'}
                     </span>
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-ground">
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-well">
                       {([
                         ['seeded', 'Seeded'],
                         ['random', 'Random'],
@@ -623,7 +625,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       id="bracket-pack"
                       value={packId}
                       onChange={(e) => setPackId(e.target.value as PackId)}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/12 text-xs font-semibold text-fg"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/12 text-xs font-semibold text-fg"
                     >
                       {CURATED_PACKS.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -638,7 +640,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <span className="text-xs font-medium text-muted block">
                       {localeMode === 'swahili' ? 'Maswali / Mechi' : 'Qs / Match'}
                     </span>
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-ground">
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-well">
                       {QUESTIONS_OPTIONS.map((q) => (
                         <button
                           key={q}
@@ -663,7 +665,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       className={`w-full min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap ${
                         includeThirdPlace
                           ? 'bg-pick border-accent text-fg'
-                          : 'bg-ground border-fg/12 text-muted'
+                          : 'bg-well border-fg/12 text-muted'
                       }`}
                     >
                       3rd Place {includeThirdPlace ? 'On' : 'Off'}
@@ -692,7 +694,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                         soundFx.playTap();
                         setDraftTeams(defaultTeamNames(size));
                       }}
-                      className="min-h-[40px] px-3 rounded-xl bg-ground text-xs font-semibold text-accent hover:bg-raised flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="min-h-[40px] px-3 rounded-xl bg-well text-xs font-semibold text-accent hover:bg-raised flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <Dices className="w-4 h-4" />
                       Shuffle All
@@ -714,14 +716,14 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                             const val = e.target.value;
                             setDraftTeams((prev) => prev.map((x, i) => (i === idx ? val : x)));
                           }}
-                          className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-ground border border-fg/12 text-sm font-medium text-fg focus:outline-none focus:border-accent"
+                          className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-well border border-fg/12 text-sm font-medium text-fg focus:outline-none focus:border-accent"
                         />
                         <button
                           type="button"
                           onClick={() => moveDraftTeam(idx, -1)}
                           disabled={idx === 0}
                           aria-label={`Move seed ${idx + 1} up`}
-                          className="min-h-[44px] min-w-[36px] rounded-xl bg-ground text-muted hover:text-fg disabled:opacity-30 flex items-center justify-center shrink-0"
+                          className="min-h-[44px] min-w-[36px] rounded-xl bg-well text-muted hover:text-fg disabled:opacity-30 flex items-center justify-center shrink-0"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -730,7 +732,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                           onClick={() => moveDraftTeam(idx, 1)}
                           disabled={idx === draftTeams.length - 1}
                           aria-label={`Move seed ${idx + 1} down`}
-                          className="min-h-[44px] min-w-[36px] rounded-xl bg-ground text-muted hover:text-fg disabled:opacity-30 flex items-center justify-center shrink-0"
+                          className="min-h-[44px] min-w-[36px] rounded-xl bg-well text-muted hover:text-fg disabled:opacity-30 flex items-center justify-center shrink-0"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -738,7 +740,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                           type="button"
                           onClick={() => randomizeOneName(idx)}
                           aria-label={`Randomize seed ${idx + 1} name`}
-                          className="min-h-[44px] min-w-[36px] rounded-xl bg-ground text-muted hover:text-accent flex items-center justify-center shrink-0"
+                          className="min-h-[44px] min-w-[36px] rounded-xl bg-well text-muted hover:text-accent flex items-center justify-center shrink-0"
                         >
                           <Dices className="w-3.5 h-3.5" />
                         </button>
@@ -771,7 +773,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                   {previewPairs.map((pair) => (
                     <div
                       key={pair.idx}
-                      className="p-3 rounded-xl bg-ground border border-fg/8 flex items-center justify-between gap-3 text-xs"
+                      className="p-3 rounded-xl bg-well border border-fg/8 flex items-center justify-between gap-3 text-xs"
                     >
                       <span className="font-mono-tabular text-muted shrink-0">
                         M{pair.idx + 1}
@@ -849,7 +851,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground text-muted text-xs font-semibold whitespace-nowrap"
+                    className="min-h-[40px] px-3 rounded-xl bg-well text-muted text-xs font-semibold whitespace-nowrap"
                   >
                     Cancel
                   </button>
@@ -917,7 +919,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <button
                       type="button"
                       onClick={() => handleResetTournament('rematch')}
-                      className="min-h-[46px] px-6 rounded-xl bg-ground border border-fg/20 text-sm font-semibold text-fg whitespace-nowrap"
+                      className="min-h-[46px] px-6 rounded-xl bg-well border border-fg/20 text-sm font-semibold text-fg whitespace-nowrap"
                     >
                       Rematch (Flip Seeds)
                     </button>
@@ -1138,7 +1140,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     onClick={() => adjustLiveScore('A', -1)}
                     disabled={scoreA <= 0}
                     aria-label={`Remove point from ${activeMatch.teamA.name}`}
-                    className="min-h-[44px] w-12 rounded-xl bg-ground text-sm font-bold text-muted hover:text-fg disabled:opacity-35"
+                    className="min-h-[44px] w-12 rounded-xl bg-well text-sm font-bold text-muted hover:text-fg disabled:opacity-35"
                   >
                     −1
                   </button>
@@ -1172,7 +1174,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     onClick={() => adjustLiveScore('B', -1)}
                     disabled={scoreB <= 0}
                     aria-label={`Remove point from ${activeMatch.teamB.name}`}
-                    className="min-h-[44px] w-12 rounded-xl bg-ground text-sm font-bold text-muted hover:text-fg disabled:opacity-35"
+                    className="min-h-[44px] w-12 rounded-xl bg-well text-sm font-bold text-muted hover:text-fg disabled:opacity-35"
                   >
                     −1
                   </button>
@@ -1213,7 +1215,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 </div>
 
                 {answerShown ? (
-                  <div className="p-4 rounded-xl bg-ground border border-good/55 space-y-1.5">
+                  <div className="p-4 rounded-xl bg-well border border-good/55 space-y-1.5">
                     <p className="text-xs font-semibold text-good">
                       {localeMode === 'swahili' ? 'Jibu' : 'Answer'}
                     </p>
@@ -1229,7 +1231,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       soundFx.playReveal();
                       setAnswerShown(true);
                     }}
-                    className="w-full min-h-[48px] rounded-xl bg-ground border border-accent/50 text-accent font-bold text-sm hover:bg-raised"
+                    className="w-full min-h-[48px] rounded-xl bg-well border border-accent/50 text-accent font-bold text-sm hover:bg-raised"
                   >
                     {localeMode === 'swahili' ? 'Onyesha Jibu' : 'Reveal Answer'}
                   </button>

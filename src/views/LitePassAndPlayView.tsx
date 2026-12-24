@@ -90,6 +90,8 @@ import {
 } from '../shared/types';
 
 import { getCachedPackItems } from '../lib/offlinePackCache';
+import { useMood } from '../lib/mood';
+import { ROUND_MOOD } from '../shared/moods';
 import {
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
@@ -326,6 +328,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   const copy = getUiCopy(languageMix);
   const currentPrompt = deck[roundIdx] ?? null;
+  useMood(
+    stage === 'GAME_OVER' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
+  );
 
   const isDouble = deck.length > 0 && roundIdx === deck.length - 1;
 
@@ -833,7 +838,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const icebreakerResult = stage === 'ROUND_REVEAL' ? scoreLocalIcebreaker(turnPicks) : null;
 
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
+    <div className="min-h-screen text-fg flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
       <header className="flex items-center justify-between gap-3 pb-4 border-b border-fg/10">
         <button
           onClick={handleExit}
@@ -924,7 +929,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                       }
                     }}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
-                      mode === m.id ? 'bg-gold text-ink' : 'bg-ground text-muted'
+                      mode === m.id ? 'bg-gold text-ink' : 'bg-well text-muted'
                     }`}
                   >
                     {m.label}
@@ -943,7 +948,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     onClick={() => setDifficulty(d)}
                     aria-pressed={difficulty === d}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
-                      difficulty === d ? 'bg-gold text-ink' : 'bg-ground text-muted'
+                      difficulty === d ? 'bg-gold text-ink' : 'bg-well text-muted'
                     }`}
                   >
                     {DIFFICULTY_LABELS[d]}
@@ -958,7 +963,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => handleSelectEnergy(en)}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
-                      energy === en ? 'bg-gold text-ink' : 'bg-ground text-muted'
+                      energy === en ? 'bg-gold text-ink' : 'bg-well text-muted'
                     }`}
                   >
                     {ENERGY_LABELS[en]}
@@ -984,7 +989,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   className={`min-h-[40px] rounded-xl text-xs font-semibold ${
                     normalizeLanguageMix(languageMix) === lang.id
                       ? 'bg-gold text-ink'
-                      : 'bg-ground text-muted'
+                      : 'bg-well text-muted'
                   }`}
                 >
                   {lang.label}
@@ -996,7 +1001,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 aria-label="Music Theme"
                 value={musicTheme}
                 onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
-                className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg"
               >
                 <option value="kenya">Music: Kenyan songs</option>
                 <option value="all">Music: Kenya and the world</option>
@@ -1010,7 +1015,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 aria-label="Music Era"
                 value={musicEra}
                 onChange={(e) => setMusicEra(e.target.value as MusicEraFilter)}
-                className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg"
               >
                 <option value="all">Era: Mix everything</option>
                 {MUSIC_ERAS.map((era) => (
@@ -1072,7 +1077,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               {playerNames.map((name, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-ground border border-fg/10"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-well border border-fg/10"
                 >
                   <AvatarMark avatarId={AVATAR_OPTIONS[idx % AVATAR_OPTIONS.length].id} size={40} />
                   <input
@@ -1114,7 +1119,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     setSetupError(null);
                   }}
                   placeholder="Add player or squad name..."
-                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-sm"
+                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-well border border-fg/15 text-sm"
                 />
                 <button
                   type="button"
@@ -1127,7 +1132,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   }}
                   title="Generate random East African team nickname"
                   aria-label="Generate random East African team nickname"
-                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-accent hover:border-accent flex items-center justify-center shrink-0"
+                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-well border border-fg/15 text-accent hover:border-accent flex items-center justify-center shrink-0"
                 >
                   <Dices className="w-4 h-4" />
                 </button>
@@ -1164,7 +1169,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   }
                 }}
                 placeholder='Topic e.g. "Mombasa road trip"'
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
+                className="flex-1 min-h-[42px] px-3 rounded-xl bg-well border border-fg/15 text-xs"
               />
               <button
                 type="button"
@@ -1212,7 +1217,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   {aiDraftPrompts.map((draft) => (
                     <div
                       key={draft.id}
-                      className="p-3 rounded-xl bg-ground border border-fg/15 flex items-start justify-between gap-2.5"
+                      className="p-3 rounded-xl bg-well border border-fg/15 flex items-start justify-between gap-2.5"
                     >
                       <div className="space-y-1 min-w-0">
                         <span className="text-[11px] font-semibold text-accent">
@@ -1241,7 +1246,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <button
                     type="button"
                     onClick={() => setAiDraftPrompts([])}
-                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted"
+                    className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted"
                   >
                     Discard
                   </button>

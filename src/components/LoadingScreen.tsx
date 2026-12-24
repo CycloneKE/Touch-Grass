@@ -44,7 +44,7 @@ export function LoadingScreen({
 
   return (
     <div
-      className={`fixed inset-0 z-[100] bg-ground flex flex-col items-center justify-center gap-10 transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[100] mood-curtain flex flex-col items-center justify-center gap-10 transition-opacity duration-200 ${
         leaving ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="status"

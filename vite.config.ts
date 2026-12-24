@@ -29,8 +29,8 @@ export default defineConfig(() => {
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#0b5a41',
-          background_color: '#0b5a41',
+          theme_color: '#0b1a2e',
+          background_color: '#0b1a2e',
           categories: ['games', 'entertainment', 'social'],
           icons: [
             {

@@ -7,12 +7,12 @@ interface PodiumIllustrationProps {
 }
 
 const STEPS = [
-  { place: 2, box: 'h-24 bg-sky text-paper', avatar: 72 },
-  { place: 1, box: 'h-36 bg-gold text-ink', avatar: 104 },
-  { place: 3, box: 'h-16 bg-tomato text-paper', avatar: 72 },
+  { place: 2, box: 'h-24 rounded-t-xl bg-[#d5dbe6] text-ink', avatar: 72 },
+  { place: 1, box: 'h-36 rounded-t-xl bg-gold text-ink', avatar: 104 },
+  { place: 3, box: 'h-16 rounded-t-xl bg-[#d98d5b] text-ink', avatar: 72 },
 ];
 
-/** Painted winners' podium: second, first and third, each player's animal standing on their step. */
+/** Winners' podium in silver, gold and bronze, each player's animal standing on their step. */
 export function PodiumIllustration({ players, className = '' }: PodiumIllustrationProps) {
   const sorted = [...players].sort((a, b) => b.score - a.score);
 

@@ -3,98 +3,210 @@
 /*
  * THE LOOK, IN ONE PLACE
  *
- * The game is a card table: printed white cards on green baize, with painted
- * yellow, red and blue from Kenyan matatus and shop signs. Screens never name a
- * colour directly. They use the words below (bg-panel, text-fg, text-muted ...).
+ * Frosted glass panels over coloured light. The light is the mood of the round: cool teal for
+ * riddles, red and orange for speed rounds, plum for bluffing (see src/shared/moods.ts).
+ * Yellow is kept for the main button and the room code, so the next step is always obvious.
  *
- * Words such as "fg" change meaning with the surface: on the green table they are
- * light, and inside a white card (bg-panel) they turn dark by themselves. See
- * ".bg-panel" further down.
+ * Screens never name a colour directly. They use the words below:
+ *   bg-panel   a sheet of glass          bg-well    a recessed area inside it
+ *   bg-raised  a brighter control        bg-pick    the chosen option
+ *   text-fg, text-soft, text-muted       main, secondary and quiet text
  */
 @theme {
-  /* Paint colours. These stay the same everywhere. */
-  --color-gold: #ffc629;
-  --color-gold-hi: #ffd45c;
-  --color-leaf: #0f7f57;
-  --color-leaf-hi: #13936a;
-  --color-tomato: #d9342b;
-  --color-sky: #1f5fc4;
-  --color-hot: #ee6c1a;
-  --color-ink: #15211b;
-  --color-paper: #fffdf7;
+  --color-gold: #ffc53d;
+  --color-gold-hi: #ffd56b;
+  --color-leaf: #0f7f5a;
+  --color-leaf-hi: #12936a;
+  --color-tomato: #cf3338;
+  --color-sky: #2563c9;
+  --color-hot: #ff9a52;
+  --color-ink: #1a1420;
+  --color-paper: #ffffff;
 
-  --radius-md: 0.3rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 0.875rem;
+  --color-ground: #10182a;
+  --color-well: rgb(255 255 255 / 0.08);
+  --color-raised: rgb(255 255 255 / 0.17);
+  --color-pick: rgb(255 197 61 / 0.24);
+  --color-fg: #ffffff;
+  --color-soft: rgb(255 255 255 / 0.93);
+  --color-muted: rgb(255 255 255 / 0.84);
+  --color-accent: #ffce5c;
+  --color-good: #86f2bd;
+  --color-bad: #ffb9b0;
+  --color-info: #b3d6ff;
 
-  --font-display: "Bowlby One", "Arial Black", Impact, sans-serif;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.7rem;
+  --radius-xl: 0.95rem;
+  --radius-2xl: 1.35rem;
+  --radius-3xl: 1.75rem;
+
+  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
   --font-sans: "Archivo", system-ui, -apple-system, sans-serif;
   --font-mono: "Archivo", system-ui, sans-serif;
 }
 
-/* Colours that depend on the surface they sit on. */
-@theme inline {
-  --color-ground: var(--s-ground);
-  --color-raised: var(--s-raised);
-  --color-pick: var(--s-pick);
-  --color-fg: var(--s-fg);
-  --color-soft: var(--s-soft);
-  --color-muted: var(--s-muted);
-  --color-accent: var(--s-accent);
-  --color-good: var(--s-good);
-  --color-bad: var(--s-bad);
-  --color-info: var(--s-info);
+/* Registered as colours so that one mood fades into the next. Values come from src/lib/mood.ts. */
+@property --mood-base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b1a2e;
+}
+@property --mood-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0663f;
+}
+@property --mood-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c6ea4;
+}
+@property --mood-c {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2a541;
 }
 
-/* The green table. */
 :root {
-  --s-ground: #0b5a41;
-  --s-raised: #14704f;
-  --s-pick: #1c7a4c;
-  --s-fg: #fffdf7;
-  --s-soft: #d9eadf;
-  --s-muted: #b3d1c0;
-  --s-accent: #ffc629;
-  --s-good: #8df0ba;
-  --s-bad: #ffb4a8;
-  --s-info: #a9d2ff;
+  color-scheme: dark;
+  transition:
+    --mood-base 900ms ease,
+    --mood-a 900ms ease,
+    --mood-b 900ms ease,
+    --mood-c 900ms ease;
+}
+
+.mood-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The same light, also used by full-screen covers such as the round title. */
+.mood-backdrop,
+.mood-curtain {
+  background:
+    radial-gradient(70vmax 55vmax at 100% 0%, color-mix(in srgb, var(--mood-b) 62%, transparent), transparent 72%),
+    radial-gradient(75vmax 55vmax at 0% 100%, color-mix(in srgb, var(--mood-a) 58%, transparent), transparent 70%),
+    var(--mood-base);
+}
+/* Clear-edged discs of light: glass only reads as glass when something sharp turns soft behind it. */
+.mood-orb {
+  position: absolute;
+  border-radius: 50%;
+}
+.mood-orb-a {
+  width: 46vmax;
+  height: 46vmax;
+  right: -13vmax;
+  bottom: -17vmax;
+  background: linear-gradient(150deg, var(--mood-a), color-mix(in srgb, var(--mood-a) 15%, var(--mood-base)) 78%);
+  opacity: 0.6;
+}
+.mood-orb-b {
+  width: 30vmax;
+  height: 30vmax;
+  left: -9vmax;
+  top: -8vmax;
+  background: linear-gradient(200deg, var(--mood-b), color-mix(in srgb, var(--mood-b) 15%, var(--mood-base)) 82%);
+  opacity: 0.62;
+}
+.mood-orb-c {
+  width: 13vmax;
+  height: 13vmax;
+  left: 38vmax;
+  bottom: -5vmax;
+  background: linear-gradient(140deg, var(--mood-c), color-mix(in srgb, var(--mood-a) 55%, var(--mood-base)));
+  opacity: 0.44;
 }
 
 @layer components {
-  /* A printed card lying on the table. Everything inside it switches to dark ink. */
+  /*
+   * A sheet of frosted glass. The tint underneath keeps white text readable over the brightest
+   * light. The blur sits on a pseudo-element because a blur on the panel itself would trap any
+   * full-screen dialog opened from inside it.
+   */
   .bg-panel {
-    --s-ground: #f0eee3;
-    --s-raised: #e4e2d4;
-    --s-pick: #ffe79c;
-    --s-fg: #15211b;
-    --s-soft: #35443c;
-    --s-muted: #58665e;
-    --s-accent: #15211b;
-    --s-good: #0a6c48;
-    --s-bad: #b8231b;
-    --s-info: #1a51a8;
-    background-color: #fffdf7;
-    color: var(--s-fg);
-    box-shadow: 0 0.14rem 0 rgb(4 38 27 / 0.45);
+    position: relative;
+    isolation: isolate;
+    color: var(--color-fg);
+    background-origin: border-box;
+    background-color: color-mix(in srgb, var(--mood-base) 60%, transparent);
+    background-image: linear-gradient(160deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08) 45%, rgb(255 255 255 / 0.13));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.2),
+      inset 0 1px 0 rgb(255 255 255 / 0.36),
+      0 0.9rem 1.5rem -1.1rem rgb(0 0 0 / 0.6);
   }
-  /* A card inside a card is a tinted area, not a second card. */
+  .bg-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    -webkit-backdrop-filter: blur(28px) saturate(1.3);
+    backdrop-filter: blur(28px) saturate(1.3);
+  }
+  /* Glass inside glass is a recessed area, not a second sheet. */
   .bg-panel .bg-panel {
-    background-color: #f0eee3;
+    background-color: var(--color-well);
+    background-image: none;
     box-shadow: none;
-    --s-ground: #fffdf7;
+  }
+  .bg-panel .bg-panel::before {
+    display: none;
+  }
+
+  /* A bar that stays at the top while the page scrolls under it. */
+  .bg-bar {
+    background-color: color-mix(in srgb, var(--mood-base) 78%, transparent);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  /* Dialogs cover a busy screen, so their glass is nearly solid. */
+  .fixed .bg-panel:not(.bg-panel .bg-panel) {
+    background-color: color-mix(in srgb, var(--mood-base) 90%, transparent);
+  }
+
+  /* The stand for a round's photograph, lit by that round's own mood. */
+  .mood-card {
+    background:
+      radial-gradient(75% 95% at 78% 8%, var(--mood-b), transparent 75%),
+      radial-gradient(85% 100% at 12% 100%, var(--mood-a), transparent 78%),
+      color-mix(in srgb, var(--mood-base) 68%, var(--mood-a));
+  }
+}
+
+/* People who ask their device for less transparency get solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  .bg-panel,
+  .bg-bar {
+    background-color: var(--mood-base);
+  }
+  .bg-panel::before {
+    display: none;
   }
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--s-ground);
-    color: var(--s-fg);
+    color: var(--color-fg);
     font-family: var(--font-sans);
     min-height: 100%;
     overflow-x: hidden;
+  }
+
+  /* Only the page itself is painted, so the backdrop can sit between it and the screen. */
+  html {
+    background-color: var(--mood-base);
+  }
+
+  option {
+    background-color: var(--color-ground);
   }
 
   h1,
@@ -103,11 +215,11 @@
     text-wrap: balance;
   }
 
-  /* Bowlby One is a single heavy weight, so never let the browser fake a bolder one. */
+  /* Titles: the wide cut of the same typeface used for questions. */
   .font-display {
-    font-synthesis: none;
-    font-weight: 400 !important;
-    letter-spacing: -0.01em;
+    font-weight: 800 !important;
+    font-stretch: 116%;
+    letter-spacing: -0.025em;
   }
 
   /* Questions and answers: heavy but narrow, so long ones stay easy to read. */
@@ -123,17 +235,21 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Painted buttons: a solid block of colour with a darker lower lip that presses in. */
+  /* Coloured buttons: a soft light along the top edge and a glow of their own colour. */
   button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip) {
-    box-shadow: inset 0 -0.2rem 0 rgb(0 0 0 / 0.17);
+    background-image: linear-gradient(rgb(255 255 255 / 0.22), transparent 55%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 0.6rem 1.4rem -0.6rem rgb(0 0 0 / 0.55);
   }
   button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip):active {
-    box-shadow: inset 0 0.15rem 0 rgb(0 0 0 / 0.17);
+    background-image: none;
+    box-shadow: inset 0 0.15rem 0.3rem rgb(0 0 0 / 0.25);
   }
 
   ::selection {
-    background: #ffc629;
-    color: #15211b;
+    background: #ffc53d;
+    color: #1a1420;
   }
 }
 
@@ -158,7 +274,7 @@
 }
 
 .leader-pulse-glow {
-  box-shadow: 0 0 0 0.2rem #ffc629;
+  box-shadow: 0 0 0 0.2rem #ffc53d;
 }
 
 @keyframes scorePopIn {
@@ -181,7 +297,7 @@
 }
 
 .winner-golden-aura {
-  box-shadow: 0 0 0 0.2rem #ffc629;
+  box-shadow: 0 0 0 0.2rem #ffc53d;
 }
 
 @keyframes loaderHop {
@@ -213,22 +329,22 @@
 /*
  * TV remote highlight. On the host screen the D-pad moves focus from button to
  * button, so the focused one must be obvious from across a room: a thick blue ring
- * with a white edge, which stands out on the green table, on white cards and
+ * with a white edge, which stands out on every mood, on glass and
  * around yellow buttons alike. "data-tv-editing" marks a field that is being typed in.
  */
 .tv-root :is(button, select, input, textarea, a, [tabindex]):focus-visible {
-  outline: 0.3rem solid #fffdf7;
+  outline: 0.3rem solid #ffffff;
   outline-offset: 0.3rem;
   box-shadow: 0 0 0 0.3rem #1f5fc4;
   position: relative;
   z-index: 5;
 }
 .tv-root .bg-panel :is(button, select, input, textarea, a, [tabindex]):focus-visible {
-  outline-color: #1f5fc4;
-  box-shadow: 0 0 0 0.3rem #fffdf7;
+  outline-color: #ffffff;
+  box-shadow: 0 0 0 0.3rem #1f5fc4;
 }
 .tv-root :is(input, textarea, select)[data-tv-editing="true"] {
-  background-color: #ffe79c;
+  background-color: rgb(255 197 61 / 0.35);
 }
 .tv-root :is(button, select, input, textarea, a, [tabindex]):focus:not(:focus-visible) {
   outline: none;
@@ -239,15 +355,15 @@
   display: inline-block;
   padding: 0.07em;
   border-radius: 0.13em;
-  background: #ffc629;
-  color: #15211b;
+  background: #ffc53d;
+  color: #1a1420;
   line-height: 1;
-  box-shadow: 0 0.05em 0 rgb(4 38 27 / 0.55);
+  box-shadow: 0 0.05em 0 rgb(0 0 0 / 0.4);
 }
 .number-plate-face {
   display: block;
   padding: 0.12em 0.22em 0.1em 0.34em;
-  border: 0.045em solid #15211b;
+  border: 0.045em solid #1a1420;
   border-radius: 0.08em;
   font-family: var(--font-sans);
   font-weight: 700;
@@ -257,10 +373,10 @@
   white-space: nowrap;
 }
 input.number-plate-input {
-  background: #ffc629;
-  color: #15211b;
-  border: 0.18rem solid #15211b;
-  outline: 0.28rem solid #ffc629;
+  background: #ffc53d;
+  color: #1a1420;
+  border: 0.18rem solid #1a1420;
+  outline: 0.28rem solid #ffc53d;
   outline-offset: 0;
   border-radius: 0.3rem;
   font-weight: 700;
@@ -270,7 +386,7 @@ input.number-plate-input {
   text-transform: uppercase;
 }
 input.number-plate-input::placeholder {
-  color: rgb(21 33 27 / 0.32);
+  color: rgb(26 20 32 / 0.32);
 }
 input.number-plate-input:focus-visible {
   box-shadow: 0 0 0 0.5rem #1f5fc4;

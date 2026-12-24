@@ -23,8 +23,6 @@ interface GamePhoto {
 }
 
 export interface RoundPhoto extends GamePhoto {
-  /** Flat colour the object sits on. */
-  paint: string;
   /** CSS object-position, for objects that the photo cuts off at one edge. */
   position?: string;
   /** CSS padding around the object. */
@@ -38,11 +36,11 @@ export interface AnimalPhoto extends GamePhoto {
   shade: string;
 }
 
-const YELLOW = '#ffc629';
-const RED = '#d9342b';
-const BLUE = '#1f5fc4';
-const GREEN = '#0f7f57';
-const ORANGE = '#ee6c1a';
+const YELLOW = '#ffb930';
+const RED = '#f0503f';
+const BLUE = '#3478e5';
+const GREEN = '#16a374';
+const ORANGE = '#f5853b';
 
 function flickr(title: string, creator: string, sourceUrl: string): PhotoCredit {
   return {
@@ -75,7 +73,6 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   kitendawili: {
     src: '/game/rounds/kitendawili.webp',
     alt: 'a red kerosene lantern',
-    paint: YELLOW,
     position: 'top',
     inset: '0 0 5%',
     credit: flickr('De mechero', 'Colores Mari', 'nachoeuropa/15238495302'),
@@ -83,19 +80,18 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   sheng_bluff: {
     src: '/game/rounds/sheng_bluff.webp',
     alt: 'a green chameleon',
-    paint: RED,
+    position: 'left bottom',
+    inset: '5% 5% 5% 0',
     credit: flickr('caméléon', 'Guy MOLL', 'guymoll/3364296037'),
   },
   kcpe_revenge: {
     src: '/game/rounds/kcpe_revenge.webp',
     alt: 'a blue biro',
-    paint: YELLOW,
     credit: flickr('Blue pen', 'zangefarsicom zangefarsicom', 'zangefarsi/14553026420'),
   },
   roots: {
     src: '/game/rounds/roots.webp',
     alt: 'an old baobab tree',
-    paint: YELLOW,
     position: 'bottom',
     inset: '4% 0 0',
     credit: flickr('baobab tree', 'quinn norton', 'quinn/38797'),
@@ -103,25 +99,21 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   matatu_madness: {
     src: '/game/matatu.webp',
     alt: 'a lime green matatu',
-    paint: BLUE,
     credit: MATATU_CREDIT,
   },
   mama_mboga: {
     src: '/game/rounds/mama_mboga.webp',
     alt: 'three ripe tomatoes',
-    paint: GREEN,
     credit: flickr('Ripe Tomatoes', 'Thomas Brightbill', 'thomasbrightbill/3929895341'),
   },
   name_the_jam: {
     src: '/game/rounds/name_the_jam.webp',
     alt: 'a microphone',
-    paint: ORANGE,
     credit: flickr('microphone', 'timrylands', '88437446@N00/3323170410'),
   },
   county_clash: {
     src: '/game/rounds/county_clash.webp',
     alt: 'two dhows sailing off Lamu',
-    paint: BLUE,
     credit: {
       title: 'Dhow, Lamu 2',
       creator: 'Bingar1234',
@@ -133,7 +125,6 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   una_uhakika: {
     src: '/game/rounds/una_uhakika.webp',
     alt: 'a white goat staring straight at you',
-    paint: RED,
     position: 'bottom',
     inset: '5% 0 0',
     credit: flickr('Untitled', 'Ivars Dicpeteris', '124813408@N04/14421278848'),
@@ -141,13 +132,11 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   music_history: {
     src: '/game/rounds/music_history.webp',
     alt: 'an old cassette radio',
-    paint: YELLOW,
     credit: flickr('the boombox', 'Brad.K', 'stopbits/5384684136'),
   },
   think_twice: {
     src: '/game/rounds/think_twice.webp',
     alt: 'a patas monkey looking puzzled',
-    paint: BLUE,
     position: 'bottom',
     inset: '5% 0 0',
     credit: flickr('Houston Zoo', 'Cortney Martin', 'cmartin82/3297880029/'),
@@ -155,25 +144,21 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   bluff_facts: {
     src: '/game/rounds/bluff_facts.webp',
     alt: 'a rabbit, the trickster of many Kenyan folk tales',
-    paint: ORANGE,
     credit: flickr('Cottontail Rabbit', 'Clinton & Charles Robertson', 'dad_and_clint/252040022'),
   },
   guess_reference: {
     src: '/game/rounds/guess_reference.webp',
     alt: 'an old film camera',
-    paint: BLUE,
     credit: flickr('Olympus OM-30 (front)', 'Tim Williams', 'timmythesuk/195779313'),
   },
   pub_nostalgia: {
     src: '/game/rounds/pub_nostalgia.webp',
     alt: 'an old television showing static',
-    paint: ORANGE,
     credit: flickr('Philips Hotel TV (RC86/11)', 'Andrés Cabanes', 'caban0es/5867470839'),
   },
   icebreaker: {
     src: '/game/rounds/icebreaker.webp',
     alt: 'a hot drink in a white cup and saucer',
-    paint: GREEN,
     credit: flickr('sunday morning coffee', 'Chris Connelly', 'c_conn/2751097656'),
   },
 };
@@ -184,7 +169,7 @@ export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
     label: 'Simba',
     alt: 'a lion',
     paint: BLUE,
-    shade: '#143f86',
+    shade: '#1f4fa3',
     credit: flickr('JaxZoo_1-30-15-4900', 'Rob Bixby', 'scubabix/16380908206'),
   },
   nyati: {
@@ -192,7 +177,7 @@ export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
     label: 'Nyati',
     alt: 'a buffalo',
     paint: YELLOW,
-    shade: '#c98f06',
+    shade: '#c98310',
     credit: flickr('Buffel', 'Martijn.Munneke', 'martijnmunneke/6290937334'),
   },
   tai: {
@@ -200,7 +185,7 @@ export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
     label: 'Tai',
     alt: 'a martial eagle',
     paint: RED,
-    shade: '#96201a',
+    shade: '#a92e22',
     credit: flickr('Martial Eagle', 'Jon Mountjoy', 'mountjoy/5192232645'),
   },
   twiga: {
@@ -208,7 +193,7 @@ export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
     label: 'Twiga',
     alt: 'a giraffe sticking out its tongue',
     paint: GREEN,
-    shade: '#08523a',
+    shade: '#0b6b4b',
     credit: {
       title: 'Giraffe animal head',
       creator: 'Kat Spence',
@@ -221,31 +206,31 @@ export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
     label: 'Kifaru',
     alt: 'a rhino',
     paint: ORANGE,
-    shade: '#a8450a',
+    shade: '#b3561a',
     credit: flickr('Rino', 'J. Todd Poling', 'bigdog3c/2923741022'),
   },
   chui: {
     src: '/game/animals/chui.webp',
     label: 'Chui',
     alt: 'a leopard',
-    paint: '#17302a',
-    shade: '#0b1a16',
+    paint: '#3d3570',
+    shade: '#251f4b',
     credit: flickr('paradise_park24', 'Charlie Marshall', '100915417@N07/9624900270'),
   },
   kobe: {
     src: '/game/animals/kobe.webp',
     label: 'Kobe',
     alt: 'a tortoise',
-    paint: '#8fd0ea',
-    shade: '#4e93b0',
+    paint: '#7ccbea',
+    shade: '#3f8cab',
     credit: flickr('Victor', 'Bushtography', 'bushtography/17061451947'),
   },
   punda: {
     src: '/game/animals/punda.webp',
     label: 'Punda',
     alt: 'a zebra',
-    paint: '#f08bab',
-    shade: '#b4506f',
+    paint: '#ee7fa6',
+    shade: '#b04a70',
     credit: flickr('796713933109_0_ALB', 'Brian Switek', '80811273@N00/1533134639'),
   },
 };

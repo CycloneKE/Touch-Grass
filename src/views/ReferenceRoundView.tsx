@@ -17,6 +17,7 @@ import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import { LetterTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
+import { useMood } from '../lib/mood';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
 import {
   formatPromptAnswer,
@@ -108,6 +109,7 @@ export function ReferenceRoundView({
   initialLang = 'english',
   onExitHome,
 }: ReferenceRoundViewProps) {
+  useMood('memory');
   const { recordCompletedMatch } = useAuth();
   const [lang, setLang] = useState<LanguageMix>(initialLang);
   const [playStyle, setPlayStyle] = useState<PlayStyle>('solo');
@@ -284,7 +286,7 @@ export function ReferenceRoundView({
   };
 
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col">
+    <div className="min-h-screen text-fg flex flex-col">
       {/* Header */}
       <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-5 py-4 border-b border-fg/10">
         <button
@@ -344,7 +346,7 @@ export function ReferenceRoundView({
                     className={`min-h-[52px] px-4 py-3 rounded-xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                       playStyle === 'solo'
                         ? 'bg-pick border-accent text-fg'
-                        : 'bg-ground border-fg/12 text-muted hover:text-fg'
+                        : 'bg-well border-fg/12 text-muted hover:text-fg'
                     }`}
                   >
                     <Eye className="w-4 h-4 text-good shrink-0" />
@@ -368,7 +370,7 @@ export function ReferenceRoundView({
                     className={`min-h-[52px] px-4 py-3 rounded-xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                       playStyle === 'hotseat'
                         ? 'bg-pick border-accent text-fg'
-                        : 'bg-ground border-fg/12 text-muted hover:text-fg'
+                        : 'bg-well border-fg/12 text-muted hover:text-fg'
                     }`}
                   >
                     <Users className="w-4 h-4 text-accent shrink-0" />
@@ -400,7 +402,7 @@ export function ReferenceRoundView({
                           className={`min-w-[44px] min-h-[38px] rounded-lg border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
                             seatCount === cnt
                               ? 'bg-gold border-accent text-ink'
-                              : 'bg-ground border-fg/12 text-muted hover:text-fg'
+                              : 'bg-well border-fg/12 text-muted hover:text-fg'
                           }`}
                         >
                           {cnt}
@@ -412,7 +414,7 @@ export function ReferenceRoundView({
                     {seats.slice(0, seatCount).map((p, idx) => (
                       <div
                         key={p.id}
-                        className="flex items-center gap-2.5 p-2 rounded-xl bg-ground border border-fg/12"
+                        className="flex items-center gap-2.5 p-2 rounded-xl bg-well border border-fg/12"
                       >
                         <button
                           type="button"

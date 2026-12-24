@@ -13,7 +13,7 @@ export function NotFoundView({
   onExitHome,
 }: NotFoundViewProps) {
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col justify-center gap-6 p-6 max-w-md mx-auto text-center">
+    <div className="min-h-screen text-fg flex flex-col justify-center gap-6 p-6 max-w-md mx-auto text-center">
       <div className="space-y-3">
         <div className="flex justify-center">
           <BrandLogo size="sm" />

@@ -34,7 +34,7 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
 
       {showIOSGuide && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Install Touch Grass on iPhone or iPad"
@@ -49,7 +49,7 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 aria-label="Close install guide"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-ground text-muted hover:text-fg"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-well text-muted hover:text-fg"
               >
                 <X className="w-4 h-4" />
               </button>
