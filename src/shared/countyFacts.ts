@@ -1,6 +1,7 @@
 import { COUNTY_NEIGHBOURS, WRONG_ANSWERS } from './countyChoices';
 import { COUNTY_FACTS_PART_1 } from './countyFactsPart1';
 import { COUNTY_FACTS_PART_2 } from './countyFactsPart2';
+import { COUNTY_CHOICES_SW, COUNTY_QUESTIONS_SW } from './kiswahiliQuestions';
 import type { CountyFactCategory, CountyFactItem, PromptItem } from './types';
 
 export const COUNTY_FACTS: CountyFactItem[] = [
@@ -39,16 +40,22 @@ const HARD_FACT_IDS = new Set([
 ]);
 
 /** Three wrong answers close enough to make people think: see countyChoices.ts. */
-function pickWrongAnswers(target: CountyFactItem): string[] {
+function pickWrongAnswers(target: CountyFactItem, rng: () => number): string[] {
   const wrong = WRONG_ANSWERS[target.id];
   if (wrong) return [...wrong];
-  return [...(COUNTY_NEIGHBOURS[target.county] ?? [])].sort(() => Math.random() - 0.5).slice(0, 3);
+  return [...(COUNTY_NEIGHBOURS[target.county] ?? [])]
+    .map((name) => ({ name, order: rng() }))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 3)
+    .map((n) => n.name);
 }
 
+/** Pass a seeded `rng` where every player must get the same wrong answers, as in the daily quiz. */
 export function countyFactToPromptItem(
-  fact: CountyFactItem
+  fact: CountyFactItem,
+  rng: () => number = Math.random
 ): PromptItem {
-  const wrongAnswers = pickWrongAnswers(fact);
+  const wrongAnswers = pickWrongAnswers(fact, rng);
   const options = [fact.answer, ...wrongAnswers];
 
   const tier: PromptItem['tier'] = EASY_FACT_IDS.has(fact.id)
@@ -71,7 +78,9 @@ export function countyFactToPromptItem(
     energies,
     // The stored wording starts with "County Clash:"; players just see the question.
     prompt: fact.questionPrompt.replace(/^County Clash:\s*/i, ''),
+    swahiliPrompt: COUNTY_QUESTIONS_SW[fact.id],
     options,
+    swahiliOptions: COUNTY_CHOICES_SW[fact.id],
     correctIndex: 0,
     // Nobody thinks of counties by their register number, so the answer is just the name.
     answer:

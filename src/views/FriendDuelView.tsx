@@ -19,7 +19,9 @@ import {
   buildDuelQuestions,
   buildDuelShareUrl,
   createDuelSeed,
+  createFreshDuelSeed,
   decodeDuelPayload,
+  duelResultHeadline,
   formatDuelShareText,
   getLocalizedDuelQuestion,
   type DuelChallengePayload,
@@ -39,24 +41,27 @@ interface FriendDuelViewProps {
   onBack: () => void;
 }
 
-type DuelStage = 'setup' | 'playing' | 'summary';
+type DuelStage = 'result' | 'setup' | 'playing' | 'summary';
 
 export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   useMood('rush');
   const { recordCompletedMatch } = useAuth();
-  const incomingDuel = useMemo(() => {
+  const incoming = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return decodeDuelPayload(params.get('d'));
   }, []);
+  // A link is either a finished duel to look at, or a challenge to answer.
+  const finishedDuel = incoming?.opponent ? incoming : null;
+  const incomingDuel = finishedDuel ? null : incoming;
 
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
-  const [deckId, setDeckId] = useState<DuelDeckId>(incomingDuel?.deckId ?? 'mixed');
+  const [deckId, setDeckId] = useState<DuelDeckId>(incoming?.deckId ?? 'mixed');
   const [playerName, setPlayerName] = useState('');
   const [avatarId, setAvatarId] = useState(AVATAR_OPTIONS[0].id);
 
-  const [stage, setStage] = useState<DuelStage>('setup');
-  const [activeSeed, setActiveSeed] = useState<string>(incomingDuel?.seed ?? createDuelSeed());
-  const [activeDeckId, setActiveDeckId] = useState<DuelDeckId>(incomingDuel?.deckId ?? 'mixed');
+  const [stage, setStage] = useState<DuelStage>(finishedDuel ? 'result' : 'setup');
+  const [activeSeed, setActiveSeed] = useState<string>(incoming?.seed ?? createDuelSeed());
+  const [activeDeckId, setActiveDeckId] = useState<DuelDeckId>(incoming?.deckId ?? 'mixed');
   const [activeOpponent, setActiveOpponent] = useState<DuelChallengePayload | null>(incomingDuel);
 
   const questions = useMemo(
@@ -76,14 +81,15 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   const handleStartDuel = (opts?: { isRematch?: boolean }) => {
     const cleanName = playerName.trim() || generateEastAfricanNickname();
     setPlayerName(cleanName);
+    const lastQuestionIds = questions.map((q) => q.prompt.id);
     if (opts?.isRematch) {
-      setActiveSeed(createDuelSeed());
+      setActiveSeed(createFreshDuelSeed(activeDeckId, lastQuestionIds));
       setActiveOpponent(null);
     } else if (incomingDuel && activeOpponent) {
       setActiveSeed(incomingDuel.seed);
       setActiveDeckId(incomingDuel.deckId);
     } else {
-      setActiveSeed(createDuelSeed());
+      setActiveSeed(createFreshDuelSeed(deckId, finishedDuel ? lastQuestionIds : []));
       setActiveDeckId(deckId);
       setActiveOpponent(null);
     }
@@ -161,6 +167,14 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
     creatorAvatar: avatarId,
     creatorScore: score,
     answers,
+    ...(activeOpponent && {
+      opponent: {
+        name: activeOpponent.creatorName,
+        avatar: activeOpponent.creatorAvatar,
+        score: activeOpponent.creatorScore,
+        answers: activeOpponent.answers,
+      },
+    }),
   };
 
   const shareUrl = buildDuelShareUrl(window.location.origin, myPayload);
@@ -213,6 +227,47 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       </header>
 
       <main className="relative z-10 flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
+        {stage === 'result' && finishedDuel?.opponent && (
+          <div className="space-y-6 my-auto">
+            <div className="p-6 sm:p-8 rounded-3xl bg-panel text-center space-y-5">
+              <h1 className="text-3xl sm:text-5xl font-display text-balance">
+                {duelResultHeadline(finishedDuel, languageMix)}
+              </h1>
+              <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                {[
+                  {
+                    name: finishedDuel.creatorName,
+                    avatar: finishedDuel.creatorAvatar,
+                    score: finishedDuel.creatorScore,
+                    answers: finishedDuel.answers,
+                  },
+                  finishedDuel.opponent,
+                ].map((p, i) => (
+                  <div key={i} className="p-4 rounded-xl bg-well min-w-0 flex flex-col items-center gap-1.5">
+                    <AvatarMark avatarId={p.avatar} size={52} />
+                    <p className="text-sm font-bold text-fg truncate max-w-full">{p.name}</p>
+                    <p className="font-mono-tabular text-2xl font-extrabold text-accent">{p.score}</p>
+                    <p className="text-sm" aria-label={`${p.answers.filter(Boolean).length} / ${DUEL_QUESTION_COUNT}`}>
+                      {p.answers.map((ok) => (ok ? '🟩' : '🟥')).join('')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundFx.playTap();
+                setStage('setup');
+              }}
+              className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi flex items-center justify-center gap-2 transition-colors"
+            >
+              <Swords className="w-5 h-5" />
+              {languageMix === 'swahili' ? 'Rudiana kwa maswali mapya' : 'Rematch on new questions'}
+            </button>
+          </div>
+        )}
+
         {stage === 'setup' && (
           <div className="space-y-6 my-auto">
             
@@ -541,8 +596,8 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                 <Share2 className="w-4 h-4" />
                 {activeOpponent
                   ? languageMix === 'swahili'
-                    ? 'Tuma Rematch WhatsApp'
-                    : 'Send Rematch on WhatsApp'
+                    ? 'Tuma matokeo WhatsApp'
+                    : 'Send the result on WhatsApp'
                   : languageMix === 'swahili'
                     ? 'Tuma Link WhatsApp'
                     : 'Challenge Friends on WhatsApp'}
@@ -554,7 +609,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                 className="min-h-[54px] px-5 rounded-xl bg-panel text-fg font-semibold flex items-center justify-center gap-2 hover:border-accent"
               >
                 {copied ? <Check className="w-4 h-4 text-good" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Link Copied!' : 'Copy Challenge Link'}
+                {copied ? 'Link Copied!' : activeOpponent ? 'Copy Result Link' : 'Copy Challenge Link'}
               </button>
             </div>
 
@@ -564,7 +619,13 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               className="w-full min-h-[48px] rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
-              {languageMix === 'swahili' ? 'Pambano Jipya' : 'Start Fresh Duel'}
+              {activeOpponent
+                ? languageMix === 'swahili'
+                  ? 'Rudiana kwa maswali mapya'
+                  : 'Rematch on new questions'
+                : languageMix === 'swahili'
+                  ? 'Pambano Jipya'
+                  : 'Start Fresh Duel'}
             </button>
           </div>
         )}

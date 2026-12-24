@@ -52,6 +52,15 @@ export interface DuelChallengePayload {
   creatorAvatar: string;
   creatorScore: number;
   answers: number[]; // 1 = correct, 0 = wrong per question
+  /** Set on a result link: the player who sent the first challenge, and how they did. */
+  opponent?: DuelPlayerResult;
+}
+
+export interface DuelPlayerResult {
+  name: string;
+  avatar: string;
+  score: number;
+  answers: number[];
 }
 
 export interface DuelQuestion {
@@ -118,6 +127,22 @@ export function createDuelSeed(): string {
   const rand = Math.floor(Math.random() * 1e9).toString(36);
   const stamp = Date.now().toString(36).slice(-5);
   return `${stamp}${rand}`.slice(0, 10);
+}
+
+/** A new duel that repeats as few of the given questions as the deck allows. */
+export function createFreshDuelSeed(deckId: DuelDeckId, seenIds: readonly string[]): string {
+  let best = createDuelSeed();
+  if (seenIds.length === 0) return best;
+  let bestRepeats = Infinity;
+  for (let i = 0; i < 60 && bestRepeats > 0; i++) {
+    const seed = createDuelSeed();
+    const repeats = buildDuelQuestions(seed, deckId).filter((q) => seenIds.includes(q.prompt.id)).length;
+    if (repeats < bestRepeats) {
+      best = seed;
+      bestRepeats = repeats;
+    }
+  }
+  return best;
 }
 
 /** Deterministically builds the exact same 6-question duel deck for both challengers. */
@@ -194,6 +219,14 @@ export function encodeDuelPayload(payload: DuelChallengePayload): string {
     a: payload.creatorAvatar,
     sc: Math.max(0, Math.round(payload.creatorScore)),
     r: payload.answers.map((x) => (x ? 1 : 0)),
+    ...(payload.opponent && {
+      o: {
+        n: payload.opponent.name.trim().slice(0, 18),
+        a: payload.opponent.avatar,
+        sc: Math.max(0, Math.round(payload.opponent.score)),
+        r: payload.opponent.answers.map((x) => (x ? 1 : 0)),
+      },
+    }),
   });
   const encoded = new TextEncoder().encode(compact);
   return bytesToBase64Url(encoded);
@@ -206,6 +239,18 @@ const VALID_DECK_IDS: ReadonlySet<string> = new Set([
   'sheng',
 ]);
 
+function readPlayer(json: Record<string, unknown>): DuelPlayerResult | null {
+  if (typeof json.n !== 'string' || json.n.trim().length === 0) return null;
+  return {
+    name: json.n.trim().slice(0, 18),
+    avatar: typeof json.a === 'string' && json.a ? json.a : 'simba',
+    score: typeof json.sc === 'number' && Number.isFinite(json.sc) ? Math.max(0, Math.round(json.sc)) : 0,
+    answers: Array.isArray(json.r)
+      ? json.r.slice(0, DUEL_QUESTION_COUNT).map((x) => (x ? 1 : 0))
+      : [],
+  };
+}
+
 export function decodeDuelPayload(raw: string | null | undefined): DuelChallengePayload | null {
   if (!raw || typeof raw !== 'string' || raw.length > 1024) return null;
   try {
@@ -214,18 +259,19 @@ export function decodeDuelPayload(raw: string | null | undefined): DuelChallenge
     if (json.v !== 1) return null;
     if (typeof json.s !== 'string' || json.s.length < 2 || json.s.length > 24) return null;
     if (typeof json.d !== 'string' || !VALID_DECK_IDS.has(json.d)) return null;
-    if (typeof json.n !== 'string' || json.n.trim().length === 0) return null;
-    const answers = Array.isArray(json.r)
-      ? json.r.slice(0, DUEL_QUESTION_COUNT).map((x) => (x ? 1 : 0))
-      : [];
+    const creator = readPlayer(json);
+    if (!creator) return null;
+    const opponent =
+      json.o && typeof json.o === 'object' ? readPlayer(json.o as Record<string, unknown>) : null;
     return {
       v: 1,
       seed: json.s,
       deckId: json.d as DuelDeckId,
-      creatorName: json.n.trim().slice(0, 18),
-      creatorAvatar: typeof json.a === 'string' && json.a ? json.a : 'simba',
-      creatorScore: typeof json.sc === 'number' && Number.isFinite(json.sc) ? Math.max(0, Math.round(json.sc)) : 0,
-      answers,
+      creatorName: creator.name,
+      creatorAvatar: creator.avatar,
+      creatorScore: creator.score,
+      answers: creator.answers,
+      ...(opponent && { opponent }),
     };
   } catch {
     return null;
@@ -235,6 +281,23 @@ export function decodeDuelPayload(raw: string | null | undefined): DuelChallenge
 export function buildDuelShareUrl(origin: string, payload: DuelChallengePayload): string {
   const token = encodeDuelPayload(payload);
   return `${origin.replace(/\/$/, '')}/duel?d=${encodeURIComponent(token)}`;
+}
+
+/** Names both players, because anyone in a group chat may open the link. */
+export function duelResultHeadline(payload: DuelChallengePayload, languageMix: LanguageMix): string {
+  const { opponent } = payload;
+  if (!opponent) return '';
+  const sw = languageMix === 'swahili';
+  if (payload.creatorScore === opponent.score) {
+    return sw
+      ? `${payload.creatorName} na ${opponent.name} wametoka sare`
+      : `${payload.creatorName} and ${opponent.name} tied`;
+  }
+  const [winner, loser] =
+    payload.creatorScore > opponent.score
+      ? [payload.creatorName, opponent.name]
+      : [opponent.name, payload.creatorName];
+  return sw ? `${winner} amemshinda ${loser}` : `${winner} beat ${loser}`;
 }
 
 export function formatDuelShareText(params: {
@@ -249,6 +312,22 @@ export function formatDuelShareText(params: {
       : DUEL_DECK_META[payload.deckId].label;
   const grid = payload.answers.map((ok) => (ok ? '🟩' : '🟥')).join('');
   const correct = payload.answers.reduce((sum, x) => sum + (x ? 1 : 0), 0);
+
+  if (payload.opponent) {
+    const { opponent } = payload;
+    const theirGrid = opponent.answers.map((ok) => (ok ? '🟩' : '🟥')).join('');
+    return [
+      languageMix === 'swahili'
+        ? `⚔️ *TOUCH GRASS · MATOKEO YA PAMBANO*`
+        : `⚔️ *TOUCH GRASS · DUEL RESULT*`,
+      duelResultHeadline(payload, languageMix),
+      `${payload.creatorName}: *${payload.creatorScore} pts* ${grid}`,
+      `${opponent.name}: *${opponent.score} pts* ${theirGrid}`,
+      ``,
+      languageMix === 'swahili' ? `Rudiana kwa maswali mapya:` : `Rematch on new questions:`,
+      url,
+    ].join('\n');
+  }
 
   if (languageMix === 'swahili') {
     return [

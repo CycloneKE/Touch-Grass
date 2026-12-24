@@ -1,5 +1,4 @@
-import { isBluffFormat } from '../shared/types';
-import { COUNTY_FACTS, buildCountyClashPrompts } from '../shared/countyFacts';
+import { COUNTY_FACTS, countyFactToPromptItem } from '../shared/countyFacts';
 import {
   CURATED_DECK,
   formatPromptAnswer,
@@ -10,14 +9,17 @@ import {
   getShengWordLabel,
   type EasinessRatingInfo,
 } from '../shared/decks';
+import { EXTRA_DECKS } from '../shared/extraDecks';
 import { MUSIC_CATALOG, songToPromptItem } from '../shared/musicCatalog';
 import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
+import { SPORTS_CLASSICS_DECK } from '../shared/sportsDeck';
 import { TWIST_DECK } from '../shared/twistDeck';
 import {
   FORMAT_META,
   normalizeLanguageMix,
   type LanguageMix,
   type PromptItem,
+  type RoundFormat,
 } from '../shared/types';
 
 export const DAILY_STORAGE_KEY = 'tg_daily_challenge_v1';
@@ -147,27 +149,47 @@ export function pointsForEasiness(score: 1 | 2 | 3 | 4 | 5): number {
   }
 }
 
-let cachedTriviaPool: PromptItem[] | null = null;
-function getSoloTriviaPool(): PromptItem[] {
-  if (cachedTriviaPool) return cachedTriviaPool;
-  const musicPrompts = MUSIC_CATALOG.map(songToPromptItem);
-  const countyPrompts = buildCountyClashPrompts(COUNTY_FACTS);
-  const combined = [
+/**
+ * The daily quiz asks one question from each of these groups. The bigger a group, the longer
+ * before any of its questions comes back.
+ */
+const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
+  ['sheng_bluff'],
+  ['county_clash'],
+  ['name_the_jam', 'music_history'],
+  ['pub_nostalgia', 'guess_reference'],
+  ['kitendawili', 'think_twice', 'una_uhakika', 'bluff_facts'],
+  ['kcpe_revenge', 'matatu_madness', 'mama_mboga', 'roots', 'made_in_africa'],
+];
+
+let cachedDecks: PromptItem[][] | null = null;
+
+/** Each group in one fixed, mixed-up order that is the same on every phone. */
+function getDailyDecks(): PromptItem[][] {
+  if (cachedDecks) return cachedDecks;
+  const playable = [
     ...CURATED_DECK,
     ...PUB_NOSTALGIA_DECK,
+    ...SPORTS_CLASSICS_DECK,
     ...TWIST_DECK,
-    ...musicPrompts,
-    ...countyPrompts,
-  ];
-
-  cachedTriviaPool = combined.filter((item) => {
-    if (isBluffFormat(item.format) || item.format === 'icebreaker') return false;
-    if (item.twistKind === 'closest_guess') return false;
-    if (!item.options || item.options.length < 2) return false;
-    if (!item.swahiliOptions || item.swahiliOptions.length !== item.options.length) return false;
-    return true;
-  });
-  return cachedTriviaPool;
+    ...EXTRA_DECKS,
+    ...MUSIC_CATALOG.map(songToPromptItem),
+    ...COUNTY_FACTS.map((fact) =>
+      countyFactToPromptItem(fact, createSeededRng(`daily-county:${fact.id}`))
+    ),
+  ].filter(
+    (item) =>
+      item.twistKind !== 'closest_guess' &&
+      typeof item.correctIndex === 'number' &&
+      (item.options?.length ?? 0) >= 2 &&
+      Boolean(item.swahiliPrompt)
+  );
+  cachedDecks = DAILY_GROUPS.map((formats) =>
+    playable
+      .filter((item) => formats.includes(item.format))
+      .sort((a, b) => hashString(`daily:${a.id}`) - hashString(`daily:${b.id}`))
+  );
+  return cachedDecks;
 }
 
 function toDailyQuestion(
@@ -204,93 +226,18 @@ function toDailyQuestion(
 }
 
 /**
- * Generates a deterministic 6-question Daily Challenge (3 Sheng + 3 Kenyan Trivia)
- * identical for all players on the same local calendar day.
+ * The six questions for a day, the same for every player on that date, easiest first.
+ *
+ * Each group is dealt in order, one question a day, and starts again only when it runs out,
+ * so a question comes back after as many days as its group has questions. Adding or removing
+ * questions moves that group to a new place in its order.
  */
 export function buildDailyChallenge(dateKey: string = getLocalDateKey()): DailyQuestionItem[] {
-  const rng = createSeededRng(`touch-grass-daily-${dateKey}`);
-  const allSheng = CURATED_DECK.filter(
-    (p) => p.format === 'sheng_bluff' && p.options && p.options.length >= 4
-  );
-  const allTrivia = getSoloTriviaPool();
-
-  const easySheng = seededShuffle(
-    allSheng.filter((p) => getPromptEasiness(p).score >= 4),
-    rng
-  );
-  const midSheng = seededShuffle(
-    allSheng.filter((p) => getPromptEasiness(p).score === 3),
-    rng
-  );
-  const hardSheng = seededShuffle(
-    allSheng.filter((p) => getPromptEasiness(p).score <= 2),
-    rng
-  );
-
-  const pickedSheng: PromptItem[] = [];
-  const usedIds = new Set<string>();
-  const pickUnique = (pool: PromptItem[], fallback: PromptItem[]) => {
-    const found =
-      pool.find((p) => !usedIds.has(p.id)) ?? fallback.find((p) => !usedIds.has(p.id));
-    if (found) {
-      usedIds.add(found.id);
-      return found;
-    }
-    return null;
-  };
-
-  const s1 = pickUnique(easySheng, allSheng);
-  const s2 = pickUnique(midSheng, allSheng);
-  const s3 = pickUnique(hardSheng, allSheng);
-  if (s1) pickedSheng.push(s1);
-  if (s2) pickedSheng.push(s2);
-  if (s3) pickedSheng.push(s3);
-
-  // Pick 3 distinct Trivia formats ordered easy -> moderate -> harder
-  const triviaEasy = seededShuffle(
-    allTrivia.filter((p) => getPromptEasiness(p).score >= 4),
-    rng
-  );
-  const triviaMid = seededShuffle(
-    allTrivia.filter((p) => getPromptEasiness(p).score === 3),
-    rng
-  );
-  const triviaApproachable = seededShuffle(
-    allTrivia.filter((p) => {
-      const score = getPromptEasiness(p).score;
-      return score >= 2 && score <= 3;
-    }),
-    rng
-  );
-
-  const usedTriviaFormats = new Set<string>();
-  const pickTrivia = (primary: PromptItem[], fallback: PromptItem[]) => {
-    const found =
-      primary.find((p) => !usedIds.has(p.id) && !usedTriviaFormats.has(p.format)) ??
-      primary.find((p) => !usedIds.has(p.id)) ??
-      fallback.find((p) => !usedIds.has(p.id) && !usedTriviaFormats.has(p.format)) ??
-      fallback.find((p) => !usedIds.has(p.id));
-    if (found) {
-      usedIds.add(found.id);
-      usedTriviaFormats.add(found.format);
-      return found;
-    }
-    return null;
-  };
-
-  const t1 = pickTrivia(triviaEasy, allTrivia);
-  const t2 = pickTrivia(triviaMid, allTrivia);
-  const t3 = pickTrivia(triviaApproachable, allTrivia);
-  const pickedTrivia = [t1, t2, t3].filter((x): x is PromptItem => Boolean(x));
-
-  // Interleave: Sheng Easy, Trivia Easy, Sheng Mid, Trivia Mid, Sheng Hard, Trivia Hard
-  const ordered: PromptItem[] = [];
-  for (let i = 0; i < 3; i++) {
-    if (pickedSheng[i]) ordered.push(pickedSheng[i]);
-    if (pickedTrivia[i]) ordered.push(pickedTrivia[i]);
-  }
-
-  return ordered.map((item, idx) => toDailyQuestion(item, idx, dateKey));
+  const day = getChallengeNumber(dateKey) - 1;
+  return getDailyDecks()
+    .map((deck) => deck[day % deck.length])
+    .sort((a, b) => getPromptEasiness(b).score - getPromptEasiness(a).score)
+    .map((item, idx) => toDailyQuestion(item, idx, dateKey));
 }
 
 export function getLocalizedDailyQuestion(
