@@ -28,8 +28,10 @@ function previewFor(url: URL): LinkPreview {
     const rude = [decoded?.creatorName, decoded?.opponent?.name].some((n) => n && containsProfanity(n));
     const duel = rude ? null : decoded;
     if (duel?.opponent) {
+      // The headline names the winner first, so the higher score goes first too.
+      const scores = [duel.creatorScore, duel.opponent.score].sort((a, b) => b - a);
       return {
-        title: `${duelResultHeadline(duel, 'english')}, ${duel.creatorScore} to ${duel.opponent.score}`,
+        title: `${duelResultHeadline(duel, 'english')}, ${scores.join(' to ')}`,
         description: 'See the result and play a rematch on new questions.',
         image: 'duel',
       };

@@ -5,6 +5,7 @@
  * ones are below; to change what "Family gathering" contains, edit its list here.
  * Categories are the round formats, so a new round shows up on the setup screen by itself.
  */
+import { normalizeOwnCategory, roundsWithOwn, type OwnCategory } from './ownQuestions.ts';
 import {
   FORMAT_META,
   normalizeDifficulty,
@@ -23,6 +24,8 @@ export interface EventSetup {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
+  /** Questions the host wrote for this event. With these, `formats` may be empty. */
+  own?: OwnCategory | null;
 }
 
 export interface SavedEvent extends EventSetup {
@@ -173,7 +176,8 @@ function oneOf<T extends string>(raw: unknown, allowed: readonly T[], fallback: 
 export function normalizeSavedEvent(raw: unknown): SavedEvent | null {
   if (!raw || typeof raw !== 'object') return null;
   const e = raw as Record<string, unknown>;
-  const formats = normalizeFormats(e.formats);
+  const own = normalizeOwnCategory(e.own);
+  const formats = normalizeFormats(e.formats) ?? (own ? [] : null);
   const name = normalizeEventName(e.name);
   if (!formats || !name || typeof e.id !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(e.id)) return null;
   const rounds = Number(e.totalRounds);
@@ -187,6 +191,7 @@ export function normalizeSavedEvent(raw: unknown): SavedEvent | null {
     occasion: oneOf(e.occasion, ['couples', 'squad', 'family', 'icebreaker', 'pub'], 'squad'),
     // Never "savage": that mood needs the 18+ check in the room itself.
     energy: oneOf(e.energy, ['chill', 'lit'], 'lit'),
+    own,
     savedAt: Number.isFinite(e.savedAt) ? Number(e.savedAt) : 0,
   };
 }
@@ -203,7 +208,14 @@ export function uniqueEventName(name: string, taken: string[]): string {
 }
 
 /** One plain line on what the chosen mix will do. */
-export function describeMix(rounds: number, categories: number): string {
+export function describeMix(rounds: number, categories: number, ownCount = 0): string {
+  if (ownCount > 0) {
+    const all = roundsWithOwn(rounds, categories, ownCount);
+    const rest = all - ownCount;
+    const yours = ownCount === 1 ? 'your question' : `your ${ownCount} questions`;
+    if (rest === 0) return `${all} ${all === 1 ? 'round' : 'rounds'}, all from ${yours}.`;
+    return `${all} rounds: ${yours} and ${rest} from the chosen categories.`;
+  }
   if (categories === 0) return 'Choose at least one category.';
   if (categories > rounds) {
     return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;

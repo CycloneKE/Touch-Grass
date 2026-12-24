@@ -668,7 +668,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const sw = normalizeLanguageMix(roomState.languageMix) === 'swahili';
   const copy = getUiCopy(roomState.languageMix);
   const performer = roomState.players.find((p) => p.id === prompt?.performerId);
-  const roundName = prompt ? formatLabel(prompt.format, roomState.languageMix) : '';
+  const roundName = prompt
+    ? prompt.ownCategory ?? formatLabel(prompt.format, roomState.languageMix)
+    : '';
   const joinHost = window.location.host;
 
   return (
@@ -688,6 +690,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         <CategoryDialog
           initial={roomState.formats ?? getCuratedPackMeta(roomState.packId).formats}
           totalRounds={roomState.totalRounds}
+          ownCount={roomState.ownCategory?.count}
           languageMix={roomState.languageMix}
           onSave={(formats) => {
             sendMessage({ type: 'host:update_config', hostSecret, formats });
@@ -713,6 +716,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             roundNumber={roomState.roundIndex + 1}
             totalRounds={roomState.totalRounds}
             format={prompt.format}
+            ownCategory={prompt.ownCategory}
             isDoublePoints={roomState.isDoublePoints}
             languageMix={roomState.languageMix}
           />
@@ -945,9 +949,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <span className="text-base text-muted">Categories</span>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-base font-semibold">
-                    {roomState.formats
-                      ? `${roomState.formats.length} chosen`
-                      : getCuratedPackMeta(roomState.packId).titleEn}
+                    {[
+                      roomState.ownCategory && `${roomState.ownCategory.name} (${roomState.ownCategory.count})`,
+                      !roomState.formats
+                        ? getCuratedPackMeta(roomState.packId).titleEn
+                        : roomState.formats.length > 0 && `${roomState.formats.length} chosen`,
+                    ]
+                      .filter(Boolean)
+                      .join(' and ')}
                   </span>
                   <button
                     type="button"
@@ -1624,7 +1633,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     {roomState.reveal.correctAnswer}
                   </h2>
 
-                  <p className="text-2xl text-soft leading-relaxed">{roomState.reveal.culturalNote}</p>
+                  {roomState.reveal.culturalNote && (
+                    <p className="text-2xl text-soft leading-relaxed">{roomState.reveal.culturalNote}</p>
+                  )}
                 </div>
 
                 {roomState.reveal.bluffOptions && (
@@ -1722,8 +1733,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </FitToHeight>
 
           <div className="flex items-center justify-between gap-4 pt-1 shrink-0">
+            {/* Reports go to the game's makers, who have no business reading a host's own questions. */}
             <button
               type="button"
+              hidden={Boolean(prompt.ownCategory)}
               onClick={() => setReportOpen(true)}
               className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
             >
@@ -1731,7 +1744,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               {reportedQuestionIds[prompt.id] ? 'Reported' : 'Something wrong with this question?'}
             </button>
 
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col ml-auto items-end gap-1.5">
               <button
                 data-tv-primary
                 onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}

@@ -6,13 +6,15 @@ import type { LanguageMix, RoundFormat } from '../shared/types';
 interface CategoryDialogProps {
   initial: RoundFormat[];
   totalRounds: number;
+  /** How many questions of their own the host brought. They are played whatever is chosen here. */
+  ownCount?: number;
   languageMix: LanguageMix;
   onSave: (formats: RoundFormat[]) => void;
   onClose: () => void;
 }
 
 /** Change what an open room will play, before the game starts. */
-export function CategoryDialog({ initial, totalRounds, languageMix, onSave, onClose }: CategoryDialogProps) {
+export function CategoryDialog({ initial, totalRounds, ownCount, languageMix, onSave, onClose }: CategoryDialogProps) {
   const [chosen, setChosen] = useState<RoundFormat[]>(initial);
   return (
     <div
@@ -28,7 +30,7 @@ export function CategoryDialog({ initial, totalRounds, languageMix, onSave, onCl
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 id="category-dialog-title" className="text-4xl font-display">Choose the categories</h2>
-            <p aria-live="polite" className="text-lg text-soft">{describeMix(totalRounds, chosen.length)}</p>
+            <p aria-live="polite" className="text-lg text-soft">{describeMix(totalRounds, chosen.length, ownCount)}</p>
           </div>
           <div className="flex gap-3">
             <button

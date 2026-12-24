@@ -56,6 +56,17 @@ export function containsProfanity(...fields: Array<string | undefined>): boolean
   return false;
 }
 
+/**
+ * The first blocked word in a host's own questions, or null. Whole words only: unlike
+ * containsProfanity, it must not object to "Nakumatt" or "falafel" in a real question.
+ */
+export function findBlockedWord(...fields: string[]): string | null {
+  for (const word of normalizeForModeration(fields.join(' ')).split(' ')) {
+    if (BLOCKED_TERMS.includes(word)) return word;
+  }
+  return null;
+}
+
 export class DailyDeviceRateLimiter {
   private deviceCounts = new Map<string, number>();
   private ipCounts = new Map<string, number>();

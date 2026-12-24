@@ -33,6 +33,8 @@ The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, N
 
 "Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. Rounds are shared evenly between the chosen categories, whatever their size. Categories can still be changed in the lobby before the game starts.
 
+A host can also write their own questions. "Write your own" on the category screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
+
 An event can be saved to use again. It stays on that device, or with the host's account when they are signed in and the database is connected (`FIREBASE_SERVICE_ACCOUNT_JSON`).
 
 To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself. `test/events.test.ts` checks that every event can fill its game.

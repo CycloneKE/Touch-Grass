@@ -216,6 +216,8 @@ export interface PromptItem {
   musicEra?: MusicEra;
   /** Una Uhakika? only: which twist this question uses. */
   twistKind?: TwistKind;
+  /** Set on a host's own question: what they called their category. Shown instead of the round name. */
+  ownCategory?: string;
   /** closest_guess only: the true value players are guessing. */
   numericAnswer?: number;
   /** closest_guess only: what the number measures, e.g. "metres" or "km". */
@@ -336,6 +338,8 @@ export interface PublicRoomState {
   packId: string;
   /** The host's own choice of categories, or null when the room plays its pack. */
   formats: RoundFormat[] | null;
+  /** The questions the host wrote for this event: name and number only. */
+  ownCategory: { name: string; count: number } | null;
   /** What the host called this event, or empty. */
   eventName: string;
   totalRounds: number;
@@ -362,6 +366,7 @@ export interface PublicRoomState {
     category?: string;
     countyName?: string;
     pictureId?: string;
+    ownCategory?: string;
     musicTheme?: MusicTheme;
     musicEra?: MusicEra;
     twistKind?: TwistKind;

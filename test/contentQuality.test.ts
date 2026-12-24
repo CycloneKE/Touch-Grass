@@ -725,6 +725,11 @@ section('Async Friend Duels');
       duelResultHeadline(result, 'english') === `Otieno beat ${payload.creatorName}`,
     'a result link carries both players and names the winner'
   );
+  ok(
+    withLinkPreview('<!-- link-preview --><!-- /link-preview -->', 'https://game.example', `/duel?d=${encodeDuelPayload(result!)}`)
+      .includes(`Otieno beat ${payload.creatorName}, ${payload.creatorScore + 10} to ${payload.creatorScore}`),
+    'a result preview puts the winning score first'
+  );
 
   const played = buildDuelQuestions(seed, 'mixed').map((q) => q.prompt.id);
   const rematch = buildDuelQuestions(createFreshDuelSeed('mixed', played), 'mixed');
