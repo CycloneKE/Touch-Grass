@@ -75,6 +75,11 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
     inset: '4% 0 0',
     credit: flickr('baobab tree', 'quinn norton', 'quinn/38797'),
   },
+  made_in_africa: {
+    src: '/game/rounds/made_in_africa.webp',
+    alt: 'a woven basket in bright colours',
+    credit: flickr('Basket', 'Michael Pedersen', '46289172@N04/4435187155'),
+  },
   matatu_madness: {
     src: '/game/matatu.webp',
     alt: 'a lime green matatu',

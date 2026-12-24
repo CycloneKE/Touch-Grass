@@ -4,6 +4,7 @@ import { BLUFF_FACTS_DECK } from './bluffFactsDeck';
 import { DEEP_CUTS_DECK } from './deepCutsDeck';
 import { EVERYDAY_DECK } from './everydayDeck';
 import { HARD_DECK } from './hardDeck';
+import { MADE_IN_AFRICA_DECK } from './madeInAfricaDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
 import { REFERENCE_DECK } from './referenceDeck';
 import { RIDDLES_DECK } from './riddlesDeck';
@@ -18,6 +19,7 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...THINKING_DECK,
   ...BLUFF_FACTS_DECK,
   ...ROOTS_DECK,
+  ...MADE_IN_AFRICA_DECK,
   ...DEEP_CUTS_DECK,
   ...REFERENCE_DECK,
   ...RIDDLES_DECK,

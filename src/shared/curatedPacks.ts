@@ -19,6 +19,7 @@ export type PackId =
   | 'icebreakers_squad'
   | 'music_history'
   | 'roots'
+  | 'made_in_africa'
   | 'big_brain'
   | 'bluff_night';
 
@@ -75,6 +76,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'una_uhakika',
       'music_history',
       'roots',
+      'made_in_africa',
       'think_twice',
       'bluff_facts',
       'pub_nostalgia',
@@ -148,6 +150,22 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     formats: ['roots'],
     isFeatured: true,
     approxSizeKb: 40,
+  },
+  {
+    id: 'made_in_africa',
+    slug: 'made-in-africa',
+    titleEn: 'Made in Africa',
+    titleSw: 'Bidhaa za Afrika',
+    titleSheng: 'Brand za Kwetu',
+    taglineEn: 'The Kenyan, East African and African companies behind the brands you know.',
+    taglineSw: 'Kampuni za Kenya, Afrika Mashariki na Afrika nzima nyuma ya majina unayoyajua.',
+    taglineSheng: 'Unajua brand, lakini unajua story yake?',
+    primaryLocale: 'en',
+    accentHex: '#f59e0b',
+    iconKey: 'book_open',
+    formats: ['made_in_africa'],
+    isFeatured: true,
+    approxSizeKb: 36,
   },
   {
     id: 'bluff_night',
@@ -343,6 +361,8 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts.filter((item) => item.format === 'music_history');
     case 'roots':
       return allPrompts.filter((item) => item.format === 'roots');
+    case 'made_in_africa':
+      return allPrompts.filter((item) => item.format === 'made_in_africa');
     case 'big_brain':
       return allPrompts.filter((item) => item.format === 'think_twice');
     case 'bluff_night':

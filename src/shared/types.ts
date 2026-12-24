@@ -39,6 +39,7 @@ export type RoundFormat =
   | 'una_uhakika'
   | 'music_history'
   | 'roots'
+  | 'made_in_africa'
   | 'think_twice'
   | 'bluff_facts'
   | 'pub_nostalgia'
@@ -470,6 +471,12 @@ export const FORMAT_META: Record<
     labelSw: 'Asili Yetu',
     tagline: 'How the languages, communities and names of East Africa began',
     shortTag: 'Roots',
+  },
+  made_in_africa: {
+    label: 'Made in Africa',
+    labelSw: 'Bidhaa za Afrika',
+    tagline: 'The companies behind the brands: who started them, where, and what the name means',
+    shortTag: 'Brands',
   },
   think_twice: {
     label: 'Work It Out',

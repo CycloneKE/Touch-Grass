@@ -60,4 +60,5 @@ export const ROUND_MOOD: Record<RoundFormat, Mood> = {
   name_the_jam: 'music',
   music_history: 'music',
   icebreaker: 'together',
+  made_in_africa: 'together',
 };
