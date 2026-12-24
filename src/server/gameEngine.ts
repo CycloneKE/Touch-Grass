@@ -3,15 +3,29 @@ import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
 import {
   buildCuratedDeck,
+  HELD_BACK,
   CURATED_DECK,
   formatPromptAnswer,
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
   RECENT_PROMPT_MEMORY,
+  suitablePrompts,
 } from '../shared/decks.ts';
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
 import { normalizeEventName, normalizeFormats } from '../shared/events.ts';
+import {
+  canBeRated,
+  fitNextQuestion,
+  guessChance,
+  learnedTier,
+  nextRoomLevel,
+  targetShare,
+  toughnessOf,
+  WILDCARD_CHANCE,
+  type RoundResult,
+} from '../shared/questionRating.ts';
+import { QuestionRatings } from './questionRatings.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songWording } from '../shared/musicCatalog.ts';
 import {
   buildFriendCode,
@@ -118,6 +132,8 @@ function tokenJaccard(a: string, b: string): number {
 interface InternalPlayer extends PlayerPublic {
   socket: WebSocket | null;
   reconnectToken: string;
+  /** Wrong answers in a row this game. Lets the room ease off when somebody is stuck. */
+  missesInARow?: number;
   /** When this player's socket last closed; cleared on reconnect. */
   disconnectedAt?: number;
 }
@@ -176,7 +192,14 @@ interface InternalRoom {
   timerDurationMs: number;
   roundStartedAt: number;
   phaseTimeout: ReturnType<typeof setTimeout> | null;
-  lowAccuracyStreak: number;
+  /** Everything that suits this game, for swapping in a question that fits the room better. */
+  pool: PromptItem[];
+  /** Shown lately on this host's screen, oldest first. Sent by the screen itself. */
+  recentIds: string[];
+  /** How well the room is doing. Never saved. */
+  level: number;
+  /** Rounds waiting to be added to the question totals when the game ends. */
+  results: RoundResult[];
   aiGenerationCount: number;
   lastActivityAt: number;
   isPaused: boolean;
@@ -263,8 +286,7 @@ export class GameEngine {
     options: [...s.options],
   }));
   private countyFacts: CountyFactItem[] = COUNTY_FACTS.map((f) => ({ ...f }));
-  /** Ids of the most recently dealt questions, so the next game prefers fresh ones. */
-  private recentPromptIds: string[] = [];
+  private readonly ratings = new QuestionRatings(this.firestore);
   private communityRiddles: CommunityRiddleRecord[] = [
     {
       id: 'comm-1',
@@ -336,6 +358,7 @@ export class GameEngine {
       for (const [code, room] of this.rooms.entries()) {
         if (room.lastActivityAt < cutoff) {
           if (room.phaseTimeout) clearTimeout(room.phaseTimeout);
+          this.settleRatings(room);
           this.rooms.delete(code);
         }
       }
@@ -455,7 +478,10 @@ export class GameEngine {
       timerDurationMs: 0,
       roundStartedAt: 0,
       phaseTimeout: null,
-      lowAccuracyStreak: 0,
+      pool: [],
+      recentIds: [],
+      level: 0,
+      results: [],
       aiGenerationCount: 0,
       lastActivityAt: Date.now(),
       isPaused: false,
@@ -1287,6 +1313,11 @@ export class GameEngine {
             }
           }
         }
+        if (Array.isArray(msg.recentIds)) {
+          room.recentIds = msg.recentIds
+            .filter((id): id is string => typeof id === 'string' && id.length <= 80)
+            .slice(-RECENT_PROMPT_MEMORY);
+        }
         this.startNewGame(room);
         break;
       }
@@ -1438,6 +1469,7 @@ export class GameEngine {
         if (room.phase === 'ROUND_REVEAL') {
           if (room.roundIndex + 1 >= room.deck.length) {
             this.clearRoomTimer(room);
+            this.settleRatings(room);
             room.phase = 'GAME_OVER';
             this.broadcastRoomState(room);
           } else {
@@ -1469,7 +1501,7 @@ export class GameEngine {
           };
         }
         room.roundIndex = 0;
-        room.lowAccuracyStreak = 0;
+        this.settleRatings(room);
         room.reveal = null;
         room.isPaused = false;
         room.pausedRemainingMs = null;
@@ -1673,7 +1705,7 @@ export class GameEngine {
       p.hasResponded = false;
     }
     room.roundIndex = 0;
-    room.lowAccuracyStreak = 0;
+    this.settleRatings(room);
     room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
@@ -1698,7 +1730,7 @@ export class GameEngine {
       reviewed: true,
     }));
 
-    room.deck = buildCuratedDeck({
+    const deal = {
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
@@ -1713,11 +1745,110 @@ export class GameEngine {
       countyFacts: this.countyFacts,
       formats: room.formats,
       packItems: room.packId !== 'all_star' ? getPackPrompts(room.packId) : undefined,
-      recentIds: this.recentPromptIds,
-    });
-    this.recentPromptIds = [...this.recentPromptIds, ...room.deck.filter((d) => !d.ownCategory).map((d) => d.id)].slice(-RECENT_PROMPT_MEMORY);
+      recentIds: room.recentIds,
+      tierOf: (item: PromptItem) => learnedTier(item, this.ratings.get(item.id)),
+    };
+    room.deck = buildCuratedDeck(deal);
+    room.pool = suitablePrompts(deal);
+    this.rememberShown(room, room.deck.slice(0, 1));
 
     this.startRound(room);
+  }
+
+  private rememberShown(room: InternalRoom, prompts: PromptItem[]) {
+    const ids = prompts.filter((p) => !p.ownCategory).map((p) => p.id);
+    room.recentIds = [...room.recentIds.filter((id) => !ids.includes(id)), ...ids].slice(-RECENT_PROMPT_MEMORY);
+  }
+
+  /**
+   * Notes how the room did, then makes sure the next question suits it. Only the next one is
+   * changed; later ones wait until more is known.
+   */
+  private learnFromRound(room: InternalRoom, prompt: PromptItem, right: number) {
+    let answers = 0;
+    let passes = 0;
+    const answered = new Set<string>();
+    for (const [playerId, sub] of room.submissions) {
+      if (sub.skipped) passes += 1;
+      else {
+        answers += 1;
+        answered.add(playerId);
+      }
+    }
+
+    let struggled = false;
+    if (canBeRated(prompt)) {
+      // In a bluffing round the choices are what the players wrote, less their own.
+      const choices = isBluffFormat(prompt.format) ? room.bluffOptionsInternal.length - 1 : 0;
+      const guess = choices > 1 ? 1 / choices : guessChance(prompt);
+      const result: RoundResult = { prompt, answers, right, passes, guess };
+      room.level = nextRoomLevel(room.level, room.results.length, result, toughnessOf(prompt, this.ratings.get(prompt.id)));
+      room.results.push(result);
+      struggled = answers > 0 && right / answers < 0.35;
+    }
+    if (prompt.format !== 'icebreaker') {
+      for (const id of answered) {
+        const player = room.players.get(id);
+        if (player) player.missesInARow = player.streak > 0 ? 0 : (player.missesInARow ?? 0) + 1;
+      }
+    }
+
+    const next = room.roundIndex + 1;
+    const planned = room.deck[next];
+    if (!planned) return;
+    // Keep some surprise, but never straight after a round that went badly.
+    if (struggled || Math.random() >= WILDCARD_CHANCE) {
+      const stuck = this.getActivePlayers(room).some((p) => !p.isAudience && (p.missesInARow ?? 0) >= 3);
+      room.deck[next] = fitNextQuestion({
+        planned,
+        pool: room.pool,
+        others: room.deck.filter((_, i) => i !== next),
+        avoid: new Set([...room.recentIds.slice(-HELD_BACK), ...room.deck.map((d) => d.id)]),
+        level: room.level,
+        target: targetShare(room.difficulty, next / Math.max(1, room.deck.length - 1), stuck),
+        difficulty: room.difficulty,
+        totalsOf: this.ratings.get,
+      });
+    }
+    this.rememberShown(room, [room.deck[next]]);
+  }
+
+  /** Adds a finished game to the question totals and forgets how the room did. */
+  private settleRatings(room: InternalRoom) {
+    for (const result of room.results) this.ratings.record(result, room.level);
+    room.results = [];
+    room.level = 0;
+    for (const p of room.players.values()) p.missesInARow = 0;
+  }
+
+  /** Reads the saved totals the first time, then saves anything new. */
+  public syncRatings(): Promise<void> {
+    return this.ratings.sync();
+  }
+
+  /** For shutdown: count the games still being played, then save. */
+  public async saveRatingsNow(): Promise<void> {
+    for (const room of this.rooms.values()) this.settleRatings(room);
+    await this.ratings.sync();
+  }
+
+  private ratedPrompts(): PromptItem[] {
+    const community = this.communityRiddles.map((r) => ({ id: r.id, prompt: r.riddle, answer: r.answer, format: 'kitendawili', tier: 'kati' }) as PromptItem);
+    return [...getPackPrompts('all_star'), ...community];
+  }
+
+  public getRatingsReport() {
+    return this.ratings.report(this.ratedPrompts());
+  }
+
+  /** An admin looked: either the answer is right, or it was corrected and the count starts again. */
+  public markQuestionChecked(id: string, corrected: boolean): boolean {
+    const prompt = this.ratedPrompts().find((p) => p.id === id);
+    if (!prompt) return false;
+    if (corrected) this.ratings.reset(prompt);
+    else this.ratings.markRight(id);
+    void this.ratings.sync();
+    return true;
   }
 
   private plannedRounds(room: InternalRoom): number {
@@ -2106,29 +2237,7 @@ export class GameEngine {
       }
     }
 
-    // Adaptive host pacing check for non-icebreaker rounds
-    let adaptiveHint: string | undefined;
-    if (prompt.format !== 'icebreaker' && room.players.size > 0) {
-      const accuracy = correctResponders / Math.max(1, room.submissions.size || room.players.size);
-      if (accuracy < 0.35) {
-        room.lowAccuracyStreak += 1;
-        if (room.lowAccuracyStreak >= 1 && room.roundIndex + 1 < room.deck.length) {
-          // Look ahead for an easier Rahisi or Icebreaker prompt and swap it in
-          const nextIdx = room.roundIndex + 1;
-          const easierIdx = room.deck.findIndex(
-            (item, idx) => idx > nextIdx && (item.tier === 'rahisi' || item.format === 'icebreaker')
-          );
-          if (easierIdx > nextIdx) {
-            const temp = room.deck[nextIdx];
-            room.deck[nextIdx] = room.deck[easierIdx];
-            room.deck[easierIdx] = temp;
-            // The easier question is swapped in quietly; the room does not need to be told.
-          }
-        }
-      } else {
-        room.lowAccuracyStreak = 0;
-      }
-    }
+    this.learnFromRound(room, prompt, correctResponders);
 
     room.phase = 'ROUND_REVEAL';
     room.timerEndsAt = null;
@@ -2141,7 +2250,6 @@ export class GameEngine {
       voteTallies,
       coupleMatched,
       bluffOptions: bluffReveal,
-      adaptiveHint,
     };
 
     this.broadcastRoomState(room);
