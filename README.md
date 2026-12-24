@@ -41,6 +41,7 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | More riddles and proverbs | `src/shared/riddlesDeck.ts` | Kiswahili riddles, and riddles and proverbs from the Kikuyu, Kamba, Maasai, Luo, Meru and Somali. |
 | More slang | `src/shared/slangDeck.ts` | New and old Sheng. Only easy and medium slang is dealt, so do not mark a card `ngumu`. |
 | County stories | `src/shared/countyStoriesDeck.ts` | What happened in a county and why, instead of "which county?". |
+| Everyday Kenya | `src/shared/everydayDeck.ts` | More for the road, food, school, bluffing, names, puzzle and sports rounds, one list for each. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
 
