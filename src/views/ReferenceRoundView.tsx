@@ -205,6 +205,7 @@ export function ReferenceRoundView({
     soundFx.playTap();
     if (roundIdx + 1 < deck.length) {
       setRoundIdx((prev) => prev + 1);
+      setSelectedIdx(null);
       return;
     }
     if (playStyle === 'solo') {
