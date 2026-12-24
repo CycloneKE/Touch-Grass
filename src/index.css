@@ -1,71 +1,145 @@
 @import "tailwindcss";
 
+/*
+ * THE LOOK, IN ONE PLACE
+ *
+ * The game is a card table: printed white cards on green baize, with painted
+ * yellow, red and blue from Kenyan matatus and shop signs. Screens never name a
+ * colour directly. They use the words below (bg-panel, text-fg, text-muted ...).
+ *
+ * Words such as "fg" change meaning with the surface: on the green table they are
+ * light, and inside a white card (bg-panel) they turn dark by themselves. See
+ * ".bg-panel" further down.
+ */
 @theme {
-  --color-canvas: #13110f;
-  --color-surface: #201d1a;
-  --color-surface-elevated: #2a2622;
-  --color-ink: #f6f2ea;
-  --color-muted: #a89f91;
-  --color-gold: #e09f3e;
-  --color-emerald: #2d936c;
-  --color-crimson: #c83e37;
-  --color-flame: #f26419;
-  --color-ocean: #1b9aaa;
-  --color-amber: #ebb156;
+  /* Paint colours. These stay the same everywhere. */
+  --color-gold: #ffc629;
+  --color-gold-hi: #ffd45c;
+  --color-leaf: #0f7f57;
+  --color-leaf-hi: #13936a;
+  --color-tomato: #d9342b;
+  --color-sky: #1f5fc4;
+  --color-hot: #ee6c1a;
+  --color-ink: #15211b;
+  --color-paper: #fffdf7;
 
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --radius-md: 0.3rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
+
+  --font-display: "Bowlby One", "Arial Black", Impact, sans-serif;
+  --font-sans: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-mono: "Archivo", system-ui, sans-serif;
 }
 
+/* Colours that depend on the surface they sit on. */
+@theme inline {
+  --color-ground: var(--s-ground);
+  --color-raised: var(--s-raised);
+  --color-pick: var(--s-pick);
+  --color-fg: var(--s-fg);
+  --color-soft: var(--s-soft);
+  --color-muted: var(--s-muted);
+  --color-accent: var(--s-accent);
+  --color-good: var(--s-good);
+  --color-bad: var(--s-bad);
+  --color-info: var(--s-info);
+}
+
+/* The green table. */
 :root {
-  --background: #13110f;
-  --surface: #201d1a;
-  --surface-elevated: #2a2622;
-  --border-hairline: rgba(246, 242, 234, 0.1);
-  --ink: #f6f2ea;
-  --muted: #a89f91;
-  --primary: #e09f3e;
-  --primary-ink: #13110f;
-  --emerald: #2d936c;
-  --crimson: #c83e37;
+  --s-ground: #0b5a41;
+  --s-raised: #14704f;
+  --s-pick: #1c7a4c;
+  --s-fg: #fffdf7;
+  --s-soft: #d9eadf;
+  --s-muted: #b3d1c0;
+  --s-accent: #ffc629;
+  --s-good: #8df0ba;
+  --s-bad: #ffb4a8;
+  --s-info: #a9d2ff;
+}
+
+@layer components {
+  /* A printed card lying on the table. Everything inside it switches to dark ink. */
+  .bg-panel {
+    --s-ground: #f0eee3;
+    --s-raised: #e4e2d4;
+    --s-pick: #ffe79c;
+    --s-fg: #15211b;
+    --s-soft: #35443c;
+    --s-muted: #58665e;
+    --s-accent: #15211b;
+    --s-good: #0a6c48;
+    --s-bad: #b8231b;
+    --s-info: #1a51a8;
+    background-color: #fffdf7;
+    color: var(--s-fg);
+    box-shadow: 0 0.14rem 0 rgb(4 38 27 / 0.45);
+  }
+  /* A card inside a card is a tinted area, not a second card. */
+  .bg-panel .bg-panel {
+    background-color: #f0eee3;
+    box-shadow: none;
+    --s-ground: #fffdf7;
+  }
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--background);
-    color: var(--ink);
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--s-ground);
+    color: var(--s-fg);
+    font-family: var(--font-sans);
     min-height: 100%;
     overflow-x: hidden;
   }
 
   h1,
   h2,
-  h3,
-  .font-display {
-    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  h3 {
     text-wrap: balance;
   }
 
+  /* Bowlby One is a single heavy weight, so never let the browser fake a bolder one. */
+  .font-display {
+    font-synthesis: none;
+    font-weight: 400 !important;
+    letter-spacing: -0.01em;
+  }
+
+  /* Questions and answers: heavy but narrow, so long ones stay easy to read. */
+  .font-question {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-stretch: 88%;
+    letter-spacing: -0.012em;
+  }
+
   .font-mono-tabular {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Painted buttons: a solid block of colour with a darker lower lip that presses in. */
+  button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip) {
+    box-shadow: inset 0 -0.2rem 0 rgb(0 0 0 / 0.17);
+  }
+  button:is(.bg-gold, .bg-leaf, .bg-tomato, .bg-sky, .bg-hot):not(.no-lip):active {
+    box-shadow: inset 0 0.15rem 0 rgb(0 0 0 / 0.17);
+  }
+
+  ::selection {
+    background: #ffc629;
+    color: #15211b;
   }
 }
 
 /* TV overscan safe-zone margin for 3-meter living room legibility */
 .tv-safe-zone {
   padding: clamp(1rem, 3vw, 2.75rem);
-}
-
-/* Subtle Kanga geometric border motif (SVG pattern) */
-.kanga-divider {
-  height: 10px;
-  width: 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 L10 0 L20 5 L10 10 Z M20 5 L30 0 L40 5 L30 10 Z' fill='none' stroke='%23e09f3e' stroke-opacity='0.28' stroke-width='1'/%3E%3Ccircle cx='10' cy='5' r='1.3' fill='%23e09f3e' fill-opacity='0.4'/%3E%3Ccircle cx='30' cy='5' r='1.3' fill='%23e09f3e' fill-opacity='0.4'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
 }
 
 @keyframes tvRoundIntroFade {
@@ -83,18 +157,8 @@
   animation: tvRoundIntroFade 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes leaderAuraPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(224, 159, 62, 0.32), 0 12px 32px -12px rgba(224, 159, 62, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(224, 159, 62, 0.14), 0 14px 40px -8px rgba(224, 159, 62, 0.45);
-  }
-}
-
 .leader-pulse-glow {
-  animation: leaderAuraPulse 2.1s ease-in-out infinite;
+  box-shadow: 0 0 0 0.2rem #ffc629;
 }
 
 @keyframes scorePopIn {
@@ -116,363 +180,26 @@
   animation: scorePopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes crownFloat {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-    filter: drop-shadow(0 2px 6px rgba(224, 159, 62, 0.45));
-  }
-  25% {
-    transform: translateY(-6px) rotate(-3deg);
-    filter: drop-shadow(0 6px 12px rgba(235, 177, 86, 0.65));
-  }
-  50% {
-    transform: translateY(-2px) rotate(0deg);
-    filter: drop-shadow(0 4px 10px rgba(224, 159, 62, 0.55));
-  }
-  75% {
-    transform: translateY(-7px) rotate(3deg);
-    filter: drop-shadow(0 8px 14px rgba(235, 177, 86, 0.7));
-  }
-}
-
-.crown-float-anim {
-  animation: crownFloat 2.8s ease-in-out infinite;
-  will-change: transform, filter;
-}
-
-@keyframes goldenWinnerAura {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(224, 159, 62, 0.45),
-      0 0 18px 2px rgba(224, 159, 62, 0.28),
-      0 14px 36px -10px rgba(235, 177, 86, 0.35);
-  }
-  50% {
-    box-shadow:
-      0 0 0 4px rgba(235, 177, 86, 0.32),
-      0 0 32px 8px rgba(224, 159, 62, 0.48),
-      0 18px 46px -8px rgba(235, 177, 86, 0.55);
-  }
-}
-
 .winner-golden-aura {
-  animation: goldenWinnerAura 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 0.2rem #ffc629;
 }
 
-@keyframes ambiance-drift {
+@keyframes loaderHop {
   0%,
+  45%,
   100% {
-    transform: translate3d(-4%, -2%, 0) scale(1);
-    opacity: 0.42;
-  }
-  50% {
-    transform: translate3d(4%, 3%, 0) scale(1.08);
-    opacity: 0.62;
-  }
-}
-
-.ambiance-orb-primary {
-  animation: ambiance-drift 18s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.ambiance-orb-secondary {
-  animation: ambiance-drift 23s ease-in-out infinite reverse;
-  will-change: transform, opacity;
-}
-
-@keyframes logoTilePop {
-  0% {
-    opacity: 0;
-    transform: scale(0.76);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes logoBladeGrowLeft {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.04) rotate(-18deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scaleY(1.06) rotate(4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1) rotate(0deg);
-  }
-}
-
-@keyframes logoBladeGrowRight {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.04) rotate(18deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scaleY(1.06) rotate(-4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1) rotate(0deg);
-  }
-}
-
-@keyframes logoBladeGrowCenter {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.03);
-  }
-  62% {
-    opacity: 1;
-    transform: scaleY(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-}
-
-@keyframes logoBladeSwayLeft {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-5.5deg);
-  }
-}
-
-@keyframes logoBladeSwayRight {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-@keyframes logoBladeSwayCenter {
-  0%,
-  100% {
-    transform: rotate(-2deg);
-  }
-  50% {
-    transform: rotate(3.2deg);
-  }
-}
-
-@keyframes logoBladeGust {
-  0% {
-    transform: rotate(0deg) scaleY(1);
-  }
-  20% {
-    transform: rotate(11deg) scaleY(0.92);
-  }
-  44% {
-    transform: rotate(-8deg) scaleY(1.05);
-  }
-  68% {
-    transform: rotate(4.5deg) scaleY(0.98);
-  }
-  86% {
-    transform: rotate(-2deg) scaleY(1.01);
-  }
-  100% {
-    transform: rotate(0deg) scaleY(1);
-  }
-}
-
-@keyframes logoSunRise {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.4);
-  }
-  65% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes logoSunHalo {
-  0% {
-    opacity: 0;
-    transform: scale(0.75);
-  }
-  30% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.8);
-  }
-}
-
-@keyframes logoSunRipple {
-  0% {
-    opacity: 0.65;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(3.8);
-  }
-}
-
-@keyframes logoWordmarkRise {
-  0% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  100% {
-    opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes loaderSweep {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(250%);
+  20% {
+    transform: translateY(-1.1rem);
   }
 }
 
-.tg-logo-tile {
-  transform-box: view-box;
-  transform-origin: 32px 32px;
-  animation: logoTilePop 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.tg-logo-blade-left-grow {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeGrowLeft 1250ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
-}
-
-.tg-logo-blade-left-sway {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeSwayLeft 5400ms ease-in-out 1500ms infinite;
-}
-
-.tg-logo-blade-right-grow {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeGrowRight 1250ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
-}
-
-.tg-logo-blade-right-sway {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeSwayRight 5900ms ease-in-out 1680ms infinite;
-}
-
-.tg-logo-blade-center-grow {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeGrowCenter 1400ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
-}
-
-.tg-logo-blade-center-sway {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeSwayCenter 5000ms ease-in-out 1950ms infinite;
-}
-
-.tg-logo-blade-gust-left {
-  transform-box: view-box;
-  transform-origin: 29px 52px;
-  animation: logoBladeGust 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.tg-logo-blade-gust-right {
-  transform-box: view-box;
-  transform-origin: 35px 52px;
-  animation: logoBladeGust 1250ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
-}
-
-.tg-logo-blade-gust-center {
-  transform-box: view-box;
-  transform-origin: 32px 52px;
-  animation: logoBladeGust 1050ms cubic-bezier(0.22, 1, 0.36, 1) 35ms both;
-}
-
-.tg-logo-sun {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunRise 1300ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
-}
-
-.tg-logo-sun-halo {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunHalo 3200ms cubic-bezier(0.16, 1, 0.3, 1) 1400ms infinite;
-}
-
-.tg-logo-sun-ripple {
-  transform-box: view-box;
-  transform-origin: 47px 15px;
-  animation: logoSunRipple 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.tg-logo-wordmark {
-  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 950ms both;
-}
-
-.tg-logo-subline {
-  animation: logoWordmarkRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 1280ms both;
-}
-
-.tg-loader-bar {
-  animation: loaderSweep 2600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform;
+.loader-top {
+  animation: loaderHop 1100ms cubic-bezier(0.3, 0, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambiance-orb-primary,
-  .ambiance-orb-secondary,
-  .tg-logo-tile,
-  .tg-logo-blade-left-grow,
-  .tg-logo-blade-left-sway,
-  .tg-logo-blade-right-grow,
-  .tg-logo-blade-right-sway,
-  .tg-logo-blade-center-grow,
-  .tg-logo-blade-center-sway,
-  .tg-logo-blade-gust-left,
-  .tg-logo-blade-gust-right,
-  .tg-logo-blade-gust-center,
-  .tg-logo-sun,
-  .tg-logo-sun-halo,
-  .tg-logo-sun-ripple,
-  .tg-logo-wordmark,
-  .tg-logo-subline,
-  .tg-loader-bar {
-    animation: none !important;
-  }
-  .ambiance-orb-primary,
-  .ambiance-orb-secondary {
-    opacity: 0.25 !important;
-  }
-  .tg-logo-sun-halo {
-    opacity: 0 !important;
-  }
   *,
   *::before,
   *::after {
@@ -485,14 +212,71 @@
 
 /*
  * TV remote highlight. On the host screen the D-pad moves focus from button to
- * button, so the focused one needs to be obvious from across a room: a thick
- * light outline with a gap, never a faint glow.
+ * button, so the focused one must be obvious from across a room: a thick blue ring
+ * with a white edge, which stands out on the green table, on white cards and
+ * around yellow buttons alike. "data-tv-editing" marks a field that is being typed in.
  */
-.tv-root :is(button, select, input, a, [tabindex]):focus-visible {
-  outline: 0.25rem solid #f6f2ea;
-  outline-offset: 0.2rem;
-  box-shadow: none;
+.tv-root :is(button, select, input, textarea, a, [tabindex]):focus-visible {
+  outline: 0.3rem solid #fffdf7;
+  outline-offset: 0.3rem;
+  box-shadow: 0 0 0 0.3rem #1f5fc4;
+  position: relative;
+  z-index: 5;
 }
-.tv-root :is(button, select, input, a, [tabindex]):focus:not(:focus-visible) {
+.tv-root .bg-panel :is(button, select, input, textarea, a, [tabindex]):focus-visible {
+  outline-color: #1f5fc4;
+  box-shadow: 0 0 0 0.3rem #fffdf7;
+}
+.tv-root :is(input, textarea, select)[data-tv-editing="true"] {
+  background-color: #ffe79c;
+}
+.tv-root :is(button, select, input, textarea, a, [tabindex]):focus:not(:focus-visible) {
   outline: none;
+}
+
+/* Kenyan rear number plate, used for the room code. All sizes follow the font size. */
+.number-plate {
+  display: inline-block;
+  padding: 0.07em;
+  border-radius: 0.13em;
+  background: #ffc629;
+  color: #15211b;
+  line-height: 1;
+  box-shadow: 0 0.05em 0 rgb(4 38 27 / 0.55);
+}
+.number-plate-face {
+  display: block;
+  padding: 0.12em 0.22em 0.1em 0.34em;
+  border: 0.045em solid #15211b;
+  border-radius: 0.08em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+}
+input.number-plate-input {
+  background: #ffc629;
+  color: #15211b;
+  border: 0.18rem solid #15211b;
+  outline: 0.28rem solid #ffc629;
+  outline-offset: 0;
+  border-radius: 0.3rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+input.number-plate-input::placeholder {
+  color: rgb(21 33 27 / 0.32);
+}
+input.number-plate-input:focus-visible {
+  box-shadow: 0 0 0 0.5rem #1f5fc4;
+}
+
+/* Objects cut out of photographs sit just above the painted card. */
+.cutout {
+  filter: drop-shadow(0 0.3rem 0.35rem rgb(0 0 0 / 0.28));
 }

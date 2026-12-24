@@ -12,7 +12,7 @@ import {
   Trophy,
   UserPlus,
   Users,
-} from 'lucide-react';
+} from './icons';
 import { AvatarMark } from './AvatarMark';
 import { buildDailyWhatsAppHref, type DailyAttemptResult } from '../lib/dailyChallenge';
 import {
@@ -435,11 +435,11 @@ export function DailyLeaderboardPanel({
       {/* Sync Your Score & Region Card */}
       <form
         onSubmit={handlePostScore}
-        className="bg-[#201d1a] border border-[#f6f2ea]/12 rounded-2xl p-6 space-y-5"
+        className="bg-panel rounded-2xl p-6 space-y-5"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#e09f3e]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-accent">
               <Globe className="w-4 h-4" />
               <span>
                 {isSwahili
@@ -447,35 +447,35 @@ export function DailyLeaderboardPanel({
                   : 'Kenya & Diaspora · Global Daily Standings'}
               </span>
             </div>
-            <h2 className="text-xl font-bold font-display text-[#f6f2ea]">
+            <h2 className="text-xl font-display text-fg">
               {isSwahili
                 ? 'Tuma Mfululizo Wako na Linganisha na Marafiki'
                 : 'Sync Your Streak & Compare With Friends Worldwide'}
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-sm bg-[#13110f] border border-[#f6f2ea]/10 rounded-xl px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-4 text-sm bg-ground border border-fg/10 rounded-xl px-4 py-2.5">
             <div>
-              <span className="text-xs text-[#a89f91] block">
+              <span className="text-xs text-muted block">
                 {isSwahili ? 'Mfululizo' : 'Streak'}
               </span>
-              <span className="font-mono-tabular font-bold text-[#f26419]">
+              <span className="font-mono-tabular font-bold text-hot">
                 {currentStreak}d
               </span>
             </div>
-            <span className="text-[#f6f2ea]/15" aria-hidden="true">|</span>
+            <span className="text-fg/15" aria-hidden="true">|</span>
             <div>
-              <span className="text-xs text-[#a89f91] block">
+              <span className="text-xs text-muted block">
                 {isSwahili ? 'Bora' : 'Best'}
               </span>
-              <span className="font-mono-tabular font-bold text-[#e09f3e]">{bestStreak}d</span>
+              <span className="font-mono-tabular font-bold text-accent">{bestStreak}d</span>
             </div>
-            <span className="text-[#f6f2ea]/15" aria-hidden="true">|</span>
+            <span className="text-fg/15" aria-hidden="true">|</span>
             <div>
-              <span className="text-xs text-[#a89f91] block">
+              <span className="text-xs text-muted block">
                 {isSwahili ? 'Leo' : 'Today'}
               </span>
-              <span className="font-mono-tabular font-bold text-[#2d936c]">
+              <span className="font-mono-tabular font-bold text-good">
                 {savedToday ? `${savedToday.score} pts` : isSwahili ? 'Bado' : 'Not yet'}
               </span>
             </div>
@@ -484,7 +484,7 @@ export function DailyLeaderboardPanel({
 
         <div className="grid md:grid-cols-12 gap-4 items-end">
           <div className="md:col-span-4 space-y-1.5">
-            <label htmlFor="lb-display-name" className="text-xs font-semibold text-[#a89f91] block">
+            <label htmlFor="lb-display-name" className="text-xs font-semibold text-muted block">
               {isSwahili ? 'Jina Lako' : 'Display Name'}
             </label>
             <input
@@ -494,22 +494,22 @@ export function DailyLeaderboardPanel({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={isSwahili ? 'Mfano: Wanjiku Nairobi' : 'e.g. Wanjiku · Westlands'}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] placeholder:text-[#a89f91]/50 focus:outline-none focus:border-[#e09f3e]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg placeholder:text-muted/50 focus:outline-none focus:border-accent"
             />
           </div>
 
           <div className="md:col-span-4 space-y-1.5">
-            <span className="text-xs font-semibold text-[#a89f91] block">
+            <span className="text-xs font-semibold text-muted block">
               {isSwahili ? 'Mahali Unapochezea' : 'Kenya or Diaspora'}
             </span>
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#13110f] border border-[#f6f2ea]/15 rounded-xl">
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-ground border border-fg/15 rounded-xl">
               <button
                 type="button"
                 onClick={() => handleChangeRegionGroup('kenya')}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   regionGroup === 'kenya'
-                    ? 'bg-[#2d936c] text-[#f6f2ea]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-leaf text-paper'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 🇰🇪 Kenya
@@ -519,8 +519,8 @@ export function DailyLeaderboardPanel({
                 onClick={() => handleChangeRegionGroup('diaspora')}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   regionGroup === 'diaspora'
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 🌍 Diaspora
@@ -529,7 +529,7 @@ export function DailyLeaderboardPanel({
           </div>
 
           <div className="md:col-span-4 space-y-1.5">
-            <label htmlFor="lb-region-hub" className="text-xs font-semibold text-[#a89f91] block">
+            <label htmlFor="lb-region-hub" className="text-xs font-semibold text-muted block">
               {regionGroup === 'kenya'
                 ? isSwahili
                   ? 'Kaunti au Jiji'
@@ -542,7 +542,7 @@ export function DailyLeaderboardPanel({
               id="lb-region-hub"
               value={regionLabel}
               onChange={(e) => setRegionLabel(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
             >
               {hubsForGroup.map((hub) => (
                 <option key={hub.label} value={hub.label}>
@@ -554,9 +554,9 @@ export function DailyLeaderboardPanel({
         </div>
 
         {/* Avatar Picker + Submit CTA */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2 border-t border-[#f6f2ea]/10">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2 border-t border-fg/10">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#a89f91] mr-1">
+            <span className="text-xs text-muted mr-1">
               {isSwahili ? 'Alama:' : 'Emblem:'}
             </span>
             {AVATAR_OPTIONS.map((av) => {
@@ -570,7 +570,7 @@ export function DailyLeaderboardPanel({
                   aria-label={`Select ${av.label} emblem`}
                   className={`p-1 rounded-xl border transition-all ${
                     selected
-                      ? 'border-[#e09f3e] bg-[#e09f3e]/15 scale-105'
+                      ? 'border-accent bg-pick scale-105'
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -585,7 +585,7 @@ export function DailyLeaderboardPanel({
               <button
                 type="button"
                 onClick={onPlayTodayDaily}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#13110f] border border-[#e09f3e]/50 text-xs font-semibold text-[#e09f3e] hover:bg-[#e09f3e]/10 transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-ground border border-accent/50 text-xs font-semibold text-accent hover:bg-pick transition-colors whitespace-nowrap"
               >
                 {isSwahili ? 'Cheza Swali la Leo Kwanza' : 'Play Today’s Daily First'}
               </button>
@@ -593,7 +593,7 @@ export function DailyLeaderboardPanel({
             <button
               type="submit"
               disabled={submitting || !savedToday}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#e09f3e] text-[#13110f] text-sm font-bold hover:bg-[#ebb156] disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gold text-ink text-sm font-bold hover:bg-gold-hi disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               {submitting
                 ? isSwahili
@@ -612,18 +612,18 @@ export function DailyLeaderboardPanel({
 
         {/* Friend Code & WhatsApp Compare Bar */}
         {myFriendCode && (
-          <div className="bg-[#13110f] border border-[#2d936c]/35 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-ground border border-good/35 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs text-[#2d936c] font-semibold">
+              <p className="text-xs text-good font-semibold">
                 {isSwahili
                   ? 'Nambari Yako ya Kulinganisha na Marafiki'
                   : 'Your Friend Compare Code'}
               </p>
-              <p className="text-sm text-[#f6f2ea]">
-                <span className="font-mono-tabular font-bold text-[#e09f3e] text-base mr-2">
+              <p className="text-sm text-fg">
+                <span className="font-mono-tabular font-bold text-accent text-base mr-2">
                   {myFriendCode}
                 </span>
-                <span className="text-xs text-[#a89f91]">
+                <span className="text-xs text-muted">
                   {isSwahili
                     ? 'Watume marafiki wa Kenya au Diaspora wakubandike.'
                     : 'Send this code or link to friends in Kenya or the diaspora.'}
@@ -634,16 +634,16 @@ export function DailyLeaderboardPanel({
               <button
                 type="button"
                 onClick={handleCopyCompareLink}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/60 flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-panel text-xs font-semibold text-fg hover:border-accent/60 flex items-center gap-1.5 whitespace-nowrap"
               >
                 {copiedLink ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#2d936c]" />
+                    <Check className="w-3.5 h-3.5 text-good" />
                     {isSwahili ? 'Kiungo Kimenakiliwa!' : 'Link Copied!'}
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#e09f3e]" />
+                    <Copy className="w-3.5 h-3.5 text-accent" />
                     {isSwahili ? 'Nakili Kiungo' : 'Copy Compare Link'}
                   </>
                 )}
@@ -652,7 +652,7 @@ export function DailyLeaderboardPanel({
                 href={buildDailyWhatsAppHref(compareWhatsAppMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-semibold hover:bg-[#36a87d] flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-leaf text-paper text-xs font-semibold hover:bg-leaf-hi flex items-center gap-1.5 whitespace-nowrap"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 {isSwahili ? 'Alika Kwenye WhatsApp' : 'Challenge on WhatsApp'}
@@ -661,15 +661,15 @@ export function DailyLeaderboardPanel({
           </div>
         )}
 
-        {errorMsg && <p className="text-xs font-medium text-[#f26419]">{errorMsg}</p>}
-        {statusMsg && <p className="text-xs font-medium text-[#2d936c]">{statusMsg}</p>}
+        {errorMsg && <p className="text-xs font-medium text-hot">{errorMsg}</p>}
+        {statusMsg && <p className="text-xs font-medium text-good">{statusMsg}</p>}
       </form>
 
       {/* Filter, Pin Friend & Sort Controls */}
-      <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-5 space-y-4">
+      <div className="bg-panel rounded-2xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Regional Scope Tabs */}
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#13110f] rounded-xl">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-ground rounded-xl">
             {(
               [
                 { id: 'all', label: isSwahili ? `Wote (${counts.all})` : `All Global (${counts.all})` },
@@ -689,8 +689,8 @@ export function DailyLeaderboardPanel({
                 onClick={() => setScope(tab.id)}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   scope === tab.id
-                    ? 'bg-[#e09f3e] text-[#13110f]'
-                    : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 {tab.label}
@@ -700,7 +700,7 @@ export function DailyLeaderboardPanel({
 
           {/* Sort By & Refresh */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#a89f91]">
+            <span className="text-xs text-muted">
               {isSwahili ? 'Panga kwa:' : 'Rank by:'}
             </span>
             {(
@@ -716,8 +716,8 @@ export function DailyLeaderboardPanel({
                 onClick={() => setSortBy(s.id)}
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   sortBy === s.id
-                    ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/40'
-                    : 'bg-[#13110f] text-[#a89f91] hover:text-[#f6f2ea]'
+                    ? 'bg-raised text-accent border border-accent/40'
+                    : 'bg-ground text-muted hover:text-fg'
                 }`}
               >
                 {s.label}
@@ -728,7 +728,7 @@ export function DailyLeaderboardPanel({
               onClick={() => void fetchLeaderboard()}
               title={isSwahili ? 'Sasisha orodha' : 'Refresh standings'}
               aria-label="Refresh standings"
-              className="min-h-[36px] min-w-[36px] px-2.5 rounded-lg bg-[#13110f] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea] flex items-center justify-center"
+              className="min-h-[36px] min-w-[36px] px-2.5 rounded-lg bg-ground border border-fg/10 text-muted hover:text-fg flex items-center justify-center"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -738,7 +738,7 @@ export function DailyLeaderboardPanel({
         {/* Search & Pin Friend Code Row */}
         <div className="grid md:grid-cols-12 gap-3">
           <div className="md:col-span-7 relative">
-            <Search className="w-4 h-4 text-[#a89f91] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
@@ -748,7 +748,7 @@ export function DailyLeaderboardPanel({
                   ? 'Tafuta mchezaji, mji (mfano Nairobi, London), au TG-code...'
                   : 'Filter by player name, city (Nairobi, London, Texas), or TG code...'
               }
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] placeholder:text-[#a89f91]/50 focus:outline-none focus:border-[#e09f3e]"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-ground border border-fg/15 text-sm text-fg placeholder:text-muted/50 focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -759,11 +759,11 @@ export function DailyLeaderboardPanel({
               value={friendInput}
               onChange={(e) => setFriendInput(e.target.value.toUpperCase())}
               placeholder={isSwahili ? 'Bandika nambari e.g. TG-A4K9' : 'Pin Friend Code (e.g. TG-A4K9)'}
-              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm font-mono-tabular text-[#f6f2ea] placeholder:text-[#a89f91]/50 focus:outline-none focus:border-[#e09f3e]"
+              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm font-mono-tabular text-fg placeholder:text-muted/50 focus:outline-none focus:border-accent"
             />
             <button
               type="submit"
-              className="min-h-[44px] px-4 rounded-xl bg-[#13110f] border border-[#e09f3e]/50 text-xs font-semibold text-[#e09f3e] hover:bg-[#e09f3e]/10 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 rounded-xl bg-ground border border-accent/50 text-xs font-semibold text-accent hover:bg-pick flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <UserPlus className="w-3.5 h-3.5" />
               {isSwahili ? 'Bandika' : 'Pin'}
@@ -772,7 +772,7 @@ export function DailyLeaderboardPanel({
         </div>
 
         {initialFriendCode && (
-          <p className="text-xs text-[#2d936c]">
+          <p className="text-xs text-good">
             {isSwahili
               ? `Unalinganisha na nambari ya rafiki ${initialFriendCode.toUpperCase()}.`
               : `Comparing directly with friend code ${initialFriendCode.toUpperCase()}.`}
@@ -782,13 +782,13 @@ export function DailyLeaderboardPanel({
 
       {/* Standings List */}
       {loading && entries.length === 0 ? (
-        <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-10 text-center text-sm text-[#a89f91]">
+        <div className="bg-panel rounded-2xl p-10 text-center text-sm text-muted">
           {isSwahili ? 'Inapakia orodha ya kimataifa...' : 'Loading global standings...'}
         </div>
       ) : visibleEntries.length === 0 ? (
-        <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-10 text-center space-y-3">
-          <Users className="w-8 h-8 text-[#e09f3e] mx-auto" />
-          <h3 className="text-base font-bold font-display text-[#f6f2ea]">
+        <div className="bg-panel rounded-2xl p-10 text-center space-y-3">
+          <Users className="w-8 h-8 text-accent mx-auto" />
+          <h3 className="text-base font-display text-fg">
             {scope === 'friends'
               ? isSwahili
                 ? 'Hakuna marafiki waliobandikwa bado'
@@ -797,7 +797,7 @@ export function DailyLeaderboardPanel({
               ? 'Bado hakuna alama zilizotumwa hapa'
               : 'No daily scores posted in this view yet'}
           </h3>
-          <p className="text-xs text-[#a89f91] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
             {scope === 'friends'
               ? isSwahili
                 ? 'Bandika nambari ya rafiki (kama TG-A4K9) hapo juu au tuma alama yako kwanza kisha alika marafiki wa Kenya na Diaspora.'
@@ -810,7 +810,7 @@ export function DailyLeaderboardPanel({
       ) : (
         <div className="space-y-2.5">
           {ownRankIndex >= 0 && (
-            <p className="text-xs text-[#a89f91] px-1">
+            <p className="text-xs text-muted px-1">
               {isSwahili
                 ? `Nafasi yako katika orodha hii: #${ownRankIndex + 1} kati ya ${visibleEntries.length}`
                 : `Your rank in this view: #${ownRankIndex + 1} of ${visibleEntries.length}`}
@@ -825,22 +825,22 @@ export function DailyLeaderboardPanel({
 
             const rankColor =
               rank === 1
-                ? 'text-[#e09f3e]'
+                ? 'text-accent'
                 : rank === 2
-                ? 'text-[#f6f2ea]'
+                ? 'text-fg'
                 : rank === 3
-                ? 'text-[#f26419]'
-                : 'text-[#a89f91]';
+                ? 'text-hot'
+                : 'text-muted';
 
             return (
               <div
                 key={entry.id}
-                className={`bg-[#201d1a] border rounded-2xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                className={`bg-panel border rounded-2xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   isSelf
-                    ? 'border-[#e09f3e]/65'
+                    ? 'border-accent/65'
                     : isPinned
-                    ? 'border-[#2d936c]/45'
-                    : 'border-[#f6f2ea]/10'
+                    ? 'border-good/45'
+                    : 'border-fg/10'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -850,23 +850,23 @@ export function DailyLeaderboardPanel({
                   <AvatarMark avatarId={entry.avatarId} size={40} />
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-sm sm:text-base text-[#f6f2ea] truncate">
+                      <span className="font-bold text-sm sm:text-base text-fg truncate">
                         {entry.displayName}
                       </span>
                       {isSelf && (
-                        <span className="text-xs font-semibold text-[#e09f3e]">
+                        <span className="text-xs font-semibold text-accent">
                           {isSwahili ? '(Wewe)' : '(You)'}
                         </span>
                       )}
                       {!isSelf && isPinned && (
-                        <span className="text-xs font-semibold text-[#2d936c]">
+                        <span className="text-xs font-semibold text-good">
                           {isSwahili ? '· Rafiki' : '· Friend'}
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#a89f91]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-[#e09f3e]" />
+                        <MapPin className="w-3 h-3 text-accent" />
                         {entry.regionGroup === 'diaspora' ? '🌍 Diaspora' : '🇰🇪 Kenya'} ·{' '}
                         {entry.regionLabel}
                       </span>
@@ -879,7 +879,7 @@ export function DailyLeaderboardPanel({
                 <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 sm:gap-5 shrink-0">
                   <div className="flex items-center gap-4 text-xs sm:text-sm">
                     <div className="text-right">
-                      <span className="text-[11px] text-[#a89f91] block">
+                      <span className="text-[11px] text-muted block">
                         {playedToday
                           ? isSwahili
                             ? 'Alama Leo'
@@ -888,7 +888,7 @@ export function DailyLeaderboardPanel({
                       </span>
                       <span
                         className={`font-mono-tabular font-bold ${
-                          playedToday ? 'text-[#2d936c]' : 'text-[#a89f91]'
+                          playedToday ? 'text-good' : 'text-muted'
                         }`}
                       >
                         {entry.lastScore.toLocaleString()} pts ({entry.lastCorrectCount}/
@@ -897,20 +897,20 @@ export function DailyLeaderboardPanel({
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[11px] text-[#a89f91] block">
+                      <span className="text-[11px] text-muted block">
                         {isSwahili ? 'Mfululizo' : 'Streak'}
                       </span>
-                      <span className="font-mono-tabular font-bold text-[#f26419] inline-flex items-center gap-1">
+                      <span className="font-mono-tabular font-bold text-hot inline-flex items-center gap-1">
                         <Flame className="w-3.5 h-3.5" />
                         {entry.currentStreak}d
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[11px] text-[#a89f91] block">
+                      <span className="text-[11px] text-muted block">
                         {isSwahili ? 'Bora' : 'Best'}
                       </span>
-                      <span className="font-mono-tabular font-bold text-[#e09f3e] inline-flex items-center gap-1">
+                      <span className="font-mono-tabular font-bold text-accent inline-flex items-center gap-1">
                         <Trophy className="w-3.5 h-3.5" />
                         {entry.bestStreak}d
                       </span>
@@ -923,8 +923,8 @@ export function DailyLeaderboardPanel({
                       onClick={() => togglePinFriend(entry.friendCode)}
                       className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                         isPinned
-                          ? 'bg-[#2d936c]/20 border-[#2d936c]/60 text-[#2d936c]'
-                          : 'bg-[#13110f] border-[#f6f2ea]/15 text-[#a89f91] hover:text-[#f6f2ea] hover:border-[#e09f3e]/60'
+                          ? 'bg-leaf/20 border-good/60 text-good'
+                          : 'bg-ground border-fg/15 text-muted hover:text-fg hover:border-accent/60'
                       }`}
                     >
                       <Pin className="w-3.5 h-3.5" />

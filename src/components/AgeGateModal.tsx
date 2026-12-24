@@ -1,4 +1,4 @@
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from './icons';
 
 interface AgeGateModalProps {
   open: boolean;
@@ -17,23 +17,23 @@ export function AgeGateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
     >
-      <div className="w-full max-w-md bg-[#201d1a] border border-[#e09f3e]/40 rounded-2xl p-6 space-y-5 text-[#f6f2ea]">
-        <div className="flex items-center gap-2.5 text-[#e09f3e]">
+      <div className="w-full max-w-md bg-panel rounded-2xl p-6 space-y-5 text-fg">
+        <div className="flex items-center gap-2.5 text-accent">
           <ShieldAlert className="w-5 h-5 shrink-0" />
-          <span className="text-xs font-semibold uppercase tracking-wider">18+ Confirmation</span>
+          <span className="text-xs font-semibold">18+ Confirmation</span>
         </div>
 
         <div className="space-y-2">
-          <h2 id="age-gate-title" className="text-xl font-bold font-display">
+          <h2 id="age-gate-title" className="text-xl font-display">
             All players are 18+
           </h2>
-          <p className="text-sm text-[#a89f91] leading-relaxed">
-            You selected <span className="text-[#f6f2ea] font-semibold">{contextLabel}</span>, which
+          <p className="text-sm text-muted leading-relaxed">
+            You selected <span className="text-fg font-semibold">{contextLabel}</span>, which
             includes bold party banter and adult relationship prompts. Please confirm that everyone
             playing in this room is 18 years or older.
           </p>
@@ -43,14 +43,14 @@ export function AgeGateModal({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+            className="flex-1 min-h-[46px] px-4 rounded-xl bg-ground border border-fg/15 text-sm font-semibold text-muted hover:text-fg"
           >
             Keep It Standard
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#e09f3e] text-[#13110f] text-sm font-bold hover:bg-[#ebb156]"
+            className="flex-1 min-h-[46px] px-4 rounded-xl bg-gold text-ink text-sm font-bold hover:bg-gold-hi"
           >
             All players are 18+
           </button>

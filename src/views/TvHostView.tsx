@@ -29,14 +29,15 @@ import {
   Shuffle,
   Mic,
   MicOff,
-} from 'lucide-react';
+} from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
-import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
+import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
-import { OPTION_STYLES } from '../lib/optionStyles';
+import { LetterTop } from '../components/kit/BottleTop';
+import { NumberPlate } from '../components/kit/NumberPlate';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
@@ -61,9 +62,6 @@ const RoundIntroCard = lazy(() =>
 );
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
-);
-const RiddleAnswerArt = lazy(() =>
-  import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
 );
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({ default: m.RoundFormatIllustration }))
@@ -170,7 +168,7 @@ function FitToHeight({ children }: { children: ReactNode }) {
 function KeyHint({ phase }: { phase: GamePhase }) {
   const hint = primaryActionHint(phase);
   if (!hint) return null;
-  return <p className="hidden lg:block text-sm text-[#a89f91]">Press {hint}</p>;
+  return <p className="hidden lg:block text-sm text-muted">Press {hint}</p>;
 }
 
 /** One player: avatar, full name, and a clear done / still-working marker. */
@@ -193,16 +191,16 @@ function PlayerStatusChip({
         compact ? 'pr-2.5 py-1 text-sm' : 'pr-3.5 py-1.5 text-base'
       } ${
         done
-          ? 'bg-[#2d936c]/20 border-[#2d936c] text-[#f6f2ea]'
-          : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91]'
+          ? 'bg-panel border-transparent text-fg'
+          : 'bg-raised border-transparent text-soft'
       }`}
     >
-      <AvatarMark avatarId={player.avatarId} size={compact ? 22 : 28} />
+      <AvatarMark avatarId={player.avatarId} size={compact ? 30 : 40} />
       <span className={`${compact ? 'max-w-[6.5rem]' : 'max-w-[10rem]'} truncate`}>{player.name}</span>
       {done ? (
-        <CheckCircle2 className="w-4 h-4 text-[#2d936c]" aria-label={doneLabel} />
+        <CheckCircle2 className="w-4 h-4 text-good" aria-label={doneLabel} />
       ) : (
-        <span className="w-2 h-2 rounded-full bg-[#e09f3e] animate-pulse" aria-label={waitLabel} />
+        <span className="w-2 h-2 rounded-full bg-gold animate-pulse" aria-label={waitLabel} />
       )}
     </div>
   );
@@ -213,18 +211,10 @@ function OptionGrid({ options }: { options: string[] }) {
   return (
     <div className="grid grid-cols-2 gap-4 text-left">
       {options.map((text, i) => {
-        const style = OPTION_STYLES[i % OPTION_STYLES.length];
         return (
-          <div
-            key={i}
-            className={`p-4 rounded-2xl bg-[#201d1a] border ${style.ring} flex items-center gap-4`}
-          >
-            <span
-              className={`w-12 h-12 rounded-xl flex items-center justify-center tabular-nums font-extrabold text-xl shrink-0 ${style.chip}`}
-            >
-              {String.fromCharCode(65 + i)}
-            </span>
-            <span className="text-xl lg:text-2xl font-semibold text-[#f6f2ea] leading-snug line-clamp-3">
+          <div key={i} className="py-3 pl-3 pr-5 rounded-2xl bg-panel flex items-center gap-4">
+            <LetterTop index={i} className="w-[4.25rem] h-[4.25rem]" />
+            <span className="text-xl lg:text-[1.65rem] font-question text-fg leading-snug line-clamp-3">
               {text}
             </span>
           </div>
@@ -237,9 +227,8 @@ function OptionGrid({ options }: { options: string[] }) {
 /** County Clash question with no photo for its county: a big themed card instead of a generic picture. */
 function CountyThemePanel({ category }: { category: string }) {
   return (
-    <div className="aspect-[16/10] w-full rounded-2xl bg-[#181512] flex flex-col items-center justify-center gap-4">
-      <CountyCategoryIcon category={category} size={176} />
-      <p className="text-xl font-semibold text-[#cfc6b8]">{category}</p>
+    <div className="aspect-[16/10] w-full rounded-lg bg-sky text-paper flex items-center justify-center p-6 text-center">
+      <p className="text-5xl leading-none font-display">{category}</p>
     </div>
   );
 }
@@ -248,7 +237,6 @@ function CountyThemePanel({ category }: { category: string }) {
 function TvVisual({
   prompt,
   landmark,
-  answer,
   languageMix,
   compact = false,
   tileRevealState,
@@ -258,7 +246,6 @@ function TvVisual({
 }: {
   prompt: TvPrompt;
   landmark: ReturnType<typeof matchCountyLandmark>;
-  answer?: string;
   languageMix?: LanguageMix;
   /** Smaller panel, so a long list of results below it still fits without scrolling. */
   compact?: boolean;
@@ -269,10 +256,10 @@ function TvVisual({
 }) {
   return (
     <div
-      className="w-full mx-auto rounded-2xl bg-[#1c1916] p-3"
+      className="w-full mx-auto rounded-2xl bg-panel p-3"
       style={compact ? { maxWidth: '55vh' } : undefined}
     >
-      <Suspense fallback={<div className="aspect-[16/10] w-full rounded-2xl bg-[#181512]" />}>
+      <Suspense fallback={<div className="aspect-[16/10] w-full rounded-2xl bg-panel" />}>
         {prompt.format === 'county_clash' && landmark ? (
           <CountyLandmarkMedia landmarkId={landmark.id} alt={landmark.label} />
         ) : prompt.format === 'county_clash' ? (
@@ -294,9 +281,7 @@ function TvVisual({
           />
         ) : prompt.format === 'pub_nostalgia' && prompt.nostalgiaArtId ? (
           <PubNostalgiaMedia artId={prompt.nostalgiaArtId} languageMix={languageMix} compact={compact} />
-        ) : prompt.format === 'kitendawili' && answer ? (
-          <RiddleAnswerArt answer={answer} size={220} className="w-full max-w-[18rem] mx-auto h-auto" />
-        ) : (
+                ) : (
           <RoundFormatIllustration format={prompt.format} />
         )}
       </Suspense>
@@ -711,11 +696,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   if (!roomState) {
     return (
-      <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-ground text-fg flex items-center justify-center p-6">
         <div className="text-center space-y-3">
-          <p className="text-sm text-[#e09f3e]">Connecting TV Host Screen</p>
-          <p className="text-2xl font-bold font-display">Setting up Room {roomCode}...</p>
-          {errorMsg && <p className="text-sm text-[#c83e37]">{errorMsg}</p>}
+          <p className="text-sm text-accent">Connecting TV Host Screen</p>
+          <p className="text-2xl font-display">Setting up Room {roomCode}...</p>
+          {errorMsg && <p className="text-sm text-bad">{errorMsg}</p>}
         </div>
       </div>
     );
@@ -759,10 +744,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       ref={rootRef}
       className={`tv-root ${
         isScrollLockedPhase ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } relative bg-[#13110f] text-[#f6f2ea] tv-safe-zone flex flex-col justify-between gap-4`}
+      } relative bg-ground text-fg tv-safe-zone flex flex-col justify-between gap-4`}
     >
       {hypeBanner && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-xl bg-[#e09f3e] text-[#13110f] font-display font-extrabold text-2xl score-pop-anim">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-xl bg-gold text-ink font-display text-2xl score-pop-anim">
           {hypeBanner}
         </div>
       )}
@@ -791,15 +776,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       )}
 
       {/* Top bar: what game this is, where we are, and how to join. */}
-      <header className="relative z-10 flex items-center justify-between gap-6 pb-3 border-b border-[#f6f2ea]/10 shrink-0">
+      <header className="relative z-10 flex items-center justify-between gap-6 pb-3 border-b border-fg/10 shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={handleExitPress}
             aria-label={exitArmed ? 'Press again to leave the game' : 'Leave the game'}
             className={`min-h-[2.6rem] px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               exitArmed
-                ? 'bg-[#c83e37] text-[#f6f2ea]'
-                : 'bg-[#201d1a] text-[#a89f91] hover:text-[#f6f2ea]'
+                ? 'bg-tomato text-paper'
+                : 'bg-panel text-muted hover:text-fg'
             }`}
           >
             <ArrowLeft className="w-4 h-4" />
@@ -807,25 +792,25 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </button>
           <BrandLogo size="md" />
           {roomState.phase !== 'LOBBY' && roomState.phase !== 'GAME_OVER' && (
-            <span className="text-lg text-[#cfc6b8] tabular-nums whitespace-nowrap">
+            <span className="text-lg text-soft tabular-nums whitespace-nowrap">
               {sw ? 'Raundi' : 'Round'} {roomState.roundIndex + 1}{' '}
-              <span className="text-[#a89f91]">/ {roomState.totalRounds}</span>
+              <span className="text-muted">/ {roomState.totalRounds}</span>
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {roomState.phase !== 'LOBBY' && (
-            <span className="mr-3 text-base text-[#a89f91] whitespace-nowrap">
+            <span className="mr-3 text-base text-muted whitespace-nowrap">
               {sw ? 'Jiunge' : 'Join'}: {joinHost} ·{' '}
-              <span className="font-bold text-[#f6f2ea] tracking-[0.15em]">{roomState.code}</span>
+              <NumberPlate code={roomState.code} className="ml-1 text-xl align-middle" />
             </span>
           )}
           <button
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
             title="Full screen (F)"
-            className="min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-lg bg-[#201d1a] text-[#a89f91] hover:text-[#f6f2ea]"
+            className="min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-lg bg-panel text-muted hover:text-fg"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -834,7 +819,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             aria-label={voiceEnabled ? 'Turn off spoken countdown' : 'Turn on spoken countdown'}
             title="Spoken countdown"
             className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-lg ${
-              voiceEnabled && !muted ? 'bg-[#2a2622] text-[#f6f2ea]' : 'bg-[#201d1a] text-[#6f675c]'
+              voiceEnabled && !muted ? 'bg-raised text-fg' : 'bg-panel text-muted'
             }`}
           >
             {voiceEnabled && !muted ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -844,7 +829,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             aria-label={beatEnabled ? 'Turn off background music' : 'Turn on background music'}
             title="Background music (B)"
             className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-lg ${
-              beatEnabled && !muted ? 'bg-[#2a2622] text-[#f6f2ea]' : 'bg-[#201d1a] text-[#6f675c]'
+              beatEnabled && !muted ? 'bg-raised text-fg' : 'bg-panel text-muted'
             }`}
           >
             <Music className="w-4 h-4" />
@@ -854,7 +839,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
             title="Sound (M)"
             className={`min-h-[2.6rem] min-w-[2.6rem] flex items-center justify-center rounded-lg ${
-              muted ? 'bg-[#201d1a] text-[#6f675c]' : 'bg-[#2a2622] text-[#f6f2ea]'
+              muted ? 'bg-panel text-muted' : 'bg-raised text-fg'
             }`}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -863,7 +848,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       </header>
 
       {connectionStatus === 'reconnecting' && (
-        <div className="px-4 py-2 rounded-xl bg-[#c83e37]/20 border border-[#c83e37]/40 text-sm text-[#f6f2ea] text-center">
+        <div className="px-4 py-2 rounded-xl bg-tomato/20 border border-bad/40 text-sm text-fg text-center">
           Reconnecting host screen to room {roomState.code}...
         </div>
       )}
@@ -874,11 +859,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           {/* Left: how to join */}
           <section className="space-y-8">
             <div className="space-y-2">
-              <h1 className="text-5xl font-extrabold font-display leading-tight">Join on your phone</h1>
-              <p className="text-xl text-[#cfc6b8]">No app needed. Any phone browser works.</p>
+              <h1 className="text-5xl font-display leading-tight">Join on your phone</h1>
+              <p className="text-xl text-soft">No app needed. Any phone browser works.</p>
             </div>
             <div className="flex items-center gap-8">
-              <div className="p-3 bg-[#f6f2ea] rounded-xl shrink-0">
+              <div className="p-3 bg-fg rounded-xl shrink-0">
                 <QRCodeSVG
                   value={joinUrl}
                   size={256}
@@ -887,32 +872,30 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   className="w-[12rem] h-[12rem]"
                 />
               </div>
-              <ol className="space-y-4 text-xl text-[#cfc6b8]">
+              <ol className="space-y-4 text-xl text-soft">
                 <li>
-                  <span className="text-[#a89f91]">1.</span> Scan the code, or go to{' '}
-                  <span className="text-[#f6f2ea] font-semibold">{joinHost}</span>
+                  <span className="text-muted">1.</span> Scan the code, or go to{' '}
+                  <span className="text-fg font-semibold">{joinHost}</span>
                 </li>
                 <li>
-                  <span className="text-[#a89f91]">2.</span> Enter the room code
+                  <span className="text-muted">2.</span> Enter the room code
                 </li>
                 <li>
-                  <span className="block text-7xl font-extrabold font-display tracking-[0.2em] text-[#e09f3e] tabular-nums">
-                    {roomState.code}
-                  </span>
+                  <NumberPlate code={roomState.code} className="mt-1 text-7xl" />
                 </li>
               </ol>
             </div>
           </section>
 
           {/* Right: players, start, settings */}
-          <section className="flex flex-col gap-6 rounded-2xl bg-[#1c1916] p-8">
+          <section className="flex flex-col gap-6 rounded-2xl bg-panel p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="text-3xl font-bold font-display">
+              <h2 className="text-3xl font-display">
                 {roomState.players.length === 0
                   ? 'Waiting for players'
                   : `${roomState.players.length} ${roomState.players.length === 1 ? 'player' : 'players'} in`}
               </h2>
-              <p className="text-base text-[#a89f91]">
+              <p className="text-base text-muted">
                 {roomState.mode === 'couples'
                   ? 'Couples: 2 players'
                   : roomState.mode === 'squad'
@@ -923,15 +906,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             {roomState.teamMode?.enabled && (
               <div className="grid grid-cols-2 gap-3">
-                <div className="px-4 py-2.5 rounded-lg bg-[#e09f3e]/12 flex items-center justify-between">
-                  <span className="text-base font-bold text-[#e09f3e]">{roomState.teamMode.names.A}</span>
-                  <span className="text-sm tabular-nums text-[#cfc6b8]">
+                <div className="px-4 py-2.5 rounded-lg bg-pick flex items-center justify-between">
+                  <span className="text-base font-bold text-accent">{roomState.teamMode.names.A}</span>
+                  <span className="text-sm tabular-nums text-soft">
                     {Object.values(roomState.teamMode.assignments).filter((t) => t === 'A').length} players
                   </span>
                 </div>
-                <div className="px-4 py-2.5 rounded-lg bg-[#1b9aaa]/15 flex items-center justify-between">
-                  <span className="text-base font-bold text-[#5bd1df]">{roomState.teamMode.names.B}</span>
-                  <span className="text-sm tabular-nums text-[#cfc6b8]">
+                <div className="px-4 py-2.5 rounded-lg bg-sky/15 flex items-center justify-between">
+                  <span className="text-base font-bold text-info">{roomState.teamMode.names.B}</span>
+                  <span className="text-sm tabular-nums text-soft">
                     {Object.values(roomState.teamMode.assignments).filter((t) => t === 'B').length} players
                   </span>
                 </div>
@@ -939,7 +922,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             )}
 
             {roomState.players.length === 0 ? (
-              <p className="py-10 text-center text-xl text-[#a89f91] border border-dashed border-[#f6f2ea]/15 rounded-xl">
+              <p className="py-10 text-center text-xl text-muted border border-dashed border-fg/15 rounded-xl">
                 Names appear here as people join.
               </p>
             ) : (
@@ -949,15 +932,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   return (
                     <div
                       key={p.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl bg-[#13110f] ${
+                      className={`flex items-center gap-3 p-3 rounded-xl bg-ground ${
                         roomState.teamMode?.enabled
                           ? team === 'B'
-                            ? 'ring-1 ring-[#1b9aaa]/60'
-                            : 'ring-1 ring-[#e09f3e]/60'
+                            ? 'ring-1 ring-info/60'
+                            : 'ring-1 ring-accent/60'
                           : ''
                       }`}
                     >
-                      <AvatarMark avatarId={p.avatarId} size={44} />
+                      <AvatarMark avatarId={p.avatarId} size={64} />
                       <div className="min-w-0 flex-1">
                         <p className="text-lg font-semibold truncate">{p.name}</p>
                         {roomState.teamMode?.enabled ? (
@@ -972,13 +955,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               })
                             }
                             className={`text-sm font-semibold hover:underline ${
-                              team === 'B' ? 'text-[#5bd1df]' : 'text-[#e09f3e]'
+                              team === 'B' ? 'text-info' : 'text-accent'
                             }`}
                           >
                             {team === 'B' ? roomState.teamMode.names.B : roomState.teamMode.names.A} · Swap
                           </button>
                         ) : (
-                          <p className="text-sm text-[#a89f91]">
+                          <p className="text-sm text-muted">
                             {p.connected ? (p.spiceOptIn ? 'Spicy questions on' : 'Ready') : 'Reconnecting...'}
                           </p>
                         )}
@@ -990,7 +973,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             )}
 
             <div className="flex items-center justify-between gap-4">
-              <p className="text-base text-[#a89f91]">
+              <p className="text-base text-muted">
                 {roomState.totalRounds} rounds
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
@@ -1002,7 +985,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     sendMessage({ type: 'host:start_game', hostSecret });
                   }}
                   disabled={roomState.players.length < 1}
-                  className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-xl flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors disabled:opacity-40 whitespace-nowrap"
+                  className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl flex items-center gap-2.5 hover:bg-gold-hi transition-colors disabled:opacity-40 whitespace-nowrap"
                 >
                   <Play className="w-5 h-5 fill-current" />
                   Start game
@@ -1012,9 +995,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             </div>
 
             {/* Settings, each row labelled so it is clear what it changes. */}
-            <div className="pt-5 border-t border-[#f6f2ea]/10 space-y-3">
+            <div className="pt-5 border-t border-fg/10 space-y-3">
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Group</span>
+                <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['couples', 'squad', 'big_room'] as PlayMode[]).map((m) => (
                     <button
@@ -1030,8 +1013,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       aria-pressed={roomState.mode === m}
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.mode === m
-                          ? 'bg-[#f6f2ea] text-[#13110f]'
-                          : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                          ? 'bg-fg text-ground'
+                          : 'bg-ground text-soft hover:text-fg'
                       }`}
                     >
                       {MODE_LABELS[m]}
@@ -1041,7 +1024,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
 
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Difficulty</span>
+                <span className="text-base text-muted">Difficulty</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['easy', 'mixed', 'hard'] as const).map((d) => (
                     <button
@@ -1050,8 +1033,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       aria-pressed={roomState.difficulty === d}
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.difficulty === d
-                          ? 'bg-[#f6f2ea] text-[#13110f]'
-                          : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                          ? 'bg-fg text-ground'
+                          : 'bg-ground text-soft hover:text-fg'
                       }`}
                     >
                       {DIFFICULTY_LABELS[d]}
@@ -1061,7 +1044,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
 
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Mood</span>
+                <span className="text-base text-muted">Mood</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (
                     <button
@@ -1070,8 +1053,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       aria-pressed={roomState.energy === en}
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.energy === en
-                          ? 'bg-[#f6f2ea] text-[#13110f]'
-                          : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                          ? 'bg-fg text-ground'
+                          : 'bg-ground text-soft hover:text-fg'
                       }`}
                     >
                       {ENERGY_LABELS[en]}
@@ -1081,7 +1064,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
 
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Language</span>
+                <span className="text-base text-muted">Language</span>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -1095,8 +1078,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       aria-pressed={normalizeLanguageMix(roomState.languageMix) === l.id}
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         normalizeLanguageMix(roomState.languageMix) === l.id
-                          ? 'bg-[#f6f2ea] text-[#13110f]'
-                          : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                          ? 'bg-fg text-ground'
+                          : 'bg-ground text-soft hover:text-fg'
                       }`}
                     >
                       {l.label}
@@ -1106,7 +1089,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
 
               <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
-                <span className="text-base text-[#a89f91]">Teams</span>
+                <span className="text-base text-muted">Teams</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1114,8 +1097,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     aria-pressed={Boolean(roomState.teamMode?.enabled)}
                     className={`min-h-[2.75rem] px-4 rounded-lg text-sm font-semibold flex items-center gap-2 ${
                       roomState.teamMode?.enabled
-                        ? 'bg-[#f6f2ea] text-[#13110f]'
-                        : 'bg-[#13110f] text-[#cfc6b8] hover:text-[#f6f2ea]'
+                        ? 'bg-fg text-ground'
+                        : 'bg-ground text-soft hover:text-fg'
                     }`}
                   >
                     <Users className="w-4 h-4" />
@@ -1125,7 +1108,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     <button
                       type="button"
                       onClick={() => sendMessage({ type: 'host:shuffle_teams', hostSecret })}
-                      className="min-h-[2.75rem] px-4 rounded-lg bg-[#13110f] text-sm font-semibold text-[#cfc6b8] hover:text-[#f6f2ea] flex items-center gap-2"
+                      className="min-h-[2.75rem] px-4 rounded-lg bg-ground text-sm font-semibold text-soft hover:text-fg flex items-center gap-2"
                     >
                       <Shuffle className="w-4 h-4" />
                       Shuffle teams
@@ -1145,20 +1128,20 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   .join(' · ');
 
                 return (
-                  <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-4">
+                  <div className="pt-3 border-t border-fg/10 space-y-4">
                     <button
                       type="button"
                       onClick={() => setLobbyToolsOpen((prev) => !prev)}
                       aria-expanded={toolsExpanded}
-                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/12 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center justify-between gap-2 transition-colors"
+                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-ground border border-fg/12 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-between gap-2 transition-colors"
                     >
                       <span className="flex items-center gap-2 min-w-0">
-                        <SlidersHorizontal className="w-3.5 h-3.5 text-[#e09f3e] shrink-0" />
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-accent shrink-0" />
                         <span className="truncate">Music and your own questions</span>
                       </span>
-                      <span className="flex items-center gap-2 shrink-0 text-[11px] text-[#a89f91]">
+                      <span className="flex items-center gap-2 shrink-0 text-[11px] text-muted">
                         {activeToolSummary && (
-                          <span className="text-[#2d936c] font-medium">{activeToolSummary}</span>
+                          <span className="text-good font-medium">{activeToolSummary}</span>
                         )}
                         <ChevronDown
                           className={`w-4 h-4 transition-transform duration-150 ${
@@ -1181,7 +1164,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 musicTheme: e.target.value as MusicThemeFilter,
                               })
                             }
-                            className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                            className="min-h-[38px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                           >
                             <option value="kenya">Music: Kenyan songs</option>
                             <option value="all">Music: Kenya and the world</option>
@@ -1201,7 +1184,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 musicEra: e.target.value as MusicEraFilter,
                               })
                             }
-                            className="min-h-[38px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                            className="min-h-[38px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                           >
                             <option value="all">Music: all years</option>
                             {MUSIC_ERAS.map((era) => (
@@ -1213,14 +1196,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         </div>
 
                         {/* Write questions with AI (optional) Generator */}
-                        <form onSubmit={handleGenerateAiRound} className="pt-3 border-t border-[#f6f2ea]/10 space-y-3">
+                        <form onSubmit={handleGenerateAiRound} className="pt-3 border-t border-fg/10 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#e09f3e] flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-accent flex items-center gap-1.5">
                               <Sparkles className="w-3.5 h-3.5" />
                               Write questions with AI (optional)
                             </span>
                             {roomState.customDeckCount > 0 && (
-                              <span className="text-xs tabular-nums text-[#2d936c]">
+                              <span className="text-xs tabular-nums text-good">
                                 {roomState.customDeckCount} of your questions added
                               </span>
                             )}
@@ -1228,7 +1211,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
                           {hostAccount && (
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                              <span className={`tabular-nums ${aiLimitReached ? 'text-[#e09f3e]' : 'text-[#a89f91]'}`}>
+                              <span className={`tabular-nums ${aiLimitReached ? 'text-accent' : 'text-muted'}`}>
                                 {aiAllowanceLine(hostAccount.ai)}
                                 {hostAccount.pass ? ` · ${hostAccount.pass.label}` : ''}
                               </span>
@@ -1236,7 +1219,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 <button
                                   type="button"
                                   onClick={openAuthModal}
-                                  className="font-semibold text-[#e09f3e] hover:underline"
+                                  className="font-semibold text-accent hover:underline"
                                 >
                                   Sign in for 3 a day
                                 </button>
@@ -1245,7 +1228,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 <button
                                   type="button"
                                   onClick={() => setBuyPassOpen(true)}
-                                  className="font-semibold text-[#e09f3e] hover:underline"
+                                  className="font-semibold text-accent hover:underline"
                                 >
                                   Get a pass for 20 a day
                                 </button>
@@ -1260,12 +1243,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               value={aiTopic}
                               onChange={(e) => setAiTopic(e.target.value)}
                               placeholder='A topic, e.g. "Nairobi in the 2000s" or "our first date"'
-                              className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                              className="flex-1 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                             />
                             <select
                               value={aiFormat}
                               onChange={(e) => setAiFormat(e.target.value as typeof aiFormat)}
-                              className="min-h-[42px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                              className="min-h-[42px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
                               aria-label="AI round style"
                             >
                               <option value="mixed">Mixed</option>
@@ -1277,8 +1260,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           </div>
 
                           {aiError && (
-                            <div className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 flex items-center justify-between gap-3">
-                              <p className="text-xs text-[#f6f2ea]">{aiError}</p>
+                            <div className="p-3 rounded-xl bg-tomato/15 border border-bad/40 flex items-center justify-between gap-3">
+                              <p className="text-xs text-fg">{aiError}</p>
                               {!aiLimitReached && (
                               <button
                                 type="button"
@@ -1289,7 +1272,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                     lastAiConfig?.format ?? aiFormat
                                   )
                                 }
-                                className="min-h-[34px] px-3 rounded-lg bg-[#c83e37] text-[#f6f2ea] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
+                                className="min-h-[34px] px-3 rounded-lg bg-tomato text-paper text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 Retry
@@ -1297,12 +1280,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               )}
                             </div>
                           )}
-                          {aiMessage && <p className="text-xs text-[#2d936c]">{aiMessage}</p>}
+                          {aiMessage && <p className="text-xs text-good">{aiMessage}</p>}
 
                           <button
                             type="submit"
                             disabled={aiLoading || !aiTopic.trim() || aiLimitReached}
-                            className="w-full min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:bg-[#332e29] disabled:opacity-50 whitespace-nowrap"
+                            className="w-full min-h-[42px] px-4 rounded-xl bg-raised border border-fg/15 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-50 whitespace-nowrap"
                           >
                             {aiLoading
                               ? 'Writing questions...'
@@ -1314,16 +1297,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
                         {/* Host Draft Preview & Approval List */}
                         {aiDraftPrompts.length > 0 && (
-                          <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-3">
+                          <div className="pt-3 border-t border-fg/10 space-y-3">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-[#e09f3e]">
+                              <span className="text-xs font-semibold text-accent">
                                 {aiDraftPrompts.length} drafts. Check them before they go on the TV
                               </span>
                               <button
                                 type="button"
                                 disabled={aiLoading || !lastAiConfig}
                                 onClick={() => lastAiConfig && requestAiDrafts(lastAiConfig.topic, lastAiConfig.format)}
-                                className="text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 disabled:opacity-50"
+                                className="text-xs font-semibold text-muted hover:text-fg flex items-center gap-1 disabled:opacity-50"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 Regenerate
@@ -1334,14 +1317,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               {aiDraftPrompts.map((draft) => (
                                 <div
                                   key={draft.id}
-                                  className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-start justify-between gap-2.5 text-left"
+                                  className="p-3 rounded-xl bg-ground border border-fg/15 flex items-start justify-between gap-2.5 text-left"
                                 >
                                   <div className="space-y-1 min-w-0">
-                                    <div className="text-[11px] font-semibold text-[#e09f3e]">
+                                    <div className="text-[11px] font-semibold text-accent">
                                       {formatLabel(draft.format)} · {tierLabel(draft.tier)}
                                     </div>
-                                    <p className="text-xs font-medium text-[#f6f2ea] leading-snug">{draft.prompt}</p>
-                                    <p className="text-[11px] text-[#2d936c]">
+                                    <p className="text-xs font-medium text-fg leading-snug">{draft.prompt}</p>
+                                    <p className="text-[11px] text-good">
                                       Answer: <span className="font-semibold">{draft.answer}</span>
                                     </p>
                                   </div>
@@ -1351,7 +1334,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                       setAiDraftPrompts((prev) => prev.filter((item) => item.id !== draft.id))
                                     }
                                     aria-label="Delete draft question"
-                                    className="p-1.5 rounded-lg text-[#a89f91] hover:text-[#c83e37] shrink-0"
+                                    className="p-1.5 rounded-lg text-muted hover:text-bad shrink-0"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1363,7 +1346,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               <button
                                 type="button"
                                 onClick={() => setAiDraftPrompts([])}
-                                className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+                                className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
                               >
                                 Discard
                               </button>
@@ -1371,7 +1354,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 type="button"
                                 disabled={aiApproving}
                                 onClick={handleApproveAiDrafts}
-                                className="flex-1 min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold hover:bg-[#36a87d] disabled:opacity-50"
+                                className="flex-1 min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-hi disabled:opacity-50"
                               >
                                 {aiApproving
                                   ? 'Approving...'
@@ -1393,13 +1376,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {/* TEGA RITUAL (Kitendawili! -> Tega!) */}
       {roomState.phase === 'TEGA_RITUAL' && (
         <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-8 py-8">
-          <p className="text-2xl font-semibold text-[#a89f91]">{roundName}</p>
-          <h1 className="text-8xl font-extrabold font-display text-[#f6f2ea]">“Kitendawili!”</h1>
-          <p className="text-3xl text-[#cfc6b8] max-w-[48rem] leading-snug">
+          <p className="text-2xl font-semibold text-muted">{roundName}</p>
+          <h1 className="text-8xl font-display text-fg">“Kitendawili!”</h1>
+          <p className="text-3xl text-soft max-w-[48rem] leading-snug">
             {sw ? (
-              <>Wote semeni <span className="text-[#f6f2ea] font-bold">“Tega!”</span>, kisha bonyeza Tega kwenye simu.</>
+              <>Wote semeni <span className="text-fg font-bold">“Tega!”</span>, kisha bonyeza Tega kwenye simu.</>
             ) : (
-              <>Everyone shout <span className="text-[#f6f2ea] font-bold">“Tega!”</span>, then press Tega on your phone.</>
+              <>Everyone shout <span className="text-fg font-bold">“Tega!”</span>, then press Tega on your phone.</>
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -1408,14 +1391,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               return <PlayerStatusChip key={p.id} player={{ ...p, hasResponded: ready }} />;
             })}
           </div>
-          <p className="text-2xl tabular-nums text-[#cfc6b8]">
+          <p className="text-2xl tabular-nums text-soft">
             {roomState.tegaReadyIds.length} of {roomState.players.length} ready · {secondsLeft}s
           </p>
           <div className="flex flex-col items-center gap-2">
             <button
               data-tv-primary
               onClick={() => sendMessage({ type: 'host:open_riddle', hostSecret })}
-              className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] text-xl font-bold hover:bg-[#ebb156] whitespace-nowrap"
+              className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink text-xl font-bold hover:bg-gold-hi whitespace-nowrap"
             >
               Show the riddle
             </button>
@@ -1427,13 +1410,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {/* BLUFF WRITE PHASE (Sheng Dictionary) */}
       {roomState.phase === 'BLUFF_WRITE' && prompt && (
         <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-6 py-4 max-w-[64rem] mx-auto w-full">
-          <p className="text-2xl font-semibold text-[#a89f91]">
+          <p className="text-2xl font-semibold text-muted">
             {roundName} · {sw ? 'Hatua ya 1 kati ya 2' : 'Step 1 of 2'}
           </p>
-          <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
+          <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-question text-fg leading-tight`}>
             {prompt.prompt}
           </h1>
-          <p className="text-2xl text-[#cfc6b8] max-w-[52rem] leading-snug">
+          <p className="text-2xl text-soft max-w-[52rem] leading-snug">
             {sw
               ? 'Andika jibu feki linaloonekana la kweli kwenye simu yako. Unapata alama kwa kila mtu utakayemdanganya.'
               : 'On your phone, write a fake answer that sounds real. You score for everyone who falls for it.'}
@@ -1444,12 +1427,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             ))}
           </div>
           <div className="flex items-center gap-6">
-            <span className="tabular-nums text-6xl font-extrabold text-[#f6f2ea]">{secondsLeft}</span>
+            <span className="tabular-nums text-6xl font-extrabold text-fg">{secondsLeft}</span>
             <div className="flex flex-col items-center gap-1.5">
               <button
                 data-tv-primary
                 onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
-                className="min-h-[3rem] px-6 py-2 rounded-xl bg-[#2a2622] text-lg font-semibold text-[#f6f2ea] hover:bg-[#332e29] whitespace-nowrap"
+                className="min-h-[3rem] px-6 py-2 rounded-xl bg-raised text-lg font-semibold text-fg hover:bg-raised whitespace-nowrap"
               >
                 Go to voting
               </button>
@@ -1464,8 +1447,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-4 max-w-[84rem] mx-auto w-full py-2">
           <div className="space-y-2.5 shrink-0">
             <div className="flex items-end justify-between gap-6">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl text-[#a89f91]">
-                <span className="text-[#f6f2ea] font-bold">{roundName}</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl text-muted">
+                <span className="text-fg font-bold">{roundName}</span>
                 {prompt.category && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -1481,30 +1464,30 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     : `${tierLabel(prompt.tier, roomState.languageMix)} · ${TIER_POINTS[prompt.tier]} ${sw ? 'alama' : 'points'}`}
                 </span>
                 {roomState.isDoublePoints && (
-                  <span className="ml-1 px-2.5 py-0.5 rounded-md bg-[#e09f3e] text-[#13110f] text-base font-bold">
+                  <span className="ml-1 px-2.5 py-0.5 rounded-md bg-gold text-ink text-base font-bold">
                     {sw ? 'Alama mara mbili' : 'Double points'}
                   </span>
                 )}
                 {prompt.isAiGenerated && <span className="text-base">· AI</span>}
                 {roomState.isPaused && (
-                  <span className="ml-1 px-2.5 py-0.5 rounded-md bg-[#f6f2ea] text-[#13110f] text-base font-bold">
+                  <span className="ml-1 px-2.5 py-0.5 rounded-md bg-fg text-ground text-base font-bold">
                     {sw ? 'Imesimamishwa' : 'Paused'}
                   </span>
                 )}
               </div>
               <span
                 className={`tabular-nums text-6xl font-extrabold leading-none ${
-                  secondsLeft <= 5 ? 'text-[#e5574f]' : 'text-[#f6f2ea]'
+                  secondsLeft <= 5 ? 'text-bad' : 'text-fg'
                 }`}
               >
                 {secondsLeft}
               </span>
             </div>
 
-            <div className="h-2 w-full bg-[#201d1a] rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-panel rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
-                  secondsLeft <= 5 ? 'bg-[#e5574f]' : 'bg-[#e09f3e]'
+                  secondsLeft <= 5 ? 'bg-tomato' : 'bg-gold'
                 }`}
                 style={{ width: `${timerPct}%` }}
               />
@@ -1542,17 +1525,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             <div className="min-w-0 flex flex-col gap-5 text-center lg:text-left">
               {prompt.isSpicy && (
-                <p className="text-lg font-semibold text-[#e09f3e] flex items-center gap-2">
+                <p className="text-lg font-semibold text-accent flex items-center gap-2">
                   <Heart className="w-5 h-5" /> {sw ? 'Swali la watu wazima. Mtu yeyote anaweza kuruka.' : 'Spicy question. Anyone can skip it.'}
                 </p>
               )}
 
-              <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-bold font-display text-[#f6f2ea] leading-tight`}>
+              <h1 className={`${getTvPromptFontClass(prompt.prompt)} font-question text-fg leading-tight`}>
                 {prompt.prompt}
               </h1>
               {/* Only people who sent in a riddle are credited ("Name · County"); reference sources are not. */}
               {prompt.credit?.includes(' · ') && (
-                <p className="text-lg text-[#a89f91]">{sw ? 'Imetumwa na' : 'Sent in by'} {prompt.credit}</p>
+                <p className="text-lg text-muted">{sw ? 'Imetumwa na' : 'Sent in by'} {prompt.credit}</p>
               )}
 
               {isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0 ? (
@@ -1561,26 +1544,26 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <OptionGrid options={prompt.options} />
               ) : prompt.format === 'una_uhakika' && prompt.twistKind === 'closest_guess' ? (
                 <div className="space-y-2">
-                  <p className="text-4xl font-extrabold font-display text-[#f6f2ea]">
+                  <p className="text-4xl font-display text-fg">
                     {sw ? 'Andika makisio yako kwenye simu.' : 'Type your guess on your phone.'}
                   </p>
-                  <p className="text-xl text-[#a89f91]">
+                  <p className="text-xl text-muted">
                     {prompt.unit ? `Your answer is in ${prompt.unit}. ` : ''}Closest wins, and near misses still earn points.
                   </p>
                 </div>
               ) : (
-                <p className="text-2xl text-[#cfc6b8]">{sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}</p>
+                <p className="text-2xl text-soft">{sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}</p>
               )}
             </div>
           </div>
           </FitToHeight>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#f6f2ea]/10 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-fg/10 shrink-0">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
               {roomState.players.map((p) => (
                 <PlayerStatusChip key={p.id} player={p} compact={roomState.players.length > 5} />
               ))}
-              <span className="tabular-nums text-lg text-[#a89f91] ml-1">
+              <span className="tabular-nums text-lg text-muted ml-1">
                 {roomState.players.filter((p) => p.hasResponded).length} of {roomState.players.length}{' '}
                 {sw ? 'wamejibu' : 'answered'}
               </span>
@@ -1593,8 +1576,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   title="Pause (P or Back)"
                   className={`min-h-[2.75rem] px-4 rounded-lg text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap ${
                     roomState.isPaused
-                      ? 'bg-[#f6f2ea] text-[#13110f]'
-                      : 'bg-[#201d1a] text-[#f6f2ea] hover:bg-[#2a2622]'
+                      ? 'bg-fg text-ground'
+                      : 'bg-panel text-fg hover:bg-raised'
                   }`}
                 >
                   {roomState.isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
@@ -1603,7 +1586,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <button
                   type="button"
                   onClick={() => sendMessage({ type: 'host:extend_timer', hostSecret, ms: 10000 })}
-                  className="min-h-[2.75rem] px-4 rounded-lg bg-[#201d1a] text-sm font-semibold tabular-nums text-[#f6f2ea] hover:bg-[#2a2622] whitespace-nowrap"
+                  className="min-h-[2.75rem] px-4 rounded-lg bg-panel text-sm font-semibold tabular-nums text-fg hover:bg-raised whitespace-nowrap"
                 >
                   +10 sec
                 </button>
@@ -1612,7 +1595,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   onClick={() => sendMessage({ type: 'host:trigger_hype', hostSecret, kind: 'cheer' })}
                   aria-label="Play a cheer"
                   title="Cheer"
-                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-lg bg-[#201d1a] text-[#cfc6b8] hover:bg-[#2a2622] flex items-center justify-center"
+                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-lg bg-panel text-soft hover:bg-raised flex items-center justify-center"
                 >
                   <PartyPopper className="w-4 h-4" />
                 </button>
@@ -1621,14 +1604,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   onClick={() => sendMessage({ type: 'host:trigger_hype', hostSecret, kind: 'horn' })}
                   aria-label="Play an air horn"
                   title="Air horn"
-                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-lg bg-[#201d1a] text-[#cfc6b8] hover:bg-[#2a2622] flex items-center justify-center"
+                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-lg bg-panel text-soft hover:bg-raised flex items-center justify-center"
                 >
                   <Megaphone className="w-4 h-4" />
                 </button>
                 <button
                   data-tv-primary
                   onClick={() => sendMessage({ type: 'host:skip_prompt', hostSecret })}
-                  className="min-h-[2.75rem] px-5 py-2 rounded-lg bg-[#2a2622] text-sm font-semibold text-[#f6f2ea] hover:bg-[#332e29] whitespace-nowrap"
+                  className="min-h-[2.75rem] px-5 py-2 rounded-lg bg-raised text-sm font-semibold text-fg hover:bg-raised whitespace-nowrap"
                 >
                   {sw ? 'Onyesha jibu' : 'Show answer'}
                 </button>
@@ -1645,18 +1628,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <FitToHeight>
             <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] gap-8 items-center">
               <div className="min-w-0 space-y-5">
-                <div className="rounded-2xl bg-[#1c1916] border-l-8 border-[#2d936c] p-7 space-y-3">
+                <div className="rounded-2xl bg-panel p-7 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold">
-                    <span className="flex items-center gap-2 text-[#5cc49b]">
+                    <span className="flex items-center gap-2 text-good">
                       <CheckCircle2 className="w-6 h-6" /> {sw ? 'Jibu' : 'The answer'}
                       {roomState.reveal.countyName && (
-                        <span className="ml-1 font-normal text-[#a89f91]">
+                        <span className="ml-1 font-normal text-muted">
                           · {roomState.reveal.countyName.replace(/\s*\(\d+\)$/, '')}
                         </span>
                       )}
                     </span>
                     {roomState.reveal.coupleMatched !== undefined && (
-                      <span className="text-[#f6f2ea]">
+                      <span className="text-fg">
                         {roomState.reveal.coupleMatched
                           ? sw ? 'Mmechagua sawa!' : 'You both picked the same!'
                           : sw ? 'Mmechagua tofauti. Elezeni!' : 'You picked differently. Explain yourselves!'}
@@ -1669,12 +1652,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       (roomState.reveal.bluffOptions?.length ?? 0) > 4
                         ? 'text-3xl lg:text-4xl'
                         : getTvPromptFontClass(roomState.reveal.correctAnswer)
-                    } font-extrabold font-display text-[#f6f2ea]`}
+                    } font-question text-fg`}
                   >
                     {roomState.reveal.correctAnswer}
                   </h2>
 
-                  <p className="text-2xl text-[#cfc6b8] leading-relaxed">{roomState.reveal.culturalNote}</p>
+                  <p className="text-2xl text-soft leading-relaxed">{roomState.reveal.culturalNote}</p>
                 </div>
 
                 {roomState.reveal.bluffOptions && (
@@ -1689,11 +1672,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         className={`${
                           roomState.reveal!.bluffOptions!.length > 6 ? 'p-3' : 'p-4'
                         } rounded-xl ${
-                          b.isReal ? 'bg-[#2d936c]/20 ring-2 ring-[#2d936c]' : 'bg-[#1c1916]'
+                          b.isReal ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
                         }`}
                       >
-                        <div className="text-xl font-semibold text-[#f6f2ea] leading-snug">{b.text}</div>
-                        <div className="text-base text-[#a89f91] mt-1.5">
+                        <div className="text-xl font-semibold text-fg leading-snug">{b.text}</div>
+                        <div className="text-base text-muted mt-1.5">
                           {b.isReal ? (sw ? 'Jibu la kweli' : 'Real answer') : sw ? `Feki ya ${b.authorName}` : `${b.authorName}’s fake`} ·{' '}
                           <span className="tabular-nums">
                             {b.voterIds?.length ?? 0} {(b.voterIds?.length ?? 0) === 1 ? (sw ? 'kura' : 'vote') : sw ? 'kura' : 'votes'}
@@ -1710,16 +1693,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       <div
                         key={idx}
                         className={`p-4 rounded-xl ${
-                          vt.isWinner ? 'bg-[#e09f3e]/15 ring-2 ring-[#e09f3e]' : 'bg-[#1c1916]'
+                          vt.isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-semibold text-xl text-[#f6f2ea]">{vt.label}</span>
-                          <span className="tabular-nums text-lg text-[#cfc6b8] shrink-0">
+                          <span className="font-semibold text-xl text-fg">{vt.label}</span>
+                          <span className="tabular-nums text-lg text-soft shrink-0">
                             {vt.count} {vt.count === 1 ? (sw ? 'kura' : 'vote') : sw ? 'kura' : 'votes'}
                           </span>
                         </div>
-                        <p className="text-sm text-[#a89f91] mt-1.5">{vt.voterNames.join(', ')}</p>
+                        <p className="text-sm text-muted mt-1.5">{vt.voterNames.join(', ')}</p>
                       </div>
                     ))}
                   </div>
@@ -1732,7 +1715,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     <TvVisual
                       prompt={prompt}
                       landmark={countyLandmark}
-                      answer={roomState.reveal.correctAnswer}
                       languageMix={roomState.languageMix}
                       tileRevealState={roomState.tileRevealState}
                       revealAll={Boolean(prompt.tileReveal)}
@@ -1743,7 +1725,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 )}
 
                 <div className="space-y-2.5">
-                  <h3 className="text-lg font-semibold text-[#a89f91]">
+                  <h3 className="text-lg font-semibold text-muted">
                     {sw ? 'Waliopata alama' : 'Who scored'}
                   </h3>
                   {roomState.reveal.winners.length > 0 ? (
@@ -1753,14 +1735,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         return (
                           <div
                             key={`${w.playerId}-${idx}`}
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#1c1916]"
+                            className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-panel"
                           >
                             {who && <AvatarMark avatarId={who.avatarId} size={32} />}
                             <div className="min-w-0 flex-1">
-                              <p className="text-lg font-semibold text-[#f6f2ea] truncate leading-tight">{w.name}</p>
-                              <p className="text-sm text-[#a89f91] truncate leading-tight">{w.reason}</p>
+                              <p className="text-lg font-semibold text-fg truncate leading-tight">{w.name}</p>
+                              <p className="text-sm text-muted truncate leading-tight">{w.reason}</p>
                             </div>
-                            <span className="tabular-nums text-2xl font-extrabold text-[#5cc49b] shrink-0">
+                            <span className="tabular-nums text-2xl font-extrabold text-good shrink-0">
                               +{w.points}
                             </span>
                           </div>
@@ -1768,7 +1750,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       })}
                     </div>
                   ) : (
-                    <p className="text-xl text-[#cfc6b8]">{sw ? 'Hakuna aliyepata hili.' : 'Nobody got this one.'}</p>
+                    <p className="text-xl text-soft">{sw ? 'Hakuna aliyepata hili.' : 'Nobody got this one.'}</p>
                   )}
                 </div>
               </div>
@@ -1779,7 +1761,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-[#1c1916] text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-2 whitespace-nowrap"
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap"
             >
               <Flag className="w-4 h-4" />
               {reportedQuestionIds[prompt.id] ? 'Reported' : 'Something wrong with this question?'}
@@ -1789,7 +1771,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               <button
                 data-tv-primary
                 onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
-                className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-xl flex items-center gap-2.5 hover:bg-[#ebb156] whitespace-nowrap"
+                className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl flex items-center gap-2.5 hover:bg-gold-hi whitespace-nowrap"
               >
                 {roomState.roundIndex + 1 >= roomState.totalRounds
                   ? sw ? 'Matokeo ya mwisho' : 'Final scores'
@@ -1813,8 +1795,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         return (
           <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-6 max-w-[64rem] mx-auto w-full py-2">
             <div className="flex items-end justify-between gap-4 shrink-0">
-              <h2 className="text-5xl font-extrabold font-display text-[#f6f2ea]">{sw ? 'Alama' : 'Scores'}</h2>
-              <span className="text-xl text-[#a89f91] tabular-nums">
+              <h2 className="text-5xl font-display text-fg">{sw ? 'Alama' : 'Scores'}</h2>
+              <span className="text-xl text-muted tabular-nums">
                 {sw
                   ? `Baada ya raundi ${roomState.roundIndex + 1} kati ya ${roomState.totalRounds}`
                   : `After round ${roomState.roundIndex + 1} of ${roomState.totalRounds}`}
@@ -1823,13 +1805,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             {roomState.teamMode?.enabled && (
               <div className="grid grid-cols-2 gap-4 shrink-0">
-                <div className="px-5 py-3.5 rounded-xl bg-[#e09f3e]/12 flex items-center justify-between">
-                  <span className="text-2xl font-display font-bold text-[#e09f3e]">{roomState.teamMode.names.A}</span>
-                  <span className="tabular-nums text-3xl font-extrabold text-[#f6f2ea]">{roomState.teamMode.scores.A}</span>
+                <div className="px-5 py-3.5 rounded-xl bg-panel flex items-center justify-between">
+                  <span className="text-2xl font-display text-accent">{roomState.teamMode.names.A}</span>
+                  <span className="tabular-nums text-3xl font-extrabold text-fg">{roomState.teamMode.scores.A}</span>
                 </div>
-                <div className="px-5 py-3.5 rounded-xl bg-[#1b9aaa]/15 flex items-center justify-between">
-                  <span className="text-2xl font-display font-bold text-[#5bd1df]">{roomState.teamMode.names.B}</span>
-                  <span className="tabular-nums text-3xl font-extrabold text-[#f6f2ea]">{roomState.teamMode.scores.B}</span>
+                <div className="px-5 py-3.5 rounded-xl bg-panel flex items-center justify-between">
+                  <span className="text-2xl font-display text-info">{roomState.teamMode.names.B}</span>
+                  <span className="tabular-nums text-3xl font-extrabold text-fg">{roomState.teamMode.scores.B}</span>
                 </div>
               </div>
             )}
@@ -1841,11 +1823,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   return (
                     <li
                       key={p.id}
-                      className={`relative overflow-hidden rounded-xl ${leading ? 'bg-[#2a2219]' : 'bg-[#1c1916]'}`}
+                      className="relative overflow-hidden rounded-xl bg-panel"
                     >
                       <div
                         className={`absolute inset-y-0 left-0 transition-[width] duration-700 ${
-                          leading ? 'bg-[#e09f3e]/20' : 'bg-[#f6f2ea]/[0.05]'
+                          leading ? 'bg-pick' : 'bg-fg/[0.05]'
                         }`}
                         style={{ width: `${scoreBarPercent(p.score, topScore)}%` }}
                         aria-hidden="true"
@@ -1853,29 +1835,29 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       <div className={`relative flex items-center gap-5 px-5 ${dense ? 'py-2' : 'py-3.5'}`}>
                         <span
                           className={`w-10 text-right tabular-nums text-3xl font-extrabold shrink-0 ${
-                            leading ? 'text-[#e09f3e]' : 'text-[#a89f91]'
+                            leading ? 'text-accent' : 'text-muted'
                           }`}
                         >
                           {rank}
                         </span>
-                        <AvatarMark avatarId={p.avatarId} size={dense ? 40 : 52} />
+                        <AvatarMark avatarId={p.avatarId} size={dense ? 48 : 64} />
                         <div className="min-w-0 flex-1">
-                          <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-[#f6f2ea] truncate leading-tight`}>
+                          <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-fg truncate leading-tight`}>
                             {p.name}
                           </p>
                           {p.streak >= 2 && (
-                            <p className="text-base text-[#a89f91] leading-tight">
+                            <p className="text-base text-muted leading-tight">
                               {sw ? `${p.streak} mfululizo` : `${p.streak} in a row`}
                             </p>
                           )}
                         </div>
                         {p.lastPointsDelta > 0 && (
-                          <span className="score-pop-anim tabular-nums text-xl font-bold text-[#5cc49b] shrink-0">
+                          <span className="score-pop-anim tabular-nums text-xl font-bold text-good shrink-0">
                             +{p.lastPointsDelta}
                           </span>
                         )}
                         <span
-                          className={`tabular-nums ${dense ? 'text-3xl' : 'text-4xl'} font-extrabold text-[#f6f2ea] min-w-[5.5rem] text-right shrink-0`}
+                          className={`tabular-nums ${dense ? 'text-3xl' : 'text-4xl'} font-extrabold text-fg min-w-[5.5rem] text-right shrink-0`}
                         >
                           {p.score}
                         </span>
@@ -1887,7 +1869,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             </FitToHeight>
 
             <div className="flex items-center justify-between gap-4 shrink-0">
-              <p className="text-xl text-[#cfc6b8]">
+              <p className="text-xl text-soft">
                 {lastNext
                   ? sw
                     ? 'Raundi ya mwisho ina alama mara mbili.'
@@ -1901,7 +1883,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     soundFx.startPartyBeat();
                     sendMessage({ type: 'host:next_step', hostSecret });
                   }}
-                  className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-xl hover:bg-[#ebb156] whitespace-nowrap"
+                  className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl hover:bg-gold-hi whitespace-nowrap"
                 >
                   {lastNext
                     ? sw ? 'Raundi ya mwisho' : 'Last round'
@@ -1921,8 +1903,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
             <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
             <div className="text-center space-y-2">
-              <p className="text-2xl font-semibold text-[#a89f91]">{sw ? 'Mchezo umeisha' : 'Game over'}</p>
-              <h1 className="text-6xl font-extrabold font-display text-[#f6f2ea]">
+              <p className="text-2xl font-semibold text-muted">{sw ? 'Mchezo umeisha' : 'Game over'}</p>
+              <h1 className="text-6xl font-display text-fg">
                 {roomState.teamMode?.enabled
                   ? roomState.teamMode.scores.A === roomState.teamMode.scores.B
                     ? `${roomState.teamMode.names.A} & ${roomState.teamMode.names.B} Tie!`
@@ -1934,7 +1916,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   : championHeadline(champions, sw ? 'ameshinda!' : 'wins!')}
               </h1>
               {roomState.teamMode?.enabled && (
-                <p className="tabular-nums text-xl text-[#cfc6b8] pt-1">
+                <p className="tabular-nums text-xl text-soft pt-1">
                   {roomState.teamMode.names.A}: {roomState.teamMode.scores.A} pts · {roomState.teamMode.names.B}:{' '}
                   {roomState.teamMode.scores.B} pts
                 </p>
@@ -1948,10 +1930,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             {awards.length > 0 && (
               <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
                 {awards.map((aw) => (
-                  <div key={aw.key} className="p-5 rounded-xl bg-[#1c1916] space-y-1">
-                    <p className="text-base text-[#a89f91]">{aw.title}</p>
-                    <p className="text-2xl font-bold font-display text-[#f6f2ea]">{aw.name}</p>
-                    <p className="text-base text-[#cfc6b8]">{aw.detail}</p>
+                  <div key={aw.key} className="p-5 rounded-xl bg-panel space-y-1">
+                    <p className="text-base text-muted">{aw.title}</p>
+                    <p className="text-2xl font-display text-fg">{aw.name}</p>
+                    <p className="text-base text-soft">{aw.detail}</p>
                   </div>
                 ))}
               </div>
@@ -1964,17 +1946,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   <div
                     key={p.id}
                     className={`flex items-center justify-between p-4 rounded-xl ${
-                      isWinner ? 'bg-[#2a2219] ring-2 ring-[#e09f3e]' : 'bg-[#1c1916]'
+                      isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-[#e09f3e]' : 'text-[#a89f91]'}`}>
+                      <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-accent' : 'text-muted'}`}>
                         {ranks[i]}
                       </span>
-                      <AvatarMark avatarId={p.avatarId} size={40} />
-                      <span className="text-xl font-semibold text-[#f6f2ea] truncate">{p.name}</span>
+                      <AvatarMark avatarId={p.avatarId} size={52} />
+                      <span className="text-xl font-semibold text-fg truncate">{p.name}</span>
                     </div>
-                    <span className="tabular-nums text-xl font-bold text-[#f6f2ea] shrink-0">{p.score}</span>
+                    <span className="tabular-nums text-xl font-bold text-fg shrink-0">{p.score}</span>
                   </div>
                 );
               })}
@@ -1983,7 +1965,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <div className="flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={() => setRecapOpen(true)}
-                className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-[#2a2622] text-[#f6f2ea] font-semibold text-lg flex items-center gap-2 hover:bg-[#332e29] whitespace-nowrap"
+                className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-raised text-fg font-semibold text-lg flex items-center gap-2 hover:bg-raised whitespace-nowrap"
               >
                 <Share2 className="w-5 h-5" />
                 {sw ? 'Shiriki WhatsApp' : 'Share on WhatsApp'}
@@ -1994,7 +1976,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   soundFx.startPartyBeat();
                   sendMessage({ type: 'host:play_again', hostSecret });
                 }}
-                className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-lg flex items-center gap-2 hover:bg-[#ebb156] whitespace-nowrap"
+                className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-gold text-ink font-bold text-lg flex items-center gap-2 hover:bg-gold-hi whitespace-nowrap"
               >
                 <RotateCcw className="w-5 h-5" />
                 {sw ? 'Cheza tena' : 'Play again'}

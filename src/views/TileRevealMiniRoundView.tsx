@@ -4,7 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Eye,
-  LayoutGrid,
+ 
   Pause,
   Play,
   RotateCcw,
@@ -12,13 +12,12 @@ import {
   Trophy,
   Users,
   XCircle,
-} from 'lucide-react';
+} from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
-import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import { TileRevealBoard } from '../components/art/TileRevealBoard';
 import { useAuth } from '../lib/authContext';
-import { OPTION_STYLES } from '../lib/optionStyles';
+import { LetterTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
 import {
@@ -67,7 +66,6 @@ interface RoundLogEntry {
 }
 
 const STORAGE_BEST_KEY = 'tg_tile_reveal_best_v1';
-const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 function loadSoloBest(): number {
   if (typeof window === 'undefined') return 0;
@@ -387,13 +385,13 @@ export function TileRevealMiniRoundView({
   const potentialBonus = getTileRevealBonus(hiddenNow, 1);
 
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col">
+    <div className="min-h-screen bg-ground text-fg flex flex-col">
       {/* Header */}
-      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-5 py-4 border-b border-[#f6f2ea]/10">
+      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-5 py-4 border-b border-fg/10">
         <button
           type="button"
           onClick={onExitHome}
-          className="min-h-[44px] inline-flex items-center gap-2 text-sm font-medium text-[#a89f91] hover:text-[#f6f2ea] transition-colors cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span className="hidden sm:inline">{isSw ? 'Nyumbani' : 'Home'}</span>
@@ -401,7 +399,7 @@ export function TileRevealMiniRoundView({
 
         <BrandLogo size="sm" />
 
-        <div className="flex items-center gap-1 rounded-lg bg-[#201d1a] p-1 border border-[#f6f2ea]/10">
+        <div className="flex items-center gap-1 rounded-lg bg-panel p-1 border border-fg/10">
           {(['english', 'swahili'] as const).map((code) => (
             <button
               key={code}
@@ -409,8 +407,8 @@ export function TileRevealMiniRoundView({
               onClick={() => setLang(code)}
               className={`min-h-[36px] px-2.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 lang === code
-                  ? 'bg-[#e09f3e] text-[#13110f]'
-                  : 'text-[#a89f91] hover:text-[#f6f2ea]'
+                  ? 'bg-gold text-ink'
+                  : 'text-muted hover:text-fg'
               }`}
             >
               {code === 'english' ? 'EN' : 'SW'}
@@ -424,26 +422,22 @@ export function TileRevealMiniRoundView({
         {stage === 'setup' && (
           <div className="max-w-2xl w-full mx-auto space-y-8">
             <div className="space-y-3 text-center">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[#e09f3e]">
-                <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-                <span>{isSw ? 'Fumbua Picha' : 'Picture Reveal'}</span>
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold font-display tracking-tight text-[#f6f2ea] text-balance">
+              <h1 className="text-3xl sm:text-5xl font-display text-fg text-balance">
                 {isSw
                   ? 'Bainisha mabango ya 2000s na vifaa vya katuni'
                   : 'Guess 2000s Kenyan billboards & cartoon props'}
               </h1>
-              <p className="text-sm sm:text-base text-[#a89f91] leading-relaxed">
+              <p className="text-sm sm:text-base text-muted leading-relaxed">
                 {isSw
                   ? 'Kila picha huanza na vigae 2 tu vikiwa wazi. Kadiri unavyojibu mapema kabla ya kufungua vigae vingine, ndivyo unavyopata bonasi kubwa ya Eagle-Eye (+40 pts kwa kila kigae kilichofichwa).'
                   : 'Every puzzle opens with just 2 corner tiles revealed. Guess early before the remaining tiles flip to rack up the +40 pts Eagle-Eye bonus for every tile still covered.'}
               </p>
             </div>
 
-            <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl p-6 space-y-6">
+            <div className="bg-panel rounded-2xl p-6 space-y-6">
               {/* Category Filter */}
               <div className="space-y-2.5">
-                <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#a89f91]">
+                <p className="text-xs font-semibold text-muted">
                   {isSw ? 'Chagua Kundi la Picha' : 'Puzzle Set'}
                 </p>
                 <div className="grid sm:grid-cols-3 gap-2.5">
@@ -472,12 +466,12 @@ export function TileRevealMiniRoundView({
                       onClick={() => setGroupFilter(opt.id)}
                       className={`min-h-[48px] px-4 py-3 rounded-xl border text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                         groupFilter === opt.id
-                          ? 'bg-[#e09f3e]/15 border-[#e09f3e] text-[#f6f2ea]'
-                          : 'bg-[#13110f] border-[#f6f2ea]/12 text-[#a89f91] hover:text-[#f6f2ea]'
+                          ? 'bg-pick border-accent text-fg'
+                          : 'bg-ground border-fg/12 text-muted hover:text-fg'
                       }`}
                     >
                       <span className="text-sm font-semibold">{opt.label}</span>
-                      <span className="font-mono text-xs tabular-nums text-[#e09f3e]">{opt.count}</span>
+                      <span className="font-mono text-xs tabular-nums text-accent">{opt.count}</span>
                     </button>
                   ))}
                 </div>
@@ -485,7 +479,7 @@ export function TileRevealMiniRoundView({
 
               {/* Play Style */}
               <div className="space-y-2.5">
-                <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#a89f91]">
+                <p className="text-xs font-semibold text-muted">
                   {isSw ? 'Aina ya Mchezo' : 'Mode'}
                 </p>
                 <div className="grid sm:grid-cols-2 gap-2.5">
@@ -494,14 +488,14 @@ export function TileRevealMiniRoundView({
                     onClick={() => setPlayStyle('solo')}
                     className={`min-h-[52px] px-4 py-3 rounded-xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                       playStyle === 'solo'
-                        ? 'bg-[#2d936c]/15 border-[#2d936c] text-[#f6f2ea]'
-                        : 'bg-[#13110f] border-[#f6f2ea]/12 text-[#a89f91] hover:text-[#f6f2ea]'
+                        ? 'bg-pick border-accent text-fg'
+                        : 'bg-ground border-fg/12 text-muted hover:text-fg'
                     }`}
                   >
-                    <Eye className="w-4 h-4 text-[#2d936c] shrink-0" />
+                    <Eye className="w-4 h-4 text-good shrink-0" />
                     <div className="min-w-0">
                       <div className="text-sm font-semibold">{isSw ? 'Mchezo wa Peke Yako' : 'Solo Run'}</div>
-                      <div className="text-xs text-[#a89f91] tabular-nums">
+                      <div className="text-xs text-muted tabular-nums">
                         {soloBest > 0
                           ? isSw
                             ? `Rekodi yako: ${soloBest} pts`
@@ -518,16 +512,16 @@ export function TileRevealMiniRoundView({
                     onClick={() => setPlayStyle('hotseat')}
                     className={`min-h-[52px] px-4 py-3 rounded-xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                       playStyle === 'hotseat'
-                        ? 'bg-[#e09f3e]/15 border-[#e09f3e] text-[#f6f2ea]'
-                        : 'bg-[#13110f] border-[#f6f2ea]/12 text-[#a89f91] hover:text-[#f6f2ea]'
+                        ? 'bg-pick border-accent text-fg'
+                        : 'bg-ground border-fg/12 text-muted hover:text-fg'
                     }`}
                   >
-                    <Users className="w-4 h-4 text-[#e09f3e] shrink-0" />
+                    <Users className="w-4 h-4 text-accent shrink-0" />
                     <div className="min-w-0">
                       <div className="text-sm font-semibold">
                         {isSw ? 'Wachezaji 2–4 (Simu Moja)' : '2–4 Players Hot-Seat'}
                       </div>
-                      <div className="text-xs text-[#a89f91]">
+                      <div className="text-xs text-muted">
                         {isSw ? 'Badilishaneni zamu kwa kila picha' : 'Take turns guessing each puzzle'}
                       </div>
                     </div>
@@ -539,7 +533,7 @@ export function TileRevealMiniRoundView({
               {playStyle === 'hotseat' && (
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono uppercase tracking-[0.18em] text-[#a89f91]">
+                    <span className="text-xs font-semibold text-muted">
                       {isSw ? 'Idadi ya Wachezaji' : 'Player Count'}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -550,8 +544,8 @@ export function TileRevealMiniRoundView({
                           onClick={() => setSeatCount(cnt)}
                           className={`min-w-[44px] min-h-[38px] rounded-lg border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
                             seatCount === cnt
-                              ? 'bg-[#e09f3e] border-[#e09f3e] text-[#13110f]'
-                              : 'bg-[#13110f] border-[#f6f2ea]/12 text-[#a89f91] hover:text-[#f6f2ea]'
+                              ? 'bg-gold border-accent text-ink'
+                              : 'bg-ground border-fg/12 text-muted hover:text-fg'
                           }`}
                         >
                           {cnt}
@@ -563,13 +557,13 @@ export function TileRevealMiniRoundView({
                     {seats.slice(0, seatCount).map((p, idx) => (
                       <div
                         key={p.id}
-                        className="flex items-center gap-2.5 p-2 rounded-xl bg-[#13110f] border border-[#f6f2ea]/12"
+                        className="flex items-center gap-2.5 p-2 rounded-xl bg-ground border border-fg/12"
                       >
                         <button
                           type="button"
                           onClick={() => cycleAvatar(idx)}
                           title={isSw ? 'Badilisha mhusika' : 'Cycle avatar'}
-                          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-[#201d1a] transition-colors cursor-pointer"
+                          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-raised transition-colors cursor-pointer"
                         >
                           <AvatarMark avatarId={p.avatarId} size={32} />
                         </button>
@@ -578,7 +572,7 @@ export function TileRevealMiniRoundView({
                           value={p.name}
                           onChange={(e) => updateSeatName(idx, e.target.value)}
                           aria-label={`Player ${idx + 1} name`}
-                          className="flex-1 min-w-0 bg-transparent text-sm font-semibold text-[#f6f2ea] focus:outline-none"
+                          className="flex-1 min-w-0 bg-transparent text-sm font-semibold text-fg focus:outline-none"
                         />
                       </div>
                     ))}
@@ -587,12 +581,12 @@ export function TileRevealMiniRoundView({
               )}
 
               {/* Auto-reveal setting */}
-              <div className="flex items-center justify-between gap-4 pt-2 border-t border-[#f6f2ea]/10">
+              <div className="flex items-center justify-between gap-4 pt-2 border-t border-fg/10">
                 <div>
-                  <p className="text-sm font-semibold text-[#f6f2ea]">
+                  <p className="text-sm font-semibold text-fg">
                     {isSw ? 'Fungua vigae kiotomatiki' : 'Auto-reveal timer'}
                   </p>
-                  <p className="text-xs text-[#a89f91]">
+                  <p className="text-xs text-muted">
                     {isSw
                       ? 'Kigae kipya hufunguka kila sekunde 3.2 (unaweza pia kugusa mwenyewe).'
                       : 'Flips one tile every 3.2 seconds. You can also tap any covered tile directly.'}
@@ -603,8 +597,8 @@ export function TileRevealMiniRoundView({
                   onClick={() => setAutoRevealEnabled((v) => !v)}
                   className={`min-h-[44px] px-4 rounded-xl border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                     autoRevealEnabled
-                      ? 'bg-[#2d936c]/20 border-[#2d936c] text-[#f6f2ea]'
-                      : 'bg-[#13110f] border-[#f6f2ea]/15 text-[#a89f91]'
+                      ? 'bg-pick border-accent text-fg'
+                      : 'bg-ground border-fg/15 text-muted'
                   }`}
                 >
                   {autoRevealEnabled ? (isSw ? 'Washa' : 'On') : isSw ? 'Zima' : 'Off'}
@@ -615,7 +609,7 @@ export function TileRevealMiniRoundView({
             <button
               type="button"
               onClick={handleStartGame}
-              className="w-full min-h-[54px] px-6 rounded-xl bg-[#e09f3e] hover:bg-[#ebb156] text-[#13110f] font-extrabold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full min-h-[54px] px-6 rounded-xl bg-gold hover:bg-gold-hi text-ink font-extrabold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play className="w-5 h-5" />
               <span>{isSw ? `Anza (${deck.length} Picha)` : `Start Mini-Round (${deck.length} Puzzles)`}</span>
@@ -627,12 +621,12 @@ export function TileRevealMiniRoundView({
         {stage === 'playing' && currentPrompt && (
           <div className="space-y-6">
             {/* Compact Status Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#f6f2ea]/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-fg/10">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#e09f3e] tabular-nums">
+                <span className="font-mono text-xs text-accent tabular-nums">
                   {roundIdx + 1} / {deck.length}
                 </span>
-                <span className="text-xs text-[#a89f91]">
+                <span className="text-xs text-muted">
                   {currentPrompt.tileRevealGroup === 'kenyan_billboard'
                     ? isSw
                       ? 'Bango la Kenya 2000s'
@@ -647,11 +641,11 @@ export function TileRevealMiniRoundView({
                 {playStyle === 'hotseat' && (
                   <div className="flex items-center gap-2">
                     <AvatarMark avatarId={activePlayer.avatarId} size={26} />
-                    <span className="text-sm font-bold text-[#f6f2ea]">{activePlayer.name}</span>
+                    <span className="text-sm font-bold text-fg">{activePlayer.name}</span>
                   </div>
                 )}
 
-                <span className="font-mono text-sm font-bold text-[#f6f2ea] tabular-nums">
+                <span className="font-mono text-sm font-bold text-fg tabular-nums">
                   {activePlayer.score} {isSw ? 'pts' : 'pts'}
                 </span>
 
@@ -659,16 +653,16 @@ export function TileRevealMiniRoundView({
                   <button
                     type="button"
                     onClick={() => setAutoRevealEnabled((v) => !v)}
-                    className="min-h-[40px] px-3 rounded-lg bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-mono text-[#d6cec2] hover:border-[#e09f3e]/60 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg bg-panel text-xs font-mono text-soft hover:border-accent/60 flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     {autoRevealEnabled ? (
                       <>
-                        <Pause className="w-3.5 h-3.5 text-[#e09f3e]" />
+                        <Pause className="w-3.5 h-3.5 text-accent" />
                         <span className="tabular-nums">{countdownSec}s</span>
                       </>
                     ) : (
                       <>
-                        <Play className="w-3.5 h-3.5 text-[#a89f91]" />
+                        <Play className="w-3.5 h-3.5 text-muted" />
                         <span>{isSw ? 'Auto' : 'Auto'}</span>
                       </>
                     )}
@@ -693,7 +687,7 @@ export function TileRevealMiniRoundView({
 
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#a89f91] tabular-nums">
+                  <p className="text-xs font-semibold text-muted tabular-nums">
                     {selectedIdx === null
                       ? isSw
                         ? `${TIER_POINTS[currentPrompt.tier]} msingi + ${potentialBonus} bonasi ya Eagle-Eye`
@@ -702,7 +696,7 @@ export function TileRevealMiniRoundView({
                       ? 'Maelezo ya Picha'
                       : 'Answer Breakdown'}
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-[#f6f2ea] leading-snug text-balance">
+                  <h2 className="text-2xl sm:text-3xl font-question text-fg leading-snug text-balance">
                     {formatPromptText(currentPrompt, lang)}
                   </h2>
                 </div>
@@ -710,20 +704,19 @@ export function TileRevealMiniRoundView({
                 {/* 4 Convincing Choices */}
                 <div className="grid sm:grid-cols-2 gap-3">
                   {shuffledChoices.options.map((optText, idx) => {
-                    const style = OPTION_STYLES[idx % OPTION_STYLES.length];
                     const isAnswered = selectedIdx !== null;
                     const isCorrectOpt = idx === shuffledChoices.correctIndex;
                     const isPickedOpt = idx === selectedIdx;
 
                     let cardClass =
-                      'bg-[#201d1a] border-[#f6f2ea]/12 hover:border-[#e09f3e]/65';
+                      'bg-panel border-transparent hover:border-gold';
                     if (isAnswered) {
                       if (isCorrectOpt) {
-                        cardClass = 'bg-[#2d936c]/20 border-[#2d936c]';
+                        cardClass = 'bg-panel border-gold';
                       } else if (isPickedOpt) {
-                        cardClass = 'bg-[#c83e37]/20 border-[#c83e37]';
+                        cardClass = 'bg-panel border-tomato';
                       } else {
-                        cardClass = 'bg-[#201d1a]/55 border-[#f6f2ea]/8 opacity-55';
+                        cardClass = 'bg-panel border-fg/8 opacity-55';
                       }
                     }
 
@@ -733,23 +726,19 @@ export function TileRevealMiniRoundView({
                         type="button"
                         disabled={isAnswered}
                         onClick={() => handlePickOption(idx)}
-                        className={`min-h-[64px] p-4 rounded-xl border text-left flex items-center gap-3 transition-colors ${
+                        className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-3 text-left flex items-center gap-3 transition-colors ${
                           isAnswered ? 'cursor-default' : 'cursor-pointer active:scale-[0.98]'
                         } ${cardClass}`}
                       >
-                        <span
-                          className={`w-8 h-8 rounded-lg font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${style.chip}`}
-                        >
-                          {OPTION_LETTERS[idx] ?? idx + 1}
-                        </span>
-                        <span className="text-sm sm:text-base font-semibold text-[#f6f2ea] leading-snug flex-1">
+                        <LetterTop index={idx} size={42} />
+                        <span className="text-sm sm:text-base font-semibold text-fg leading-snug flex-1">
                           {optText}
                         </span>
                         {isAnswered && isCorrectOpt && (
-                          <CheckCircle2 className="w-5 h-5 text-[#2d936c] shrink-0" />
+                          <CheckCircle2 className="w-5 h-5 text-good shrink-0" />
                         )}
                         {isAnswered && isPickedOpt && !isCorrectOpt && (
-                          <XCircle className="w-5 h-5 text-[#c83e37] shrink-0" />
+                          <XCircle className="w-5 h-5 text-bad shrink-0" />
                         )}
                       </button>
                     );
@@ -764,14 +753,14 @@ export function TileRevealMiniRoundView({
                     <div
                       className={`p-5 rounded-2xl border space-y-3 ${
                         won
-                          ? 'bg-[#2d936c]/12 border-[#2d936c]/55'
-                          : 'bg-[#201d1a] border-[#c83e37]/45'
+                          ? 'bg-panel border-gold'
+                          : 'bg-panel border-bad/45'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span
-                          className={`text-sm font-extrabold font-display ${
-                            won ? 'text-[#2d936c]' : 'text-[#c83e37]'
+                          className={`text-sm font-display ${
+                            won ? 'text-good' : 'text-bad'
                           }`}
                         >
                           {won
@@ -783,20 +772,20 @@ export function TileRevealMiniRoundView({
                             : `Missed — it was ${formatPromptAnswer(currentPrompt, lang)}`}
                         </span>
                         {won && last && (
-                          <span className="font-mono text-xs text-[#e09f3e] tabular-nums">
+                          <span className="font-mono text-xs text-accent tabular-nums">
                             {last.basePts} + {last.bonusPts} {isSw ? 'Eagle-Eye' : 'Eagle-Eye'} ({last.tilesUsed}/9)
                           </span>
                         )}
                       </div>
 
-                      <p className="text-sm text-[#d6cec2] leading-relaxed">
+                      <p className="text-sm text-soft leading-relaxed">
                         {formatPromptCulturalNote(currentPrompt, lang)}
                       </p>
 
                       <button
                         type="button"
                         onClick={handleAdvance}
-                        className="w-full min-h-[48px] px-5 rounded-xl bg-[#e09f3e] hover:bg-[#ebb156] text-[#13110f] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        className="w-full min-h-[48px] px-5 rounded-xl bg-gold hover:bg-gold-hi text-ink font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
                         <span>
                           {roundIdx + 1 < deck.length
@@ -821,7 +810,7 @@ export function TileRevealMiniRoundView({
         {stage === 'summary' && (
           <div className="max-w-3xl w-full mx-auto space-y-8">
             <div className="text-center space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-[#e09f3e]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
                 <Trophy className="w-4 h-4" aria-hidden="true" />
                 <span>
                   {isNewRecord
@@ -833,12 +822,12 @@ export function TileRevealMiniRoundView({
                     : 'Mini-Round Complete'}
                 </span>
               </div>
-              <h1 className="text-4xl sm:text-5xl font-extrabold font-display text-[#f6f2ea]">
+              <h1 className="text-4xl sm:text-5xl font-display text-fg">
                 {playStyle === 'hotseat'
                   ? `${rankedPlayers[0].name} ${isSw ? 'Ameshinda!' : 'Takes the Crown!'}`
                   : `${seats[0].score} pts`}
               </h1>
-              <p className="text-sm text-[#a89f91] tabular-nums">
+              <p className="text-sm text-muted tabular-nums">
                 {isSw
                   ? `${history.filter((h) => h.isCorrect).length}/${history.length} sahihi · Bonasi ya Eagle-Eye: +${history.reduce((a, b) => a + b.bonusPts, 0)} pts`
                   : `${history.filter((h) => h.isCorrect).length}/${history.length} correct · Eagle-Eye bonus: +${history.reduce((a, b) => a + b.bonusPts, 0)} pts`}
@@ -852,23 +841,23 @@ export function TileRevealMiniRoundView({
                     key={p.id}
                     className={`flex items-center justify-between gap-3 p-4 rounded-2xl border ${
                       idx === 0 && p.score === topScore
-                        ? 'bg-[#e09f3e]/12 border-[#e09f3e]/60'
-                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                        ? 'bg-pick border-accent/60'
+                        : 'bg-panel border-fg/10'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-sm font-bold text-[#a89f91] w-5 tabular-nums">
+                      <span className="font-mono text-sm font-bold text-muted w-5 tabular-nums">
                         #{idx + 1}
                       </span>
                       <AvatarMark avatarId={p.avatarId} size={36} />
                       <div className="min-w-0">
-                        <p className="text-base font-bold text-[#f6f2ea] truncate">{p.name}</p>
-                        <p className="text-xs text-[#a89f91] tabular-nums">
+                        <p className="text-base font-bold text-fg truncate">{p.name}</p>
+                        <p className="text-xs text-muted tabular-nums">
                           {p.correct} {isSw ? 'sahihi' : 'right'}
                         </p>
                       </div>
                     </div>
-                    <span className="font-mono text-xl font-extrabold text-[#e09f3e] tabular-nums">
+                    <span className="font-mono text-xl font-extrabold text-accent tabular-nums">
                       {p.score}
                     </span>
                   </div>
@@ -877,21 +866,21 @@ export function TileRevealMiniRoundView({
             )}
 
             {/* Breakdown rows */}
-            <div className="bg-[#201d1a] border border-[#f6f2ea]/10 rounded-2xl divide-y divide-[#f6f2ea]/8">
+            <div className="bg-panel rounded-2xl divide-y divide-fg/8">
               {history.map((entry, idx) => (
                 <div key={`${entry.prompt.id}-${idx}`} className="flex items-center gap-3.5 p-4">
                   <span className="shrink-0">
                     {entry.isCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#2d936c]" />
+                      <CheckCircle2 className="w-5 h-5 text-good" />
                     ) : (
-                      <XCircle className="w-5 h-5 text-[#c83e37]" />
+                      <XCircle className="w-5 h-5 text-bad" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-[#f6f2ea] truncate">
+                    <p className="text-sm font-bold text-fg truncate">
                       {formatPromptAnswer(entry.prompt, lang)}
                     </p>
-                    <p className="text-xs text-[#a89f91] tabular-nums">
+                    <p className="text-xs text-muted tabular-nums">
                       {playStyle === 'hotseat' ? `${entry.playerName} · ` : ''}
                       {isSw
                         ? `Vigae ${entry.tilesUsed}/9 vilifunguka`
@@ -900,7 +889,7 @@ export function TileRevealMiniRoundView({
                   </div>
                   <span
                     className={`font-mono text-sm font-bold tabular-nums shrink-0 ${
-                      entry.isCorrect ? 'text-[#2d936c]' : 'text-[#a89f91]'
+                      entry.isCorrect ? 'text-good' : 'text-muted'
                     }`}
                   >
                     {entry.isCorrect ? `+${entry.totalPts}` : '0'}
@@ -914,7 +903,7 @@ export function TileRevealMiniRoundView({
               <button
                 type="button"
                 onClick={handleStartGame}
-                className="min-h-[48px] px-5 rounded-xl bg-[#e09f3e] hover:bg-[#ebb156] text-[#13110f] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[48px] px-5 rounded-xl bg-gold hover:bg-gold-hi text-ink font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>{isSw ? 'Cheza Tena' : 'Play Again'}</span>
@@ -924,7 +913,7 @@ export function TileRevealMiniRoundView({
                 href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[48px] px-5 rounded-xl bg-[#2d936c] hover:bg-[#35a97d] text-[#f6f2ea] font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="min-h-[48px] px-5 rounded-xl bg-leaf hover:bg-leaf-hi text-paper font-bold text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 <span>{isSw ? 'Shiriki WhatsApp' : 'Share WhatsApp'}</span>
@@ -933,7 +922,7 @@ export function TileRevealMiniRoundView({
               <button
                 type="button"
                 onClick={handleCopyShare}
-                className="min-h-[48px] px-5 rounded-xl bg-[#201d1a] hover:bg-[#2a2622] border border-[#f6f2ea]/15 text-[#f6f2ea] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[48px] px-5 rounded-xl bg-panel hover:bg-raised border border-fg/15 text-fg font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <span>{copiedShare ? (isSw ? 'Imenakiliwa!' : 'Copied!') : isSw ? 'Nakili Matokeo' : 'Copy Score'}</span>
               </button>
@@ -942,7 +931,7 @@ export function TileRevealMiniRoundView({
         )}
       </main>
 
-      <KitengeBorderStrip className="mt-auto" />
+      
     </div>
   );
 }

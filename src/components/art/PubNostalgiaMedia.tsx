@@ -715,8 +715,8 @@ export function PubNostalgiaMedia({
       <div
         className={
           hideFrame
-            ? 'relative w-full h-full aspect-[4/3] overflow-hidden bg-[#181512]'
-            : 'relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#181512] border border-[#f6f2ea]/12'
+            ? 'relative w-full h-full aspect-[4/3] overflow-hidden bg-raised'
+            : 'relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-raised'
         }
       >
         {art.kind === 'svg' ? (
@@ -724,11 +724,11 @@ export function PubNostalgiaMedia({
         ) : (
           <>
             {status !== 'loaded' && (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-4 text-center bg-gradient-to-br from-[#231d17] to-[#13110f]">
-                <span className="font-mono text-xs uppercase tracking-[0.22em] text-[#e09f3e]">
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-4 text-center bg-raised text-fg">
+                <span className="font-mono text-xs text-accent">
                   {languageMix === 'swahili' ? art.swahiliClueLabel : art.clueLabel}
                 </span>
-                <p className="text-xs text-[#a89f91] leading-relaxed max-w-[22ch]">
+                <p className="text-xs text-muted leading-relaxed max-w-[22ch]">
                   {altText}
                 </p>
               </div>

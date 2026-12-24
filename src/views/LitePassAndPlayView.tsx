@@ -17,15 +17,14 @@ import {
   UserCircle2,
   Volume2,
   VolumeX,
-} from 'lucide-react';
+} from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { PWAInstallButton } from '../components/PWAInstallButton';
-import { KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
-import { CountyCategoryIcon, matchCountyLandmark } from '../components/art/CountyClashArt';
+import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -55,9 +54,6 @@ const RoundFormatIllustration = lazy(() =>
 const MusicGenreArt = lazy(() =>
   import('../components/art/MusicGenreArt').then((m) => ({ default: m.MusicGenreArt }))
 );
-const RiddleAnswerArt = lazy(() =>
-  import('../components/art/RiddleAnswerArt').then((m) => ({ default: m.RiddleAnswerArt }))
-);
 const PubNostalgiaMedia = lazy(() =>
   import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
 );
@@ -78,6 +74,8 @@ import {
   type BluffOptionPublic,
   type CountyFactItem,
   DIFFICULTY_LABELS,
+  ENERGY_LABELS,
+  tierLabel,
   type DifficultyPreference,
   type EnergyLevel,
   type LanguageMix,
@@ -866,18 +864,18 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   }, [currentPrompt, turnPicks, players]);
 
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
-      <header className="flex items-center justify-between gap-3 pb-4 border-b border-[#f6f2ea]/10">
+    <div className="min-h-screen bg-ground text-fg flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
+      <header className="flex items-center justify-between gap-3 pb-4 border-b border-fg/10">
         <button
           onClick={handleExit}
-          className="min-h-[42px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="min-h-[42px] px-3 rounded-xl bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Exit
         </button>
         <BrandLogo size="sm" />
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-mono-tabular text-[#e09f3e] whitespace-nowrap mr-1">
+          <span className={`text-sm font-bold tabular-nums text-accent whitespace-nowrap mr-1 ${stage === 'SETUP' ? 'hidden sm:inline' : ''}`}>
             {stage === 'SETUP' ? copy.singleDeviceLabel : `${roundIdx + 1}/${deck.length}`}
           </span>
           <button
@@ -887,8 +885,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             title="Party Beat"
             className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border transition-colors ${
               beatEnabled && !muted
-                ? 'bg-[#e09f3e]/15 border-[#e09f3e]/40 text-[#e09f3e]'
-                : 'bg-[#201d1a] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+                ? 'bg-pick border-accent/40 text-accent'
+                : 'bg-panel border-fg/10 text-muted hover:text-fg'
             }`}
           >
             <Music className="w-3.5 h-3.5" />
@@ -898,7 +896,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             onClick={() => setMuted(soundFx.toggleMute())}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             title="Mute"
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-panel text-muted hover:text-fg"
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
@@ -906,12 +904,12 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       </header>
 
       {resumedNotice && resumeKey === `${stage}-${roundIdx}-${turnPlayerIdx}` && (
-        <p className="p-3 rounded-xl bg-[#2d936c]/15 border border-[#2d936c]/40 text-xs text-[#f6f2ea] flex items-center justify-between gap-3">
+        <p className="p-3 rounded-xl bg-leaf/15 border border-good/40 text-xs text-fg flex items-center justify-between gap-3">
           <span>Welcome back. Your game was picked up where you left off.</span>
           <button
             type="button"
             onClick={() => setResumedNotice(false)}
-            className="min-h-[44px] px-3 text-[#a89f91] font-semibold"
+            className="min-h-[44px] px-3 text-muted font-semibold"
           >
             Dismiss
           </button>
@@ -922,21 +920,20 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       {stage === 'SETUP' && (
         <main className="space-y-6 my-auto">
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#e09f3e]">Single-Screen Offline Friendly</p>
-            <h1 className="text-3xl font-extrabold font-display">Pass one device around</h1>
-            <p className="text-sm text-[#a89f91]">
+            <h1 className="text-3xl font-display">Pass one device around</h1>
+            <p className="text-sm text-muted">
               Privacy curtains hide each person’s bluff and pick before passing the phone or laptop.
             </p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
-              <span className="text-xs text-[#a89f91] block">Mode</span>
+            <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+              <span className="text-xs text-muted block">Mode</span>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
                     { id: 'couples', label: 'Couples (2)' },
-                    { id: 'squad', label: 'Squad (3–8)' },
+                    { id: 'squad', label: 'Friends (3 to 8)' },
                   ] as const
                 ).map((m) => (
                   <button
@@ -958,7 +955,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                       }
                     }}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
-                      mode === m.id ? 'bg-[#e09f3e] text-[#13110f]' : 'bg-[#13110f] text-[#a89f91]'
+                      mode === m.id ? 'bg-gold text-ink' : 'bg-ground text-muted'
                     }`}
                   >
                     {m.label}
@@ -967,8 +964,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
-              <span className="text-xs text-[#a89f91] block">Difficulty</span>
+            <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+              <span className="text-xs text-muted block">Difficulty</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['easy', 'mixed', 'hard'] as const).map((d) => (
                   <button
@@ -977,33 +974,33 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     onClick={() => setDifficulty(d)}
                     aria-pressed={difficulty === d}
                     className={`min-h-[42px] rounded-xl text-xs font-semibold ${
-                      difficulty === d ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/50' : 'bg-[#13110f] text-[#a89f91]'
+                      difficulty === d ? 'bg-gold text-ink' : 'bg-ground text-muted'
                     }`}
                   >
                     {DIFFICULTY_LABELS[d]}
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-[#a89f91] block">Energy</span>
+              <span className="text-xs text-muted block">Mood</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (
                   <button
                     key={en}
                     type="button"
                     onClick={() => handleSelectEnergy(en)}
-                    className={`min-h-[42px] rounded-xl text-xs font-semibold capitalize ${
-                      energy === en ? 'bg-[#2a2622] text-[#e09f3e] border border-[#e09f3e]/50' : 'bg-[#13110f] text-[#a89f91]'
+                    className={`min-h-[42px] rounded-xl text-xs font-semibold ${
+                      energy === en ? 'bg-gold text-ink' : 'bg-ground text-muted'
                     }`}
                   >
-                    {en}
+                    {ENERGY_LABELS[en]}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-2.5">
-            <span className="text-xs text-[#a89f91] block">Language</span>
+          <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+            <span className="text-xs text-muted block">Language</span>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -1017,8 +1014,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   onClick={() => setLanguageMix(lang.id)}
                   className={`min-h-[40px] rounded-xl text-xs font-semibold ${
                     normalizeLanguageMix(languageMix) === lang.id
-                      ? 'bg-[#2d936c]/20 text-[#2d936c] border border-[#2d936c]/50'
-                      : 'bg-[#13110f] text-[#a89f91]'
+                      ? 'bg-gold text-ink'
+                      : 'bg-ground text-muted'
                   }`}
                 >
                   {lang.label}
@@ -1030,7 +1027,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 aria-label="Music Theme"
                 value={musicTheme}
                 onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
-                className="min-h-[40px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
               >
                 <option value="kenya">Music: Kenyan songs</option>
                 <option value="all">Music: Kenya and the world</option>
@@ -1044,7 +1041,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 aria-label="Music Era"
                 value={musicEra}
                 onChange={(e) => setMusicEra(e.target.value as MusicEraFilter)}
-                className="min-h-[40px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
               >
                 <option value="all">Era: Mix everything</option>
                 {MUSIC_ERAS.map((era) => (
@@ -1062,21 +1059,21 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               onClick={handleToggleSpice}
               className={`w-full min-h-[48px] px-4 rounded-xl border text-sm font-semibold flex items-center justify-between ${
                 spiceConsent
-                  ? 'bg-[#e09f3e]/15 border-[#e09f3e] text-[#f6f2ea]'
-                  : 'bg-[#201d1a] border-[#f6f2ea]/15 text-[#a89f91]'
+                  ? 'bg-pick border-accent text-fg'
+                  : 'bg-panel border-fg/15 text-muted'
               }`}
             >
               <span className="flex items-center gap-2">
-                <Heart className="w-4 h-4 text-[#e09f3e]" /> Spicy questions (both must agree)
+                <Heart className="w-4 h-4 text-accent" /> Spicy questions (both must agree)
               </span>
               <span>{spiceConsent ? 'Enabled by Both' : 'Off (Standard)'}</span>
             </button>
           )}
 
           {/* Local Players */}
-          <div className="p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-4">
+          <div className="p-5 rounded-2xl bg-panel space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-[#a89f91]">
+              <span className="text-xs text-muted">
                 Players ({playerNames.length}/{mode === 'couples' ? 2 : 8})
               </span>
               <button
@@ -1092,7 +1089,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     openAuthModal();
                   }
                 }}
-                className="text-xs font-semibold text-[#e09f3e] hover:underline flex items-center gap-1.5"
+                className="text-xs font-semibold text-accent hover:underline flex items-center gap-1.5"
               >
                 <UserCircle2 className="w-3.5 h-3.5" />
                 {activeUser
@@ -1106,9 +1103,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               {playerNames.map((name, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#13110f] border border-[#f6f2ea]/10"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-ground border border-fg/10"
                 >
-                  <AvatarMark avatarId={AVATAR_OPTIONS[idx % AVATAR_OPTIONS.length].id} size={28} />
+                  <AvatarMark avatarId={AVATAR_OPTIONS[idx % AVATAR_OPTIONS.length].id} size={40} />
                   <input
                     type="text"
                     value={name}
@@ -1127,7 +1124,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                         setSetupError(null);
                         setPlayerNames((prev) => prev.filter((_, i) => i !== idx));
                       }}
-                      className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#a89f91] hover:text-[#c83e37]"
+                      className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-muted hover:text-bad"
                       aria-label={`Remove ${name.trim() || 'player'}`}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1148,7 +1145,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     setSetupError(null);
                   }}
                   placeholder="Add player or squad name..."
-                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm"
+                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-sm"
                 />
                 <button
                   type="button"
@@ -1161,13 +1158,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   }}
                   title="Generate random East African team nickname"
                   aria-label="Generate random East African team nickname"
-                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-[#e09f3e] hover:border-[#e09f3e] flex items-center justify-center shrink-0"
+                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-accent hover:border-accent flex items-center justify-center shrink-0"
                 >
                   <Dices className="w-4 h-4" />
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold flex items-center gap-1 shrink-0"
+                  className="min-h-[42px] px-4 rounded-xl bg-raised border border-fg/15 text-xs font-semibold flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -1176,13 +1173,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           </div>
 
           {/* Optional AI Round */}
-          <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-3">
+          <div className="p-4 rounded-2xl bg-panel space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#e09f3e] font-semibold flex items-center gap-1.5">
+              <span className="text-accent font-semibold flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> Optional AI Custom Prompts
               </span>
               {aiCustomPrompts.length > 0 && (
-                <span className="text-[#2d936c]">{aiCustomPrompts.length} approved</span>
+                <span className="text-good">{aiCustomPrompts.length} approved</span>
               )}
             </div>
             <div className="flex gap-2">
@@ -1198,44 +1195,44 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   }
                 }}
                 placeholder='Topic e.g. "Mombasa road trip"'
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs"
+                className="flex-1 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-xs"
               />
               <button
                 type="button"
                 onClick={() => handleGenerateAi()}
                 disabled={aiLoading || !aiTopic.trim()}
-                className="min-h-[42px] px-4 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+                className="min-h-[42px] px-4 rounded-xl bg-raised border border-fg/15 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
               >
                 {aiLoading ? 'Generating...' : 'Generate Drafts'}
               </button>
             </div>
             {aiError && (
-              <div className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 flex items-center justify-between gap-3">
-                <p className="text-xs text-[#f6f2ea]">{aiError}</p>
+              <div className="p-3 rounded-xl bg-tomato/15 border border-bad/40 flex items-center justify-between gap-3">
+                <p className="text-xs text-fg">{aiError}</p>
                 <button
                   type="button"
                   disabled={aiLoading || !(lastAiTopic || aiTopic.trim())}
                   onClick={() => handleGenerateAi(lastAiTopic || aiTopic)}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#c83e37] text-[#f6f2ea] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
+                  className="min-h-[34px] px-3 rounded-lg bg-tomato text-paper text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Retry
                 </button>
               </div>
             )}
-            {aiNotice && <p className="text-xs text-[#2d936c]">{aiNotice}</p>}
+            {aiNotice && <p className="text-xs text-good">{aiNotice}</p>}
 
             {aiDraftPrompts.length > 0 && (
-              <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-2.5">
+              <div className="pt-3 border-t border-fg/10 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#e09f3e]">
+                  <span className="font-semibold text-accent">
                     Preview ({aiDraftPrompts.length} drafts — review before adding)
                   </span>
                   <button
                     type="button"
                     disabled={aiLoading || !lastAiTopic}
                     onClick={() => handleGenerateAi(lastAiTopic)}
-                    className="text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 disabled:opacity-50"
+                    className="text-xs font-semibold text-muted hover:text-fg flex items-center gap-1 disabled:opacity-50"
                   >
                     <RotateCcw className="w-3 h-3" />
                     Regenerate
@@ -1246,14 +1243,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   {aiDraftPrompts.map((draft) => (
                     <div
                       key={draft.id}
-                      className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-start justify-between gap-2.5"
+                      className="p-3 rounded-xl bg-ground border border-fg/15 flex items-start justify-between gap-2.5"
                     >
                       <div className="space-y-1 min-w-0">
-                        <span className="text-[11px] font-semibold text-[#e09f3e]">
-                          {FORMAT_META[draft.format]?.label ?? draft.format} · {draft.tier}
+                        <span className="text-[11px] font-semibold text-accent">
+                          {FORMAT_META[draft.format]?.label ?? draft.format} · {tierLabel(draft.tier)}
                         </span>
                         <p className="text-xs font-medium leading-snug">{draft.prompt}</p>
-                        <p className="text-[11px] text-[#2d936c]">
+                        <p className="text-[11px] text-good">
                           Answer: <span className="font-semibold">{draft.answer}</span>
                         </p>
                       </div>
@@ -1263,7 +1260,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                           setAiDraftPrompts((prev) => prev.filter((item) => item.id !== draft.id))
                         }
                         aria-label="Delete draft question"
-                        className="p-1.5 text-[#a89f91] hover:text-[#c83e37] shrink-0"
+                        className="p-1.5 text-muted hover:text-bad shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1275,14 +1272,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <button
                     type="button"
                     onClick={() => setAiDraftPrompts([])}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91]"
+                    className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted"
                   >
                     Discard
                   </button>
                   <button
                     type="button"
                     onClick={handleApproveAiDrafts}
-                    className="flex-1 min-h-[40px] px-4 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold"
+                    className="flex-1 min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold"
                   >
                     Approve &amp; Add {aiDraftPrompts.length} to Game
                   </button>
@@ -1294,7 +1291,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           {setupError && (
             <p
               role="alert"
-              className="p-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-sm text-[#f6f2ea] font-medium"
+              className="p-3 rounded-xl bg-tomato/15 border border-bad/50 text-sm text-fg font-medium"
             >
               {setupError}
             </p>
@@ -1304,7 +1301,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <button
               type="button"
               onClick={handleStartLocalGame}
-              className="flex-1 min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
+              className="flex-1 min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base"
             >
               Start 7-Round Pass &amp; Play
             </button>
@@ -1321,15 +1318,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               <RoundFormatIllustration format="kitendawili" />
             </Suspense>
           </div>
-          <p className="text-xs font-semibold text-[#e09f3e]">{copy.tegaKicker}</p>
-          <h1 className="text-5xl font-extrabold font-display">{copy.tegaHeadline}</h1>
-          <p className="text-base text-[#a89f91]">{copy.tegaDescLocal}</p>
+          <p className="text-xs font-semibold text-accent">{copy.tegaKicker}</p>
+          <h1 className="text-5xl font-display">{copy.tegaHeadline}</h1>
+          <p className="text-base text-muted">{copy.tegaDescLocal}</p>
           <button
             onClick={() => {
               soundFx.playTap();
               setStage('PASS_CURTAIN');
             }}
-            className="w-full min-h-[64px] rounded-2xl bg-[#e09f3e] text-[#13110f] font-extrabold font-display text-2xl active:scale-[0.98] transition-transform"
+            className="w-full min-h-[64px] rounded-2xl bg-gold text-ink font-display text-2xl active:scale-[0.98] transition-transform"
           >
             {copy.tegaOpenLocalBtn}
           </button>
@@ -1338,8 +1335,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
       {/* PRIVACY CURTAIN */}
       {stage === 'PASS_CURTAIN' && players[turnPlayerIdx] && (
-        <main className="my-auto p-7 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/15 text-center space-y-5">
-          <KitengeBorderStrip className="rounded-full overflow-hidden" />
+        <main className="my-auto p-7 rounded-2xl bg-panel text-center space-y-5">
+          
           {currentPrompt && turnPlayerIdx === 0 && (
             <div className="max-w-[220px] mx-auto rounded-xl overflow-hidden">
               <Suspense fallback={null}>
@@ -1351,17 +1348,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <AvatarMark avatarId={players[turnPlayerIdx].avatarId} size={56} />
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#e09f3e]">
+            <p className="text-xs font-semibold text-accent">
               {bluffSubPhase === 'write'
                 ? copy.bluffWritePhaseKicker
                 : bluffSubPhase === 'vote'
                 ? copy.bluffVotePhaseKicker
                 : copy.passScreenKicker}
             </p>
-            <h2 className="text-3xl font-extrabold font-display">
+            <h2 className="text-3xl font-display">
               {copy.playersTurn(players[turnPlayerIdx].name)}
             </h2>
-            <p className="text-sm text-[#a89f91]">
+            <p className="text-sm text-muted">
               {bluffSubPhase === 'write'
                 ? copy.bluffWriteLookAway(players[turnPlayerIdx].name)
                 : copy.standardLookAway(players[turnPlayerIdx].name)}
@@ -1372,7 +1369,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               soundFx.playTap();
               setStage('PLAYER_TURN');
             }}
-            className="w-full min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
           >
             <Eye className="w-4 h-4" />
             {copy.showPromptBtn(players[turnPlayerIdx].name)}
@@ -1384,12 +1381,12 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       {stage === 'PLAYER_TURN' && currentPrompt && players[turnPlayerIdx] && (
         <main className="flex-1 flex flex-col justify-between gap-5 py-2">
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-[#a89f91]">
-              <span className="text-[#e09f3e] font-semibold">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span className="text-accent font-semibold">
                 {FORMAT_META[currentPrompt.format].label}
                 {currentPrompt.category ? ` · ${currentPrompt.category}` : ''}
                 {currentPrompt.isAiGenerated && (
-                  <span className="ml-2 text-[11px] font-normal text-[#a89f91]">· {copy.aiGeneratedTag}</span>
+                  <span className="ml-2 text-[11px] font-normal text-muted">· {copy.aiGeneratedTag}</span>
                 )}
               </span>
               <span className="capitalize">
@@ -1397,7 +1394,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   ? copy.writeFakeMeaningTag
                   : bluffSubPhase === 'vote'
                   ? `${copy.spotTruthTag} (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} ${copy.ptsUnit}${isDouble ? `, ${copy.doubleFinalTag}` : ''})`
-                  : `${currentPrompt.format === 'icebreaker' ? copy.vibeCheckTag : currentPrompt.tier} · ${
+                  : `${currentPrompt.format === 'icebreaker' ? copy.vibeCheckTag : tierLabel(currentPrompt.tier, languageMix)} · ${
                       pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)
                     } ${copy.ptsUnit}${isDouble ? ` (${copy.doubleFinalTag})` : ''}`}
               </span>
@@ -1441,7 +1438,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 <Suspense fallback={null}>
                   {currentPrompt.format === 'county_clash' && currentPrompt.category && (
                     <div className="flex items-center gap-3">
-                      <CountyCategoryIcon category={currentPrompt.category} size={38} />
                       {landmark && (
                         <div className="w-28 sm:w-36 shrink-0">
                           <CountyLandmarkMedia landmarkId={landmark.id} alt={landmark.label} />
@@ -1461,7 +1457,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               );
             })()}
 
-            <h2 className="text-2xl font-bold font-display leading-snug">
+            <h2 className="text-2xl font-question leading-snug">
               {formatPromptText(currentPrompt, languageMix)}
             </h2>
           </div>
@@ -1479,20 +1475,20 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     setBluffError(null);
                   }}
                   placeholder={copy.bluffPlaceholder}
-                  className="w-full p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-base text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                  className="w-full p-4 rounded-xl bg-panel text-base text-fg focus:outline-none focus:border-accent"
                 />
-                <div className="text-right text-[11px] font-mono-tabular text-[#a89f91]">
+                <div className="text-right text-[11px] font-mono-tabular text-muted">
                   {localBluffInput.length}/80
                 </div>
                 {bluffError && (
-                  <p role="alert" className="text-sm text-[#c83e37] font-medium">
+                  <p role="alert" className="text-sm text-bad font-medium">
                     {bluffError}
                   </p>
                 )}
               </div>
               <button
                 type="submit"
-                className="w-full min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                className="w-full min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
               >
                 <Send className="w-4 h-4" />
                 {copy.saveBluffPassBtn}
@@ -1525,7 +1521,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <button
                       key={p.id}
                       onClick={() => submitCurrentPlayerPick({ targetId: p.id })}
-                      className="min-h-[54px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 flex items-center gap-2.5 hover:border-[#e09f3e] active:scale-[0.98] transition-transform"
+                      className="min-h-[54px] px-3 rounded-xl bg-panel flex items-center gap-2.5 hover:border-accent active:scale-[0.98] transition-transform"
                     >
                       <AvatarMark avatarId={p.avatarId} size={28} />
                       <span className="text-sm font-semibold truncate">{p.name}</span>
@@ -1546,7 +1542,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               {currentPrompt.format === 'icebreaker' && (
                 <button
                   onClick={() => submitCurrentPlayerPick({ skipped: true })}
-                  className="w-full min-h-[44px] text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+                  className="w-full min-h-[44px] text-xs font-semibold text-muted hover:text-fg"
                 >
                   {copy.skipPromptZeroPenalty}
                 </button>
@@ -1559,36 +1555,36 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       {/* ROUND REVEAL */}
       {stage === 'ROUND_REVEAL' && currentPrompt && (
         <main className="my-auto space-y-5">
-          <div className="p-6 rounded-2xl bg-[#201d1a] border border-[#2d936c]/50 flex items-start justify-between gap-4">
+          <div className="p-6 rounded-2xl bg-panel border-3 border-good flex items-start justify-between gap-4">
             <div className="space-y-2.5 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#2d936c]">
+                <p className="text-xs font-semibold text-good">
                   {coupleMatchedLocal !== undefined
                     ? coupleMatchedLocal
                       ? copy.coupleMatchWin
                       : copy.coupleMatchMiss
                     : copy.answerCulturalNoteLabel}
                   {currentPrompt.category && (
-                    <span className="ml-1 text-[#e09f3e]">
+                    <span className="ml-1 text-accent">
                       · {currentPrompt.countyName ? `${currentPrompt.countyName} · ` : ''}
                       {currentPrompt.category}
                     </span>
                   )}
                 </p>
                 {currentPrompt.isAiGenerated && (
-                  <span className="text-[11px] text-[#a89f91]">{copy.aiGeneratedTag}</span>
+                  <span className="text-[11px] text-muted">{copy.aiGeneratedTag}</span>
                 )}
               </div>
               {mostLikelyResult ? (
                 <>
-                  <h2 className="text-2xl font-extrabold font-display">
+                  <h2 className="text-2xl font-display">
                     {mostLikelyResult.winners.length === 0
                       ? copy.nobodyVoted
                       : mostLikelyResult.winners.length === 1
                       ? copy.mostLikelySingle(mostLikelyResult.winners[0].name)
                       : copy.mostLikelyTie(mostLikelyResult.winners.map((w) => w.name).join(' & '))}
                   </h2>
-                  <ul className="text-sm text-[#a89f91] space-y-0.5">
+                  <ul className="text-sm text-muted space-y-0.5">
                     {mostLikelyResult.tally.map(({ player, votes }) => (
                       <li key={player.id}>
                         {player.name}: <span className="font-mono-tabular">{votes}</span> {copy.voteWord(votes)}
@@ -1597,25 +1593,19 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   </ul>
                 </>
               ) : (
-                <h2 className="text-2xl font-extrabold font-display">
+                <h2 className="text-2xl font-display">
                   {formatPromptAnswer(currentPrompt, languageMix)}
                 </h2>
               )}
-              <p className="text-sm text-[#a89f91] leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 {formatPromptCulturalNote(currentPrompt, languageMix)}
               </p>
             </div>
             <Suspense fallback={null}>
-              {currentPrompt.format === 'kitendawili' && (
-                <RiddleAnswerArt answer={formatPromptAnswer(currentPrompt, languageMix)} size={88} />
-              )}
               {currentPrompt.format === 'county_clash' && (() => {
                 const landmark = matchCountyLandmark(currentPrompt.countyName, currentPrompt.id);
                 return (
                   <div className="flex items-start gap-2.5 shrink-0">
-                    {currentPrompt.category && (
-                      <CountyCategoryIcon category={currentPrompt.category} size={42} />
-                    )}
                     {landmark && (
                       <div className="w-24 sm:w-36 shrink-0">
                         <CountyLandmarkMedia landmarkId={landmark.id} alt={landmark.label} />
@@ -1661,12 +1651,12 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   key={b.id}
                   className={`p-3.5 rounded-xl border ${
                     b.isReal
-                      ? 'bg-[#2d936c]/15 border-[#2d936c]'
-                      : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                      ? 'bg-leaf/15 border-good'
+                      : 'bg-panel border-fg/10'
                   }`}
                 >
                   <div className="text-sm font-semibold">{b.text}</div>
-                  <div className="text-xs text-[#a89f91] mt-1">
+                  <div className="text-xs text-muted mt-1">
                     {b.isReal ? copy.trueMeaningLabel : copy.bluffByLabel(b.authorName ?? 'Player')} ·{' '}
                     <span className="font-mono-tabular">
                       {b.voterIds?.length ?? 0} {copy.voteWord(b.voterIds?.length ?? 0)}
@@ -1683,7 +1673,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               .map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10"
+                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-panel"
                 >
                   <div className="flex items-center gap-3">
                     <AvatarMark avatarId={p.avatarId} size={30} />
@@ -1692,7 +1682,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <div className="font-mono-tabular text-sm">
                     <span className="font-bold">{p.score} {copy.ptsUnit}</span>
                     {p.lastPointsDelta > 0 && (
-                      <span className="text-[#2d936c] ml-2">+{p.lastPointsDelta}</span>
+                      <span className="text-good ml-2">+{p.lastPointsDelta}</span>
                     )}
                   </div>
                 </div>
@@ -1703,14 +1693,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="min-h-[48px] px-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="min-h-[48px] px-4 rounded-xl bg-panel text-xs font-semibold text-muted hover:text-fg flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Flag className="w-3.5 h-3.5 text-[#e09f3e]" />
+              <Flag className="w-3.5 h-3.5 text-accent" />
               {reportedIds[currentPrompt.id] ? copy.reportedDoneBtn : copy.reportQuestionBtn}
             </button>
             <button
               onClick={() => prepareRound(deck, roundIdx + 1)}
-              className="flex-1 min-h-[52px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base"
+              className="flex-1 min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
             >
               {roundIdx + 1 >= deck.length ? copy.seeFinalRecapBtn : copy.nextRoundBtn}
             </button>
@@ -1724,10 +1714,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         return (
           <main className="my-auto space-y-6">
             <CelebrationConfetti variant="victory" triggerKey={`local-go-${deck.length}`} />
-            <div className="text-center space-y-2 p-5 rounded-2xl bg-gradient-to-b from-[#e09f3e]/18 via-[#201d1a]/95 to-[#201d1a]/95 border border-[#e09f3e] winner-golden-aura">
-              <Crown className="w-8 h-8 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#e09f3e]">{copy.passPlayComplete}</p>
-              <h1 className="text-4xl font-extrabold font-display">
+            <div className="text-center space-y-2 p-5 rounded-2xl bg-panel border border-accent winner-golden-aura">
+              <Crown className="w-8 h-8 text-accent mx-auto" aria-hidden="true" />
+              <p className="text-xs font-semibold text-accent">{copy.passPlayComplete}</p>
+              <h1 className="text-4xl font-display">
                 {championHeadline(champions)}
               </h1>
             </div>
@@ -1739,10 +1729,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             {awards.length > 0 && (
               <div className={`grid gap-3 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
                 {awards.map((aw) => (
-                  <div key={aw.key} className="p-4 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-1">
-                    <p className="text-xs text-[#a89f91]">{aw.title}</p>
-                    <p className="text-base font-bold font-display">{aw.name}</p>
-                    <p className="text-xs text-[#e09f3e]">{aw.detail}</p>
+                  <div key={aw.key} className="p-4 rounded-xl bg-panel space-y-1">
+                    <p className="text-xs text-muted">{aw.title}</p>
+                    <p className="text-base font-display">{aw.name}</p>
+                    <p className="text-xs text-accent">{aw.detail}</p>
                   </div>
                 ))}
               </div>
@@ -1756,18 +1746,18 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     key={p.id}
                     className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
                       isWinner
-                        ? 'bg-gradient-to-r from-[#e09f3e]/20 via-[#201d1a] to-[#e09f3e]/10 border-[#e09f3e] winner-golden-aura'
-                        : 'bg-[#201d1a] border-[#f6f2ea]/10'
+                        ? 'bg-panel border-accent winner-golden-aura'
+                        : 'bg-panel border-fg/10'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {isWinner ? (
                         <Crown
-                          className="w-5 h-5 text-[#e09f3e] shrink-0 crown-float-anim"
+                          className="w-5 h-5 text-accent shrink-0"
                           aria-label="Winner"
                         />
                       ) : (
-                        <span className="font-mono-tabular font-bold text-[#e09f3e]">#{ranks[i]}</span>
+                        <span className="font-mono-tabular font-bold text-accent">#{ranks[i]}</span>
                       )}
                       <AvatarMark avatarId={p.avatarId} size={34} />
                       <span className="font-semibold truncate">{p.name}</span>
@@ -1783,7 +1773,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <div className="grid sm:grid-cols-2 gap-3">
               <button
                 onClick={() => setRecapOpen(true)}
-                className="min-h-[48px] rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center justify-center gap-2"
+                className="min-h-[48px] rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <Share2 className="w-4 h-4" />
                 {copy.downloadRecapBtn}
@@ -1794,7 +1784,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   setResumedNotice(false);
                   setStage('SETUP');
                 }}
-                className="min-h-[48px] rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center justify-center gap-2"
+                className="min-h-[48px] rounded-xl bg-gold text-ink font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
                 {copy.playAgainBtn}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -8,8 +8,9 @@ import {
   RefreshCw,
   Share2,
   X,
-} from 'lucide-react';
-import { AvatarMark, renderAvatarOnCanvas } from './AvatarMark';
+} from './icons';
+import { AvatarMark, preloadAvatars, renderAvatarOnCanvas } from './AvatarMark';
+import { BRAND_NAME } from '../shared/brand';
 import { PodiumIllustration } from './art/PodiumIllustration';
 import {
   buildWhatsAppChatHref,
@@ -159,41 +160,16 @@ function renderRecapCanvas({
   const isSwahili = normalizeLanguageMix(languageMix) === 'swahili';
 
   // Background
-  ctx.fillStyle = '#13110F';
+  ctx.fillStyle = '#0b5a41';
   ctx.fillRect(0, 0, 1080, 1920);
 
-  // Subtle geometric confetti shapes across top banner
-  const confetti = [
-    { x: 140, y: 120, r: 10, c: '#E09F3E' },
-    { x: 860, y: 110, r: 12, c: '#2D936C' },
-    { x: 960, y: 210, r: 9, c: '#F26419' },
-    { x: 760, y: 260, r: 8, c: '#1B9AAA' },
-    { x: 940, y: 340, r: 11, c: '#E09F3E' },
-  ];
-  confetti.forEach((dot) => {
-    ctx.beginPath();
-    ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
-    ctx.fillStyle = dot.c;
-    ctx.fill();
-  });
-
-  // Kitenge border accent bars top & bottom
-  ctx.fillStyle = '#E09F3E';
-  ctx.fillRect(64, 72, 952, 10);
-  ctx.fillStyle = '#2D936C';
-  ctx.fillRect(64, 84, 476, 6);
-  ctx.fillStyle = '#F26419';
-  ctx.fillRect(540, 84, 476, 6);
-  ctx.fillStyle = '#E09F3E';
-  ctx.fillRect(64, 1824, 952, 10);
-
   // Header
-  ctx.fillStyle = '#E09F3E';
-  ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('TOUCH GRASS · EAST AFRICAN GAME NIGHT', 64, 150);
+  ctx.fillStyle = '#ffc629';
+  ctx.font = '400 38px "Bowlby One", sans-serif';
+  ctx.fillText(BRAND_NAME, 64, 150);
 
-  ctx.fillStyle = '#F6F2EA';
-  ctx.font = '800 72px "Bricolage Grotesque", sans-serif';
+  ctx.fillStyle = '#fffdf7';
+  ctx.font = '400 72px "Bowlby One", sans-serif';
   ctx.fillText(
     mode === 'couples'
       ? isSwahili
@@ -206,16 +182,13 @@ function renderRecapCanvas({
     240
   );
 
-  ctx.fillStyle = '#A89F91';
-  ctx.font = '500 28px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#b3d1c0';
+  ctx.font = '500 28px "Archivo", sans-serif';
   ctx.fillText(`ROOM ${roomCode} · ${players.length} PLAYERS`, 64, 294);
 
   // Illustrated 1st / 2nd / 3rd Podium + Winner Avatar
-  ctx.fillStyle = '#1B1815';
+  ctx.fillStyle = '#14704f';
   ctx.fillRect(64, 330, 952, 316);
-  ctx.strokeStyle = 'rgba(224,159,62,0.45)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(64, 330, 952, 316);
 
   const p1 = sorted[0];
   const p2 = sorted[1];
@@ -224,45 +197,45 @@ function renderRecapCanvas({
   // 2nd place pedestal
   if (p2) {
     renderAvatarOnCanvas(ctx, p2.avatarId, 240, 424, 40);
-    ctx.fillStyle = '#F6F2EA';
-    ctx.font = '700 27px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#fffdf7';
+    ctx.font = '700 27px "Archivo", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(p2.name.slice(0, 12), 240, 492);
   }
-  ctx.fillStyle = '#1B9AAA';
-  ctx.fillRect(140, 514, 200, 108);
-  ctx.fillStyle = '#F6F2EA';
-  ctx.font = '800 42px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#1f5fc4';
+  ctx.fillRect(140, 514, 200, 132);
+  ctx.fillStyle = '#fffdf7';
+  ctx.font = '800 42px "Archivo", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('2', 240, 584);
 
   // 1st place pedestal + champion avatar
   if (p1) {
     renderAvatarOnCanvas(ctx, p1.avatarId, 540, 394, 52);
-    ctx.fillStyle = '#E09F3E';
-    ctx.font = '800 32px "Bricolage Grotesque", sans-serif';
+    ctx.fillStyle = '#ffc629';
+    ctx.font = '400 32px "Bowlby One", sans-serif';
     ctx.fillText(p1.name.slice(0, 14), 540, 470);
-    ctx.fillStyle = '#2D936C';
-    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#8df0ba';
+    ctx.font = '700 24px "Archivo", sans-serif';
     ctx.fillText(`${p1.score} ${isSwahili ? 'ALAMA' : 'PTS'}`, 540, 500);
   }
-  ctx.fillStyle = '#E09F3E';
+  ctx.fillStyle = '#ffc629';
   ctx.fillRect(420, 514, 240, 132);
-  ctx.fillStyle = '#13110F';
-  ctx.font = '800 50px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#15211b';
+  ctx.font = '800 50px "Archivo", sans-serif';
   ctx.fillText('1', 540, 594);
 
   // 3rd place pedestal
   if (p3) {
     renderAvatarOnCanvas(ctx, p3.avatarId, 840, 444, 36);
-    ctx.fillStyle = '#F6F2EA';
-    ctx.font = '700 25px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#fffdf7';
+    ctx.font = '700 25px "Archivo", sans-serif';
     ctx.fillText(p3.name.slice(0, 12), 840, 500);
   }
-  ctx.fillStyle = '#F26419';
-  ctx.fillRect(740, 540, 200, 82);
-  ctx.fillStyle = '#13110F';
-  ctx.font = '800 38px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ee6c1a';
+  ctx.fillRect(740, 540, 200, 106);
+  ctx.fillStyle = '#15211b';
+  ctx.font = '800 38px "Archivo", sans-serif';
   ctx.fillText('3', 840, 596);
 
   ctx.textAlign = 'left';
@@ -271,18 +244,15 @@ function renderRecapCanvas({
   const cleanQuote = quote.trim();
   let cursorY = 674;
   if (cleanQuote) {
-    ctx.fillStyle = '#201D1A';
+    ctx.fillStyle = '#14704f';
     ctx.fillRect(64, cursorY, 952, 152);
-    ctx.strokeStyle = 'rgba(45,147,108,0.5)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(64, cursorY, 952, 152);
 
-    ctx.fillStyle = '#2D936C';
-    ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#8df0ba';
+    ctx.font = '700 21px "Archivo", sans-serif';
     ctx.fillText(isSwahili ? 'KAULI YA MSHINDI' : 'WINNER QUOTE', 96, cursorY + 38);
 
-    ctx.fillStyle = '#F6F2EA';
-    ctx.font = 'italic 600 29px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#fffdf7';
+    ctx.font = 'italic 600 29px "Archivo", sans-serif';
     const quoteLines = wrapCanvasLines(ctx, `“${cleanQuote}”`, 884, 2);
     quoteLines.forEach((line, idx) => {
       ctx.fillText(line, 96, cursorY + 84 + idx * 40);
@@ -293,39 +263,39 @@ function renderRecapCanvas({
   // Awards
   earnedAwards.forEach((aw, i) => {
     const y = cursorY + i * 138;
-    ctx.fillStyle = '#201D1A';
+    ctx.fillStyle = '#14704f';
     ctx.fillRect(64, y, 952, 118);
-    ctx.fillStyle = '#A89F91';
-    ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#b3d1c0';
+    ctx.font = '600 22px "Archivo", sans-serif';
     ctx.fillText(aw.title.toUpperCase(), 100, y + 42);
-    ctx.fillStyle = '#F6F2EA';
-    ctx.font = '700 38px "Bricolage Grotesque", sans-serif';
+    ctx.fillStyle = '#fffdf7';
+    ctx.font = '400 38px "Bowlby One", sans-serif';
     ctx.fillText(aw.name, 100, y + 90);
-    ctx.fillStyle = '#E09F3E';
-    ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#ffc629';
+    ctx.font = '500 26px "Archivo", sans-serif';
     ctx.fillText(aw.detail, 540, y + 86);
   });
 
   // Top Leaderboard
   const standingsStartY = cursorY + earnedAwards.length * 138 + 38;
-  ctx.fillStyle = '#A89F91';
-  ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = '#b3d1c0';
+  ctx.font = '600 24px "Archivo", sans-serif';
   ctx.fillText(isSwahili ? 'MSIMAMO WA MWISHO' : 'FINAL STANDINGS', 64, standingsStartY);
 
   sorted.slice(0, 5).forEach((p, idx) => {
     const y = standingsStartY + 54 + idx * 78;
     if (y > 1720) return;
-    ctx.fillStyle = '#F6F2EA';
-    ctx.font = '600 34px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#fffdf7';
+    ctx.font = '600 34px "Archivo", sans-serif';
     ctx.fillText(`${ranks[idx]}. ${p.name}`, 64, y);
-    ctx.fillStyle = '#E09F3E';
-    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#ffc629';
+    ctx.font = '700 34px "Archivo", sans-serif';
     ctx.fillText(`${p.score} ${isSwahili ? 'alama' : 'pts'}`, 780, y);
   });
 
-  ctx.fillStyle = '#A89F91';
-  ctx.font = '500 25px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Play live on TV & phone browsers — Touch Grass', 64, 1775);
+  ctx.fillStyle = '#b3d1c0';
+  ctx.font = '500 25px "Archivo", sans-serif';
+  ctx.fillText(`Play it on any TV and phone: ${BRAND_NAME}`, 64, 1775);
 
   return canvas;
 }
@@ -362,6 +332,10 @@ export function RecapCardModal({
   const [copied, setCopied] = useState(false);
   const [sharingImage, setSharingImage] = useState(false);
   const [shareHint, setShareHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) void preloadAvatars(players.map((p) => p.avatarId));
+  }, [open, players]);
 
   if (!open) return null;
 
@@ -472,19 +446,19 @@ export function RecapCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Share Game Recap & Winner Quote"
     >
-      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-[#201d1a] border border-[#f6f2ea]/15 rounded-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f6f2ea]/10">
-          <h3 className="text-lg font-bold text-[#f6f2ea]">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-panel rounded-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-fg/10">
+          <h3 className="text-lg font-bold text-fg">
             {isSwahili ? 'Shiriki Matokeo WhatsApp' : 'Share Score Card & Quote'}
           </h3>
           <button
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#a89f91] hover:text-[#f6f2ea] hover:bg-[#2a2622] transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted hover:text-fg hover:bg-raised transition-colors"
             aria-label="Close recap"
           >
             <X className="w-5 h-5" />
@@ -495,9 +469,9 @@ export function RecapCardModal({
           <PodiumIllustration players={players} />
 
           {/* Score Summary Card Preview */}
-          <div className="bg-[#13110f] border border-[#e09f3e]/30 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between text-xs text-[#a89f91]">
-              <span>Touch Grass</span>
+          <div className="bg-ground border border-accent/30 rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>{BRAND_NAME}</span>
               <span className="font-mono-tabular">
                 {isSwahili ? `Chumba ${roomCode}` : `Room ${roomCode}`} · {players.length}{' '}
                 {isSwahili ? 'wachezaji' : 'players'}
@@ -508,16 +482,16 @@ export function RecapCardModal({
               <div className="flex items-center gap-3.5">
                 <AvatarMark avatarId={champion.avatarId} size={48} />
                 <div className="min-w-0">
-                  <p className="text-xs text-[#e09f3e] font-semibold">
+                  <p className="text-xs text-accent font-semibold">
                     {isSwahili ? 'Bingwa wa Meza' : 'Crowned Champion'}
                   </p>
-                  <p className="text-2xl font-bold font-display text-[#f6f2ea] truncate">
+                  <p className="text-2xl font-display text-fg truncate">
                     {championHeadline(
                       champions,
                       isSwahili ? 'ameshinda taji!' : 'takes the crown!'
                     )}
                   </p>
-                  <p className="text-sm font-mono-tabular text-[#2d936c] font-semibold">
+                  <p className="text-sm font-mono-tabular text-good font-semibold">
                     {champion.score.toLocaleString()} {isSwahili ? 'alama' : 'pts'}
                   </p>
                 </div>
@@ -525,18 +499,18 @@ export function RecapCardModal({
             )}
 
             {/* Hilarious Winner Quote Picker & Inline Editor */}
-            <div className="pt-3 border-t border-[#f6f2ea]/10 space-y-2.5">
+            <div className="pt-3 border-t border-fg/10 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#2d936c]">
+                <span className="text-xs font-semibold text-good">
                   {isSwahili ? 'Kauli ya Mshindi' : 'Winner Quote for the Group'}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={handleShuffleQuote}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[34px] px-2.5 rounded-lg bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <RefreshCw className="w-3 h-3 text-[#e09f3e]" />
+                    <RefreshCw className="w-3 h-3 text-accent" />
                     {isSwahili ? 'Nyingine' : 'Next Quote'}
                   </button>
                   <button
@@ -547,16 +521,16 @@ export function RecapCardModal({
                       }
                       setEditingQuote((e) => !e);
                     }}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-[34px] px-2.5 rounded-lg bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
                   >
                     {editingQuote ? (
                       <>
-                        <Check className="w-3 h-3 text-[#2d936c]" />
+                        <Check className="w-3 h-3 text-good" />
                         {isSwahili ? 'Sawa' : 'Done'}
                       </>
                     ) : (
                       <>
-                        <Pencil className="w-3 h-3 text-[#e09f3e]" />
+                        <Pencil className="w-3 h-3 text-accent" />
                         {isSwahili ? 'Hariri' : 'Edit'}
                       </>
                     )}
@@ -575,26 +549,25 @@ export function RecapCardModal({
                       ? 'Andika utani wa mshindi hapa...'
                       : 'Write your own hilarious winner quote...'
                   }
-                  className="w-full p-2.5 rounded-lg bg-[#201d1a] border border-[#e09f3e]/50 text-sm text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                  className="w-full p-2.5 rounded-lg bg-panel text-sm text-fg focus:outline-none focus:border-accent"
                 />
               ) : (
-                <p className="text-sm italic text-[#f6f2ea] leading-relaxed">
+                <p className="text-sm italic text-fg leading-relaxed">
                   “{activeQuote}”
                 </p>
               )}
             </div>
 
-            <div className="kanga-divider" />
 
             {/* Compact Standings Preview */}
             <div className="space-y-1.5 text-sm">
               {sorted.slice(0, 4).map((p, idx) => (
                 <div key={p.id} className="flex items-center justify-between gap-2">
-                  <span className="text-[#f6f2ea] truncate">
-                    <span className="font-mono-tabular text-[#e09f3e] mr-2">#{ranks[idx]}</span>
+                  <span className="text-fg truncate">
+                    <span className="font-mono-tabular text-accent mr-2">#{ranks[idx]}</span>
                     {p.name}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-[#a89f91] shrink-0">
+                  <span className="font-mono-tabular font-semibold text-muted shrink-0">
                     {p.score.toLocaleString()} {isSwahili ? 'alama' : 'pts'}
                   </span>
                 </div>
@@ -602,11 +575,11 @@ export function RecapCardModal({
             </div>
 
             {earnedAwards.length > 0 && (
-              <div className="pt-2 border-t border-[#f6f2ea]/10 grid grid-cols-1 gap-1.5 text-xs">
+              <div className="pt-2 border-t border-fg/10 grid grid-cols-1 gap-1.5 text-xs">
                 {earnedAwards.map((aw) => (
                   <div key={aw.key} className="flex items-center justify-between gap-2">
-                    <span className="text-[#a89f91]">{aw.title}</span>
-                    <span className="font-semibold text-[#f6f2ea] truncate">{aw.name}</span>
+                    <span className="text-muted">{aw.title}</span>
+                    <span className="font-semibold text-fg truncate">{aw.name}</span>
                   </div>
                 ))}
               </div>
@@ -619,7 +592,7 @@ export function RecapCardModal({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#2d936c] text-[#f6f2ea] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#36a87d] transition-colors whitespace-nowrap"
+              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center justify-center gap-2 hover:bg-leaf-hi transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
               {isSwahili ? 'Tuma kwa Kundi la WhatsApp' : 'Send Score & Quote to WhatsApp'}
@@ -630,7 +603,7 @@ export function RecapCardModal({
                 type="button"
                 onClick={handleShareImageCard}
                 disabled={sharingImage}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#ebb156] transition-colors whitespace-nowrap disabled:opacity-60"
+                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-gold text-ink font-semibold text-sm flex items-center justify-center gap-2 hover:bg-gold-hi transition-colors whitespace-nowrap disabled:opacity-60"
               >
                 <Share2 className="w-4 h-4 shrink-0" />
                 {sharingImage
@@ -647,16 +620,16 @@ export function RecapCardModal({
               <button
                 type="button"
                 onClick={handleCopySummary}
-                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 {copied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#2d936c]" />
+                    <Check className="w-3.5 h-3.5 text-good" />
                     {isSwahili ? 'Imenakiliwa!' : 'Copied!'}
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#e09f3e]" />
+                    <Copy className="w-3.5 h-3.5 text-accent" />
                     {isSwahili ? 'Nakili Ujumbe' : 'Copy Summary'}
                   </>
                 )}
@@ -665,14 +638,14 @@ export function RecapCardModal({
               <button
                 type="button"
                 onClick={handleDownloadPng}
-                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#e09f3e]" />
+                <Download className="w-3.5 h-3.5 text-accent" />
                 {isSwahili ? 'Pakua Picha PNG' : 'Save Card PNG'}
               </button>
             </div>
 
-            {shareHint && <p className="text-xs text-[#e09f3e] text-center">{shareHint}</p>}
+            {shareHint && <p className="text-xs text-accent text-center">{shareHint}</p>}
           </div>
         </div>
       </div>
