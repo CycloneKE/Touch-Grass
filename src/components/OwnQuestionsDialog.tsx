@@ -27,7 +27,8 @@ export function OwnQuestionsDialog({ linkId, value, onChange, onClose }: OwnQues
       aria-modal="true"
       aria-label="Your own questions"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
+        // Not while writing here: one stray key would throw the questions away.
+        if (e.key === 'Escape' && !writingHere) onClose();
       }}
       className="fixed inset-0 z-50 overflow-y-auto mood-curtain tv-safe-zone"
     >
