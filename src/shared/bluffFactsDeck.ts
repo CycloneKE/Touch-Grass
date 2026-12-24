@@ -1,5 +1,5 @@
 import type { PromptItem } from './types';
-import { NEEDS_SOURCE, WEB_CHECKED, question } from './questionBuilder';
+import { WEB_CHECKED, question } from './questionBuilder';
 
 /**
  * True Kenyan stories that sound made up. With three or more players everyone writes a fake
@@ -76,23 +76,23 @@ export const BLUFF_FACTS_DECK: PromptItem[] = [
   }),
   question({
     id: 'bf-8', format: 'bluff_facts', tier: 'kati',
-    en: 'Some Kenyan farmers stop elephants raiding their crops with fences made of what?',
-    sw: 'Baadhi ya wakulima Kenya huzuia tembo kuvamia mashamba kwa ua wa nini?',
-    options: ['Beehives', 'Old CDs', 'Chilli peppers', 'Cow bells'],
-    swOptions: ['Mizinga ya nyuki', 'CD kuukuu', 'Pilipili', 'Kengele za ng\'ombe'],
-    note: 'Elephants run from bees, and the farmer gets honey to sell.',
-    swNote: 'Tembo hukimbia nyuki, na mkulima hupata asali ya kuuza.',
-    check: NEEDS_SOURCE,
+    en: 'Some Kenyan farmers keep elephants out with a fence that also earns them money. What hangs on it?',
+    sw: 'Baadhi ya wakulima Kenya huzuia tembo kwa ua ambao pia huwaletea pesa. Ua huo umening\'inizwa nini?',
+    options: ['Beehives', 'Chicken coops', 'Flower pots', 'Billboards'],
+    swOptions: ['Mizinga ya nyuki', 'Vibanda vya kuku', 'Vyungu vya maua', 'Mabango ya matangazo'],
+    note: 'Elephants avoid bees, and the farmer sells the honey. Near Tsavo, these fences kept out about three in four elephants.',
+    swNote: 'Tembo huepuka nyuki, na mkulima huuza asali. Karibu na Tsavo, ua huu ulizuia takriban tembo watatu kati ya wanne.',
+    check: `${WEB_CHECKED} Source: https://www.ox.ac.uk/news/2024-10-30-new-study-confirms-beehive-fences-are-highly-effective-reducing-human-elephant`,
   }),
   question({
     id: 'bf-9', format: 'bluff_facts', tier: 'rahisi',
-    en: 'Kiswahili has the word "kiplefti". What is it?',
-    sw: 'Neno "kiplefti" maana yake ni nini?',
+    en: 'Kiswahili has the word "kipilefti". What is it?',
+    sw: 'Neno "kipilefti" maana yake ni nini?',
     options: ['A roundabout', 'A left-handed person', 'A bus lane', 'A bad driver'],
     swOptions: ['Mzunguko wa barabara', 'Mtu wa shoto', 'Njia ya mabasi', 'Dereva mbaya'],
     note: 'It comes from the English road sign "Keep left".',
     swNote: 'Limetokana na ishara ya Kiingereza "Keep left".',
-    check: NEEDS_SOURCE,
+    check: `${WEB_CHECKED} Source: https://en.wiktionary.org/wiki/kipilefti`,
   }),
   question({
     id: 'bf-10', format: 'bluff_facts', tier: 'kati',
@@ -102,7 +102,7 @@ export const BLUFF_FACTS_DECK: PromptItem[] = [
     swOptions: ['Kula chumvi', 'Kuzaa', 'Kukimbia nyuki', 'Kuzika mifupa'],
     note: 'They dig salty rock off the walls of Kitum Cave with their tusks.',
     swNote: 'Huchimba mwamba wenye chumvi kwenye kuta za pango la Kitum kwa pembe zao.',
-    check: NEEDS_SOURCE,
+    check: `${WEB_CHECKED} Source: https://en.wikipedia.org/wiki/Kitum_Cave`,
   }),
   question({
     id: 'bf-11', format: 'bluff_facts', tier: 'ngumu',
