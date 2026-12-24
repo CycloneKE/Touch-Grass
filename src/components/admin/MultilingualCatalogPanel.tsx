@@ -64,6 +64,7 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'una_uhakika',
   'music_history',
   'roots',
+  'made_in_africa',
   'think_twice',
   'bluff_facts',
   'pub_nostalgia',

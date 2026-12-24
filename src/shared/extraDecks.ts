@@ -2,6 +2,7 @@ import type { PromptItem } from './types';
 import { BLUFF_FACTS_DECK } from './bluffFactsDeck';
 import { DEEP_CUTS_DECK } from './deepCutsDeck';
 import { HARD_DECK } from './hardDeck';
+import { MADE_IN_AFRICA_DECK } from './madeInAfricaDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
 import { ROOTS_DECK } from './rootsDeck';
 import { THINKING_DECK } from './thinkingDeck';
@@ -13,5 +14,6 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...THINKING_DECK,
   ...BLUFF_FACTS_DECK,
   ...ROOTS_DECK,
+  ...MADE_IN_AFRICA_DECK,
   ...DEEP_CUTS_DECK,
 ];

@@ -37,6 +37,7 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | --- | --- | --- |
 | Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, from taarab and mugithi to benga and genge. |
 | Where We Come From | `src/shared/rootsDeck.ts` | How the languages, communities and names of East Africa began. Origin stories are told as tradition, not as proven history. |
+| Made in Africa | `src/shared/madeInAfricaDeck.ts` | The companies behind Kenyan, East African and other African brands: where they come from, who started them and what the name means. Old adverts and billboards are not in this round. |
 | East African stories | `src/shared/deepCutsDeck.ts` | True stories spread over the other rounds and tagged funny, surprising, moving or proud. Games of five rounds or more include one that is moving or proud and one that is funny. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |

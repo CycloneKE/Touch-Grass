@@ -46,6 +46,7 @@ const PACK_COUNTS: Record<PackId, number> = {
   icebreakers_squad: getPackItemCount('icebreakers_squad'),
   music_history: getPackItemCount('music_history'),
   roots: getPackItemCount('roots'),
+  made_in_africa: getPackItemCount('made_in_africa'),
   big_brain: getPackItemCount('big_brain'),
   bluff_night: getPackItemCount('bluff_night'),
 };
