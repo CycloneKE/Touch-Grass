@@ -49,6 +49,12 @@ import {
 interface LandingHubProps {
   initialJoinCode?: string;
   onHostCreated: (code: string, hostSecret: string) => void;
+  /** The event setup screen, where hosting starts. */
+  onOpenEvents: (settings: {
+    languageMix: LanguageMix;
+    musicTheme: MusicThemeFilter;
+    musicEra: MusicEraFilter;
+  }) => void;
   onJoinRoom: (code: string) => void;
   onOpenLocalPlay: (config: {
     mode: PlayMode;
@@ -73,6 +79,7 @@ interface LandingHubProps {
 export function LandingHub({
   initialJoinCode = '',
   onHostCreated,
+  onOpenEvents,
   onJoinRoom,
   onOpenLocalPlay,
   onOpenDailyChallenge,
@@ -168,6 +175,8 @@ export function LandingHub({
       setOccasion('icebreaker');
     }
   };
+
+  const handleHost = () => onOpenEvents({ languageMix, musicTheme, musicEra });
 
   const handleCreateRoom = async () => {
     setCreatingRoom(true);
@@ -336,11 +345,10 @@ export function LandingHub({
             )}
           </button>
           <button
-            onClick={handleCreateRoom}
-            disabled={creatingRoom}
+            onClick={handleHost}
             className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gold text-ink text-sm font-semibold hover:bg-gold-hi transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
           >
-            {creatingRoom ? 'Opening Room...' : 'Host on TV'}
+            Host on TV
           </button>
         </div>
       </header>
@@ -359,12 +367,11 @@ export function LandingHub({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 data-tv-primary
-                onClick={handleCreateRoom}
-                disabled={creatingRoom}
+                onClick={handleHost}
                 className="min-h-[56px] px-7 rounded-xl bg-gold text-ink font-bold text-lg flex items-center gap-2.5 hover:bg-gold-hi transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
               >
                 <Tv className="w-5 h-5" />
-                {creatingRoom ? 'Creating room...' : 'Host on this screen'}
+                Host on this screen
               </button>
               <button
                 onClick={() =>
@@ -385,11 +392,6 @@ export function LandingHub({
                 Pass one phone
               </button>
             </div>
-            {hostError && (
-              <p role="alert" className="p-3 rounded-xl bg-panel text-sm font-semibold max-w-xl">
-                {hostError}
-              </p>
-            )}
           </div>
 
           <div className="lg:col-span-5 relative mt-8 lg:mt-0">

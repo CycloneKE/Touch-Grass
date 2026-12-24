@@ -20,6 +20,7 @@ import {
   PASS_LABELS,
   type HostAccount,
 } from './src/server/hostAccounts.ts';
+import { normalizeSavedEvent } from './src/shared/events.ts';
 import {
   callbackTokenMatches,
   DarajaClient,
@@ -346,6 +347,45 @@ async function bootstrap() {
     res.json(hostSummary(await getHostAccount(req), getClientIp(req)));
   });
 
+  // ---- Saved events -------------------------------------------------------
+  // Only offered when the database is connected. Without it an account's events would be lost
+  // at the next restart, so the browser keeps them on the device instead.
+  async function eventsAccount(req: Request, res: Response): Promise<HostAccount | null> {
+    const account = await getHostAccount(req);
+    if (!account) res.status(401).json({ error: 'Sign in to keep events with your account.' });
+    else if (!engine.getPersistenceStatus().connected) {
+      res.status(503).json({ error: 'Accounts cannot store events right now.' });
+    } else return account;
+    return null;
+  }
+
+  app.get('/api/host/events', async (req, res) => {
+    const account = await eventsAccount(req, res);
+    if (account) res.json({ events: hostAccounts.listEvents(account.id) });
+  });
+
+  app.post('/api/host/events', async (req, res) => {
+    const account = await eventsAccount(req, res);
+    if (!account) return;
+    const event = normalizeSavedEvent(req.body);
+    if (!event) {
+      res.status(400).json({ error: 'That event needs a name and at least one category.' });
+      return;
+    }
+    if (!hostAccounts.saveEvent(account.id, event)) {
+      res.status(409).json({ error: 'Too many saved events. Delete one first.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/host/events/:id', async (req, res) => {
+    const account = await eventsAccount(req, res);
+    if (!account) return;
+    hostAccounts.deleteEvent(account.id, req.params.id);
+    res.json({ ok: true });
+  });
+
   // ---- M-Pesa passes ----------------------------------------------------
   const payStartLimiter = new DailyDeviceRateLimiter(10, 15);
 
@@ -444,7 +484,7 @@ async function bootstrap() {
   });
 
   app.post('/api/rooms', (req, res) => {
-    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, totalRounds } =
+    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds } =
       req.body ?? {};
     const room = engine.createRoom({
       mode,
@@ -455,6 +495,8 @@ async function bootstrap() {
       musicTheme,
       musicEra,
       packId,
+      formats,
+      eventName,
       totalRounds,
     });
     res.status(201).json(room);
@@ -1002,7 +1044,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|duel|brackets|reference|tile-reveal|(?:host|play|join)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|events|duel|brackets|reference|tile-reveal|(?:host|play|join)\/[^/]+)\/?$/;
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
       res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));

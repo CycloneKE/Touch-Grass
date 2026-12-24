@@ -54,6 +54,9 @@ import {
   scoreBarPercent,
 } from '../lib/tvControls';
 import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
+import { useTvTextSize } from '../lib/useTvTextSize';
+import { CategoryDialog } from '../components/CategoryDialog';
+import { getCuratedPackMeta } from '../shared/curatedPacks';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { picturesForFormat, preloadPictures } from '../lib/imagePreload';
 
@@ -296,6 +299,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   // Content safety: 18+ age gate & question report dialog
   const [ageGateOpen, setAgeGateOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [reportedQuestionIds, setReportedQuestionIds] = useState<Record<string, boolean>>({});
 
   const prevPlayerCount = useRef(0);
@@ -410,18 +414,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     }
   };
 
-  // Scale the whole screen to the display. Everything on this page is sized in
-  // rem, so changing the root font size makes text, spacing and widths grow
-  // together on a TV and shrink back to normal on a laptop. The height limb of
-  // the formula stops it growing past what fits on a short window.
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.fontSize;
-    root.style.fontSize = 'clamp(16px, min(1.15vw, 2.05vh), 44px)';
-    return () => {
-      root.style.fontSize = previous;
-    };
-  }, []);
+  useTvTextSize();
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -434,7 +427,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const currentPhase = roomState?.phase ?? null;
   const playerCount = roomState?.players.length ?? 0;
   const roundIndex = roomState?.roundIndex ?? 0;
-  const modalOpen = ageGateOpen || reportOpen || recapOpen;
+  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen;
 
   // Exit takes two presses, so a slip on the remote cannot end the game.
   const [exitArmed, setExitArmed] = useState(false);
@@ -691,6 +684,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         </div>
       )}
 
+      {categoriesOpen && roomState.phase === 'LOBBY' && (
+        <CategoryDialog
+          initial={roomState.formats ?? getCuratedPackMeta(roomState.packId).formats}
+          totalRounds={roomState.totalRounds}
+          languageMix={roomState.languageMix}
+          onSave={(formats) => {
+            sendMessage({ type: 'host:update_config', hostSecret, formats });
+            setCategoriesOpen(false);
+          }}
+          onClose={() => setCategoriesOpen(false)}
+        />
+      )}
       {buyPassOpen && passOptions && (
         <BuyPassModal
           options={passOptions}
@@ -913,6 +918,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             <div className="flex items-center justify-between gap-4">
               <p className="text-base text-muted">
+                {roomState.eventName ? `${roomState.eventName} · ` : ''}
                 {roomState.totalRounds} rounds
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
@@ -935,6 +941,24 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Categories</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold">
+                    {roomState.formats
+                      ? `${roomState.formats.length} chosen`
+                      : getCuratedPackMeta(roomState.packId).titleEn}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCategoriesOpen(true)}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg"
+                  >
+                    Change categories
+                  </button>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">
