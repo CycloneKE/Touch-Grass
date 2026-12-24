@@ -18,6 +18,7 @@ export type PackId =
   | 'county_clash_47'
   | 'icebreakers_squad'
   | 'music_history'
+  | 'roots'
   | 'big_brain'
   | 'bluff_night';
 
@@ -73,6 +74,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'county_clash',
       'una_uhakika',
       'music_history',
+      'roots',
       'think_twice',
       'bluff_facts',
       'pub_nostalgia',
@@ -129,6 +131,22 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     formats: ['music_history'],
     isFeatured: true,
     approxSizeKb: 24,
+  },
+  {
+    id: 'roots',
+    slug: 'where-we-come-from',
+    titleEn: 'Where We Come From',
+    titleSw: 'Asili Yetu',
+    titleSheng: 'Tulitoka Wapi',
+    taglineEn: 'How the languages, communities and names of East Africa began.',
+    taglineSw: 'Chanzo cha lugha, jamii na majina ya Afrika Mashariki.',
+    taglineSheng: 'Unajua tulitoka wapi? Lugha, majina na story za kitambo.',
+    primaryLocale: 'en',
+    accentHex: '#34d399',
+    iconKey: 'book_open',
+    formats: ['roots'],
+    isFeatured: true,
+    approxSizeKb: 40,
   },
   {
     id: 'bluff_night',
@@ -321,6 +339,8 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts.filter((item) => item.format === 'icebreaker');
     case 'music_history':
       return allPrompts.filter((item) => item.format === 'music_history');
+    case 'roots':
+      return allPrompts.filter((item) => item.format === 'roots');
     case 'big_brain':
       return allPrompts.filter((item) => item.format === 'think_twice');
     case 'bluff_night':

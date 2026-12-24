@@ -95,7 +95,18 @@ console.log('\n3. Mixed games climb');
   ok(avg(decks.flatMap((d) => d.slice(-2))) > avg(decks.flatMap((d) => d.slice(0, 2))) + 0.5, 'the last two questions are clearly harder than the first two');
 }
 
-console.log('\n4. A bad setting falls back safely');
+console.log('\n4. A game moves through moods');
+{
+  const decks = deal('mixed', 'lit', 200);
+  ok(decks.every((d) => d.some((q) => q.mood === 'moving' || q.mood === 'proud')), 'every game has a moving or proud question');
+  ok(decks.every((d) => d.some((q) => q.mood === 'funny')), 'every game has a funny question');
+  const moods = new Set(EXTRA_DECKS.filter((q) => q.format === 'roots').map((q) => q.tier));
+  ok(moods.size === 3, 'Where We Come From has easy, medium and hard questions');
+  const roots = decks.filter((d) => d.some((q) => q.format === 'roots')).length;
+  ok(roots > 40, `Where We Come From turns up in ordinary games (${roots} of 200)`);
+}
+
+console.log('\n5. A bad setting falls back safely');
 ok(normalizeDifficulty('hard') === 'hard' && normalizeDifficulty('impossible') === 'mixed' && normalizeDifficulty(undefined) === 'mixed', 'unknown values become Mixed');
 
 {

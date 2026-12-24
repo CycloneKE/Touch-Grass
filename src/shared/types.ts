@@ -38,6 +38,7 @@ export type RoundFormat =
   | 'county_clash'
   | 'una_uhakika'
   | 'music_history'
+  | 'roots'
   | 'think_twice'
   | 'bluff_facts'
   | 'pub_nostalgia'
@@ -174,6 +175,9 @@ export interface ContributorProfile {
   updatedAt: number;
 }
 
+/** How a question should land. The dealer uses it so that a game does not stay on one note. */
+export type QuestionMood = 'funny' | 'surprising' | 'moving' | 'proud';
+
 export interface PromptItem {
   id: string;
   format: RoundFormat;
@@ -201,6 +205,7 @@ export interface PromptItem {
   reviewerNote?: string;
   /** 1 (Hardcore) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
   easinessScore?: 1 | 2 | 3 | 4 | 5;
+  mood?: QuestionMood;
   category?: string;
   countyName?: string;
   nostalgiaArtId?: string;
@@ -460,6 +465,12 @@ export const FORMAT_META: Record<
     labelSw: 'Historia ya Muziki',
     tagline: 'Coast to lakeside, taarab to genge: the stories behind the songs',
     shortTag: 'Music history',
+  },
+  roots: {
+    label: 'Where We Come From',
+    labelSw: 'Asili Yetu',
+    tagline: 'How the languages, communities and names of East Africa began',
+    shortTag: 'Roots',
   },
   think_twice: {
     label: 'Work It Out',

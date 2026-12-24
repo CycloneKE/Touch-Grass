@@ -25,10 +25,12 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | Round | File | What it is |
 | --- | --- | --- |
 | Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, from taarab and mugithi to benga and genge. |
+| Where We Come From | `src/shared/rootsDeck.ts` | How the languages, communities and names of East Africa began. Origin stories are told as tradition, not as proven history. |
+| East African stories | `src/shared/deepCutsDeck.ts` | True stories spread over the other rounds and tagged funny, surprising, moving or proud. Games of five rounds or more include one that is moving or proud and one that is funny. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
 
-Each has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
+Every round above except the East African stories has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
 ## Run locally
 
