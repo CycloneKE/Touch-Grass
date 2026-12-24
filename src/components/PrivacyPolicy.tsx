@@ -1,20 +1,10 @@
 import type { ReactNode } from 'react';
 import { ShieldCheck } from './icons';
 
-/**
- * Who runs the game and where to write about personal information. Both must be filled in
- * before this page is published: until then it shows a clearly marked gap.
- */
+/** Full name of who runs the game. Fill in before publishing: the page shows a marked gap until then. */
 const OPERATOR_NAME = '';
-const PRIVACY_CONTACT = '';
-
-function ToFill({ value, gap }: { value: string; gap: string }) {
-  return value ? (
-    <strong className="text-fg">{value}</strong>
-  ) : (
-    <mark className="bg-gold text-ink px-1 rounded">[{gap}]</mark>
-  );
-}
+/** Public: where people write about their personal information. */
+const PRIVACY_CONTACT = 'touchgrass@gmail.com';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -52,8 +42,12 @@ export function PrivacyPolicy() {
       <div className="p-6 rounded-2xl bg-panel space-y-7 text-sm text-muted leading-relaxed">
         <Section title="1. The short version">
           <p>
-            Touch Grass is run by <ToFill value={OPERATOR_NAME} gap="name of the person or company to be added" />.
-            You can join a game with only a nickname. We save more about you only if you post to the
+            Touch Grass is run by {OPERATOR_NAME ? (
+              <Term>{OPERATOR_NAME}</Term>
+            ) : (
+              <mark className="bg-gold text-ink px-1 rounded">[full name to be added]</mark>
+            )}
+            . You can join a game with only a nickname. We save more about you only if you post to the
             daily leaderboard, sign in, send us a riddle or buy a pass. We show no adverts and use no
             advertising or visitor-tracking tools.
           </p>
@@ -63,8 +57,14 @@ export function PrivacyPolicy() {
           <p>
             Your nickname, animal, answers, bluffs and score are shown to the people in your game.
             They are held in the server&rsquo;s memory, not in our database, and are cleared after the
-            room has been quiet for about 45 minutes. In pass-the-phone games and the pub cup, the
-            names you type stay on that device.
+            room has been quiet for about 45 minutes. In pass-the-phone games, the names you
+            type stay on that device. So do pub cup team names, unless the moderator connects a phone:
+            then our server passes the names, scores and questions to that phone without saving them.
+          </p>
+          <p>
+            To learn which questions are hard, we save totals for each question, such as how many
+            people answered it and how many were right. These totals do not say who played, or which
+            room or device was used.
           </p>
         </Section>
 
@@ -155,7 +155,8 @@ export function PrivacyPolicy() {
         <Section title="9. What stays on your device">
           <p>
             Your browser remembers things such as your nickname and animal, daily streak, recent
-            results, saved friend codes, saved events, sound settings, whether you confirmed that
+            results, saved friend codes, saved events, the questions shown lately,
+            sound settings, whether you confirmed that
             everyone is 18 or over, and random numbers that recognise your device. Signing in also
             uses cookies or similar storage to keep you signed in. You can erase all of this by
             clearing this site&rsquo;s data in your browser. That does not remove anything saved in
@@ -213,7 +214,14 @@ export function PrivacyPolicy() {
             or misleading. You can also ask us to take down your leaderboard entry, account or riddle.
           </p>
           <p>
-            Write to <ToFill value={PRIVACY_CONTACT} gap="contact address to be added" />. For a
+            Write to{' '}
+            <a
+              href={`mailto:${PRIVACY_CONTACT}`}
+              className="text-accent font-semibold hover:underline"
+            >
+              {PRIVACY_CONTACT}
+            </a>
+            . For a
             leaderboard entry, include your friend code so that we can find the right one.
           </p>
           <p>
