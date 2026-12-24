@@ -21,6 +21,7 @@ export const ROUND_HUES: Record<RoundFormat, string> = {
   pub_nostalgia: '#6aa5ff',
   una_uhakika: '#a78bfa',
   music_history: '#38bdf8',
+  roots: '#34d399',
   think_twice: '#facc15',
   bluff_facts: '#fb7185',
   icebreaker: '#ff7a9a',
@@ -37,6 +38,7 @@ const FORMAT_ALT_TEXT: Record<RoundFormat, string> = {
   pub_nostalgia: 'Throwback TV icon: an old television with antennae',
   una_uhakika: 'Are You Sure icon: a question mark',
   music_history: 'Kenyan Music History icon: a vinyl record',
+  roots: 'Where We Come From icon: a tree with deep roots',
   think_twice: 'Work It Out icon: a light bulb',
   bluff_facts: 'Fool Your Friends icon: a mask',
   icebreaker: 'Icebreakers icon: a heart with a sparkle',
@@ -134,6 +136,13 @@ export function RoundFormatIllustration({ format, className = '' }: FormatIllust
           <circle cx="32" cy="32" r="21" stroke={INK} strokeOpacity=".45" strokeWidth="2" fill="none"/>
           <circle cx="32" cy="32" r="15" stroke={INK} strokeOpacity=".45" strokeWidth="2" fill="none"/>
           <circle cx="32" cy="32" r="9" fill={CREAM}/><circle cx="32" cy="32" r="2.5" fill={INK}/>
+        </>
+      )}
+      {format === 'roots' && (
+        <>
+          <path d="M8 26 C8 12 20 4 32 4 C44 4 56 12 56 26 C56 32 48 34 32 34 C16 34 8 32 8 26 Z" fill={hue}/>
+          <path d="M32 26 V44 M32 30 L22 22 M32 32 L42 22" stroke={INK} strokeWidth="4" strokeLinecap="round" fill="none"/>
+          <path d="M32 40 V60 M32 42 C28 50 18 50 12 58 M32 42 C36 50 46 50 52 58" stroke={CREAM} strokeWidth="4" strokeLinecap="round" fill="none"/>
         </>
       )}
       {format === 'think_twice' && (

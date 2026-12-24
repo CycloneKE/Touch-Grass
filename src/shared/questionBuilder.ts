@@ -1,4 +1,4 @@
-import type { DifficultyTier, OccasionType, PlayMode, PromptItem, RoundFormat, TwistKind } from './types';
+import type { DifficultyTier, OccasionType, PlayMode, PromptItem, QuestionMood, RoundFormat, TwistKind } from './types';
 
 /** Short form for writing bilingual questions. The right answer always comes first. */
 const MODES: PlayMode[] = ['couples', 'squad', 'big_room'];
@@ -19,6 +19,7 @@ export interface QuestionInput {
   swNote: string;
   check: string;
   category?: string;
+  mood?: QuestionMood;
   twistKind?: TwistKind;
   /** Closest-guess questions only. */
   value?: number;
@@ -46,6 +47,7 @@ export function question(q: QuestionInput): PromptItem {
     culturalNote: q.note,
     swahiliCulturalNote: q.swNote,
     category: q.category,
+    mood: q.mood,
     twistKind: q.twistKind ?? (q.format === 'una_uhakika' ? 'trap' : undefined),
     numericAnswer: q.value,
     unit: q.unit,
