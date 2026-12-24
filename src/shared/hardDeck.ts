@@ -76,7 +76,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Mexico', 'Kenya', 'Marekani', 'Uingereza'],
     note: 'Her father was teaching in Mexico City. That is where the name Lupita comes from.',
     swNote: 'Baba yake alikuwa akifundisha Mexico City. Ndiko jina Lupita lilikotoka.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Lupita_Nyong%27o',
   }),
   hard({
     id: 'hq-trap-8', format: 'una_uhakika',
@@ -86,7 +86,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Shoka', 'Mkuki', 'Ngao', 'Tawi'],
     note: 'You have carried it in your pocket for years. The lions hold the spears; the cockerel has an axe.',
     swNote: 'Umeibeba mfukoni kwa miaka. Simba wameshika mikuki; jogoo ameshika shoka.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Coat_of_arms_of_Kenya',
   }),
   hard({
     id: 'hq-guess-1', format: 'una_uhakika', twistKind: 'closest_guess', value: 1966, unit: 'year', scale: 30,
@@ -95,7 +95,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['1966', '1964', '1968', '1971'],
     note: 'Until then Kenya, Uganda and Tanzania shared the East African shilling.',
     swNote: 'Kabla ya hapo Kenya, Uganda na Tanzania zilitumia shilingi moja ya Afrika Mashariki.',
-    check: TODO,
+    check: 'Web-checked December 2026: centralbank.go.ke/?p=13680',
   }),
   hard({
     id: 'hq-guess-2', format: 'una_uhakika', twistKind: 'closest_guess', value: 1987, unit: 'year', scale: 30,
@@ -104,7 +104,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['1987', '1983', '1989', '1991'],
     note: 'The Kasarani stadium was built for those Games.',
     swNote: 'Uwanja wa Kasarani ulijengwa kwa ajili ya michezo hiyo.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/1987_All-Africa_Games',
   }),
   hard({
     id: 'hq-guess-3', format: 'una_uhakika', twistKind: 'closest_guess', value: 117, unit: 'sq km',
@@ -113,7 +113,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['117 sq km', '96 sq km', '142 sq km', '180 sq km'],
     note: 'That is about one sixth of the whole of Nairobi County.',
     swNote: 'Hiyo ni takriban moja kwa sita ya Kaunti nzima ya Nairobi.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Nairobi_National_Park',
   }),
 
   // Back to School
@@ -163,7 +163,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Anatomia ya mifugo', 'Usimamizi wa misitu', 'Sayansi ya mimea', 'Sheria ya mazingira'],
     note: 'She studied animals first. The Green Belt Movement came in 1977.',
     swNote: 'Alisomea wanyama kwanza. Green Belt Movement ilianza mwaka 1977.',
-    check: TODO,
+    check: 'Web-checked December 2026: nobelprize.org/prizes/peace/2004/maathai/biographical',
   }),
   hard({
     id: 'hq-sch-6', format: 'kcpe_revenge',
@@ -172,7 +172,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Devil on the Cross', 'Petals of Blood', 'A Grain of Wheat', 'The River Between'],
     note: 'He wrote it at Kamiti in 1978, in Gikuyu. Its first title was Caitaani Mutharaba-ini.',
     swNote: 'Aliiandika Kamiti mwaka 1978 kwa Kikuyu, kwa jina Caitaani Mutharaba-ini.',
-    check: TODO,
+    check: 'Web-checked December 2026: nybooks.com/online/2017/04/12/kenya-in-another-tongue-ngugi-wa-thiongo/',
   }),
   hard({
     id: 'hq-sch-7', format: 'kcpe_revenge',
@@ -186,13 +186,13 @@ export const HARD_QUESTIONS: PromptItem[] = [
   }),
   hard({
     id: 'hq-sch-8', format: 'kcpe_revenge',
-    en: 'Kiswahili borrowed the word "meza" from which language?',
-    sw: 'Kiswahili kiliazima neno "meza" kutoka lugha gani?',
+    en: 'Kiswahili borrowed the word "gereza" (prison) from which language?',
+    sw: 'Kiswahili kiliazima neno "gereza" kutoka lugha gani?',
     options: ['Portuguese', 'Arabic', 'Hindi', 'German'],
     swOptions: ['Kireno', 'Kiarabu', 'Kihindi', 'Kijerumani'],
-    note: 'In Portuguese a table is "mesa". Two centuries at the coast left some words behind.',
-    swNote: 'Kwa Kireno meza ni "mesa". Wareno waliacha maneno kadhaa Pwani.',
-    check: TODO,
+    note: 'In Portuguese "igreja" is a church. The word stuck to the Portuguese fort at the coast, and later to prisons. "Leso" is another Portuguese word.',
+    swNote: 'Kwa Kireno "igreja" ni kanisa. Neno hilo lilihusishwa na ngome ya Wareno Pwani, kisha na jela. "Leso" pia ni neno la Kireno.',
+    check: 'Web-checked December 2026: wold.clld.org/vocabulary/1',
   }),
   hard({
     id: 'hq-sch-9', format: 'kcpe_revenge',
@@ -202,7 +202,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Kifungu cha 2A', 'Kifungu cha 1B', 'Kifungu cha 41', 'Kifungu cha 5'],
     note: 'It was added in 1982 and made KANU the only legal party.',
     swNote: 'Kiliongezwa mwaka 1982 na kuifanya KANU chama pekee halali.',
-    check: TODO,
+    check: 'Web-checked December 2026: hrw.org/reports/1992/WR92/AFW-03.htm',
   }),
 
   // On the Road
@@ -223,7 +223,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Chicago', 'London', 'Nairobi', 'Mombasa'],
     note: 'John Patterson shot them, used the skins as rugs, then sold them to the Field Museum.',
     swNote: 'John Patterson aliwaua, akatumia ngozi zao kama mazulia, kisha akaziuza kwa Field Museum.',
-    check: TODO,
+    check: 'Web-checked December 2026: fieldmuseum.org/blog/tsavo-lions',
   }),
   hard({
     id: 'hq-road-3', format: 'matatu_madness',
@@ -243,7 +243,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Wafungwa wa vita wa Italia', 'Wamisionari wa Scotland', 'Wajenzi wa reli wa India', 'Walowezi wa Ujerumani'],
     note: 'They were building the road itself in the 1940s. It is one of the smallest churches in Kenya.',
     swNote: 'Walikuwa wakijenga barabara hiyo miaka ya 1940. Ni mojawapo ya makanisa madogo zaidi Kenya.',
-    check: TODO,
+    check: 'Web-checked December 2026: businessdailyafrica.com/bd/lifestyle/society/the-little-italian-church-built-by-prisoners-of-war--2096668',
   }),
   hard({
     id: 'hq-road-5', format: 'matatu_madness',
@@ -253,7 +253,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Mwanamke mfanyabiashara', 'Gavana wa enzi za ukoloni', 'Rubani aliyefariki vitani', 'Rais wa Marekani'],
     note: 'Florence Kerr Wilson started Wilson Airways in 1929.',
     swNote: 'Florence Kerr Wilson alianzisha Wilson Airways mwaka 1929.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Florence_Kerr_Wilson',
   }),
 
   // Food & Kitchen
@@ -273,7 +273,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Black nightshade', 'Amaranth', 'Spider plant', 'Jute mallow'],
     note: 'Amaranth is terere, spider plant is saga, and jute mallow is mrenda.',
     swNote: 'Amaranth ni terere, spider plant ni saga, na jute mallow ni mrenda.',
-    check: TODO,
+    check: 'Web-checked December 2026: alliancebioversityciat.org/stories/traditional-vegetables-recognized-unesco-kenya',
   }),
   hard({
     id: 'hq-food-3', format: 'mama_mboga',
@@ -282,7 +282,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Limuru', 'Kericho', 'Nandi Hills', 'Nyeri'],
     note: 'Kericho became famous later, when the big estates arrived in the 1920s.',
     swNote: 'Kericho ilipata umaarufu baadaye, mashamba makubwa yalipoanza miaka ya 1920.',
-    check: TODO,
+    check: 'Web-checked December 2026: the-star.co.ke/news/2024-02-28-gachoki-tea-value-building-lessons-from-the-past',
   }),
   hard({
     id: 'hq-food-4', format: 'mama_mboga',
@@ -292,7 +292,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Mbuta', 'Kamongo', 'Omena', 'Kambare'],
     note: 'Mbuta made the export factories rich and wiped out many of the small native fish.',
     swNote: 'Mbuta alileta utajiri wa viwanda lakini akamaliza samaki wengi wadogo wa asili.',
-    check: TODO,
+    check: 'Web-checked December 2026: amnh.org/learn-teach/curriculum-collections/biodiversity-crisis/the-biodiversity-crisis-lake-victoria',
   }),
   hard({
     id: 'hq-food-5', format: 'mama_mboga', tier: 'kati',
@@ -302,7 +302,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     swOptions: ['Mbuyu', 'Mkwaju', 'Mkorosho', 'Mfenesi'],
     note: 'The red colour is added at the coast. The seeds themselves are covered in white powder.',
     swNote: 'Rangi nyekundu huongezwa. Mbegu zenyewe zina unga mweupe.',
-    check: TODO,
+    check: 'Web-checked December 2026: nation.africa/kenya/business/seeds-of-gold/mighty-baobab-spins-thriving-businesses-177006',
   }),
 
   // Throwback: sport and screen
@@ -323,7 +323,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Steve Tikolo', 'Maurice Odumbe', 'Collins Obuya', 'Thomas Odoyo'],
     note: 'Kenya beat Sri Lanka on the way and remains the only non-Test team to get that far.',
     swNote: 'Kenya iliifunga Sri Lanka njiani kuelekea nusu fainali.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Kenya_at_the_Cricket_World_Cup',
   }),
   hard({
     id: 'hq-pub-3', format: 'pub_nostalgia', category: 'Kenyan Sports',
@@ -332,7 +332,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Pamela Jelimo', 'Catherine Ndereba', 'Tegla Loroupe', 'Vivian Cheruiyot'],
     note: 'She won the 800m in Beijing in 2008, aged 18.',
     swNote: 'Alishinda mita 800 Beijing mwaka 2008 akiwa na miaka 18.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Pamela_Jelimo',
   }),
   hard({
     id: 'hq-pub-4', format: 'pub_nostalgia', category: 'Kenyan Sports',
@@ -341,7 +341,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['Tegla Loroupe', 'Catherine Ndereba', 'Joyce Chepchumba', 'Lornah Kiplagat'],
     note: 'She won it again in 1995 and later led the Refugee Olympic Team.',
     swNote: 'Alishinda tena 1995 na baadaye akaongoza Timu ya Olimpiki ya Wakimbizi.',
-    check: TODO,
+    check: 'Web-checked December 2026: en.wikipedia.org/wiki/Tegla_Loroupe',
   }),
   hard({
     id: 'hq-pub-5', format: 'pub_nostalgia', category: 'Film',
@@ -350,7 +350,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     options: ['7', '3', '5', '11'],
     note: 'Best Picture was one of them. Karen, the Nairobi suburb, sits on the farm from the story.',
     swNote: 'Moja ilikuwa ya Filamu Bora. Mtaa wa Karen uko kwenye shamba la hadithi hiyo.',
-    check: TODO,
+    check: 'Web-checked December 2026: oscars.org/node/53011',
   }),
 ];
 

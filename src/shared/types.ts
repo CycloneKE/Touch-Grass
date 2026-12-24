@@ -62,6 +62,7 @@ export const MUSIC_THEMES = [
   'Sheng Hip-Hop',
   'Kapuka',
   'Benga and Ohangla',
+  'Kenya by Region',
   'Kenyan Love Songs',
   'Gospel',
   'Bongo Flava',
@@ -82,7 +83,14 @@ export const MUSIC_ERAS = [
 
 export type MusicEra = (typeof MUSIC_ERAS)[number];
 
-export type MusicThemeFilter = 'all' | MusicTheme;
+/** 'kenya' = songs from Kenya only, any style. */
+export type MusicThemeFilter = 'all' | 'kenya' | MusicTheme;
+/** Playtests loved the local content, so games start with Kenyan songs. Hosts can still pick 'all'. */
+export const DEFAULT_MUSIC_THEME: MusicThemeFilter = 'kenya';
+
+export function isMusicThemeFilter(value: unknown): value is MusicThemeFilter {
+  return value === 'all' || value === 'kenya' || MUSIC_THEMES.includes(value as MusicTheme);
+}
 export type MusicEraFilter = 'all' | MusicEra;
 
 export interface SongCatalogItem {
@@ -100,6 +108,8 @@ export interface SongCatalogItem {
   source: string;
   reviewed: boolean;
   reviewerNote: string;
+  /** Set when someone rewrites the song in the admin page, so app updates keep their version. */
+  editedInAdmin?: boolean;
 }
 
 export const COUNTY_FACT_CATEGORIES = [
@@ -448,7 +458,7 @@ export const FORMAT_META: Record<
   music_history: {
     label: 'Kenyan Music History',
     labelSw: 'Historia ya Muziki',
-    tagline: 'Benga to genge: the people and stories behind the songs',
+    tagline: 'Coast to lakeside, taarab to genge: the stories behind the songs',
     shortTag: 'Music history',
   },
   think_twice: {

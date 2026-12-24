@@ -24,7 +24,7 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 
 | Round | File | What it is |
 | --- | --- | --- |
-| Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, benga to genge. |
+| Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, from taarab and mugithi to benga and genge. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
 

@@ -11,6 +11,7 @@ import {
   type EnergyLevel,
   type LanguageMix,
   type MusicEraFilter,
+  DEFAULT_MUSIC_THEME,
   type MusicThemeFilter,
   type OccasionType,
   type PlayMode,
@@ -218,7 +219,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Kitendawili maarufu cha kiwango cha KCSE: konokono huacha alama nzuri za ute kila apitapo bila kuona mchoro wake mwenyewe.',
     credit: 'Coastal Swahili Canon',
     reviewed: false,
-    reviewerNote: 'Verify KCSE kitendawili wording & answer (konokono).',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'kt-2',
@@ -306,7 +307,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Ndizi ikiwa na maganda au mgomba ukiwa na majani makavu haupendezi kama tunda likishamenywa.',
     credit: 'Central & Western Elders',
     reviewed: false,
-    reviewerNote: 'Verify banana/mgomba riddle.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'kt-6',
@@ -359,7 +360,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Usiwadharau au kuwatukana wale wenye uwezo au ambao bado unawategemea katika himaya yao.',
     credit: 'Methali za Kiswahili',
     reviewed: false,
-    reviewerNote: 'Verify exact methali wording.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'kt-8',
@@ -380,7 +381,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Hutumika katika fasihi na siasa kuonya kuwa mhisani au bosi aliyekuinua anaweza kukunyang’anya neema hiyo ukikosea.',
     credit: 'KCSE Fasihi Archive',
     reviewed: false,
-    reviewerNote: 'Verify KCSE proverb meaning.',
+    reviewerNote: 'Partly checked December 2026: swahiliproverbs.afrst.illinois.edu. The wording is listed there; the meaning needs a Kiswahili speaker.',
   },
   {
     id: 'kt-9',
@@ -411,7 +412,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Huwakumbusha wanaojivuna kuwa hata kama wanavuma sana, siku zote wapo walio hodari au wakubwa zaidi.',
     credit: 'Coastal Methali Canon',
     reviewed: false,
-    reviewerNote: 'Verify methali wording.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'kt-10',
@@ -442,7 +443,7 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliCulturalNote: 'Anayeumia au kupitia dhiki pekee ndiye anayeelewa ukali halisi wa mzigo huo, si mtazamaji wa nje.',
     credit: 'East African Wisdom Archive',
     reviewed: false,
-    reviewerNote: 'Verify methali wording.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
 
   // ========================
@@ -506,7 +507,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Borrowed from the Dholuo verb "donjo" (to enter)—classic proof of how Kenyan Sheng blends coastal Swahili with upcountry languages.',
     swahiliCulturalNote: 'Limetoholewa kutoka neno la Kidholuo "donjo" (kuingia), mfano halisi wa jinsi Sheng inavyochota maneno kutoka makabila ya Kenya.',
     reviewed: false,
-    reviewerNote: 'Verify Kudonjo Sheng etymology.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-4',
@@ -526,7 +527,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Whether it’s approaching a crush or stepping up to karaoke after two drinks, "usigwaye" tells your friend not to fold.',
     swahiliCulturalNote: 'Ni himizo la mtaani la kutokata tamaa au kuingiwa na woga mbele ya changamoto.',
     reviewed: false,
-    reviewerNote: 'Verify Kugwaya Sheng definition.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Sheng_slang',
   },
   {
     id: 'sh-5',
@@ -546,7 +547,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Derived playfully from "moto" (fire/heat)—someone staying on their "umoroto" is working nonstop to change their situation.',
     swahiliCulturalNote: 'Limetokana na "moto"—mtu aliye kwenye umoroto anachapa kazi bila kupumzika.',
     reviewed: false,
-    reviewerNote: 'Verify Umoroto Sheng definition.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-6',
@@ -566,7 +567,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'High praise in deep Sheng—an "Oteroh" delivers when it matters most and never lets the mbogi down.',
     swahiliCulturalNote: 'Hii ni sifa kubwa mtaani kwa mtu anayesimama imara na kuwaokoa wenzake wakati mgumu.',
     reviewed: false,
-    reviewerNote: 'Verify Oteroh Sheng definition.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-7',
@@ -586,7 +587,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'From shady deals to weak excuses for showing up two hours late, genuine Nairobians shut it down with one word: "Hizo ni uduu!"',
     swahiliCulturalNote: 'Kuanzia bidhaa bandia hadi visingizio dhaifu, mtaani hukatwa kwa neno moja tu: "Huo ni uduu!"',
     reviewed: false,
-    reviewerNote: 'Verify Uduu Sheng meaning.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-8',
@@ -606,7 +607,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'When trouble or a sudden downpour hits, nobody jogs gently—you "siaka" before getting caught.',
     swahiliCulturalNote: 'Mvua ikianza ghafla au hatari ikitokea, vijana hawatembei—wanasiaka.',
     reviewed: false,
-    reviewerNote: 'Verify Siaka Sheng meaning.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-9',
@@ -626,7 +627,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Evolved from "do you dig?" into sleek Nairobi code—if someone finishes a wild point with "Unadiglo?", you nod like an insider.',
     swahiliCulturalNote: 'Neno hili la kisasa linapima kama mwenzako yuko pamoja nawe kwenye mazungumzo ya mtaa.',
     reviewed: false,
-    reviewerNote: 'Verify Diglo Sheng meaning.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'sh-10',
@@ -1442,7 +1443,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'The classic Form 2 biology trap: arteries normally carry oxygenated blood, EXCEPT the pulmonary artery—while the pulmonary vein returns oxygen-rich blood to the heart.',
     swahiliCulturalNote: 'Mtego wa kidato cha pili: mishipa ya vena kwa kawaida hubeba damu isiyo na oksijeni, ISIPOKUWA vena ya mapafu.',
     reviewed: false,
-    reviewerNote: 'Verify KCSE Biology pulmonary vein fact.',
+    reviewerNote: 'Standard textbook fact; not looked up online.',
   },
   {
     id: 'kc-2',
@@ -1469,10 +1470,10 @@ export const CURATED_DECK: PromptItem[] = [
     correctIndex: 0,
     answer: 'Malcolm MacDonald',
     swahiliAnswer: 'Malcolm MacDonald',
-    culturalNote: 'Before Sir Evelyn Baring (Emergency governor) and Patrick Renison left, Malcolm MacDonald oversaw the final colonial transition and stayed on briefly as Governor-General.',
+    culturalNote: 'Evelyn Baring and Patrick Renison were earlier colonial governors. Malcolm MacDonald came last, saw Kenya through to independence and stayed on as Governor-General until the Republic.',
     swahiliCulturalNote: 'Kabla ya Kenya kuwa Jamhuri mwaka 1964, Malcolm MacDonald alihudumu kama Gavana Mkuu chini ya Malkia huku Kenyatta akiwa Waziri Mkuu.',
     reviewed: false,
-    reviewerNote: 'Verify Malcolm MacDonald Governor-General 1963-1964.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Dominion_of_Kenya',
   },
   {
     id: 'kc-3',
@@ -1492,7 +1493,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'While Turkwel and Kerio feed Lake Turkana from the Kenyan side, the mighty Omo River pouring south from the Ethiopian highlands supplies the overwhelming majority.',
     swahiliCulturalNote: 'Ingawa mito ya Turkwel na Kerio inaingia kutokea Kenya, Mto Omo kutoka milima ya Ethiopia ndio mlishaji mkuu wa Ziwa Turkana.',
     reviewed: false,
-    reviewerNote: 'Verify Omo River share of Lake Turkana inflow.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Lake_Turkana',
   },
   {
     id: 'kc-4',
@@ -1519,10 +1520,10 @@ export const CURATED_DECK: PromptItem[] = [
     correctIndex: 0,
     answer: 'Margaret Ogola',
     swahiliAnswer: 'Margaret Ogola',
-    culturalNote: 'Dr. Margaret Ogola’s 1994 masterpiece swept the Commonwealth Writers’ Prize—while Grace Ogot wrote "The Promised Land" and Marjorie Macgoye wrote "Coming to Birth".',
+    culturalNote: 'Dr. Margaret Ogola’s 1994 novel won the 1995 Commonwealth Writers’ Prize for Best First Book in the Africa region. Grace Ogot wrote "The Promised Land" and Marjorie Macgoye wrote "Coming to Birth".',
     swahiliCulturalNote: 'Dk. Margaret Ogola aliandika kisa cha Akoko na vizazi vyake (1994), huku Grace Ogot na Marjorie Macgoye wakiwa waandishi wenzake mashuhuri.',
     reviewed: false,
-    reviewerNote: 'Verify Margaret Ogola attribution.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Margaret_Ogola',
   },
   {
     id: 'kc-5',
@@ -1542,7 +1543,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Nitrogen (N), Phosphorus (P), and Potassium (K, from Latin "kalium")—one of the most frequently missed Chemistry vs. Agriculture crossover questions.',
     swahiliCulturalNote: 'Naitrojeni (N), Fosforasi (P) na Potasiamu (K kutoka Kilatini "kalium") ndio mchanganyiko mkuu wa mbolea ya NPK.',
     reviewed: false,
-    reviewerNote: 'Verify NPK chemistry notation.',
+    reviewerNote: 'Standard textbook fact; not looked up online.',
   },
   {
     id: 'kc-6',
@@ -1572,7 +1573,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'A classic KCSE Paper 2 trap: "ukuta huu" becomes "kuta hizi" (U-ZI), just like "ufagio / fagio" and "uzi / nyuzi".',
     swahiliCulturalNote: 'Mtego wa Karatasi ya Pili: umoja ni "ukuta huu umeanguka", wingi ni "kuta hizi zimeanguka" (ngeli ya U-ZI).',
     reviewed: false,
-    reviewerNote: 'Verify Swahili ngeli U-ZI for ukuta/kuta.',
+    reviewerNote: 'Kiswahili grammar; needs a Kiswahili teacher, no source looked up.',
   },
   {
     id: 'kc-7',
@@ -1602,7 +1603,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Article 138(4) requires at least 25% of votes cast in more than half of the 47 counties—so half of 47 (23.5) rounds up to 24!',
     swahiliCulturalNote: 'Kifungu cha 138(4) cha Katiba kinasema zaidi ya nusu ya kaunti 47, yaani kaunti 24 au zaidi.',
     reviewed: false,
-    reviewerNote: 'Verify Article 138(4) 24-county threshold.',
+    reviewerNote: 'Web-checked December 2026: nation.africa/kenya/news/explainers/what-50-1-threshold-in-kenya-s-presidential-election-is-and-how-vote-tallying-works-5618452',
   },
 
   // ========================
@@ -1626,7 +1627,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Rongai uses 125/126 via Lang’ata Road, Kikuyu uses 105 via Waiyaki Way, Kitengela uses 110—while Route 111 owns Ngong Road!',
     swahiliCulturalNote: 'Rongai ni 125/126, Kikuyu ni 105, Kitengela ni 110—lakini Namba 111 ni mfalme wa Ngong Road!',
     reviewed: false,
-    reviewerNote: 'Verify Nairobi routes 111, 125/126, 105, 110.',
+    reviewerNote: 'Web-checked December 2026: kenyans.co.ke/node/66933',
   },
   {
     id: 'mt-2',
@@ -1656,7 +1657,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Wait five minutes outside Ambassador at 6 PM and you’ll hear South B, South C, Fedha, and Kitengela conductors competing at full lung capacity.',
     swahiliCulturalNote: 'Kituo cha Ambassador ndicho lango kuu la magari ya Mombasa Road, South B, South C, Embakasi na Kitengela.',
     reviewed: false,
-    reviewerNote: 'Verify Ambassador stage Nairobi routes.',
+    reviewerNote: 'Partly checked December 2026: kenyans.co.ke/node/66933. Stage name confirmed (often spelled Ambassadeur); full route list not confirmed.',
   },
   {
     id: 'mt-3',
@@ -1686,7 +1687,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Route 58 (Buruburu) helped pioneer Nairobi’s custom graffiti, screen, and subwoofer nganya culture—rivalled only by Rongai (125/126) and Umoja (35/60).',
     swahiliCulturalNote: 'Namba 58 (Buruburu) iliongoza mapinduzi ya michoro ya rangi na miziki mikubwa kwenye matatu za jiji.',
     reviewed: false,
-    reviewerNote: 'Verify Route 58 Buruburu.',
+    reviewerNote: 'Web-checked December 2026: jambonairobi.co.ke',
   },
   {
     id: 'mt-4',
@@ -1706,7 +1707,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Nyali uses a bridge to the North Coast—while everyone headed south toward Shelly Beach, Ukunda, and Diani boards the Likoni Ferry.',
     swahiliCulturalNote: 'Upande wa kaskazini (Nyali) una daraja, lakini wasafiri wa kuelekea Likoni, Ukunda na Diani hutumia feri.',
     reviewed: false,
-    reviewerNote: 'Verify Likoni Ferry geography.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Likoni_Ferry',
   },
   {
     id: 'mt-5',
@@ -1726,7 +1727,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Halfway to Nakuru, Kikopey’s smoky charcoal grills and foil-wrapped mbuzi choma turn any quick pit stop into a full feast.',
     swahiliCulturalNote: 'Ukiona moshi wa mkaa Kikopey njiani kuelekea Nakuru, jua ni muda wa kupakia mbuzi choma kwenye karatasi ya foil.',
     reviewed: false,
-    reviewerNote: 'Verify Kikopey Gilgil nyama choma reputation.',
+    reviewerNote: 'Web-checked December 2026: capitalfm.co.ke/lifestyle/2011/06/09/kikopey-the-best-nyama-joint',
   },
 
   // ========================
@@ -1760,7 +1761,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Simmered gently in thick tui la nazi with onions and cardamom, mbaazi za nazi paired with hot mahamri is pure coastal Sunday morning.',
     swahiliCulturalNote: 'Mbaazi zikipikwa kwa tui zito la nazi na iliki kisha zikaliwa na mahamri moto ni kifungua kinywa cha hadhi ya Pwani.',
     reviewed: false,
-    reviewerNote: 'Verify mbaazi = pigeon peas.',
+    reviewerNote: 'Web-checked December 2026: k24.digital/lifehacks/swahili-flavour-how-to-cook-mbaazi-with-coconut-milk',
   },
   {
     id: 'mm-2',
@@ -1790,7 +1791,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Notice that white ridge along the dark bean—njahi are lablab (dolichos) beans, prized for nutrition and fiercely defended in Kenyan food Twitter debates!',
     swahiliCulturalNote: 'Ule mstari mweupe pembeni unazitofautisha njahi (lablab beans) na maharagwe ya kawaida meusi.',
     reviewed: false,
-    reviewerNote: 'Verify njahi = lablab/hyacinth beans.',
+    reviewerNote: 'Web-checked December 2026: nation.africa/kenya/business/seeds-of-gold/cowpeas-and-dolichos-the-crops-colonialists-overlooked-646878',
   },
   {
     id: 'mm-3',
@@ -1820,7 +1821,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Ngege is tilapia, kamongo is lungfish, omena are silver cyprinids, and mbuta is the giant Nile perch sought after from Kisumu to Mombasa.',
     swahiliCulturalNote: 'Ngege ni tilapia, kamongo ni samaki wa matope, omena ni dagaa, naye mbuta ndiye samaki mkubwa wa Nile Perch.',
     reviewed: false,
-    reviewerNote: 'Verify Lake Victoria Luo fish names.',
+    reviewerNote: 'Web-checked December 2026: fao.org/4/T0037E/T0037E06.htm',
   },
   {
     id: 'mm-4',
@@ -1850,7 +1851,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Crush two green cardamom pods into boiling milk tea and the whole house smells like a coastal tea stall—while cloves are karafuu and cinnamon is mdalasini.',
     swahiliCulturalNote: 'Punje mbili za iliki hupamba harufu ya chai ya maziwa, huku karafuu ikiwa cloves na mdalasini ikiwa cinnamon.',
     reviewed: false,
-    reviewerNote: 'Verify Swahili spice translations.',
+    reviewerNote: 'Web-checked December 2026: eastleighvoice.co.ke/food/161074/flavours-of-the-coast-how-to-make-tasty-mahamri-at-home',
   },
   {
     id: 'mm-5',
@@ -1880,7 +1881,7 @@ export const CURATED_DECK: PromptItem[] = [
     culturalNote: 'Often repurposed from 2 kg cooking-fat tins, a "gorogoro" holds roughly 2 kg of maize or beans—whereas a "debe" is the full 20-litre tin (~18 kg)!',
     swahiliCulturalNote: 'Gorogoro hubeba takriban kilo mbili za nafaka, ilhali debe zima la lita ishirini huwa na takriban gorogoro tisa hadi kumi.',
     reviewed: false,
-    reviewerNote: 'Verify Kenyan gorogoro vs debe measure.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
 
   // ========================
@@ -2771,20 +2772,26 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
   ],
 };
 
+function matchesMusicTheme(song: SongCatalogItem, filter: MusicThemeFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'kenya') return song.regionGroup === 'kenya';
+  return song.theme === filter;
+}
+
 export function filterSongCatalog(
   songs: SongCatalogItem[],
   musicTheme: MusicThemeFilter = 'all',
   musicEra: MusicEraFilter = 'all'
 ): SongCatalogItem[] {
   const exact = songs.filter((song) => {
-    const themeOk = musicTheme === 'all' || song.theme === musicTheme;
+    const themeOk = matchesMusicTheme(song, musicTheme);
     const eraOk = musicEra === 'all' || song.era === musicEra;
     return themeOk && eraOk;
   });
   if (exact.length > 0) return exact;
 
   // Graceful fallback if a specific theme+era pairing has no direct matches (e.g., Gengetone + before 2000)
-  const themeMatches = musicTheme !== 'all' ? songs.filter((s) => s.theme === musicTheme) : [];
+  const themeMatches = musicTheme !== 'all' ? songs.filter((s) => matchesMusicTheme(s, musicTheme)) : [];
   if (themeMatches.length > 0) return themeMatches;
 
   const eraMatches = musicEra !== 'all' ? songs.filter((s) => s.era === musicEra) : [];
@@ -2839,14 +2846,18 @@ export function buildCuratedDeck(params: {
   const hasCustomPack = Array.isArray(params.packItems) && params.packItems.length > 0;
   const activeSongs = filterSongCatalog(
     params.songCatalog ?? MUSIC_CATALOG,
-    params.musicTheme ?? 'all',
+    params.musicTheme ?? DEFAULT_MUSIC_THEME,
     params.musicEra ?? 'all'
   );
   const musicPrompts = activeSongs.map(songToPromptItem);
   const countyPrompts = buildCountyClashPrompts(params.countyFacts ?? COUNTY_FACTS);
 
+  // Packs carry every song, so the music setting has to be applied to them here.
+  const activeSongIds = new Set(activeSongs.map((song) => song.id));
+
   const pool = hasCustomPack
     ? [...allExtras, ...params.packItems!].filter((item) => {
+        if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
         return true;

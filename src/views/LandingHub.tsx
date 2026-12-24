@@ -32,6 +32,7 @@ import {
   FORMAT_META,
   MUSIC_ERAS,
   MUSIC_THEMES,
+  DEFAULT_MUSIC_THEME,
   RIDDLE_ORIGIN_OPTIONS,
   type CommunityRiddlePublic,
   DIFFICULTY_LABELS,
@@ -90,7 +91,7 @@ export function LandingHub({
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
   const [shengModeEnabled, setShengModeEnabled] = useState(false);
   const [selectedPackId, setSelectedPackId] = useState<PackId>(DEFAULT_PACK_ID);
-  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>('all');
+  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(DEFAULT_MUSIC_THEME);
   const [musicEra, setMusicEra] = useState<MusicEraFilter>('all');
   const [ageGateOpen, setAgeGateOpen] = useState(false);
 
@@ -738,7 +739,8 @@ export function LandingHub({
                     onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
                     className="min-h-[40px] px-2.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
                   >
-                    <option value="all">Theme: Mix everything</option>
+                    <option value="kenya">Music: Kenyan songs</option>
+                    <option value="all">Music: Kenya and the world</option>
                     {MUSIC_THEMES.map((theme) => (
                       <option key={theme} value={theme}>
                         {theme}

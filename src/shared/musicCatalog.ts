@@ -18,7 +18,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Sailors 254 helped ignite the 2019 Gengetone wave, turning an infectious call-and-response hook into a nationwide catchphrase.',
     source: 'Music in Africa / Kenyan pop culture archives',
     reviewed: false,
-    reviewerNote: 'Verify 2019 release year and group lineup credit.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001379190',
   },
   {
     id: 'jam-gt-2',
@@ -34,7 +34,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Recorded on a shoestring budget in Eastlands, its bouncy bassline reshaped Nairobi youth music almost overnight.',
     source: 'YouTube Kenya / Music in Africa',
     reviewed: false,
-    reviewerNote: 'Verify 2018 breakout track details.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001379190',
   },
   {
     id: 'jam-gt-3',
@@ -50,7 +50,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Boondocks Gang (Odi Wa Murang’a, Exray, and Maddox) became club staples with high-energy Sheng hooks.',
     source: 'Kenyan entertainment press archives',
     reviewed: false,
-    reviewerNote: 'Confirm 2019 release and Boondocks Gang credit.',
+    reviewerNote: 'Partly checked December 2026: en.wikipedia.org/wiki/Genge. Group confirmed, year not.',
   },
   {
     id: 'jam-gt-4',
@@ -66,7 +66,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Militan, Smady Tings, and Guzman popularized deep Eastlands Sheng vocabulary through tightly synced verses.',
     source: 'Music in Africa / YouTube Kenya',
     reviewed: false,
-    reviewerNote: 'Verify 2020 Kidungi release and Mbogi Genje trio.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001389600',
   },
   {
     id: 'jam-gt-5',
@@ -82,7 +82,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Its catchy assertion of personal choice crossed straight from matatus into nationwide everyday banter.',
     source: 'Kenyan media archives',
     reviewed: false,
-    reviewerNote: 'Confirm 2021 collaboration credits.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001432006',
   },
 
   // ==========================================
@@ -102,7 +102,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Jua Cali’s relaxed storytelling over Clemo’s synth loops made Calif Records the heartbeat of mid-2000s Nairobi.',
     source: 'Calif Records discography / Kenyan radio archives',
     reviewed: false,
-    reviewerNote: 'Verify 2006 release on Calif Records.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/2006_Kisima_Music_Awards',
   },
   {
     id: 'jam-sh-2',
@@ -118,7 +118,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Nonini’s conversational Sheng delivery broke the mold of American-style rap imitation in Kenya.',
     source: 'Music in Africa / Calif Records history',
     reviewed: false,
-    reviewerNote: 'Verify 2002 debut breakthrough track.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Nonini',
   },
   {
     id: 'jam-sh-3',
@@ -134,7 +134,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Coined from the Dholuo verb bwogo (to scare), the track entered Kenyan dictionaries and political history in 2002.',
     source: 'Ogopa DJs / BBC & Kenyan archives',
     reviewed: false,
-    reviewerNote: 'Verify 2002 Ogopa DJs release.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Gidi_Gidi_Maji_Maji',
   },
   {
     id: 'jam-sh-4',
@@ -150,7 +150,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Driven by Magix Enga’s bouncy brass drop, Dundaing became an inescapable weekend warm-up track across East Africa.',
     source: 'Kaka Empire / YouTube Kenya',
     reviewed: false,
-    reviewerNote: 'Confirm 2018 collaboration lineup.',
+    reviewerNote: 'Web-checked December 2026: nairobinews.nation.africa/?p=139195',
   },
   {
     id: 'jam-sh-5',
@@ -166,7 +166,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Femi One and Mejja turned effortless Sheng wit and lockdown boredom into one of Kenya’s biggest viral moments of 2020.',
     source: 'Kaka Empire / Kenyan music charts',
     reviewed: false,
-    reviewerNote: 'Verify 2020 release and duet credits.',
+    reviewerNote: 'Web-checked December 2026: musicinafrica.net/node/117127',
   },
   {
     id: 'jam-sh-6',
@@ -182,7 +182,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Scar Mkadinali, Domani Munga, and SewerSydaa cemented Eastlands drill and underground Sheng rap as mainstream stadium music.',
     source: 'Zoza Nation / Victims of Madness (2020)',
     reviewed: false,
-    reviewerNote: 'Confirm Victims of Madness (2020) release year.',
+    reviewerNote: 'Partly checked December 2026: deezer.com/album/209959792. Song and year confirmed; the Dyana Cods credit is not.',
   },
 
   // ==========================================
@@ -202,7 +202,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Over two decades later, Boomba Train remains the guaranteed dancefloor equalizer at every Kenyan wedding and throwback night.',
     source: 'Ogopa DJs / E-Sir Nimefika album',
     reviewed: false,
-    reviewerNote: 'Verify 2003 Nimefika tracklisting.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/E-Sir',
   },
   {
     id: 'jam-kp-2',
@@ -218,7 +218,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Nameless blended humor, infectious acoustic-styled Kapuka grooves, and relatable Nairobi dating stories, sweeping 2006–2007 regional awards.',
     source: 'Ogopa DJs / Kisima & Channel O Music Video Awards',
     reviewed: false,
-    reviewerNote: 'Corrected official title Sinzia and 2006 release year.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/2006_Kisima_Music_Awards',
   },
   {
     id: 'jam-kp-3',
@@ -234,23 +234,23 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Kleptomaniax’s sharp comedy and tight vocal harmonies earned them a 2005 MTV Europe Music Awards nomination.',
     source: 'Ogopa DJs / MTV EMA Kenya archives',
     reviewed: false,
-    reviewerNote: 'Verify 2004 release and trio lineup.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Kleptomaniax',
   },
   {
     id: 'jam-kp-4',
     title: 'Mona Lisa',
     artist: 'Deux Vultures',
-    year: 2004,
+    year: 2002,
     country: 'Kenya',
     regionGroup: 'kenya',
     theme: 'Kapuka',
     era: '2000s',
-    clue: 'Name the Jam: Mustapha and Nasty Thomas brought lakeside Dholuo flair and coastal energy to mid-2000s Kapuka radio on this Katika-era hit comparing a captivating woman to a famous Renaissance portrait.',
+    clue: 'Name the Jam: Mustapha and Nasty Thomas brought lakeside Dholuo flair and coastal energy to early-2000s Kapuka radio on this Katika-era hit comparing a captivating woman to a famous Renaissance portrait.',
     options: ['Mona Lisa — Deux Vultures', 'Kinyaunyau — Deux Vultures', 'Shida — Deux Vultures', 'Unbwogable — GidiGidi MajiMaji'],
     culturalNote: 'Deux Vultures proved playful Kenyan hooks could sit comfortably alongside club beats on prime-time Nairobi radio.',
     source: 'Ogopa DJs / Katika (2004)',
     reviewed: false,
-    reviewerNote: 'Replaced misattributed Atoti; confirm Mona Lisa single year (2003–2004).',
+    reviewerNote: 'Partly checked December 2026: kenyans.co.ke. One source gives 2002.',
   },
   {
     id: 'jam-kp-5',
@@ -266,7 +266,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'RedSan’s Seasons of the San album bridged Kenyan Kapuka clubs with international dancehall stages.',
     source: 'Seasons of the San (2002) album notes',
     reviewed: false,
-    reviewerNote: 'Verify 2002 Seasons of the San single Julie.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Redsan',
   },
   {
     id: 'jam-kp-6',
@@ -277,12 +277,12 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Kapuka',
     era: '2000s',
-    clue: 'Name the Jam: Which 2004 Calif Records comedy-rap duo sparked a famous public health awareness craze in Kenya with a cheeky track urging young people to play it safe using protection?',
+    clue: 'Name the Jam: Which comedy-rap duo sparked a famous public health awareness craze in Kenya with a cheeky track urging young people to play it safe using protection?',
     options: ['Juala (Manyake) — Circute & Jo-el', 'Teso — Prezzo', 'Githurai — Mr. Googz & Vinnie Banton', 'Manzi wa Nairobi — Nonini'],
     culturalNote: 'Using street humor instead of dry lectures, Circute & Jo-el’s track became an unforgettable 2000s cultural touchstone.',
     source: 'Calif Records / Kenyan pop culture archives (2004)',
     reviewed: false,
-    reviewerNote: 'Updated to Calif Records 2004 and duo spelling Circute & Jo-el.',
+    reviewerNote: 'Partly checked December 2026: standardmedia.co.ke/entertainment/news/article/2001341854. Song and message confirmed; year, label and Jo-el credit are not.',
   },
 
   // ==========================================
@@ -297,12 +297,12 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Benga and Ohangla',
     era: 'Classics (before 2000)',
-    clue: 'Name the Jam: Recorded in 1972, this humorous East African classic depicts workers rushing out of Nairobi offices at midday—comparing those eating hot stews to folks settling for dry mandazi.',
+    clue: 'Name the Jam: A gold disc winner in 1974, this humorous East African classic depicts workers rushing out of Nairobi offices at midday—comparing those eating hot stews to folks settling for dry mandazi.',
     options: ['Lunch Time — Gabriel Omolo', 'Helule Helule — Daudi Kabaka', 'Jambo Bwana — Them Mushrooms', 'Stella Wangu — Freshley Mwamburi'],
     culturalNote: 'Lunch Time became the first Kenyan song to earn an international Gold Disc award after crossing over globally.',
     source: 'Kenya National Archives / Ketebul Music',
     reviewed: false,
-    reviewerNote: 'Confirm 1972 Gold Disc milestone.',
+    reviewerNote: 'Partly checked December 2026: musicinafrica.net. Gold disc of September 1974 confirmed; recording year given as 1970 or 1972.',
   },
   {
     id: 'jam-bo-2',
@@ -318,7 +318,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Daudi Kabaka shaped early urban Kenyan guitar music along River Road studios and inspired generations of Benga players.',
     source: 'Ketebul Music / Shades of Benga',
     reviewed: false,
-    reviewerNote: 'Verify 1960s recording and UK cover history.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Helule_Helule',
   },
   {
     id: 'jam-bo-3',
@@ -334,7 +334,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Daniel Owino Misiani pioneered modern Benga guitar phrasing in the late 1960s and 1970s, giving Nyanza’s signature pulse to the world.',
     source: 'A.I. Records Kenya (1977) / Ketebul Music',
     reviewed: false,
-    reviewerNote: 'Confirm 1977 Osiepe Moko Mag Adui release and Shirati Jazz credit.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-bo-5',
@@ -350,23 +350,23 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Musa Juma’s Limpopo International elevated Kenyan rumba-benga into cross-generational family and club anthems.',
     source: 'Kenyan Luo music archives (~1998)',
     reviewed: false,
-    reviewerNote: 'Verify late-1990s (~1998) Hera Mudho release year.',
+    reviewerNote: 'Partly checked December 2026: en.wikipedia.org/wiki/Musa_Juma. Song confirmed, year not.',
   },
   {
     id: 'jam-bo-6',
     title: 'Girwa Ni',
     artist: 'Prince Indah',
-    year: 2022,
+    year: 2023,
     country: 'Kenya',
     regionGroup: 'kenya',
     theme: 'Benga and Ohangla',
     era: '2020s',
-    clue: 'Name the Jam: Dubbed the King of modern Ohangla, this Luo singer from Murang’a and Siaya roots packed stadiums in the 2020s with high-tempo drum-driven tributes like this 2022 hit.',
+    clue: 'Name the Jam: Dubbed the King of modern Ohangla, this Luo singer packed stadiums in the 2020s with high-tempo drum-driven tributes like this 2023 hit.',
     options: ['Prince Indah', 'Tony Nyadundo', 'Emma Jalamo', 'Elisha Toto'],
     culturalNote: 'Prince Indah modernized traditional Luo Ohangla percussion for packed Nairobi arenas and younger diaspora crowds.',
     source: 'Kenyan entertainment media (2022)',
     reviewed: false,
-    reviewerNote: 'Verify 2022 Girwa Ni release date.',
+    reviewerNote: 'Partly checked December 2026: africanmusiclibrary.org. One source gives 2023.',
   },
 
   // ==========================================
@@ -386,7 +386,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Covered by Harry Belafonte, Boney M, and Angelique Kidjo, Malaika stands as East Africa’s most famous romantic ballad.',
     source: 'National Museums of Kenya / Ketebul Music',
     reviewed: false,
-    reviewerNote: 'Verify 1960 recording attribution.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Fadhili_William',
   },
   {
     id: 'jam-kl-2',
@@ -402,7 +402,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Every May 17th—the date referenced in the story—Kenyans flood social media with tributes to Freshley Mwamburi’s endurance test.',
     source: 'Kenyan music history / May 17 annual tributes',
     reviewed: false,
-    reviewerNote: 'Verify 1992 release and artist.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001473317',
   },
   {
     id: 'jam-kl-3',
@@ -418,7 +418,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Wahu’s heartfelt acoustic warmth made Sweet Love a permanent fixture at Kenyan baby showers, Mother’s Days, and weddings.',
     source: 'MTV Africa Music Awards (MAMA) 2008 records',
     reviewed: false,
-    reviewerNote: 'Verify 2008 MAMA Female Artist award and track.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Wahu',
   },
   {
     id: 'jam-kl-4',
@@ -434,7 +434,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Upper Hill School’s Redfourth Chorus helped turn an unplugged choir arrangement into one of Kenya’s most covered songs.',
     source: 'Sol Generation / Live and Die in Afrika album',
     reviewed: false,
-    reviewerNote: 'Verify 2016 viral video and choir credit.',
+    reviewerNote: 'Partly checked December 2026: standardmedia.co.ke. Song, choir and year confirmed; the black and white clips are not.',
   },
   {
     id: 'jam-kl-5',
@@ -450,7 +450,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Nyashinski’s smooth vocal pivot proved his comeback wasn’t just rap nostalgia—it gave Kenyan weddings a new 2010s anthem.',
     source: 'Kenyan radio charts 2017',
     reviewed: false,
-    reviewerNote: 'Verify 2017 comeback single.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2000219150',
   },
   {
     id: 'jam-kl-6',
@@ -466,7 +466,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Suzanna became an instant road-trip and wedding favorite across East Africa right at the start of 2020.',
     source: 'Universal Music Africa / Midnight Train (2020)',
     reviewed: false,
-    reviewerNote: 'Verify 2020 single from Midnight Train.',
+    reviewerNote: 'Web-checked December 2026: qobuz.com (Midnight Train track list)',
   },
 
   // ==========================================
@@ -481,12 +481,12 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Gospel',
     era: '2010s',
-    clue: 'Name the Jam: Which sweeping 2013 Kenyan gospel anthem famously paired a Nairobi singer with uniformed officers praying for national peace?',
+    clue: 'Name the Jam: Which sweeping Kenyan gospel anthem famously paired a Nairobi singer with uniformed officers praying for national peace?',
     options: ['Mungu Baba — Rufftone & GSU Choir', 'Mwema — Mercy Masika', 'Vanity — Daddy Owen', 'Kuna Dawa — Esther Wahome'],
     culturalNote: 'Released around 2013, Mungu Baba united choirs, church congregations, and national broadcasts across Kenya.',
     source: 'Groove Awards Kenya / Kenyan broadcast archives',
     reviewed: false,
-    reviewerNote: 'Verify 2013 Rufftone & GSU choir collaboration.',
+    reviewerNote: 'Partly checked December 2026: Kenyan press coverage. Song and GSU choir confirmed, year not.',
   },
   {
     id: 'jam-gp-2',
@@ -502,7 +502,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Esther Wahome’s Kuna Dawa bridged church sanctuaries, matatus, and international gospel charts across Africa.',
     source: 'Kenyan gospel music archives (2004)',
     reviewed: false,
-    reviewerNote: 'Verify Esther Wahome 2004 release year.',
+    reviewerNote: 'Partly checked December 2026: Kenyan press coverage. 2004 is the better supported year; one article says 2009.',
   },
   {
     id: 'jam-gp-3',
@@ -518,7 +518,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Daddy Owen’s infectious "Kapungala" rhythm brought gospel music straight onto club and matatu playlists.',
     source: 'Groove Awards Kenya archives (2015)',
     reviewed: false,
-    reviewerNote: 'Verify Daddy Owen 2015 Vanity release.',
+    reviewerNote: 'Partly checked December 2026: Kenyan press coverage. Single 2015, album listed as 2016.',
   },
   {
     id: 'jam-gp-4',
@@ -529,12 +529,12 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     regionGroup: 'kenya',
     theme: 'Gospel',
     era: '2010s',
-    clue: 'Name the Jam: Released in late 2014 before sweeping the 2016 Groove Awards, this celebratory Kenyan worship anthem titled with a Swahili word for doing good became a staple at weddings and graduations.',
+    clue: 'Name the Jam: Song of the Year at the 2015 Mwafaka Awards, this celebratory Kenyan worship anthem titled with a Swahili word for doing good became a staple at weddings and graduations.',
     options: ['Mwema — Mercy Masika', 'Shule Yako — Mercy Masika', 'Upendo — Mercy Masika', 'Nifanye — Mercy Masika'],
     culturalNote: 'Mercy Masika’s Mwema (Tendawema) swept Groove Awards and remains an instant multi-generational singalong.',
     source: 'Groove Awards Kenya 2016',
     reviewed: false,
-    reviewerNote: 'Verify late-2014 single release vs 2015–2016 chart peak.',
+    reviewerNote: 'Partly checked December 2026: the-star.co.ke, 2 September 2015. Mwafaka award confirmed; exact release date not.',
   },
   {
     id: 'jam-gp-5',
@@ -550,7 +550,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Mungu Pekee broke Kenyan streaming records in 2016 and united secular and gospel audiences alike.',
     source: 'Kenyan music charts 2016',
     reviewed: false,
-    reviewerNote: 'Verify 2016 comeback release.',
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2000219150',
   },
 
   // ==========================================
@@ -570,7 +570,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Professor Jay’s sharp Swahili storytelling proved Bongo Flava could tackle serious social commentary while packing clubs.',
     source: 'Tanzania Bongo Flava archives',
     reviewed: false,
-    reviewerNote: 'Verify Professor Jay Machozi Jasho na Damu (2001).',
+    reviewerNote: 'Partly checked December 2026: en.wikipedia.org/wiki/Professor_Jay. 2001 album confirmed.',
   },
   {
     id: 'jam-bf-2',
@@ -586,7 +586,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Mr. Nice blended Tanzanian, Kenyan, and Ugandan influences ("Takeu") into massive family-friendly singalongs across the region.',
     source: 'East African pop music archives (Rafiki, 2002)',
     reviewed: false,
-    reviewerNote: 'Confirm 2002 Rafiki album release vs 2003 regional peak.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-bf-3',
@@ -602,7 +602,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Number One marked Bongo Flava’s global crossover moment, connecting Dar es Salaam directly to Lagos and Johannesburg.',
     source: 'WCB Wasafi / MTV Base archives',
     reviewed: false,
-    reviewerNote: 'Verify 2013 release and Davido remix history.',
+    reviewerNote: 'Partly checked December 2026: okayafrica.com/davido-diamond-number-one-remix-video. Original and Davido remix confirmed; original year not.',
   },
   {
     id: 'jam-bf-4',
@@ -618,7 +618,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Daughter of taarab legend Khadija Kopa, Zuchu blends coastal Swahili melody with modern Bongo Flava percussion.',
     source: 'WCB Wasafi / YouTube East Africa charts',
     reviewed: false,
-    reviewerNote: 'Verify 2021 Sukari release (removed unverified view-milestone superlative).',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-bf-5',
@@ -634,7 +634,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Kwangwaru turned into an East African wedding-reception standard and boosted Harmonize into solo stardom.',
     source: 'Music in Africa / East African charts 2018',
     reviewed: false,
-    reviewerNote: 'Verify 2018 release and artists.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
 
   // ==========================================
@@ -654,7 +654,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Released on 2Baba’s Face 2 Face album, African Queen bridged West and East African living rooms long before streaming.',
     source: 'MTV EMA / Nigerian music archives',
     reviewed: false,
-    reviewerNote: 'Verify 2004 Face 2 Face album single.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/African_Queen_(song)',
   },
   {
     id: 'jam-af-2',
@@ -670,7 +670,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Oliver Twist sparked global dance challenges and proved modern Afrobeats could chart internationally.',
     source: 'UK Official Charts / Mo’ Hits Records',
     reviewed: false,
-    reviewerNote: 'Verify 2011/2012 chart crossover.',
+    reviewerNote: 'Web-checked December 2026: officialcharts.com/songs/dbanj-oliver-twist',
   },
   {
     id: 'jam-af-3',
@@ -686,7 +686,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'From Accra to Nairobi to London, the Azonto craze brought Ghanaian hiplife and Afropop energy onto global dancefloors.',
     source: 'BBC / Music in Africa Ghana (2011 original, 2013 UK chart)',
     reviewed: false,
-    reviewerNote: 'Verify 2011 original Ghana release vs 2013 UK chart push.',
+    reviewerNote: 'Partly checked December 2026: officialcharts.com/songs/fuse-odg-ft-itz-tiffany-azonto/. 2013 UK chart run confirmed; first Ghana release not.',
   },
   {
     id: 'jam-af-4',
@@ -702,7 +702,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Ojuelegba marked a turning point from fast club rhythms toward mid-tempo, deeply personal Afrobeats storytelling.',
     source: 'Starboy Entertainment / Ayo (2014)',
     reviewed: false,
-    reviewerNote: 'Verify 2014 Ayo album track.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-af-5',
@@ -718,7 +718,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Off the Grammy-nominated Love, Damini album, Last Last turned personal heartbreak into massive stadium singalongs.',
     source: 'Atlantic Records / Love, Damini (2022)',
     reviewed: false,
-    reviewerNote: 'Verify 2022 Love, Damini lead single.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-af-6',
@@ -734,7 +734,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Rema’s mellow, shimmering Afrobeats melody broke historic global streaming and US Billboard chart records.',
     source: 'Mavin Records / Jonzing World (2022)',
     reviewed: false,
-    reviewerNote: 'Verify 2022 Rave & Roses single.',
+    reviewerNote: 'Web-checked December 2026: digitalmusicnews.com/2023/09/12/rema-calm-down-becomes-first-song-by-african-artist-to-join-spotify-billions-club/',
   },
 
   // ==========================================
@@ -754,7 +754,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Recorded in late 2019, Jerusalema sparked a joyful global dance phenomenon throughout 2020.',
     source: 'Open Mic Productions / SA Music Awards',
     reviewed: false,
-    reviewerNote: 'Verify 2019 single and 2020 global viral wave.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Jerusalema',
   },
   {
     id: 'jam-am-2',
@@ -770,7 +770,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Scorpion Kings (Kabza De Small & DJ Maphorisa) carried Amapiano from Pretoria townships onto Nairobi and London playlists.',
     source: 'Scorpion Kings Live discography',
     reviewed: false,
-    reviewerNote: 'Verify 2020 Scorpion Kings release.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-am-3',
@@ -786,7 +786,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Tyler ICU’s crisp log-drum drop made Mnike one of the most played Amapiano records across East and Southern Africa in 2023.',
     source: 'South African Official Charts 2023',
     reviewed: false,
-    reviewerNote: 'Verify 2023 Mnike credits and chart run.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-am-4',
@@ -802,7 +802,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Sparking viral petrol-station dance challenges in late 2020, John Vuli Gate carried Tshwane Amapiano energy straight across East African clubs.',
     source: 'South African music charts (2020)',
     reviewed: false,
-    reviewerNote: 'Replaced DJ Zinhle Umlilo (Afro-House) with 2020 Amapiano hit John Vuli Gate.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-am-5',
@@ -818,7 +818,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'At the 2024 Grammys, Tyla’s Water made history as the inaugural Best African Music Performance winner.',
     source: 'Recording Academy (Grammys 2024) / Fax Records',
     reviewed: false,
-    reviewerNote: 'Verify 2023 single & 2024 Grammy win.',
+    reviewerNote: 'Web-checked December 2026: grammy.com/awards/categories/best-african-music-performance/2024/',
   },
 
   // ==========================================
@@ -838,7 +838,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Composed by Joseph Kabasele (Le Grand Kallé), its brass and cha-cha rhythm echoed across newly independent nations in 1960.',
     source: 'UNESCO Memory of the World / African music archives',
     reviewed: false,
-    reviewerNote: 'Verify 1960 Brussels Round Table recording.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Ind%C3%A9pendance_Cha_Cha',
   },
   {
     id: 'jam-cr-2',
@@ -854,7 +854,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Known across Kenya as much as Kinshasa, Franco’s satirical 1985 storytelling remains an undisputed Rhumba Sunday favorite.',
     source: 'Kenyan & Congolese music archives',
     reviewed: false,
-    reviewerNote: 'Verify 1985 Franco & TPOK Jazz release.',
+    reviewerNote: 'Web-checked December 2026: vrt.be/vrtnws/nl/2010/06/30/independance_chachaetc-1-744274/',
   },
   {
     id: 'jam-cr-3',
@@ -870,7 +870,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'East African audiences fell deeply in love with Mbilia Bel’s tribute to Nairobi, keeping it alive on radio decades later.',
     source: 'Genidia / Keyna (1984–1985) rhumba archives',
     reviewed: false,
-    reviewerNote: 'Verify ~1984–1985 Nakei Nairobi release date.',
+    reviewerNote: 'Web-checked December 2026: african-cassettes.uni-mainz.de/wiki/Keyna_(Mbilia_Bel)',
   },
   {
     id: 'jam-cr-4',
@@ -886,7 +886,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'When the sebene guitar kicks in during Loi, generations across East Africa jump straight into Ndombolo footwork.',
     source: 'Congolese soukous discography (1997)',
     reviewed: false,
-    reviewerNote: 'Verify 1997 Loi album release.',
+    reviewerNote: 'Web-checked December 2026: amoeba.com/koffi-olomide/artist/116619/bio',
   },
 
   // ==========================================
@@ -906,7 +906,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Reggae has deep roots across Kenya—from Nairobi’s KICC concerts to coastal beach spots—making Marley a household staple.',
     source: 'Island Records / Exodus (1977)',
     reviewed: false,
-    reviewerNote: 'Verify 1977 Exodus album track.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-2',
@@ -922,7 +922,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Its bright 80s synth horn intro remains a guaranteed crowd-pleaser at retro parties and Nairobi karaoke nights.',
     source: 'Arista Records / Grammy Awards 1988',
     reviewed: false,
-    reviewerNote: 'Verify 1987 release and 1988 Grammy win.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-3',
@@ -938,7 +938,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: '90s R&B throwbacks enjoy fierce loyalty in East African lounges, especially during Sunday soul sessions.',
     source: 'Interscope Records / Grammy Awards 1998',
     reviewed: false,
-    reviewerNote: 'Verify 1996 release and sample credit.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/No_Diggity',
   },
   {
     id: 'jam-gl-4',
@@ -954,7 +954,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Those opening horn stabs immediately signal peak 2000s party energy from Nairobi to New York.',
     source: 'Columbia Records / Dangerously in Love (2003)',
     reviewed: false,
-    reviewerNote: 'Verify 2003 Dangerously in Love lead single.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Crazy_in_Love',
   },
   {
     id: 'jam-gl-5',
@@ -970,7 +970,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Even a two-second teaser of that crunk synth triggers instant nostalgia for 2000s house parties and high-school discos.',
     source: 'Billboard Hot 100 / Confessions (2004)',
     reviewed: false,
-    reviewerNote: 'Verify 2004 12-week Billboard run.',
+    reviewerNote: 'Web-checked December 2026: wikipedia.org/wiki/Yeah_(Usher_song)',
   },
   {
     id: 'jam-gl-6',
@@ -986,7 +986,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Reached #1 in dozens of countries in 2006 and set the stage for Shakira’s 2010 World Cup moment in South Africa.',
     source: 'Epic Records / Oral Fixation Vol. 2 (2006)',
     reviewed: false,
-    reviewerNote: 'Verify 2006 global single.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-7',
@@ -1002,7 +1002,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Paired with K’naan’s Wavin’ Flag, Waka Waka became the unforgettable soundtrack to South Africa 2010.',
     source: 'FIFA World Cup 2010 Official Anthem',
     reviewed: false,
-    reviewerNote: 'Verify 2010 World Cup official song & Freshlyground collab.',
+    reviewerNote: 'Web-checked December 2026: wikipedia.org/wiki/Waka_Waka',
   },
   {
     id: 'jam-gl-8',
@@ -1018,7 +1018,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Winner of Record of the Year at the Grammys, Uptown Funk stayed a decade-defining wedding reception closer.',
     source: 'Grammy Awards 2016 / Sony Music',
     reviewed: false,
-    reviewerNote: 'Verify 2014 release and 2016 Record of the Year.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-9',
@@ -1034,7 +1034,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Its rhythmic marimba groove resonated strongly in East African clubs, where remixes even paired it with Afrobeats drums.',
     source: 'Asylum Records / Divide (2017)',
     reviewed: false,
-    reviewerNote: 'Verify 2017 release.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-10',
@@ -1050,7 +1050,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Became the longest-charting Billboard Hot 100 song in history after bridging late 2019 into the 2020s.',
     source: 'Republic Records / After Hours',
     reviewed: false,
-    reviewerNote: 'Verify 2019 single release.',
+    reviewerNote: 'Partly checked December 2026: time.com/5946772/grammys-recap-2021/. Late 2019 confirmed.',
   },
   {
     id: 'jam-gl-11',
@@ -1066,7 +1066,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Mixed seamlessly by lounge DJs alongside Afrobeats and Nu-Disco sets across Nairobi during the early 2020s.',
     source: 'Warner Records / Future Nostalgia (2020)',
     reviewed: false,
-    reviewerNote: 'Verify 2020 release.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-12',
@@ -1082,7 +1082,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'One of the defining pop earworms of 2022, recognizable from its crisp opening drum-and-bell loop.',
     source: 'Columbia Records / Harry’s House (2022)',
     reviewed: false,
-    reviewerNote: 'Verify 2022 single.',
+    reviewerNote: 'No source found yet (searched December 2026).',
   },
   {
     id: 'jam-gl-13',
@@ -1098,7 +1098,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Its self-love chorus became an instant karaoke staple at brunches and girls-night gatherings worldwide.',
     source: 'Columbia Records / Grammy Awards 2024',
     reviewed: false,
-    reviewerNote: 'Verify 2023 release and 2024 Grammy.',
+    reviewerNote: 'Web-checked December 2026: grammy.com/news/2024-grammys-nominations-full-winners-nominees-list',
   },
 
   // ==========================================
@@ -1119,7 +1119,7 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     culturalNote: 'Featuring playful hopes about raising the next Wangari Maathai or Lupita Nyong’o, Nerea struck an emotional chord nationwide.',
     source: 'Live and Die in Afrika (2015)',
     reviewed: false,
-    reviewerNote: 'Verify 2015 collaboration.',
+    reviewerNote: 'Partly checked December 2026: standardmedia.co.ke/article/2000215777. Song and year confirmed; the reading of the words needs a listener.',
   },
   {
     id: 'jam-bo-7',
@@ -1128,17 +1128,279 @@ export const MUSIC_CATALOG: SongCatalogItem[] = [
     year: 1982,
     country: 'Kenya',
     regionGroup: 'kenya',
-    theme: 'Benga and Ohangla',
+    theme: 'Kenya by Region',
     era: 'Classics (before 2000)',
     clue: 'Name the Jam: Recorded in 1982 by a Mombasa band formed by five brothers, this cheerful Swahili hospitality anthem reassured guests that Kenya has zero worries.',
     options: ['Jambo Bwana — Them Mushrooms', 'Malaika — Fadhili William', 'Sina Makosa — Les Wanyika', 'Lunch Time — Gabriel Omolo'],
     culturalNote: 'Famous for spreading the phrase Hakuna Matata worldwide years before animated movies adopted it.',
     source: 'Kenya tourism & music archives (1982)',
     reviewed: false,
-    reviewerNote: 'Verify 1982 Them Mushrooms release.',
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Jambo_Bwana',
+  },
+  {
+    id: 'jam-kr-1',
+    title: 'Vidonge',
+    artist: 'Malika',
+    year: 1993,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: Coast: this early-1990s taarab favourite made its Mombasa singer a star. The title means "pills", and its message is that critics can swallow them or spit them out.',
+    options: ['Vidonge — Malika', 'Watu na Viatu — Nyota Ndogo', 'Jambo Bwana — Them Mushrooms', 'Ngoma Itambae — Susumila'],
+    culturalNote: 'Taarab is the sung poetry of the Swahili coast, a favourite at weddings.',
+    source: 'paukwa.or.ke/malika-the-queen-of-taarab-music',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: paukwa.or.ke/malika-the-queen-of-taarab-music',
+  },
+  {
+    id: 'jam-kr-2',
+    title: 'Charonyi ni Wasi',
+    artist: 'Maroon Commandos',
+    year: 1977,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: Taita: this late-1970s hit in Kitaita came from an army band. Its title says life is hard.',
+    options: ['Charonyi ni Wasi — Maroon Commandos', 'Fuata Nyayo — Kakai Kilonzo', 'Lunch Time — Gabriel Omolo', 'Safari ya Samburu — Les Wanyika'],
+    culturalNote: 'The Maroon Commandos are a Kenya Army band. The song warns about leaving home to look for a better life.',
+    source: 'en.wikipedia.org/wiki/Maroon_Commandos',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Maroon_Commandos',
+  },
+  {
+    id: 'jam-kr-3',
+    title: 'Ngoma Itambae',
+    artist: 'Susumila ft. Chikuzee',
+    year: 2013,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Coast: which 2013 Mombasa club hit paired two stars of the coast music scene and told the drums to spread everywhere?',
+    options: ['Ngoma Itambae — Susumila & Chikuzee', 'Vidonge — Malika', 'Watu na Viatu — Nyota Ndogo', 'Dundaing — King Kaka'],
+    culturalNote: 'Susumila is one of the best-known voices in coast urban music.',
+    source: 'standardmedia.co.ke/article/2001358660',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001358660',
+  },
+  {
+    id: 'jam-kr-4',
+    title: 'Mwendwa KK',
+    artist: 'Queen Jane',
+    year: 1992,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: Mount Kenya: which early-1990s Kikuyu love song gave Queen Jane a Song of the Year award?',
+    options: ['Mwendwa KK', 'Ndari ya Mwarimu', 'Nyambura', 'Mumbi'],
+    culturalNote: '"Mwendwa" means beloved. Sources give 1992 or 1993 for the award.',
+    source: 'standardmedia.co.ke/article/2000012860',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2000012860',
+  },
+  {
+    id: 'jam-kr-5',
+    title: 'Nyambura',
+    artist: 'Them Mushrooms',
+    year: 1988,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: Mount Kenya by way of the coast: a Mombasa band had a 1988 hit in Kikuyu, named after a woman. Which song?',
+    options: ['Nyambura — Them Mushrooms', 'Stella Wangu — Freshley Mwamburi', 'Julie — RedSan', 'Nerea — Sauti Sol'],
+    culturalNote: 'The same band gave the world "Jambo Bwana".',
+    source: 'standardmedia.co.ke/article/2001418536',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: standardmedia.co.ke/article/2001418536',
+  },
+  {
+    id: 'jam-kr-6',
+    title: 'Mumbi',
+    artist: 'Samidoh',
+    year: 2020,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2020s',
+    clue: 'Name the Jam: Mount Kenya: which 2020 Kikuyu hit by Samidoh, the singing police officer, is also a common Kikuyu name for a woman?',
+    options: ['Mumbi', 'Nyambura', 'Wanjiru', 'Ndiri Mutwe'],
+    culturalNote: 'In Kikuyu tradition, Gikuyu and Mumbi are the first man and woman.',
+    source: 'the-star.co.ke, 10 September 2020',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: the-star.co.ke, 10 September 2020',
+  },
+  {
+    id: 'jam-kr-7',
+    title: 'Fuata Nyayo',
+    artist: 'Kakai Kilonzo & Kilimambogo Brothers',
+    year: 1979,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: Ukambani: a year after President Moi took over, which 1979 song by a Kamba star took up his call to "follow the footsteps"?',
+    options: ['Fuata Nyayo — Kakai Kilonzo', 'Nchi ya Kitu Kidogo — Eric Wainaina', 'Charonyi ni Wasi — Maroon Commandos', 'Lunch Time — Gabriel Omolo'],
+    culturalNote: 'Kakai Kilonzo and his Kilimambogo Brothers were among the biggest names in Kamba benga.',
+    source: 'en.wikipedia.org/wiki/Kakai_Kilonzo',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Kakai_Kilonzo',
+  },
+  {
+    id: 'jam-kr-8',
+    title: 'Fundamentals',
+    artist: 'Ken wa Maria',
+    year: 2013,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Ukambani: which 2013 hit by a Kamba benga star switches between English, Kiswahili, Kikamba and Kikuyu?',
+    options: ['Fundamentals — Ken wa Maria', 'Fuata Nyayo — Kakai Kilonzo', 'Mumbi — Samidoh', 'Twendaneni — Ameru Crew'],
+    culturalNote: 'Four languages in one song helped it cross from Ukambani to the whole country.',
+    source: 'musicinafrica.net/?p=146421',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: musicinafrica.net/?p=146421',
+  },
+  {
+    id: 'jam-kr-9',
+    title: 'Taunet Nelel',
+    artist: 'Emmy Kosgei',
+    year: 2010,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Rift Valley: which Kalenjin gospel song, whose title means "new beginning", was sung when the 2010 constitution was launched?',
+    options: ['Taunet Nelel — Emmy Kosgei', 'Arap Naeni — Sweetstar', 'Mwema — Mercy Masika', 'Mungu Pekee — Nyashinski'],
+    culturalNote: 'Few songs could have had a better title for that day.',
+    source: 'sectors.kenyayearbook.go.ke/?p=2015',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: sectors.kenyayearbook.go.ke/?p=2015',
+  },
+  {
+    id: 'jam-kr-10',
+    title: 'Arap Naeni',
+    artist: 'Sweetstar',
+    year: 2011,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Rift Valley: which 2011 hit by Kalenjin star Sweetstar starts with a word meaning "son of"?',
+    options: ['Arap Naeni', 'Taunet Nelel', 'Charonyi ni Wasi', 'Mwendwa KK'],
+    culturalNote: '"Arap" appears in many Kalenjin names, including Daniel arap Moi.',
+    source: 'musicinafrica.net/directory/patoto-pa-sweetstar/',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: musicinafrica.net/directory/patoto-pa-sweetstar/',
+  },
+  {
+    id: 'jam-kr-11',
+    title: 'Safari ya Samburu',
+    artist: 'Les Wanyika',
+    year: 1991,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: 'Classics (before 2000)',
+    clue: 'Name the Jam: The north: which 1991 song by the band behind "Sina Makosa" is named after a trip to a northern county?',
+    options: ['Safari ya Samburu', 'Paulina', 'Pamela', 'Afro'],
+    culturalNote: '"Safari" simply means a journey in Kiswahili.',
+    source: 'nation.africa/kenya, article 4409462',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: nation.africa/kenya, article 4409462',
+  },
+  {
+    id: 'jam-kr-12',
+    title: 'Safari',
+    artist: 'Bien & Suldaan Seeraar',
+    year: 2025,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2020s',
+    clue: 'Name the Jam: The north: a member of Sauti Sol teamed up with a Somali music star for which 2025 song?',
+    options: ['Safari — Bien & Suldaan Seeraar', 'Nerea — Sauti Sol', 'Suzanna — Sauti Sol', 'Malaika — Nyashinski'],
+    culturalNote: 'Somali music fills playlists from Eastleigh to Garissa, Wajir and Mandera.',
+    source: 'eastleighvoice.co.ke',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: eastleighvoice.co.ke',
+  },
+  {
+    id: 'jam-kr-13',
+    title: 'Twendaneni',
+    artist: 'Ameru Crew',
+    year: 2013,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Meru: which gospel hit in Kimeru, whose title means "let us love one another", took its group to the 2013 Groove Awards?',
+    options: ['Twendaneni — Ameru Crew', 'Taunet Nelel — Emmy Kosgei', 'Mwema — Mercy Masika', 'Kuna Dawa — Esther Wahome'],
+    culturalNote: 'It spread the Kimeru language well beyond Meru. The song may be a little older than 2013.',
+    source: 'sde.co.ke/pulse/article/2001232398/united-tastes-of-ameruca-meru-s-fast-rising-stars',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: sde.co.ke/pulse/article/2001232398/united-tastes-of-ameruca-meru-s-fast-rising-stars',
+  },
+  {
+    id: 'jam-kr-14',
+    title: 'Chimbeba',
+    artist: 'Miggy Champ & Babu Gee',
+    year: 2019,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2010s',
+    clue: 'Name the Jam: Kisii: which late-2019 song brought together Babu Gee and Miggy Champ, two stars of Gusii urban music?',
+    options: ['Chimbeba — Miggy Champ & Babu Gee', 'Ngoma Itambae — Susumila & Chikuzee', 'Twendaneni — Ameru Crew', 'Fundamentals — Ken wa Maria'],
+    culturalNote: 'Gusii urban music mixes Ekegusii with modern club beats.',
+    source: 'kisiifinest.co.ke/babu-gee-biography/',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: kisiifinest.co.ke/babu-gee-biography/',
+  },
+  {
+    id: 'jam-kr-15',
+    title: 'Nchi ya Kitu Kidogo',
+    artist: 'Eric Wainaina',
+    year: 2001,
+    country: 'Kenya',
+    regionGroup: 'kenya',
+    theme: 'Kenya by Region',
+    era: '2000s',
+    clue: 'Name the Jam: Nationwide: which 2001 protest song calls Kenya a land of "something small", the polite word for a bribe?',
+    options: ['Nchi ya Kitu Kidogo — Eric Wainaina', 'Unbwogable — GidiGidi MajiMaji', 'Fuata Nyayo — Kakai Kilonzo', 'Utawezana — Femi One'],
+    culturalNote: '"Kitu kidogo" is still how many Kenyans describe a bribe.',
+    source: 'en.wikipedia.org/wiki/Eric_Wainaina',
+    reviewed: false,
+    reviewerNote: 'Web-checked December 2026: en.wikipedia.org/wiki/Eric_Wainaina',
   },
 ];
 
+
+/** The parts of a song that players see. */
+export function songWording(song: SongCatalogItem): string {
+  return JSON.stringify([song.title, song.artist, song.year, song.country, song.theme, song.era, song.clue, song.options, song.culturalNote]);
+}
+
+/**
+ * Combines the songs bundled with the app and the copies saved in the database, so new and
+ * corrected songs reach live games. A saved song that a person reviewed or rewrote in the
+ * admin page is kept as it is; otherwise the bundled wording wins.
+ */
+export function mergeStoredSongs(bundled: SongCatalogItem[], stored: SongCatalogItem[] | undefined): SongCatalogItem[] {
+  const storedById = new Map((stored ?? []).map((s) => [s.id, s]));
+  const bundledIds = new Set(bundled.map((s) => s.id));
+  return [
+    ...bundled.map((song) => {
+      const saved = storedById.get(song.id);
+      return saved && (saved.reviewed || saved.editedInAdmin) ? { ...saved } : { ...song };
+    }),
+    ...(stored ?? []).filter((s) => !bundledIds.has(s.id)),
+  ];
+}
 
 /**
  * Age is a fair guess at difficulty, but not for songs everybody knows (or recent ones
@@ -1155,6 +1417,21 @@ const SONG_TIER_BY_ID: Record<string, PromptItem['tier']> = {
   'jam-gt-4': 'kati', // Kidungi
   'jam-sh-4': 'kati', // Dundaing
   'jam-am-2': 'kati', // eMcimbini
+  'jam-kr-1': 'ngumu', // Vidonge
+  'jam-kr-2': 'ngumu', // Charonyi ni Wasi
+  'jam-kr-3': 'kati', // Ngoma Itambae
+  'jam-kr-4': 'ngumu', // Mwendwa KK
+  'jam-kr-5': 'ngumu', // Nyambura
+  'jam-kr-6': 'kati', // Mumbi
+  'jam-kr-7': 'ngumu', // Fuata Nyayo
+  'jam-kr-8': 'kati', // Fundamentals
+  'jam-kr-9': 'kati', // Taunet Nelel
+  'jam-kr-10': 'ngumu', // Arap Naeni
+  'jam-kr-11': 'ngumu', // Safari ya Samburu
+  'jam-kr-12': 'kati', // Safari
+  'jam-kr-13': 'kati', // Twendaneni
+  'jam-kr-14': 'ngumu', // Chimbeba
+  'jam-kr-15': 'rahisi', // Nchi ya Kitu Kidogo
 };
 
 export function songToPromptItem(song: SongCatalogItem): PromptItem {
@@ -1168,7 +1445,7 @@ export function songToPromptItem(song: SongCatalogItem): PromptItem {
   const occasions: PromptItem['occasions'] =
     song.theme === 'Kenyan Love Songs'
       ? ['couples', 'squad', 'pub']
-      : song.theme === 'Gospel' || song.theme === 'Benga and Ohangla' || song.theme === 'Congolese Rhumba'
+      : song.theme === 'Gospel' || song.theme === 'Benga and Ohangla' || song.theme === 'Kenya by Region' || song.theme === 'Congolese Rhumba'
       ? ['family', 'squad', 'pub', 'couples']
       : ['squad', 'pub', 'couples', 'icebreaker'];
 

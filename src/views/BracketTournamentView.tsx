@@ -1,3 +1,4 @@
+import { MUSIC_CATALOG } from '../shared/musicCatalog';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -100,9 +101,14 @@ function loadSavedTournament(): SavedBracketTournament | null {
   }
 }
 
+const WORLD_SONG_IDS = new Set(MUSIC_CATALOG.filter((s) => s.regionGroup !== 'kenya').map((s) => s.id));
+
 function drawMatchQuestions(packId: PackId, count: number): PromptItem[] {
   const cached = getCachedPackItems(packId);
-  const rawPool = cached && cached.length > 0 ? cached : getPackPrompts(packId);
+  const packPool = cached && cached.length > 0 ? cached : getPackPrompts(packId);
+  // Tournaments have no music setting, so they use Kenyan songs like every other game does by default.
+  const kenyanPool = packPool.filter((item) => !WORLD_SONG_IDS.has(item.id));
+  const rawPool = kenyanPool.length > 0 ? kenyanPool : packPool;
   const answerable = rawPool.filter(
     (item) => item.format !== 'icebreaker' && (item.answer?.trim() || item.options?.length)
   );

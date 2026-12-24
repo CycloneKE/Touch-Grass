@@ -18,7 +18,8 @@ import {
   isEverydaySlang,
 } from '../src/shared/decks.ts';
 import { FORMAT_META, formatLabel, tierLabel } from '../src/shared/types.ts';
-import { MUSIC_CATALOG, songToPromptItem } from '../src/shared/musicCatalog.ts';
+import { getPackPrompts } from '../src/shared/curatedPacks.ts';
+import { MUSIC_CATALOG, mergeStoredSongs, songToPromptItem } from '../src/shared/musicCatalog.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
 import {
   NOSTALGIA_ART_CATALOG,
@@ -804,6 +805,35 @@ section('Async Friend Duels');
   ok(formatLabel('una_uhakika', 'english') === 'Are You Sure?', 'Una Uhakika is called "Are You Sure?" in English');
   ok(formatLabel('kitendawili', 'swahili') === 'Vitendawili', 'Kiswahili mode keeps Kiswahili round names');
   ok(tierLabel('rahisi') === 'Easy' && tierLabel('ngumu', 'swahili') === 'Ngumu', 'difficulty reads Easy/Medium/Hard in English');
+}
+
+section('Songs from the whole of Kenya');
+{
+  const kenyan = MUSIC_CATALOG.filter((s) => s.regionGroup === 'kenya');
+  const regional = kenyan.filter((s) => s.theme === 'Kenya by Region');
+  const spots = ['Coast', 'Taita', 'Mount Kenya', 'Ukambani', 'Rift Valley', 'The north', 'Meru', 'Kisii'];
+  ok(spots.every((r) => regional.some((s) => s.clue.includes(`${r}:`) || s.clue.includes(`${r} by`))), 'every under-played region has a song');
+  const byId = new Map(MUSIC_CATALOG.map((s) => [s.id, s]));
+  const pubPack = getPackPrompts('pub_night');
+  const dealt = (theme?: 'all' | 'kenya', pack?: typeof pubPack) =>
+    Array.from({ length: 60 }, () =>
+      buildCuratedDeck({ mode: 'squad', occasion: 'pub', energy: 'lit', totalRounds: 12, spiceEnabled: false, musicTheme: theme, packItems: pack })
+    ).flat().map((c) => byId.get(c.id)).filter((s) => s !== undefined);
+  ok(dealt().every((s) => s.regionGroup === 'kenya'), 'games deal only Kenyan songs unless the host asks for the world');
+  ok(dealt('kenya', pubPack).every((s) => s.regionGroup === 'kenya'), 'the music setting also applies inside a themed pack');
+  ok(dealt('all').some((s) => s.regionGroup !== 'kenya'), 'the "Kenya and the world" setting still deals songs from elsewhere');
+}
+
+section('Songs saved in the live database');
+{
+  const old = MUSIC_CATALOG.slice(0, 3).map((s) => ({ ...s, clue: `old ${s.id}` }));
+  old[1].reviewed = true;
+  old[2].editedInAdmin = true;
+  const merged = mergeStoredSongs(MUSIC_CATALOG, [...old, { ...old[0], id: 'jam-admin-added' }]);
+  ok(merged[0].clue === MUSIC_CATALOG[0].clue, 'a corrected song replaces the old database copy');
+  ok(merged[1].clue === old[1].clue && merged[2].clue === old[2].clue, 'songs a person reviewed or rewrote are kept');
+  ok(merged.some((s) => s.id === 'jam-kr-1'), 'new songs reach the live game');
+  ok(merged.some((s) => s.id === 'jam-admin-added'), 'a database-only song is kept');
 }
 
 console.log(`\nCONTENT QUALITY: ${passed} passed, ${failed} failed`);

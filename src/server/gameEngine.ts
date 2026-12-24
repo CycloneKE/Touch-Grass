@@ -11,7 +11,7 @@ import {
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks.ts';
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
-import { MUSIC_CATALOG } from '../shared/musicCatalog.ts';
+import { MUSIC_CATALOG, mergeStoredSongs, songWording } from '../shared/musicCatalog.ts';
 import {
   buildFriendCode,
   normalizeRegionGroup,
@@ -34,6 +34,8 @@ import {
   COUNTY_FACT_CATEGORIES,
   MUSIC_ERAS,
   MUSIC_THEMES,
+  DEFAULT_MUSIC_THEME,
+  isMusicThemeFilter,
   TIER_POINTS,
   isBluffFormat,
   normalizeDifficulty,
@@ -339,7 +341,7 @@ export class GameEngine {
     if (!loaded) return;
 
     if (loaded.songs) {
-      this.songs = loaded.songs;
+      this.songs = mergeStoredSongs(MUSIC_CATALOG, loaded.songs);
     }
     if (loaded.countyFacts) {
       this.countyFacts = mergeStoredCountyFacts(COUNTY_FACTS, loaded.countyFacts);
@@ -393,9 +395,7 @@ export class GameEngine {
     const energy = params?.energy ?? 'lit';
     const languageMix = normalizeLanguageMix(params?.languageMix);
     const musicTheme =
-      params?.musicTheme && (params.musicTheme === 'all' || MUSIC_THEMES.includes(params.musicTheme))
-        ? params.musicTheme
-        : 'all';
+      isMusicThemeFilter(params?.musicTheme) ? params.musicTheme : DEFAULT_MUSIC_THEME;
     const musicEra =
       params?.musicEra && (params.musicEra === 'all' || MUSIC_ERAS.includes(params.musicEra))
         ? params.musicEra
@@ -989,6 +989,7 @@ export class GameEngine {
   ): SongCatalogItem | null {
     const song = this.songs.find((s) => s.id === id);
     if (!song) return null;
+    const before = songWording(song);
     if (typeof patch.title === 'string' && patch.title.trim()) song.title = patch.title.trim().slice(0, 120);
     if (typeof patch.artist === 'string' && patch.artist.trim()) song.artist = patch.artist.trim().slice(0, 120);
     if (typeof patch.year === 'number' && Number.isFinite(patch.year)) song.year = Math.round(patch.year);
@@ -1003,6 +1004,7 @@ export class GameEngine {
     if (typeof patch.source === 'string') song.source = patch.source.trim().slice(0, 180);
     if (typeof patch.reviewed === 'boolean') song.reviewed = patch.reviewed;
     if (typeof patch.reviewerNote === 'string') song.reviewerNote = patch.reviewerNote.trim().slice(0, 240);
+    if (songWording(song) !== before) song.editedInAdmin = true;
     void this.firestore.saveSong(song);
     return song;
   }
@@ -1090,9 +1092,7 @@ export class GameEngine {
         if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
         if (typeof msg.musicTheme === 'string') {
           room.musicTheme =
-            msg.musicTheme === 'all' || MUSIC_THEMES.includes(msg.musicTheme as (typeof MUSIC_THEMES)[number])
-              ? (msg.musicTheme as MusicThemeFilter)
-              : 'all';
+            isMusicThemeFilter(msg.musicTheme) ? msg.musicTheme : DEFAULT_MUSIC_THEME;
         }
         if (typeof msg.musicEra === 'string') {
           room.musicEra =
