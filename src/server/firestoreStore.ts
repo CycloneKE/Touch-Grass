@@ -4,6 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
 import type { HostAccount } from './hostAccounts.ts';
 import type { PaymentRecord } from './mpesa.ts';
+import type { QuestionTotals } from '../shared/questionRating.ts';
 import type {
   CommunityRiddleRecord,
   ContributorProfile,
@@ -30,6 +31,7 @@ const COLLECTIONS = {
   dailyLeaderboard: 'daily_leaderboard',
   hostAccounts: 'host_accounts',
   payments: 'mpesa_payments',
+  questionTotals: 'question_totals',
   meta: 'system_meta',
 } as const;
 
@@ -358,6 +360,35 @@ export class FirestoreStore {
       this.status = 'connected';
     } catch {
       this.handleError('saveHostAccount');
+    }
+  }
+
+  /** How often each question was answered right. Totals only, nothing about players. */
+  public async loadQuestionTotals(): Promise<unknown[] | null> {
+    const db = this.initDb();
+    if (!db) return null;
+    try {
+      const snap = await db.collection(COLLECTIONS.questionTotals).get();
+      this.status = 'connected';
+      return snap.docs.map((d) => d.data());
+    } catch {
+      this.handleError('loadQuestionTotals');
+      return null;
+    }
+  }
+
+  public async saveQuestionTotals(rows: QuestionTotals[]): Promise<boolean> {
+    if (!this.db) return false;
+    try {
+      await this.commitInBatches(
+        this.db,
+        rows.map((row) => ({ collection: COLLECTIONS.questionTotals, id: row.id, data: { ...row } }))
+      );
+      this.status = 'connected';
+      return true;
+    } catch {
+      this.handleError('saveQuestionTotals');
+      return false;
     }
   }
 

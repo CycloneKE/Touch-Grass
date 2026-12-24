@@ -77,6 +77,22 @@ async function bootstrap() {
   ]);
   const aiAllowance = new AiAllowance();
 
+  // Question ratings: read once, then save every five minutes and when the server stops.
+  await Promise.race([
+    engine.syncRatings().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+  ]);
+  setInterval(() => void engine.syncRatings().catch(() => undefined), 5 * 60 * 1000);
+  const stop = async () => {
+    await Promise.race([
+      engine.saveRatingsNow().catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+    ]);
+    process.exit(0);
+  };
+  process.once('SIGTERM', () => void stop());
+  process.once('SIGINT', () => void stop());
+
   // M-Pesa is switched on only when all its settings are present (see .env.example).
   const mpesaConfig = readMpesaConfig(process.env);
   const payments = mpesaConfig
@@ -973,6 +989,19 @@ async function bootstrap() {
       return;
     }
     res.json({ contributor: updated });
+  });
+
+  // What the game has learned about its questions. Totals only, nothing about players.
+  app.get('/api/admin/question-ratings', requireAdmin, (_req, res) => {
+    res.json(engine.getRatingsReport());
+  });
+
+  app.post('/api/admin/question-ratings/:id/checked', requireAdmin, (req, res) => {
+    if (!engine.markQuestionChecked(req.params.id, req.body?.corrected === true)) {
+      res.status(404).json({ error: 'Question not found.' });
+      return;
+    }
+    res.json(engine.getRatingsReport());
   });
 
   // Host accounts: see who hosts, and give passes by hand until M-Pesa payments arrive.

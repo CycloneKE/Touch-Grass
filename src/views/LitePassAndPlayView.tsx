@@ -40,7 +40,6 @@ import {
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-  RECENT_PROMPT_MEMORY,
 } from '../shared/decks';
 import {
   canVoteForSelf,
@@ -91,6 +90,7 @@ import {
 
 import { getCachedPackItems } from '../lib/offlinePackCache';
 import { useMood } from '../lib/mood';
+import { loadRecentPromptIds, rememberPromptIds } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
 import {
   DEFAULT_PACK_ID,
@@ -127,7 +127,6 @@ type BluffSubPhase = 'write' | 'vote' | null;
 const MIN_PLAYERS: Record<PlayMode, number> = { couples: 2, squad: 3, big_room: 3 };
 const DEFAULT_SQUAD_NAMES = ['Wanjiku', 'Otieno', 'Amina'];
 const SAVED_GAME_KEY = 'tg_lite_game_v1';
-const RECENT_KEY = 'tg_recent_prompts_v1';
 const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 /** Points for one correct answer in this round, before the 2x final-round multiplier. */
@@ -155,25 +154,6 @@ function validatePlayerNames(names: string[], minPlayers: number): string | null
     return `This mode needs at least ${minPlayers} players. Add ${minPlayers - names.length} more.`;
   }
   return null;
-}
-
-function loadRecentPromptIds(): string[] {
-  try {
-    const raw = window.localStorage.getItem(RECENT_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function rememberPromptIds(ids: string[]) {
-  try {
-    const next = [...loadRecentPromptIds(), ...ids].slice(-RECENT_PROMPT_MEMORY);
-    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {
-    // Private browsing or a full disk: repeat protection is a nicety, never required.
-  }
 }
 
 interface SavedLiteGame {

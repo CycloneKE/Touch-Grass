@@ -100,6 +100,7 @@ import {
 import { icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
+import { loadRecentPromptIds, rememberPromptIds } from '../lib/recentPrompts';
 
 type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
 
@@ -309,6 +310,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const aiAbortRef = useRef<AbortController | null>(null);
 
   const joinUrl = `${window.location.origin}/?join=${roomCode}`;
+
+  // Remember what this screen has shown, so the same people do not meet it again soon.
+  const shownPrompt = roomState?.currentPrompt;
+  const shownId = shownPrompt && !shownPrompt.ownCategory && !shownPrompt.isAiGenerated ? shownPrompt.id : null;
+  useEffect(() => {
+    if (shownId) rememberPromptIds([shownId]);
+  }, [shownId]);
 
   // Once a picture round starts, fetch the rest of its pictures in the background,
   // so the next questions show their photo at once instead of loading on screen.
@@ -931,7 +939,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   data-tv-primary
                   onClick={() => {
                     soundFx.startPartyBeat();
-                    sendMessage({ type: 'host:start_game', hostSecret });
+                    sendMessage({ type: 'host:start_game', hostSecret, recentIds: loadRecentPromptIds() });
                   }}
                   disabled={roomState.players.length < 1}
                   className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl flex items-center gap-2.5 hover:bg-gold-hi transition-colors disabled:opacity-40 whitespace-nowrap"

@@ -29,6 +29,18 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
+### How the game learns
+
+It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.
+
+- **During a game**, the next question is swapped for one in the same category that suits the room, if the planned one does not. One round in five is left alone, so there are surprises. If somebody has missed three in a row, the next question is easier.
+- **Between games**, each question's totals are saved in the `question_totals` collection (answers, right answers, passes and games). After 30 answers, the learned difficulty replaces the mark its writer gave it. The host's Easy setting still never deals a question written as hard.
+- **No player is ever rated or saved.** The room's level is forgotten when the game ends.
+- **Not rated:** icebreakers, Closest Guess, AI rounds and the host's own questions. The daily quiz and friend duels do not use ratings, because everyone must get the same questions.
+- **Lite pass-and-play** gets the fairer dealing but does not adapt or send totals, because it works without a connection.
+
+On the admin page, **Question Check** lists questions that fewer people get right than blind guessing would give. The answer may be wrong, or it may be a good trick. "Answer is right" takes it off the list; "I corrected it" starts its count again.
+
 ### Events and categories
 
 "Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. Rounds are shared evenly between the chosen categories, whatever their size. Categories can still be changed in the lobby before the game starts.
