@@ -352,7 +352,7 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
     case 'swahili_vitendawili':
       return allPrompts.filter((item) => item.format === 'kitendawili');
     case 'county_clash_47':
-      return countyPrompts;
+      return allPrompts.filter((item) => item.format === 'county_clash');
     case 'icebreakers_squad':
       return allPrompts.filter((item) => item.format === 'icebreaker');
     case 'music_history':
