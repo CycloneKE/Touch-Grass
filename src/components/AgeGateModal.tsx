@@ -42,6 +42,7 @@ export function AgeGateModal({
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <button
             type="button"
+            data-tv-close
             onClick={onCancel}
             className="flex-1 min-h-[46px] px-4 rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg"
           >

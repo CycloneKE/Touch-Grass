@@ -1,0 +1,16 @@
+/*
+ * TV remote states set by src/lib/remoteNavigation.ts.
+ *   data-tv-highlight  the button or field that OK will press
+ *   data-tv-editing    a dropdown whose value the arrows are changing
+ * Only shown while a remote is in use, so mouse and touch users never see them.
+ * Same ring as the .tv-root focus ring in index.css, for every page and for TVs
+ * with their own pointer, where the highlighted button is often not focused.
+ */
+html[data-tv-remote] [data-tv-highlight] {
+  outline: 0.3rem solid #ffffff;
+  outline-offset: 0.3rem;
+  box-shadow: 0 0 0 0.3rem #1f5fc4;
+}
+html[data-tv-remote] select[data-tv-editing='true'] {
+  background-color: rgb(255 197 61 / 0.35);
+}
