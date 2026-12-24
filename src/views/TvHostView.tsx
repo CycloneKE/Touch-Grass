@@ -44,17 +44,19 @@ import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
 import {
-  directionForKey,
   ignoreKeysForMs,
   isBackKey,
   isNextKey,
   isPauseKey,
-  pickSpatialTarget,
   primaryActionForPhase,
   primaryActionHint,
   rankByScore,
   scoreBarPercent,
 } from '../lib/tvControls';
+import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
+import { useTvTextSize } from '../lib/useTvTextSize';
+import { CategoryDialog } from '../components/CategoryDialog';
+import { getCuratedPackMeta } from '../shared/curatedPacks';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { picturesForFormat, preloadPictures } from '../lib/imagePreload';
 
@@ -100,24 +102,6 @@ import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
 
 type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
-
-/** Everything the TV remote's arrows can land on. */
-const TV_FOCUSABLE = 'button:not([disabled]), select:not([disabled]), input:not([disabled]), a[href], [data-tv-focusable]';
-
-function isShown(el: HTMLElement): boolean {
-  if (el.closest('[aria-hidden="true"]')) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
-}
-
-/** Focus an element with the remote highlight showing, and keep it on screen. */
-function focusForRemote(el: HTMLElement | null | undefined) {
-  if (!el) return;
-  // focusVisible is honoured by current Chrome and Firefox; older browsers ignore it.
-  el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
 
 /**
  * Keeps a screen's content inside the space available. A TV cannot scroll, so if
@@ -315,6 +299,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   // Content safety: 18+ age gate & question report dialog
   const [ageGateOpen, setAgeGateOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [reportedQuestionIds, setReportedQuestionIds] = useState<Record<string, boolean>>({});
 
   const prevPlayerCount = useRef(0);
@@ -369,6 +354,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       }
       prevPhase.current = roomState.phase;
       phaseChangedAt.current = Date.now();
+      holdPresses(ignoreKeysForMs(roomState.phase));
     }
   }, [roomState]);
 
@@ -428,18 +414,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     }
   };
 
-  // Scale the whole screen to the display. Everything on this page is sized in
-  // rem, so changing the root font size makes text, spacing and widths grow
-  // together on a TV and shrink back to normal on a laptop. The height limb of
-  // the formula stops it growing past what fits on a short window.
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.fontSize;
-    root.style.fontSize = 'clamp(16px, min(1.15vw, 2.05vh), 44px)';
-    return () => {
-      root.style.fontSize = previous;
-    };
-  }, []);
+  useTvTextSize();
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -452,7 +427,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const currentPhase = roomState?.phase ?? null;
   const playerCount = roomState?.players.length ?? 0;
   const roundIndex = roomState?.roundIndex ?? 0;
-  const modalOpen = ageGateOpen || reportOpen || recapOpen;
+  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen;
 
   // Exit takes two presses, so a slip on the remote cannot end the game.
   const [exitArmed, setExitArmed] = useState(false);
@@ -482,32 +457,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     return () => window.cancelAnimationFrame(id);
   }, [currentPhase, roundIndex, hasPlayers, modalOpen]);
 
-  const moveRemoteFocus = (dir: Parameters<typeof pickSpatialTarget>[2]) => {
-    const root = rootRef.current;
-    if (!root) return;
-    const all = Array.from(root.querySelectorAll<HTMLElement>(TV_FOCUSABLE)).filter(isShown);
-    if (all.length === 0) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (!active || !root.contains(active) || !all.includes(active)) {
-      // Nothing highlighted yet: start on the main button, else the first one.
-      focusForRemote(root.querySelector<HTMLElement>('[data-tv-primary]:not([disabled])') ?? all[0]);
-      return;
-    }
-    const others = all.filter((el) => el !== active);
-    const idx = pickSpatialTarget(
-      active.getBoundingClientRect(),
-      others.map((el) => el.getBoundingClientRect()),
-      dir
-    );
-    if (idx >= 0) focusForRemote(others[idx]);
-  };
-
   const togglePause = () => sendMessage({ type: 'host:pause_timer', hostSecret });
 
   useEffect(() => {
     if (!currentPhase) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (modalOpen) return;
+      // The arrows, and every key while a dialog is open, belong to remoteNavigation.ts.
+      if (modalOpen || isDialogOpen()) return;
       const target = e.target as HTMLElement | null;
       const info = {
         key: e.key,
@@ -531,13 +487,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       }
       if (plain && (e.key === 'b' || e.key === 'B')) {
         handleToggleBeat();
-        return;
-      }
-
-      const dir = directionForKey(info);
-      if (dir) {
-        e.preventDefault();
-        moveRemoteFocus(dir);
         return;
       }
 
@@ -735,6 +684,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         </div>
       )}
 
+      {categoriesOpen && roomState.phase === 'LOBBY' && (
+        <CategoryDialog
+          initial={roomState.formats ?? getCuratedPackMeta(roomState.packId).formats}
+          totalRounds={roomState.totalRounds}
+          languageMix={roomState.languageMix}
+          onSave={(formats) => {
+            sendMessage({ type: 'host:update_config', hostSecret, formats });
+            setCategoriesOpen(false);
+          }}
+          onClose={() => setCategoriesOpen(false)}
+        />
+      )}
       {buyPassOpen && passOptions && (
         <BuyPassModal
           options={passOptions}
@@ -957,6 +918,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             <div className="flex items-center justify-between gap-4">
               <p className="text-base text-muted">
+                {roomState.eventName ? `${roomState.eventName} · ` : ''}
                 {roomState.totalRounds} rounds
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
@@ -979,6 +941,24 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Categories</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold">
+                    {roomState.formats
+                      ? `${roomState.formats.length} chosen`
+                      : getCuratedPackMeta(roomState.packId).titleEn}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCategoriesOpen(true)}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg"
+                  >
+                    Change categories
+                  </button>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">

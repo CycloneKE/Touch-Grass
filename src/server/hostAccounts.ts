@@ -6,6 +6,8 @@
  * pilots and testing). Phase 2 adds M-Pesa, which will call grantPass() too.
  */
 
+import { MAX_SAVED_EVENTS, normalizeSavedEvent, type SavedEvent } from '../shared/events.ts';
+
 export type HostPassKind = 'night' | 'month';
 
 export interface HostPass {
@@ -26,6 +28,8 @@ export interface HostAccount {
   createdAt: number;
   lastSeenAt: number;
   passes: HostPass[];
+  /** Event setups the host saved to use again. */
+  events?: SavedEvent[];
 }
 
 /** The part of a sign-in profile this module needs. */
@@ -155,6 +159,31 @@ export class HostAccountStore {
     account.passes = account.passes.filter((p) => p.expiresAt > now - 90 * DAY);
     this.save(account);
     return account;
+  }
+
+  /** The host's saved events. Ones that can no longer be played are left out. */
+  public listEvents(id: string): SavedEvent[] {
+    return (this.accounts.get(id)?.events ?? [])
+      .map(normalizeSavedEvent)
+      .filter((e): e is SavedEvent => e !== null);
+  }
+
+  /** Adds an event or replaces the one with the same id. False when the account is full. */
+  public saveEvent(id: string, event: SavedEvent): boolean {
+    const account = this.accounts.get(id);
+    if (!account) return false;
+    const others = this.listEvents(id).filter((e) => e.id !== event.id);
+    if (others.length >= MAX_SAVED_EVENTS) return false;
+    account.events = [event, ...others];
+    this.save(account);
+    return true;
+  }
+
+  public deleteEvent(id: string, eventId: string): void {
+    const account = this.accounts.get(id);
+    if (!account?.events) return;
+    account.events = account.events.filter((e) => e.id !== eventId);
+    this.save(account);
   }
 
   /** Most recently seen first, for the admin console. */

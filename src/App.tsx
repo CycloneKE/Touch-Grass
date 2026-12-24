@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MoodBackdrop } from './components/kit/MoodBackdrop';
 import { LoadingScreen } from './components/LoadingScreen';
+import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
@@ -15,9 +16,11 @@ import { DailyChallengeView } from './views/DailyChallengeView';
 import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
 import { ReferenceRoundView } from './views/ReferenceRoundView';
+import { EventSetupView } from './views/EventSetupView';
 import { TvHostView } from './views/TvHostView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
+import { DEFAULT_MUSIC_THEME } from './shared/types';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -46,6 +49,12 @@ type RouteState =
   | {
       view: 'reference';
       initialLang?: LanguageMix;
+    }
+  | {
+      view: 'events';
+      languageMix?: LanguageMix;
+      musicTheme?: MusicThemeFilter;
+      musicEra?: MusicEraFilter;
     }
   | { view: 'duel' }
   | { view: 'brackets' }
@@ -87,6 +96,7 @@ function resolveInitialRoute(): RouteState {
   if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
   // /tile-reveal is the old address of this page, kept for links already shared.
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
+  if (path === '/events') return { view: 'events' };
   if (path === '/duel') return { view: 'duel' };
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
@@ -164,6 +174,9 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // TV remote: arrows jump between buttons on every page.
+  useEffect(() => startRemoteNavigation(), []);
+
   const navigateHome = () => {
     window.history.pushState({}, '', '/');
     setRoute({ view: 'landing' });
@@ -173,6 +186,11 @@ export default function App() {
     window.history.pushState({}, '', path);
     window.scrollTo({ top: 0 });
     setRoute(nextRoute);
+  };
+
+  const openHostRoom = (code: string, hostSecret: string) => {
+    window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
+    navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
   };
 
   const renderRoute = () => {
@@ -209,6 +227,18 @@ export default function App() {
         <TvHostView
           roomCode={route.roomCode}
           hostSecret={route.hostSecret}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
+    if (route.view === 'events') {
+      return (
+        <EventSetupView
+          languageMix={route.languageMix ?? 'english'}
+          musicTheme={route.musicTheme ?? DEFAULT_MUSIC_THEME}
+          musicEra={route.musicEra ?? 'all'}
+          onHostCreated={openHostRoom}
           onExitHome={navigateHome}
         />
       );
@@ -262,9 +292,9 @@ export default function App() {
     return (
       <LandingHub
         initialJoinCode={route.initialJoinCode}
-        onHostCreated={(code, hostSecret) => {
-          window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
-          navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
+        onHostCreated={openHostRoom}
+        onOpenEvents={(settings) => {
+          navigatePath('/events', { view: 'events', ...settings });
         }}
         onJoinRoom={(code) => {
           navigatePath(`/play/${code}`, { view: 'play', roomCode: code });

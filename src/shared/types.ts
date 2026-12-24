@@ -333,6 +333,11 @@ export interface PublicRoomState {
   languageMix: LanguageMix;
   musicTheme: MusicThemeFilter;
   musicEra: MusicEraFilter;
+  packId: string;
+  /** The host's own choice of categories, or null when the room plays its pack. */
+  formats: RoundFormat[] | null;
+  /** What the host called this event, or empty. */
+  eventName: string;
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
