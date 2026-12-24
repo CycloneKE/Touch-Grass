@@ -97,6 +97,7 @@ import {
 } from '../shared/types';
 import { icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
+import { gameMood, useMood } from '../lib/mood';
 
 type TvPrompt = NonNullable<PublicRoomState['currentPrompt']>;
 
@@ -227,7 +228,7 @@ function OptionGrid({ options }: { options: string[] }) {
 /** County Clash question with no photo for its county: a big themed card instead of a generic picture. */
 function CountyThemePanel({ category }: { category: string }) {
   return (
-    <div className="aspect-[16/10] w-full rounded-lg bg-sky text-paper flex items-center justify-center p-6 text-center">
+    <div className="aspect-[16/10] w-full rounded-lg mood-card text-fg flex items-center justify-center p-6 text-center">
       <p className="text-5xl leading-none font-display">{category}</p>
     </div>
   );
@@ -280,6 +281,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     role: 'host',
     hostSecret,
   });
+  useMood(gameMood(roomState?.phase, roomState?.currentPrompt?.format));
 
   const [muted, setMuted] = useState(() => soundFx.isMuted());
   const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
@@ -675,7 +677,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   if (!roomState) {
     return (
-      <div className="min-h-screen bg-ground text-fg flex items-center justify-center p-6">
+      <div className="min-h-screen text-fg flex items-center justify-center p-6">
         <div className="text-center space-y-3">
           <p className="text-sm text-accent">Connecting TV Host Screen</p>
           <p className="text-2xl font-display">Setting up Room {roomCode}...</p>
@@ -725,7 +727,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       ref={rootRef}
       className={`tv-root ${
         isScrollLockedPhase ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } relative bg-ground text-fg tv-safe-zone flex flex-col justify-between gap-4`}
+      } relative text-fg tv-safe-zone flex flex-col justify-between gap-4`}
     >
       {hypeBanner && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-xl bg-gold text-ink font-display text-2xl score-pop-anim">
@@ -913,7 +915,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   return (
                     <div
                       key={p.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl bg-ground ${
+                      className={`flex items-center gap-3 p-3 rounded-xl bg-well ${
                         roomState.teamMode?.enabled
                           ? team === 'B'
                             ? 'ring-1 ring-info/60'
@@ -995,7 +997,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.mode === m
                           ? 'bg-fg text-ground'
-                          : 'bg-ground text-soft hover:text-fg'
+                          : 'bg-well text-soft hover:text-fg'
                       }`}
                     >
                       {MODE_LABELS[m]}
@@ -1015,7 +1017,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.difficulty === d
                           ? 'bg-fg text-ground'
-                          : 'bg-ground text-soft hover:text-fg'
+                          : 'bg-well text-soft hover:text-fg'
                       }`}
                     >
                       {DIFFICULTY_LABELS[d]}
@@ -1035,7 +1037,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.energy === en
                           ? 'bg-fg text-ground'
-                          : 'bg-ground text-soft hover:text-fg'
+                          : 'bg-well text-soft hover:text-fg'
                       }`}
                     >
                       {ENERGY_LABELS[en]}
@@ -1060,7 +1062,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         normalizeLanguageMix(roomState.languageMix) === l.id
                           ? 'bg-fg text-ground'
-                          : 'bg-ground text-soft hover:text-fg'
+                          : 'bg-well text-soft hover:text-fg'
                       }`}
                     >
                       {l.label}
@@ -1079,7 +1081,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     className={`min-h-[2.75rem] px-4 rounded-lg text-sm font-semibold flex items-center gap-2 ${
                       roomState.teamMode?.enabled
                         ? 'bg-fg text-ground'
-                        : 'bg-ground text-soft hover:text-fg'
+                        : 'bg-well text-soft hover:text-fg'
                     }`}
                   >
                     <Users className="w-4 h-4" />
@@ -1089,7 +1091,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     <button
                       type="button"
                       onClick={() => sendMessage({ type: 'host:shuffle_teams', hostSecret })}
-                      className="min-h-[2.75rem] px-4 rounded-lg bg-ground text-sm font-semibold text-soft hover:text-fg flex items-center gap-2"
+                      className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg flex items-center gap-2"
                     >
                       <Shuffle className="w-4 h-4" />
                       Shuffle teams
@@ -1114,7 +1116,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       type="button"
                       onClick={() => setLobbyToolsOpen((prev) => !prev)}
                       aria-expanded={toolsExpanded}
-                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-ground border border-fg/12 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-between gap-2 transition-colors"
+                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-well border border-fg/12 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-between gap-2 transition-colors"
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <SlidersHorizontal className="w-3.5 h-3.5 text-accent shrink-0" />
@@ -1145,7 +1147,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 musicTheme: e.target.value as MusicThemeFilter,
                               })
                             }
-                            className="min-h-[38px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                            className="min-h-[38px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                           >
                             <option value="kenya">Music: Kenyan songs</option>
                             <option value="all">Music: Kenya and the world</option>
@@ -1165,7 +1167,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 musicEra: e.target.value as MusicEraFilter,
                               })
                             }
-                            className="min-h-[38px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                            className="min-h-[38px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                           >
                             <option value="all">Music: all years</option>
                             {MUSIC_ERAS.map((era) => (
@@ -1224,12 +1226,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               value={aiTopic}
                               onChange={(e) => setAiTopic(e.target.value)}
                               placeholder='A topic, e.g. "Nairobi in the 2000s" or "our first date"'
-                              className="flex-1 min-h-[42px] px-3 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                              className="flex-1 min-h-[42px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                             />
                             <select
                               value={aiFormat}
                               onChange={(e) => setAiFormat(e.target.value as typeof aiFormat)}
-                              className="min-h-[42px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg"
+                              className="min-h-[42px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                               aria-label="AI round style"
                             >
                               <option value="mixed">Mixed</option>
@@ -1298,7 +1300,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               {aiDraftPrompts.map((draft) => (
                                 <div
                                   key={draft.id}
-                                  className="p-3 rounded-xl bg-ground border border-fg/15 flex items-start justify-between gap-2.5 text-left"
+                                  className="p-3 rounded-xl bg-well border border-fg/15 flex items-start justify-between gap-2.5 text-left"
                                 >
                                   <div className="space-y-1 min-w-0">
                                     <div className="text-[11px] font-semibold text-accent">
@@ -1327,7 +1329,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                               <button
                                 type="button"
                                 onClick={() => setAiDraftPrompts([])}
-                                className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
+                                className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
                               >
                                 Discard
                               </button>

@@ -115,7 +115,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
   };
 
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col">
+    <div className="min-h-screen text-fg flex flex-col">
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
         <div className="flex items-center gap-3">
           <button
@@ -246,7 +246,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
                 className={`p-4 rounded-2xl border space-y-1.5 transition-colors ${
                   badge.unlocked
                     ? 'bg-panel border-accent/45'
-                    : 'bg-ground border-fg/8 opacity-60'
+                    : 'bg-well border-fg/8 opacity-60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -288,7 +288,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
                         {row.matches} played · {row.avgAccuracy}% acc · best {row.bestScore}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-ground overflow-hidden">
+                    <div className="h-2 rounded-full bg-well overflow-hidden">
                       <div
                         className="h-full rounded-full bg-gold"
                         style={{ width: `${Math.max(6, row.avgAccuracy)}%` }}
@@ -329,7 +329,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
                   return (
                     <div
                       key={entry.packId}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-ground border border-fg/10"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-well border border-fg/10"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-fg truncate">

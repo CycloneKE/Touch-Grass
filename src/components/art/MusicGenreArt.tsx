@@ -6,20 +6,20 @@ interface MusicGenreArtProps {
   className?: string;
 }
 
-/** Card, cassette-label stripe and ink for each kind of music. */
-const TAPE: Record<string, { card: string; stripe: string }> = {
-  Gengetone: { card: '#d9342b', stripe: '#ffc629' },
-  'Sheng Hip-Hop': { card: '#ffc629', stripe: '#15211b' },
-  Kapuka: { card: '#1f5fc4', stripe: '#ee6c1a' },
-  'Benga and Ohangla': { card: '#ee6c1a', stripe: '#0f7f57' },
-  'Kenya by Region': { card: '#0f7f57', stripe: '#d9342b' },
-  'Kenyan Love Songs': { card: '#f0a5b4', stripe: '#d9342b' },
-  Gospel: { card: '#a9d2ff', stripe: '#1f5fc4' },
-  'Bongo Flava': { card: '#1f5fc4', stripe: '#ffc629' },
-  'Afrobeats (Nigeria and Ghana)': { card: '#0f7f57', stripe: '#ffc629' },
-  'Amapiano (South Africa)': { card: '#ffc629', stripe: '#1f5fc4' },
-  'Congolese Rhumba': { card: '#a9d2ff', stripe: '#d9342b' },
-  'Global Hits': { card: '#ee6c1a', stripe: '#1f5fc4' },
+/** Colour of the cassette-label stripe for each kind of music. */
+const TAPE: Record<string, string> = {
+  Gengetone: '#ffc53d',
+  'Sheng Hip-Hop': '#1a1420',
+  Kapuka: '#f0793a',
+  'Benga and Ohangla': '#12835d',
+  'Kenya by Region': '#dd4336',
+  'Kenyan Love Songs': '#dd4336',
+  Gospel: '#7ccbea',
+  'Bongo Flava': '#ffc53d',
+  'Afrobeats (Nigeria and Ghana)': '#ffc53d',
+  'Amapiano (South Africa)': '#2f6fdd',
+  'Congolese Rhumba': '#dd4336',
+  'Global Hits': '#2f6fdd',
 };
 
 const ERA_SHORT: Record<string, string> = { 'Classics (before 2000)': 'Before 2000' };
@@ -31,7 +31,7 @@ const ERA_SHORT: Record<string, string> = { 'Classics (before 2000)': 'Before 20
 export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className = '' }: MusicGenreArtProps) {
   const name =
     Object.keys(TAPE).find((k) => k.toLowerCase() === String(theme).toLowerCase()) ?? 'Global Hits';
-  const { card, stripe } = TAPE[name];
+  const stripe = TAPE[name];
   const label = name.replace(/\s*\(.*\)\s*$/, '');
   const years = ERA_SHORT[String(era)] ?? String(era || 'Mix');
   const spokes = [0, 60, 120, 180, 240, 300];
@@ -41,10 +41,9 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
       viewBox="0 0 320 200"
       role="img"
       aria-label={`Cassette labelled ${label}, ${years}`}
-      className={`w-full h-auto block rounded-lg ${className}`}
+      className={`w-full h-auto block mood-card rounded-lg ${className}`}
       xmlns="http://www.w3.org/2000/svg"
     >
-      <rect width="320" height="200" fill={card} />
       {/* Shadow on the card, then the shell */}
       <rect x="42" y="32" width="244" height="152" rx="9" fill="#000" fillOpacity="0.22" />
       <rect x="38" y="25" width="244" height="152" rx="9" fill="#26292b" />
@@ -55,17 +54,18 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
       <text
         x="62"
         y="62"
-        fontFamily='"Bowlby One", "Arial Black", sans-serif'
-        fontSize="19"
-        fill="#15211b"
+        fontFamily="Archivo, sans-serif"
+        fontWeight="800"
+        fontSize="20"
+        fill="#1a1420"
         {...(label.length > 15 ? { textLength: 196, lengthAdjust: 'spacingAndGlyphs' as const } : {})}
       >
         {label}
       </text>
-      <text x="62" y="137" fontFamily="Archivo, sans-serif" fontWeight="700" fontSize="10.5" fill="#15211b">
+      <text x="62" y="137" fontFamily="Archivo, sans-serif" fontWeight="700" fontSize="10.5" fill="#1a1420">
         {years}
       </text>
-      <text x="258" y="137" textAnchor="end" fontFamily="Archivo, sans-serif" fontWeight="700" fontSize="10.5" fill="#15211b">
+      <text x="258" y="137" textAnchor="end" fontFamily="Archivo, sans-serif" fontWeight="700" fontSize="10.5" fill="#1a1420">
         Side A
       </text>
       {/* Window and reels: more tape on the left reel, as when a side has just started */}
@@ -85,10 +85,10 @@ export function MusicGenreArt({ theme = 'Global Hits', era = '2010s', className 
       <path d="M86 177 L93 150 H227 L234 177 Z" fill="#323638" />
       <path d="M93 150 H227" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.2" />
       {[112, 208].map((cx) => (
-        <circle key={cx} cx={cx} cy="166" r="4.4" fill={card} />
+        <circle key={cx} cx={cx} cy="166" r="4.4" fill="#15171a" />
       ))}
       {[138, 182].map((cx) => (
-        <rect key={cx} x={cx - 3.4} y="163" width="6.8" height="6.8" rx="1" fill={card} />
+        <rect key={cx} x={cx - 3.4} y="163" width="6.8" height="6.8" rx="1" fill="#15171a" />
       ))}
       {[[46, 33], [274, 33], [46, 169], [274, 169]].map(([x, y]) => (
         <g key={`${x}-${y}`}>

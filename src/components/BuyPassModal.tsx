@@ -133,7 +133,7 @@ export function BuyPassModal({
 
   return (
     <div
-      className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[90] bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="buy-pass-title"
@@ -188,7 +188,7 @@ export function BuyPassModal({
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0712 345 678"
                 maxLength={16}
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-ground border border-fg/15 text-base tabular-nums focus:outline-none focus:border-accent"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-base tabular-nums focus:outline-none focus:border-accent"
               />
               <span className="block text-xs text-muted mt-1.5">
                 We will send an M-Pesa prompt to this phone. We only keep the last four digits.

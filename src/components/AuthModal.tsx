@@ -89,7 +89,7 @@ export function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -166,7 +166,7 @@ export function AuthModal() {
                       type="button"
                       onClick={() => void connectSocial(prov.id)}
                       disabled={busyProvider !== null}
-                      className="w-full min-h-[48px] px-4 rounded-xl bg-ground border border-fg/15 text-fg font-semibold text-sm flex items-center justify-between gap-3 hover:border-accent/60 transition-colors disabled:opacity-60"
+                      className="w-full min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg font-semibold text-sm flex items-center justify-between gap-3 hover:border-accent/60 transition-colors disabled:opacity-60"
                     >
                       <span className="flex items-center gap-3">
                         <SocialGlyph provider={prov.id} />
@@ -184,7 +184,7 @@ export function AuthModal() {
                 })}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-ground border border-fg/10 flex items-start gap-2.5 text-xs text-muted">
+              <div className="p-3.5 rounded-xl bg-well border border-fg/10 flex items-start gap-2.5 text-xs text-muted">
                 <ShieldCheck className="w-4 h-4 text-good shrink-0 mt-0.5" />
                 <span>
                   OAuth sign-ins open in a secure popup window and never share passwords with Touch Grass.
@@ -194,7 +194,7 @@ export function AuthModal() {
           ) : (
             <div className="space-y-5">
               {/* Signed-In Summary Card */}
-              <div className="p-4 rounded-2xl bg-ground border border-fg/10 flex items-center gap-3.5">
+              <div className="p-4 rounded-2xl bg-well border border-fg/10 flex items-center gap-3.5">
                 {activeUser.avatarUrl ? (
                   <img
                     src={activeUser.avatarUrl}
@@ -233,7 +233,7 @@ export function AuthModal() {
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="e.g. Wanjiku"
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
 
@@ -250,7 +250,7 @@ export function AuthModal() {
                         className={`min-h-[54px] p-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors ${
                           editAvatar === av.id
                             ? 'bg-raised border-accent'
-                            : 'bg-ground border-fg/10 hover:border-fg/30'
+                            : 'bg-well border-fg/10 hover:border-fg/30'
                         }`}
                       >
                         <AvatarMark avatarId={av.id} size={26} />
@@ -275,7 +275,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() => void signOutAll()}
-                    className="min-h-[46px] px-4 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-muted hover:text-fg flex items-center gap-1.5"
+                    className="min-h-[46px] px-4 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted hover:text-fg flex items-center gap-1.5"
                   >
                     <LogOut className="w-4 h-4" />
                     Sign out

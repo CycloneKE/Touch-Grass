@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<PaymentRow['status'], string> = {
   paid: 'bg-leaf/15 text-good',
   pending: 'bg-pick text-accent',
   failed: 'bg-tomato/15 text-bad',
-  cancelled: 'bg-ground text-muted',
+  cancelled: 'bg-well text-muted',
 };
 
 function formatWhen(ts: number): string {
@@ -135,7 +135,7 @@ export function HostAccountsPanel({ token, onUnauthorized }: { token: string; on
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or email"
-            className="min-h-[40px] px-3 rounded-xl bg-ground border border-fg/15 text-sm text-fg placeholder:text-muted/60"
+            className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-sm text-fg placeholder:text-muted/60"
           />
           <button
             type="button"
@@ -174,7 +174,7 @@ export function HostAccountsPanel({ token, onUnauthorized }: { token: string; on
               <div className="flex items-center gap-3">
                 <span
                   className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
-                    a.activePass ? 'bg-leaf/15 text-good' : 'bg-ground text-muted'
+                    a.activePass ? 'bg-leaf/15 text-good' : 'bg-well text-muted'
                   }`}
                 >
                   {a.activePass && a.passTimeEndsAt
@@ -187,7 +187,7 @@ export function HostAccountsPanel({ token, onUnauthorized }: { token: string; on
                     type="button"
                     disabled={busyId === a.id}
                     onClick={() => void givePass(a, kind)}
-                    className="min-h-[36px] px-3 rounded-lg bg-ground border border-fg/15 text-xs font-semibold text-fg hover:border-accent/60 disabled:opacity-50 flex items-center gap-1.5"
+                    className="min-h-[36px] px-3 rounded-lg bg-well border border-fg/15 text-xs font-semibold text-fg hover:border-accent/60 disabled:opacity-50 flex items-center gap-1.5"
                   >
                     <Ticket className="w-3.5 h-3.5 text-accent" />
                     Give {kind === 'night' ? 'night' : 'month'} pass

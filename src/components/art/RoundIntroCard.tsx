@@ -49,7 +49,7 @@ export function RoundIntroCard({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-ground flex items-center justify-center p-10 tv-round-intro-anim"
+      className="fixed inset-0 z-40 mood-curtain flex items-center justify-center p-10 tv-round-intro-anim"
       role="status"
       aria-live="polite"
       aria-label={`${roundLine}: ${name}`}

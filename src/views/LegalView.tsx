@@ -10,7 +10,7 @@ interface LegalViewProps {
 
 export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: LegalViewProps) {
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col">
+    <div className="min-h-screen text-fg flex flex-col">
       <header className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
         <div className="flex items-center gap-3">
           <button

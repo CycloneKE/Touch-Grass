@@ -287,7 +287,7 @@ export function LandingHub({
   ][];
 
   return (
-    <div className="min-h-screen bg-ground text-fg flex flex-col">
+    <div className="min-h-screen text-fg flex flex-col">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-8 px-6 py-5 border-b border-fg/10">
         <a
@@ -345,7 +345,7 @@ export function LandingHub({
         </div>
       </header>
 
-      {/* Hero: what it is, a Nairobi matatu, and the yellow stripe where you type a room code */}
+      {/* Hero: what it is, a Nairobi matatu, and the glass panel where you type a room code */}
       <section className="overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 pt-10 lg:pt-14 grid lg:grid-cols-12 gap-x-6 items-end">
           <div className="lg:col-span-7 lg:pb-14 space-y-6 relative z-10">
@@ -403,10 +403,10 @@ export function LandingHub({
           </div>
         </div>
 
-        <div className="relative bg-gold text-ink">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <form
             onSubmit={handleJoinSubmit}
-            className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-8"
+            className="bg-panel rounded-3xl px-6 sm:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-8"
           >
             <div className="md:mr-auto">
               <label htmlFor="room-code-input" className="block text-2xl sm:text-3xl font-display leading-tight">
@@ -414,7 +414,7 @@ export function LandingHub({
               </label>
               <p className="text-base mt-1">Type the 4 letters or numbers shown on the TV.</p>
               {joinError && (
-                <p className="mt-2 text-base font-bold text-[#8c1a13]" role="alert">
+                <p className="mt-2 text-base font-bold text-bad" role="alert">
                   {joinError}
                 </p>
               )}
@@ -437,7 +437,7 @@ export function LandingHub({
               <button
                 type="submit"
                 disabled={checkingJoin}
-                className="h-[4.25rem] px-7 rounded-xl bg-ink text-paper font-bold text-lg whitespace-nowrap cursor-pointer hover:brightness-125 transition disabled:opacity-60"
+                className="h-[4.25rem] px-7 rounded-xl bg-gold text-ink font-bold text-lg whitespace-nowrap cursor-pointer hover:bg-gold-hi transition disabled:opacity-60"
               >
                 {checkingJoin ? 'Checking...' : 'Join'}
               </button>
@@ -476,7 +476,7 @@ export function LandingHub({
                 key={m.title}
                 type="button"
                 onClick={m.open}
-                className="p-4 sm:p-5 rounded-xl bg-panel text-left cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
+                className="p-4 sm:p-5 rounded-xl bg-panel text-left flex flex-col cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
               >
                 <span className="block text-lg sm:text-xl font-display leading-tight">{m.title}</span>
                 <span className="block text-sm sm:text-base text-muted mt-1.5 leading-snug">{m.text}</span>
@@ -520,7 +520,7 @@ export function LandingHub({
                     className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
                       mode === item.id
                         ? 'bg-pick border-accent text-fg'
-                        : 'bg-ground border-fg/10 text-muted hover:text-fg'
+                        : 'bg-well border-fg/10 text-muted hover:text-fg'
                     }`}
                   >
                     <div className="text-sm font-semibold">{item.title}</div>
@@ -552,7 +552,7 @@ export function LandingHub({
                       className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         occasion === occ.id
                           ? 'bg-gold text-ink'
-                          : 'bg-ground text-muted hover:text-fg'
+                          : 'bg-well text-muted hover:text-fg'
                       }`}
                     >
                       {occ.label}
@@ -563,7 +563,7 @@ export function LandingHub({
 
               <div className="space-y-2">
                 <span className="text-xs text-muted block">Difficulty</span>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-ground rounded-xl">
+                <div className="grid grid-cols-3 gap-2 p-1 bg-well rounded-xl">
                   {(['easy', 'mixed', 'hard'] as const).map((d) => (
                     <button
                       key={d}
@@ -584,7 +584,7 @@ export function LandingHub({
 
               <div className="space-y-2">
                 <span className="text-xs text-muted block">Mood</span>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-ground rounded-xl">
+                <div className="grid grid-cols-3 gap-2 p-1 bg-well rounded-xl">
                   {(['chill', 'lit', 'savage'] as const).map((lvl) => (
                     <button
                       key={lvl}
@@ -634,7 +634,7 @@ export function LandingHub({
                             ? lang.id === 'x-sheng'
                               ? 'bg-pick border-accent text-fg'
                               : 'bg-pick border-accent text-fg'
-                            : 'bg-ground border-fg/10 text-muted hover:text-fg'
+                            : 'bg-well border-fg/10 text-muted hover:text-fg'
                         }`}
                       >
                         <div className="text-sm font-semibold">{lang.label}</div>
@@ -654,7 +654,7 @@ export function LandingHub({
                     aria-label="Music Theme"
                     value={musicTheme}
                     onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
-                    className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                    className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                   >
                     <option value="kenya">Music: Kenyan songs</option>
                     <option value="all">Music: Kenya and the world</option>
@@ -668,7 +668,7 @@ export function LandingHub({
                     aria-label="Music Era"
                     value={musicEra}
                     onChange={(e) => setMusicEra(e.target.value as MusicEraFilter)}
-                    className="min-h-[40px] px-2.5 rounded-xl bg-ground border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
+                    className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                   >
                     <option value="all">Era: Mix everything</option>
                     {MUSIC_ERAS.map((era) => (
@@ -768,7 +768,7 @@ export function LandingHub({
                   value={riddleText}
                   onChange={(e) => setRiddleText(e.target.value)}
                   placeholder='e.g. Nyumba yangu ina nguzo moja tu...'
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                 />
               </div>
               <div className="grid sm:grid-cols-3 gap-3">
@@ -780,7 +780,7 @@ export function LandingHub({
                     value={riddleAnswer}
                     onChange={(e) => setRiddleAnswer(e.target.value)}
                     placeholder="e.g. Uyoga (Mushroom)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
@@ -791,7 +791,7 @@ export function LandingHub({
                     value={riddleAuthor}
                     onChange={(e) => setRiddleAuthor(e.target.value)}
                     placeholder="e.g. Wanjiku"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
@@ -802,7 +802,7 @@ export function LandingHub({
                     value={riddleCounty}
                     onChange={(e) => setRiddleCounty(e.target.value)}
                     placeholder="e.g. Kiambu"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
               </div>
@@ -818,7 +818,7 @@ export function LandingHub({
                     value={riddleContact}
                     onChange={(e) => setRiddleContact(e.target.value)}
                     placeholder="+254712345678 or you@email.com"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                   <span className="text-[11px] text-muted mt-1 block">
                     Private verification only, never shown publicly.
@@ -831,7 +831,7 @@ export function LandingHub({
                   <select
                     value={originCommunity}
                     onChange={(e) => setOriginCommunity(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   >
                     <option value="">Select community (optional)</option>
                     {RIDDLE_ORIGIN_OPTIONS.map((origin) => (
@@ -852,7 +852,7 @@ export function LandingHub({
                   value={sourceTeacher}
                   onChange={(e) => setSourceTeacher(e.target.value)}
                   placeholder="e.g. My cucu in Nyeri, or Lamu evening storytelling"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-ground border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                 />
               </div>
 

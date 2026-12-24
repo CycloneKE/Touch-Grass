@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
+import { MoodBackdrop } from './components/kit/MoodBackdrop';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
@@ -301,6 +302,7 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <MoodBackdrop />
       {renderRoute()}
       <AuthModal />
       <OfflineIndicator />

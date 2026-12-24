@@ -160,16 +160,16 @@ function renderRecapCanvas({
   const isSwahili = normalizeLanguageMix(languageMix) === 'swahili';
 
   // Background
-  ctx.fillStyle = '#0b5a41';
+  ctx.fillStyle = '#0b1a2e';
   ctx.fillRect(0, 0, 1080, 1920);
 
   // Header
-  ctx.fillStyle = '#ffc629';
-  ctx.font = '400 38px "Bowlby One", sans-serif';
+  ctx.fillStyle = '#ffc53d';
+  ctx.font = '800 38px "Archivo", sans-serif';
   ctx.fillText(BRAND_NAME, 64, 150);
 
-  ctx.fillStyle = '#fffdf7';
-  ctx.font = '400 72px "Bowlby One", sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 72px "Archivo", sans-serif';
   ctx.fillText(
     mode === 'couples'
       ? isSwahili
@@ -182,12 +182,12 @@ function renderRecapCanvas({
     240
   );
 
-  ctx.fillStyle = '#b3d1c0';
+  ctx.fillStyle = '#b9c3d3';
   ctx.font = '500 28px "Archivo", sans-serif';
   ctx.fillText(`ROOM ${roomCode} · ${players.length} PLAYERS`, 64, 294);
 
   // Illustrated 1st / 2nd / 3rd Podium + Winner Avatar
-  ctx.fillStyle = '#14704f';
+  ctx.fillStyle = '#1f3049';
   ctx.fillRect(64, 330, 952, 316);
 
   const p1 = sorted[0];
@@ -197,14 +197,14 @@ function renderRecapCanvas({
   // 2nd place pedestal
   if (p2) {
     renderAvatarOnCanvas(ctx, p2.avatarId, 240, 424, 40);
-    ctx.fillStyle = '#fffdf7';
+    ctx.fillStyle = '#ffffff';
     ctx.font = '700 27px "Archivo", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(p2.name.slice(0, 12), 240, 492);
   }
-  ctx.fillStyle = '#1f5fc4';
+  ctx.fillStyle = '#2563c9';
   ctx.fillRect(140, 514, 200, 132);
-  ctx.fillStyle = '#fffdf7';
+  ctx.fillStyle = '#ffffff';
   ctx.font = '800 42px "Archivo", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('2', 240, 584);
@@ -212,29 +212,29 @@ function renderRecapCanvas({
   // 1st place pedestal + champion avatar
   if (p1) {
     renderAvatarOnCanvas(ctx, p1.avatarId, 540, 394, 52);
-    ctx.fillStyle = '#ffc629';
-    ctx.font = '400 32px "Bowlby One", sans-serif';
+    ctx.fillStyle = '#ffc53d';
+    ctx.font = '800 32px "Archivo", sans-serif';
     ctx.fillText(p1.name.slice(0, 14), 540, 470);
-    ctx.fillStyle = '#8df0ba';
+    ctx.fillStyle = '#86f2bd';
     ctx.font = '700 24px "Archivo", sans-serif';
     ctx.fillText(`${p1.score} ${isSwahili ? 'ALAMA' : 'PTS'}`, 540, 500);
   }
-  ctx.fillStyle = '#ffc629';
+  ctx.fillStyle = '#ffc53d';
   ctx.fillRect(420, 514, 240, 132);
-  ctx.fillStyle = '#15211b';
+  ctx.fillStyle = '#1a1420';
   ctx.font = '800 50px "Archivo", sans-serif';
   ctx.fillText('1', 540, 594);
 
   // 3rd place pedestal
   if (p3) {
     renderAvatarOnCanvas(ctx, p3.avatarId, 840, 444, 36);
-    ctx.fillStyle = '#fffdf7';
+    ctx.fillStyle = '#ffffff';
     ctx.font = '700 25px "Archivo", sans-serif';
     ctx.fillText(p3.name.slice(0, 12), 840, 500);
   }
-  ctx.fillStyle = '#ee6c1a';
+  ctx.fillStyle = '#f0663f';
   ctx.fillRect(740, 540, 200, 106);
-  ctx.fillStyle = '#15211b';
+  ctx.fillStyle = '#1a1420';
   ctx.font = '800 38px "Archivo", sans-serif';
   ctx.fillText('3', 840, 596);
 
@@ -244,14 +244,14 @@ function renderRecapCanvas({
   const cleanQuote = quote.trim();
   let cursorY = 674;
   if (cleanQuote) {
-    ctx.fillStyle = '#14704f';
+    ctx.fillStyle = '#1f3049';
     ctx.fillRect(64, cursorY, 952, 152);
 
-    ctx.fillStyle = '#8df0ba';
+    ctx.fillStyle = '#86f2bd';
     ctx.font = '700 21px "Archivo", sans-serif';
     ctx.fillText(isSwahili ? 'KAULI YA MSHINDI' : 'WINNER QUOTE', 96, cursorY + 38);
 
-    ctx.fillStyle = '#fffdf7';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'italic 600 29px "Archivo", sans-serif';
     const quoteLines = wrapCanvasLines(ctx, `“${cleanQuote}”`, 884, 2);
     quoteLines.forEach((line, idx) => {
@@ -263,37 +263,37 @@ function renderRecapCanvas({
   // Awards
   earnedAwards.forEach((aw, i) => {
     const y = cursorY + i * 138;
-    ctx.fillStyle = '#14704f';
+    ctx.fillStyle = '#1f3049';
     ctx.fillRect(64, y, 952, 118);
-    ctx.fillStyle = '#b3d1c0';
+    ctx.fillStyle = '#b9c3d3';
     ctx.font = '600 22px "Archivo", sans-serif';
     ctx.fillText(aw.title.toUpperCase(), 100, y + 42);
-    ctx.fillStyle = '#fffdf7';
-    ctx.font = '400 38px "Bowlby One", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px "Archivo", sans-serif';
     ctx.fillText(aw.name, 100, y + 90);
-    ctx.fillStyle = '#ffc629';
+    ctx.fillStyle = '#ffc53d';
     ctx.font = '500 26px "Archivo", sans-serif';
     ctx.fillText(aw.detail, 540, y + 86);
   });
 
   // Top Leaderboard
   const standingsStartY = cursorY + earnedAwards.length * 138 + 38;
-  ctx.fillStyle = '#b3d1c0';
+  ctx.fillStyle = '#b9c3d3';
   ctx.font = '600 24px "Archivo", sans-serif';
   ctx.fillText(isSwahili ? 'MSIMAMO WA MWISHO' : 'FINAL STANDINGS', 64, standingsStartY);
 
   sorted.slice(0, 5).forEach((p, idx) => {
     const y = standingsStartY + 54 + idx * 78;
     if (y > 1720) return;
-    ctx.fillStyle = '#fffdf7';
+    ctx.fillStyle = '#ffffff';
     ctx.font = '600 34px "Archivo", sans-serif';
     ctx.fillText(`${ranks[idx]}. ${p.name}`, 64, y);
-    ctx.fillStyle = '#ffc629';
+    ctx.fillStyle = '#ffc53d';
     ctx.font = '700 34px "Archivo", sans-serif';
     ctx.fillText(`${p.score} ${isSwahili ? 'alama' : 'pts'}`, 780, y);
   });
 
-  ctx.fillStyle = '#b3d1c0';
+  ctx.fillStyle = '#b9c3d3';
   ctx.font = '500 25px "Archivo", sans-serif';
   ctx.fillText(`Play it on any TV and phone: ${BRAND_NAME}`, 64, 1775);
 
@@ -446,7 +446,7 @@ export function RecapCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Share Game Recap & Winner Quote"
@@ -469,7 +469,7 @@ export function RecapCardModal({
           <PodiumIllustration players={players} />
 
           {/* Score Summary Card Preview */}
-          <div className="bg-ground border border-accent/30 rounded-xl p-5 space-y-4">
+          <div className="bg-well border border-accent/30 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between text-xs text-muted">
               <span>{BRAND_NAME}</span>
               <span className="font-mono-tabular">
@@ -620,7 +620,7 @@ export function RecapCardModal({
               <button
                 type="button"
                 onClick={handleCopySummary}
-                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 {copied ? (
                   <>
@@ -638,7 +638,7 @@ export function RecapCardModal({
               <button
                 type="button"
                 onClick={handleDownloadPng}
-                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-ground border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-3 py-2.5 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-accent" />
                 {isSwahili ? 'Pakua Picha PNG' : 'Save Card PNG'}
