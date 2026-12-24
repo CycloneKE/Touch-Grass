@@ -1,4 +1,4 @@
-import { ArrowLeft, ShieldCheck, FileText } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, FileText } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 
 interface LegalViewProps {
@@ -10,12 +10,12 @@ interface LegalViewProps {
 
 export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: LegalViewProps) {
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] flex flex-col">
-      <header className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-[#f6f2ea]/10">
+    <div className="min-h-screen text-fg flex flex-col">
+      <header className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
         <div className="flex items-center gap-3">
           <button
             onClick={onExitHome}
-            className="min-h-[42px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-xs font-medium text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[42px] px-3.5 rounded-xl bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1.5 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Home
@@ -27,7 +27,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
           <button
             onClick={() => onSwitchDoc('privacy')}
             className={`px-3 py-2 rounded-lg font-semibold ${
-              doc === 'privacy' ? 'bg-[#e09f3e] text-[#13110f]' : 'text-[#a89f91] hover:text-[#f6f2ea]'
+              doc === 'privacy' ? 'bg-gold text-ink' : 'text-muted hover:text-fg'
             }`}
           >
             Privacy Policy
@@ -35,14 +35,14 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
           <button
             onClick={() => onSwitchDoc('terms')}
             className={`px-3 py-2 rounded-lg font-semibold ${
-              doc === 'terms' ? 'bg-[#e09f3e] text-[#13110f]' : 'text-[#a89f91] hover:text-[#f6f2ea]'
+              doc === 'terms' ? 'bg-gold text-ink' : 'text-muted hover:text-fg'
             }`}
           >
             Terms of Use
           </button>
           <button
             onClick={onOpenCredits}
-            className="px-3 py-2 rounded-lg font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+            className="px-3 py-2 rounded-lg font-semibold text-muted hover:text-fg"
           >
             Photo Credits
           </button>
@@ -53,25 +53,25 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
         {doc === 'privacy' ? (
           <article className="space-y-6">
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#e09f3e]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-accent">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Kenya Data Protection Act, 2019 Aligned Draft</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold font-display">Privacy Policy</h1>
-              <p className="text-xs text-[#a89f91]">Last updated: December 2026 · Plain-language summary</p>
+              <h1 className="text-3xl sm:text-4xl font-display">Privacy Policy</h1>
+              <p className="text-xs text-muted">Last updated: December 2026 · Plain-language summary</p>
             </div>
 
-            <section className="p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-4 text-sm text-[#a89f91] leading-relaxed">
-              <h2 className="text-base font-bold text-[#f6f2ea]">1. Data Minimisation (Nicknames Only)</h2>
+            <section className="p-6 rounded-2xl bg-panel space-y-4 text-sm text-muted leading-relaxed">
+              <h2 className="text-base font-bold text-fg">1. Data Minimisation (Nicknames Only)</h2>
               <p>
                 Touch Grass follows the principles of the{' '}
-                <strong className="text-[#f6f2ea]">Kenya Data Protection Act, 2019</strong>. We only
-                collect the temporary <strong className="text-[#f6f2ea]">nickname</strong> and emblem you
+                <strong className="text-fg">Kenya Data Protection Act, 2019</strong>. We only
+                collect the temporary <strong className="text-fg">nickname</strong> and emblem you
                 choose when joining a game room so scores and answers can appear on the shared screen.
                 We do not ask players for email addresses, phone numbers, national IDs, or accounts to play.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">2. Live Rooms &amp; Temporary Memory</h2>
+              <h2 className="text-base font-bold text-fg">2. Live Rooms &amp; Temporary Memory</h2>
               <p>
                 Room codes, nicknames, bluffs, and round scores exist only in temporary server memory for
                 the duration of your game night and are cleared automatically after rooms go idle. Your
@@ -79,17 +79,17 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 random device identifier locally to prevent spam submissions.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">3. Community Riddle Submissions &amp; Contributor Verification</h2>
+              <h2 className="text-base font-bold text-fg">3. Community Riddle Submissions &amp; Contributor Verification</h2>
               <p>
                 If you submit a community riddle (<em className="not-italic">kitendawili</em>), it
                 enters a moderation queue first. We collect your{' '}
-                <strong className="text-[#f6f2ea]">
+                <strong className="text-fg">
                   display name, county, optional community/source, consent timestamp, and a required
                   private contact (Kenyan +254 phone number or email address)
                 </strong>
                 . Your contact is collected solely so our editorial moderators can verify authenticity,
                 prevent spam, or follow up on heritage attributions—
-                <strong className="text-[#f6f2ea]">
+                <strong className="text-fg">
                   your phone number or email is never published on the website, shown on TV screens,
                   or shared with other players
                 </strong>
@@ -97,7 +97,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 approved riddles.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">4. Your Rights &amp; Data Deletion Under Kenyan Law</h2>
+              <h2 className="text-base font-bold text-fg">4. Your Rights &amp; Data Deletion Under Kenyan Law</h2>
               <p>
                 Under the Kenya Data Protection Act, 2019, you have the right to know how your
                 information is used, to request correction, or to ask for complete deletion of your
@@ -111,32 +111,32 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
         ) : (
           <article className="space-y-6">
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#e09f3e]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-accent">
                 <FileText className="w-4 h-4" />
                 <span>Plain-Language Rules · Kenya</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold font-display">Terms of Use</h1>
-              <p className="text-xs text-[#a89f91]">Last updated: December 2026 · Plain-language summary</p>
+              <h1 className="text-3xl sm:text-4xl font-display">Terms of Use</h1>
+              <p className="text-xs text-muted">Last updated: December 2026 · Plain-language summary</p>
             </div>
 
-            <section className="p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-4 text-sm text-[#a89f91] leading-relaxed">
-              <h2 className="text-base font-bold text-[#f6f2ea]">1. Social Entertainment Only</h2>
+            <section className="p-6 rounded-2xl bg-panel space-y-4 text-sm text-muted leading-relaxed">
+              <h2 className="text-base font-bold text-fg">1. Social Entertainment Only</h2>
               <p>
                 Touch Grass is a social trivia, riddle, and icebreaker game for living rooms, couples
                 nights, and community gatherings. Points and podium awards are purely for fun—there is no
                 paid entry, betting, or cash prize competition.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">2. Respectful Play &amp; Age Guidance</h2>
+              <h2 className="text-base font-bold text-fg">2. Respectful Play &amp; Age Guidance</h2>
               <p>
                 Players agree to keep nicknames, Sheng bluffs, and custom topics respectful and free of
                 hate speech, harassment, or explicit abuse. Choosing{' '}
-                <strong className="text-[#f6f2ea]">Savage</strong> energy or the{' '}
-                <strong className="text-[#f6f2ea]">Spicy questions</strong> requires confirmation that
+                <strong className="text-fg">Savage</strong> energy or the{' '}
+                <strong className="text-fg">Spicy questions</strong> requires confirmation that
                 all participants in the room are 18 years or older.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">3. Community Riddles &amp; Permissions</h2>
+              <h2 className="text-base font-bold text-fg">3. Community Riddles &amp; Permissions</h2>
               <p>
                 By submitting a riddle, you confirm it is yours to share or from public oral tradition
                 and grant Touch Grass permission to review, edit lightly for clarity, and publish it with
@@ -144,7 +144,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 pass review before going live.
               </p>
 
-              <h2 className="text-base font-bold text-[#f6f2ea]">4. AI-Generated Custom Rounds</h2>
+              <h2 className="text-base font-bold text-fg">4. AI-Generated Custom Rounds</h2>
               <p>
                 Hosts may optionally generate custom rounds using AI. Hosts must review and approve
                 generated prompts before adding them to a live room, and approved AI items remain clearly
@@ -153,12 +153,12 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
             </section>
           </article>
         )}
-        <div className="pt-4 border-t border-[#f6f2ea]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#a89f91]">
+        <div className="pt-4 border-t border-fg/10 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
           <span>Place photography attributions &amp; Creative Commons licences</span>
           <button
             type="button"
             onClick={onOpenCredits}
-            className="text-[#e09f3e] font-semibold hover:underline"
+            className="text-accent font-semibold hover:underline"
           >
             View Photo Credits (/credits)
           </button>

@@ -2739,7 +2739,7 @@ export function formatPromptCulturalNote(item: PromptItem, mix: LanguageMix): st
 }
 
 const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts'],
+  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference'],
   squad: [
     'icebreaker',
     'name_the_jam',
@@ -2756,6 +2756,7 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'think_twice',
     'bluff_facts',
     'pub_nostalgia',
+    'guess_reference',
   ],
   big_room: [
     'icebreaker',
@@ -2773,6 +2774,7 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'think_twice',
     'bluff_facts',
     'pub_nostalgia',
+    'guess_reference',
   ],
 };
 
@@ -2923,13 +2925,10 @@ export function buildCuratedDeck(params: {
   pickItem((it) => it.format === 'icebreaker');
   pickItem((it) => it.format === 'name_the_jam');
 
-  // If the group picked Pub Quiz occasion, guarantee a Pub Nostalgia showdown too!
-  // Prefer visual/tile-reveal nostalgia items when available so pub nights always get an art round.
+  // Pub nights and big rooms always get a throwback question and a photo to shout at.
   if (params.occasion === 'pub' || params.mode === 'big_room') {
-    const pickedVisual = pickItem((it) => it.format === 'pub_nostalgia' && Boolean(it.nostalgiaArtId));
-    if (!pickedVisual) {
-      pickItem((it) => it.format === 'pub_nostalgia');
-    }
+    pickItem((it) => it.format === 'pub_nostalgia');
+    pickItem((it) => it.format === 'guess_reference');
   }
 
   // 2. Include any custom AI prompts without repeating formats prematurely

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, LogOut, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Check, LogOut, ShieldCheck, UserCheck, X } from './icons';
 import { useAuth, type SocialProviderKind } from '../lib/authContext';
 import { AVATAR_OPTIONS } from '../shared/types';
 import { AvatarMark } from './AvatarMark';
-import { KitengeBorderStrip } from './art/EastAfricanPatterns';
 
 function GoogleGlyph() {
   return (
@@ -44,7 +43,7 @@ function SocialGlyph({ provider }: { provider: SocialProviderKind }) {
     );
   }
   return (
-    <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-[#f6f2ea]" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-fg" aria-hidden="true">
       <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
     </svg>
   );
@@ -90,19 +89,19 @@ export function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#201d1a] border border-[#f6f2ea]/15 rounded-t-3xl sm:rounded-2xl shadow-2xl">
-        <KitengeBorderStrip />
+      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-panel rounded-t-3xl sm:rounded-2xl shadow-2xl">
+        
 
         <div className="p-6 space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#e09f3e]">Player Account</p>
-              <h2 id="auth-modal-title" className="text-2xl font-extrabold font-display text-[#f6f2ea]">
+              <p className="text-xs font-semibold text-accent">Player Account</p>
+              <h2 id="auth-modal-title" className="text-2xl font-display text-fg">
                 {activeUser ? 'Your Touch Grass Profile' : 'Sign in or Sign up'}
               </h2>
             </div>
@@ -110,7 +109,7 @@ export function AuthModal() {
               type="button"
               onClick={closeAuthModal}
               aria-label="Close sign-in dialog"
-              className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#a89f91] hover:text-[#f6f2ea]"
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-muted hover:text-fg"
             >
               <X className="w-5 h-5" />
             </button>
@@ -119,22 +118,22 @@ export function AuthModal() {
           {authError && (
             <p
               role="alert"
-              className="p-3.5 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/50 text-xs text-[#f6f2ea] leading-relaxed"
+              className="p-3.5 rounded-xl bg-tomato/15 border border-bad/50 text-xs text-fg leading-relaxed"
             >
               {authError}
             </p>
           )}
 
           {authNotice && (
-            <p className="p-3.5 rounded-xl bg-[#2d936c]/15 border border-[#2d936c]/45 text-xs text-[#f6f2ea] leading-relaxed flex items-start gap-2">
-              <Check className="w-4 h-4 text-[#2d936c] shrink-0 mt-0.5" />
+            <p className="p-3.5 rounded-xl bg-leaf/15 border border-good/45 text-xs text-fg leading-relaxed flex items-start gap-2">
+              <Check className="w-4 h-4 text-good shrink-0 mt-0.5" />
               <span>{authNotice}</span>
             </p>
           )}
 
           {!activeUser ? (
             <div className="space-y-5">
-              <p className="text-sm text-[#a89f91] leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 Save your player name and favorite safari emblem across game nights. Joining a room as a guest is always free without an account.
               </p>
 
@@ -143,7 +142,7 @@ export function AuthModal() {
                 type="button"
                 onClick={() => void signInGoogle()}
                 disabled={busyProvider !== null}
-                className="w-full min-h-[52px] px-4 rounded-xl bg-[#f6f2ea] text-[#13110f] font-bold text-sm flex items-center justify-center gap-3 hover:bg-white transition-colors disabled:opacity-60"
+                className="w-full min-h-[52px] px-4 rounded-xl bg-fg text-ground font-bold text-sm flex items-center justify-center gap-3 hover:bg-white transition-colors disabled:opacity-60"
               >
                 <GoogleGlyph />
                 <span>
@@ -151,10 +150,10 @@ export function AuthModal() {
                 </span>
               </button>
 
-              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#a89f91]">
-                <div className="h-px flex-1 bg-[#f6f2ea]/10" />
+              <div className="flex items-center gap-3 text-[11px] text-muted">
+                <div className="h-px flex-1 bg-fg/10" />
                 <span>Or sign up with social media</span>
-                <div className="h-px flex-1 bg-[#f6f2ea]/10" />
+                <div className="h-px flex-1 bg-fg/10" />
               </div>
 
               {/* 3P Social OAuth Providers */}
@@ -167,7 +166,7 @@ export function AuthModal() {
                       type="button"
                       onClick={() => void connectSocial(prov.id)}
                       disabled={busyProvider !== null}
-                      className="w-full min-h-[48px] px-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-[#f6f2ea] font-semibold text-sm flex items-center justify-between gap-3 hover:border-[#e09f3e]/60 transition-colors disabled:opacity-60"
+                      className="w-full min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg font-semibold text-sm flex items-center justify-between gap-3 hover:border-accent/60 transition-colors disabled:opacity-60"
                     >
                       <span className="flex items-center gap-3">
                         <SocialGlyph provider={prov.id} />
@@ -177,7 +176,7 @@ export function AuthModal() {
                             : `Continue with ${prov.label}`}
                         </span>
                       </span>
-                      <span className="text-[11px] text-[#a89f91]">
+                      <span className="text-[11px] text-muted">
                         {prov.configured ? 'Ready' : 'Setup needed'}
                       </span>
                     </button>
@@ -185,8 +184,8 @@ export function AuthModal() {
                 })}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/10 flex items-start gap-2.5 text-xs text-[#a89f91]">
-                <ShieldCheck className="w-4 h-4 text-[#2d936c] shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-well border border-fg/10 flex items-start gap-2.5 text-xs text-muted">
+                <ShieldCheck className="w-4 h-4 text-good shrink-0 mt-0.5" />
                 <span>
                   OAuth sign-ins open in a secure popup window and never share passwords with Touch Grass.
                 </span>
@@ -195,26 +194,26 @@ export function AuthModal() {
           ) : (
             <div className="space-y-5">
               {/* Signed-In Summary Card */}
-              <div className="p-4 rounded-2xl bg-[#13110f] border border-[#f6f2ea]/10 flex items-center gap-3.5">
+              <div className="p-4 rounded-2xl bg-well border border-fg/10 flex items-center gap-3.5">
                 {activeUser.avatarUrl ? (
                   <img
                     src={activeUser.avatarUrl}
                     alt={activeUser.displayName}
                     referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-full object-cover border border-[#e09f3e]/50 shrink-0"
+                    className="w-12 h-12 rounded-full object-cover border border-accent/50 shrink-0"
                   />
                 ) : (
                   <AvatarMark avatarId={activeUser.avatarId} size={48} />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2d936c]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-good">
                     <UserCheck className="w-3.5 h-3.5" />
                     <span>Signed in with {activeUser.providerLabel}</span>
                   </div>
-                  <p className="text-base font-bold text-[#f6f2ea] truncate">
+                  <p className="text-base font-bold text-fg truncate">
                     {activeUser.displayName}
                   </p>
-                  <p className="text-xs text-[#a89f91] truncate">
+                  <p className="text-xs text-muted truncate">
                     {activeUser.email || activeUser.handle || 'Ready to play'}
                   </p>
                 </div>
@@ -223,7 +222,7 @@ export function AuthModal() {
               {/* Player Nickname & Emblem Sync Form */}
               <form onSubmit={handleSavePrefs} className="space-y-4">
                 <div>
-                  <label htmlFor="profile-nickname" className="block text-xs font-medium text-[#a89f91] mb-1.5">
+                  <label htmlFor="profile-nickname" className="block text-xs font-medium text-muted mb-1.5">
                     Default Name on TV &amp; Phone
                   </label>
                   <input
@@ -234,12 +233,12 @@ export function AuthModal() {
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="e.g. Wanjiku"
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-xs font-medium text-[#a89f91]">
+                  <span className="block text-xs font-medium text-muted">
                     Favorite Animal Emblem
                   </span>
                   <div className="grid grid-cols-4 gap-2">
@@ -250,12 +249,12 @@ export function AuthModal() {
                         onClick={() => setEditAvatar(av.id)}
                         className={`min-h-[54px] p-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors ${
                           editAvatar === av.id
-                            ? 'bg-[#2a2622] border-[#e09f3e]'
-                            : 'bg-[#13110f] border-[#f6f2ea]/10 hover:border-[#f6f2ea]/30'
+                            ? 'bg-raised border-accent'
+                            : 'bg-well border-fg/10 hover:border-fg/30'
                         }`}
                       >
                         <AvatarMark avatarId={av.id} size={26} />
-                        <span className="text-[10px] text-[#a89f91]">{av.label}</span>
+                        <span className="text-[10px] text-muted">{av.label}</span>
                       </button>
                     ))}
                   </div>
@@ -265,7 +264,7 @@ export function AuthModal() {
                   <button
                     type="submit"
                     disabled={savingPrefs}
-                    className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-sm hover:bg-[#ebb156] transition-colors disabled:opacity-60"
+                    className="flex-1 min-h-[46px] px-4 rounded-xl bg-gold text-ink font-bold text-sm hover:bg-gold-hi transition-colors disabled:opacity-60"
                   >
                     {savingPrefs
                       ? 'Saving...'
@@ -276,7 +275,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() => void signOutAll()}
-                    className="min-h-[46px] px-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center gap-1.5"
+                    className="min-h-[46px] px-4 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted hover:text-fg flex items-center gap-1.5"
                   >
                     <LogOut className="w-4 h-4" />
                     Sign out

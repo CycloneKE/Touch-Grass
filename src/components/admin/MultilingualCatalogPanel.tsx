@@ -26,7 +26,7 @@ import {
   Send,
   Sparkles,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { useAuth } from '../../lib/authContext';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
 import {
@@ -68,6 +68,7 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'think_twice',
   'bluff_facts',
   'pub_nostalgia',
+  'guess_reference',
   'icebreaker',
 ];
 
@@ -214,8 +215,6 @@ function buildLocalPreviewCatalog(): CatalogItemRecord[] {
                 p.options && p.options.length > 0 ? 'multiple_choice' : 'open_text',
               category: p.category,
               countyName: p.countyName,
-              tileReveal: p.tileReveal,
-              tileRevealGroup: p.tileRevealGroup,
             },
           }
         : kind === 'riddle'
@@ -816,16 +815,16 @@ export function MultilingualCatalogPanel() {
       {/* Header & Access Banner */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[#e09f3e]">
+          <div className="flex items-center gap-2 text-accent">
             <Languages className="w-5 h-5" />
-            <h1 className="text-2xl font-bold font-display text-[#f6f2ea]">
+            <h1 className="text-2xl font-display text-fg">
               Multilingual Content Catalog
             </h1>
           </div>
-          <p className="text-xs text-[#a89f91]">
+          <p className="text-xs text-muted">
             Manage East African trivia, riddles, and icebreakers across{' '}
             {EAST_AFRICAN_LOCALES.length} locales including dedicated{' '}
-            <strong className="text-[#f6f2ea]">x-sheng</strong> with English notes.
+            <strong className="text-fg">x-sheng</strong> with English notes.
           </p>
         </div>
 
@@ -833,7 +832,7 @@ export function MultilingualCatalogPanel() {
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="min-h-[44px] px-3.5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center gap-1.5"
+            className="min-h-[44px] px-3.5 rounded-xl bg-panel text-xs font-semibold text-fg hover:border-accent/50 flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
@@ -841,7 +840,7 @@ export function MultilingualCatalogPanel() {
           <button
             type="button"
             onClick={openCreateItem}
-            className="min-h-[44px] px-4 rounded-xl bg-[#e09f3e] text-[#13110f] text-xs font-bold hover:bg-[#ebb156] flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-xl bg-gold text-ink text-xs font-bold hover:bg-gold-hi flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             New Content Item
@@ -851,16 +850,16 @@ export function MultilingualCatalogPanel() {
 
       {/* Mode Notice */}
       {source !== 'firestore_admin' && (
-        <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <Lock className="w-4 h-4 text-[#e09f3e] shrink-0 mt-0.5" />
+            <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
             <div className="space-y-0.5 text-xs">
-              <p className="font-semibold text-[#f6f2ea]">
+              <p className="font-semibold text-fg">
                 {source === 'firestore_public'
                   ? 'Viewing published Firestore items (read-only)'
                   : 'Previewing bundled catalog (read-only)'}
               </p>
-              <p className="text-[#a89f91]">
+              <p className="text-muted">
                 Direct writes to <code>content_items</code>, <code>translations</code>, and{' '}
                 <code>revisions</code> require a verified Google admin listed in{' '}
                 <code>/admins/{'{uid}'}</code>. You can still test forms, validation, and{' '}
@@ -872,7 +871,7 @@ export function MultilingualCatalogPanel() {
             <button
               type="button"
               onClick={openAuthModal}
-              className="min-h-[44px] px-4 rounded-xl bg-[#2a2622] border border-[#e09f3e]/40 text-xs font-semibold text-[#e09f3e] shrink-0"
+              className="min-h-[44px] px-4 rounded-xl bg-raised border border-accent/40 text-xs font-semibold text-accent shrink-0"
             >
               Sign in with Google
             </button>
@@ -883,9 +882,9 @@ export function MultilingualCatalogPanel() {
       {notice && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-[#2d936c]/15 border border-[#2d936c]/45 text-xs text-[#f6f2ea] flex items-center gap-2"
+          className="p-3.5 rounded-xl bg-leaf/15 border border-good/45 text-xs text-fg flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#2d936c] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-good shrink-0" />
           <span>{notice}</span>
         </div>
       )}
@@ -893,7 +892,7 @@ export function MultilingualCatalogPanel() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/45 text-xs text-[#f6f2ea]"
+          className="p-3.5 rounded-xl bg-tomato/15 border border-bad/45 text-xs text-fg"
         >
           {errorMsg}
         </div>
@@ -901,12 +900,12 @@ export function MultilingualCatalogPanel() {
 
       {/* Summary Strip */}
       <div className="grid sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-          <div className="flex items-center gap-1.5 text-xs text-[#a89f91]">
-            <Database className="w-3.5 h-3.5 text-[#e09f3e]" />
+        <div className="p-4 rounded-2xl bg-panel">
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <Database className="w-3.5 h-3.5 text-accent" />
             <span>Data Source</span>
           </div>
-          <p className="text-lg font-bold text-[#f6f2ea] mt-1">
+          <p className="text-lg font-bold text-fg mt-1">
             {source === 'firestore_admin'
               ? 'Firestore Admin'
               : source === 'firestore_public'
@@ -914,42 +913,42 @@ export function MultilingualCatalogPanel() {
               : 'Local Seed Preview'}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-          <div className="flex items-center gap-1.5 text-xs text-[#a89f91]">
-            <BookOpen className="w-3.5 h-3.5 text-[#2d936c]" />
+        <div className="p-4 rounded-2xl bg-panel">
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <BookOpen className="w-3.5 h-3.5 text-good" />
             <span>Loaded Items</span>
           </div>
-          <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea] mt-0.5">
+          <p className="text-2xl font-bold font-mono-tabular text-fg mt-0.5">
             {records.length}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-          <div className="flex items-center gap-1.5 text-xs text-[#a89f91]">
-            <Globe2 className="w-3.5 h-3.5 text-[#e09f3e]" />
+        <div className="p-4 rounded-2xl bg-panel">
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <Globe2 className="w-3.5 h-3.5 text-accent" />
             <span>Active Locales</span>
           </div>
-          <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea] mt-0.5">
+          <p className="text-2xl font-bold font-mono-tabular text-fg mt-0.5">
             {EAST_AFRICAN_LOCALES.filter((l) => l.isActive).length}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10">
-          <div className="flex items-center gap-1.5 text-xs text-[#a89f91]">
-            <Layers className="w-3.5 h-3.5 text-[#2d936c]" />
+        <div className="p-4 rounded-2xl bg-panel">
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <Layers className="w-3.5 h-3.5 text-good" />
             <span>Content Packs</span>
           </div>
-          <p className="text-2xl font-bold font-mono-tabular text-[#f6f2ea] mt-0.5">
+          <p className="text-2xl font-bold font-mono-tabular text-fg mt-0.5">
             {packs.length}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="p-4 rounded-2xl bg-panel grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <select
           aria-label="Filter by content kind"
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value as ContentKind | 'all')}
-          className="min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {KIND_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -962,7 +961,7 @@ export function MultilingualCatalogPanel() {
           aria-label="Filter by workflow status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as ContentStatus | 'all')}
-          className="min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -975,7 +974,7 @@ export function MultilingualCatalogPanel() {
           aria-label="Preview display locale"
           value={localeFilter}
           onChange={(e) => setLocaleFilter(e.target.value)}
-          className="min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
         >
           {EAST_AFRICAN_LOCALES.map((loc) => (
             <option key={loc.locale} value={loc.locale}>
@@ -990,7 +989,7 @@ export function MultilingualCatalogPanel() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search id, prompt, tag..."
-          className="min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+          className="min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
         />
       </div>
 
@@ -998,11 +997,11 @@ export function MultilingualCatalogPanel() {
       <div className="grid lg:grid-cols-12 gap-5 items-start">
         <div className={`${selectedRecord ? 'lg:col-span-6' : 'lg:col-span-12'} space-y-3`}>
           {loading ? (
-            <div className="p-8 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm text-[#a89f91]">
+            <div className="p-8 rounded-2xl bg-panel text-sm text-muted">
               Loading multilingual catalog...
             </div>
           ) : filteredRecords.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 text-sm text-[#a89f91]">
+            <div className="p-8 rounded-2xl bg-panel text-sm text-muted">
               No catalog items match your current filters.
             </div>
           ) : (
@@ -1017,13 +1016,13 @@ export function MultilingualCatalogPanel() {
               return (
                 <article
                   key={rec.item.id}
-                  className={`p-4 rounded-2xl bg-[#201d1a] border transition-colors space-y-3 ${
-                    isSelected ? 'border-[#e09f3e]/60' : 'border-[#f6f2ea]/10'
+                  className={`p-4 rounded-2xl bg-panel border transition-colors space-y-3 ${
+                    isSelected ? 'border-accent/60' : 'border-fg/10'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-2 text-[#a89f91]">
-                      <span className="font-mono-tabular text-[#e09f3e]">{rec.item.id}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-muted">
+                      <span className="font-mono-tabular text-accent">{rec.item.id}</span>
                       <span>·</span>
                       <span className="uppercase">{rec.item.kind}</span>
                       <span>·</span>
@@ -1034,10 +1033,10 @@ export function MultilingualCatalogPanel() {
                     <span
                       className={`font-semibold capitalize ${
                         rec.item.status === 'published'
-                          ? 'text-[#2d936c]'
+                          ? 'text-good'
                           : rec.item.status === 'archived'
-                          ? 'text-[#c83e37]'
-                          : 'text-[#e09f3e]'
+                          ? 'text-bad'
+                          : 'text-accent'
                       }`}
                     >
                       {rec.item.status.replace('_', ' ')}
@@ -1045,24 +1044,24 @@ export function MultilingualCatalogPanel() {
                   </div>
 
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#f6f2ea]">
+                    <p className="text-sm font-semibold text-fg">
                       {resolved?.primary.prompt ?? rec.item.canonicalPromptPreview}
                     </p>
                     {resolved?.isFallback && (
-                      <p className="text-[11px] text-[#e09f3e]">
+                      <p className="text-[11px] text-accent">
                         Fallback used: requested <code>{localeFilter}</code> → showing{' '}
                         <code>{resolved.resolvedLocale}</code>
                       </p>
                     )}
                     {resolved?.secondary && resolved.secondary.prompt !== resolved.primary.prompt && (
-                      <p className="text-xs text-[#a89f91]">
+                      <p className="text-xs text-muted">
                         EN note: {resolved.secondary.prompt}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#f6f2ea]/10">
-                    <p className="text-[11px] text-[#a89f91]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-fg/10">
+                    <p className="text-[11px] text-muted">
                       Locales: {rec.item.availableLocales.join(', ')} · Easiness{' '}
                       {rec.item.easinessScore}/5
                     </p>
@@ -1074,15 +1073,15 @@ export function MultilingualCatalogPanel() {
                           setSelectedRecordId(rec.item.id);
                           setEditingLocale(localeFilter);
                         }}
-                        className="min-h-[40px] px-3 rounded-xl bg-[#2a2622] border border-[#f6f2ea]/15 text-xs font-semibold text-[#f6f2ea] hover:border-[#e09f3e]/50 flex items-center gap-1.5"
+                        className="min-h-[40px] px-3 rounded-xl bg-raised border border-fg/15 text-xs font-semibold text-fg hover:border-accent/50 flex items-center gap-1.5"
                       >
-                        <Languages className="w-3.5 h-3.5 text-[#e09f3e]" />
+                        <Languages className="w-3.5 h-3.5 text-accent" />
                         Translations
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditItem(rec.item)}
-                        className="min-h-[40px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91] hover:text-[#f6f2ea]"
+                        className="min-h-[40px] px-3 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted hover:text-fg"
                       >
                         Edit Meta
                       </button>
@@ -1091,7 +1090,7 @@ export function MultilingualCatalogPanel() {
                           type="button"
                           disabled={statusBusyId === rec.item.id}
                           onClick={() => void handleTransitionStatus(rec.item, 'published')}
-                          className="min-h-[40px] px-3 rounded-xl bg-[#2d936c] text-[#f6f2ea] text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                          className="min-h-[40px] px-3 rounded-xl bg-leaf text-paper text-xs font-bold flex items-center gap-1 disabled:opacity-50"
                         >
                           <Send className="w-3.5 h-3.5" />
                           Publish
@@ -1102,7 +1101,7 @@ export function MultilingualCatalogPanel() {
                           type="button"
                           disabled={statusBusyId === rec.item.id}
                           onClick={() => void handleTransitionStatus(rec.item, 'archived')}
-                          className="min-h-[40px] px-3 rounded-xl bg-[#c83e37]/15 border border-[#c83e37]/40 text-[#f6f2ea] text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
+                          className="min-h-[40px] px-3 rounded-xl bg-tomato/15 border border-bad/40 text-fg text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
                         >
                           <Archive className="w-3.5 h-3.5" />
                           Archive
@@ -1118,11 +1117,11 @@ export function MultilingualCatalogPanel() {
 
         {/* Translation Editor Drawer */}
         {selectedRecord && (
-          <aside className="lg:col-span-6 p-5 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/45 space-y-4">
+          <aside className="lg:col-span-6 p-5 rounded-2xl bg-panel space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-[#e09f3e]">Translation Editor</p>
-                <h2 className="text-lg font-bold font-display text-[#f6f2ea]">
+                <p className="text-xs font-semibold text-accent">Translation Editor</p>
+                <h2 className="text-lg font-display text-fg">
                   {selectedRecord.item.id}
                 </h2>
               </div>
@@ -1130,21 +1129,21 @@ export function MultilingualCatalogPanel() {
                 type="button"
                 aria-label="Close translation editor"
                 onClick={() => setSelectedRecordId(null)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-center justify-center text-[#a89f91] hover:text-[#f6f2ea]"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-well border border-fg/15 flex items-center justify-center text-muted hover:text-fg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="trans-locale-select" className="text-xs text-[#a89f91] block">
+              <label htmlFor="trans-locale-select" className="text-xs text-muted block">
                 Target Locale
               </label>
               <select
                 id="trans-locale-select"
                 value={editingLocale}
                 onChange={(e) => setEditingLocale(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
               >
                 {EAST_AFRICAN_LOCALES.map((loc) => (
                   <option key={loc.locale} value={loc.locale}>
@@ -1157,16 +1156,16 @@ export function MultilingualCatalogPanel() {
 
             {/* Live Fallback Chain Preview */}
             {selectedResolvedPreview && (
-              <div className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/10 space-y-1 text-xs">
-                <div className="flex items-center gap-1.5 text-[#2d936c] font-semibold">
+              <div className="p-3 rounded-xl bg-well border border-fg/10 space-y-1 text-xs">
+                <div className="flex items-center gap-1.5 text-good font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>
                     Live fallback preview ({localeFilter} → {selectedResolvedPreview.resolvedLocale})
                   </span>
                 </div>
-                <p className="text-[#f6f2ea]">{selectedResolvedPreview.primary.prompt}</p>
+                <p className="text-fg">{selectedResolvedPreview.primary.prompt}</p>
                 {selectedResolvedPreview.primary.culturalNote && (
-                  <p className="text-[#a89f91]">
+                  <p className="text-muted">
                     Note: {selectedResolvedPreview.primary.culturalNote}
                   </p>
                 )}
@@ -1175,7 +1174,7 @@ export function MultilingualCatalogPanel() {
 
             <form onSubmit={(e) => void handleSaveTranslation(e)} className="space-y-3">
               <div>
-                <label htmlFor="trans-prompt" className="text-xs text-[#a89f91] block mb-1">
+                <label htmlFor="trans-prompt" className="text-xs text-muted block mb-1">
                   Localized Prompt ({translationDraft.prompt.length}/
                   {CONTENT_SCHEMA_LIMITS.promptMaxLength})
                 </label>
@@ -1187,13 +1186,13 @@ export function MultilingualCatalogPanel() {
                   onChange={(e) =>
                     setTranslationDraft((prev) => ({ ...prev, prompt: e.target.value }))
                   }
-                  className="w-full p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] focus:outline-none focus:border-[#e09f3e]"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
                 />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="trans-answer" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="trans-answer" className="text-xs text-muted block mb-1">
                     Answer
                   </label>
                   <input
@@ -1203,11 +1202,11 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setTranslationDraft((prev) => ({ ...prev, answer: e.target.value }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
-                  <label htmlFor="trans-status" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="trans-status" className="text-xs text-muted block mb-1">
                     Review Status
                   </label>
                   <select
@@ -1219,7 +1218,7 @@ export function MultilingualCatalogPanel() {
                         translationStatus: e.target.value as TranslationStatus,
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     {TRANSLATION_STATUS_OPTIONS.map((st) => (
                       <option key={st} value={st}>
@@ -1231,7 +1230,7 @@ export function MultilingualCatalogPanel() {
               </div>
 
               <div>
-                <label htmlFor="trans-options" className="text-xs text-[#a89f91] block mb-1">
+                <label htmlFor="trans-options" className="text-xs text-muted block mb-1">
                   Options (one per line, max {CONTENT_SCHEMA_LIMITS.maxOptions})
                 </label>
                 <textarea
@@ -1244,12 +1243,12 @@ export function MultilingualCatalogPanel() {
                       options: e.target.value.split('\n'),
                     }))
                   }
-                  className="w-full p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
               <div>
-                <label htmlFor="trans-note" className="text-xs text-[#a89f91] block mb-1">
+                <label htmlFor="trans-note" className="text-xs text-muted block mb-1">
                   Cultural / English Note ({translationDraft.culturalNote.length}/
                   {CONTENT_SCHEMA_LIMITS.culturalNoteMaxLength})
                 </label>
@@ -1260,11 +1259,11 @@ export function MultilingualCatalogPanel() {
                   onChange={(e) =>
                     setTranslationDraft((prev) => ({ ...prev, culturalNote: e.target.value }))
                   }
-                  className="w-full p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                  className="w-full p-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
-              <div className="flex flex-wrap gap-4 text-xs text-[#f6f2ea]">
+              <div className="flex flex-wrap gap-4 text-xs text-fg">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1272,7 +1271,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setTranslationDraft((prev) => ({ ...prev, containsSlang: e.target.checked }))
                     }
-                    className="h-4 w-4 accent-[#e09f3e]"
+                    className="h-4 w-4 accent-gold"
                   />
                   <span>Contains Sheng / slang</span>
                 </label>
@@ -1283,14 +1282,14 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setTranslationDraft((prev) => ({ ...prev, regionSpecific: e.target.checked }))
                     }
-                    className="h-4 w-4 accent-[#2d936c]"
+                    className="h-4 w-4 accent-good"
                   />
                   <span>Region-specific</span>
                 </label>
               </div>
 
               {liveTranslationErrors.length > 0 && (
-                <p className="text-xs text-[#c83e37]" role="alert">
+                <p className="text-xs text-bad" role="alert">
                   {liveTranslationErrors[0]}
                 </p>
               )}
@@ -1298,7 +1297,7 @@ export function MultilingualCatalogPanel() {
               <button
                 type="submit"
                 disabled={savingTranslation || liveTranslationErrors.length > 0}
-                className="w-full min-h-[44px] rounded-xl bg-[#e09f3e] text-[#13110f] text-xs font-bold hover:bg-[#ebb156] disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="w-full min-h-[44px] rounded-xl bg-gold text-ink text-xs font-bold hover:bg-gold-hi disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <Save className="w-4 h-4" />
                 {savingTranslation
@@ -1315,21 +1314,21 @@ export function MultilingualCatalogPanel() {
       {/* Create/Edit ContentItem Modal */}
       {itemModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="item-modal-title"
         >
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/15 p-6 space-y-5">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-panel p-6 space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="item-modal-title" className="text-xl font-bold font-display text-[#f6f2ea]">
+              <h2 id="item-modal-title" className="text-xl font-display text-fg">
                 {editingIsNew ? 'New Multilingual Content Item' : `Edit ${itemDraft.id}`}
               </h2>
               <button
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setItemModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 flex items-center justify-center text-[#a89f91]"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-well border border-fg/15 flex items-center justify-center text-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1338,7 +1337,7 @@ export function MultilingualCatalogPanel() {
             <form onSubmit={(e) => void handleSaveItem(e)} className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="item-id" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-id" className="text-xs text-muted block mb-1">
                     Item ID
                   </label>
                   <input
@@ -1348,11 +1347,11 @@ export function MultilingualCatalogPanel() {
                     disabled={!editingIsNew}
                     value={itemDraft.id}
                     onChange={(e) => setItemDraft((prev) => ({ ...prev, id: e.target.value }))}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] disabled:opacity-60"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg disabled:opacity-60"
                   />
                 </div>
                 <div>
-                  <label htmlFor="item-kind" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-kind" className="text-xs text-muted block mb-1">
                     Kind
                   </label>
                   <select
@@ -1389,7 +1388,7 @@ export function MultilingualCatalogPanel() {
                             : undefined,
                       }));
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea] disabled:opacity-60"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg disabled:opacity-60"
                   >
                     <option value="trivia">Trivia</option>
                     <option value="riddle">Riddle / Kitendawili</option>
@@ -1400,7 +1399,7 @@ export function MultilingualCatalogPanel() {
 
               <div className="grid sm:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="item-format" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-format" className="text-xs text-muted block mb-1">
                     Format
                   </label>
                   <select
@@ -1409,7 +1408,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, format: e.target.value as RoundFormat }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     {FORMAT_OPTIONS.map((f) => (
                       <option key={f} value={f}>
@@ -1419,7 +1418,7 @@ export function MultilingualCatalogPanel() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="item-tier" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-tier" className="text-xs text-muted block mb-1">
                     Difficulty Tier
                   </label>
                   <select
@@ -1428,7 +1427,7 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, tier: e.target.value as DifficultyTier }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   >
                     <option value="rahisi">Rahisi (Easy)</option>
                     <option value="kati">Kati (Medium)</option>
@@ -1436,7 +1435,7 @@ export function MultilingualCatalogPanel() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="item-easiness" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-easiness" className="text-xs text-muted block mb-1">
                     Easiness (1–5)
                   </label>
                   <input
@@ -1456,13 +1455,13 @@ export function MultilingualCatalogPanel() {
                           | 5,
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="item-preview" className="text-xs text-[#a89f91] block mb-1">
+                <label htmlFor="item-preview" className="text-xs text-muted block mb-1">
                   Canonical Prompt Preview ({itemDraft.canonicalPromptPreview.length}/160)
                 </label>
                 <input
@@ -1475,13 +1474,13 @@ export function MultilingualCatalogPanel() {
                     setItemDraft((prev) => ({ ...prev, canonicalPromptPreview: e.target.value }))
                   }
                   placeholder="Short preview for catalog list & moderation..."
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                 />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="item-answer" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-answer" className="text-xs text-muted block mb-1">
                     Canonical Answer Preview (max 80)
                   </label>
                   <input
@@ -1492,11 +1491,11 @@ export function MultilingualCatalogPanel() {
                     onChange={(e) =>
                       setItemDraft((prev) => ({ ...prev, canonicalAnswerPreview: e.target.value }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
-                  <label htmlFor="item-correct-idx" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-correct-idx" className="text-xs text-muted block mb-1">
                     Correct Option Index (-1 for open)
                   </label>
                   <input
@@ -1511,14 +1510,14 @@ export function MultilingualCatalogPanel() {
                         correctOptionIndex: Math.max(-1, Math.min(5, Number(e.target.value) || 0)),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="item-countries" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-countries" className="text-xs text-muted block mb-1">
                     Country Codes (comma-separated ISO-2)
                   </label>
                   <input
@@ -1535,11 +1534,11 @@ export function MultilingualCatalogPanel() {
                           .slice(0, CONTENT_SCHEMA_LIMITS.maxCountryCodes),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
                 <div>
-                  <label htmlFor="item-tags" className="text-xs text-[#a89f91] block mb-1">
+                  <label htmlFor="item-tags" className="text-xs text-muted block mb-1">
                     Tags (comma-separated)
                   </label>
                   <input
@@ -1556,13 +1555,13 @@ export function MultilingualCatalogPanel() {
                           .slice(0, CONTENT_SCHEMA_LIMITS.maxTags),
                       }))
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs text-[#f6f2ea]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-well border border-fg/15 text-xs text-fg"
                   />
                 </div>
               </div>
 
               {liveItemErrors.length > 0 && (
-                <p className="text-xs text-[#c83e37]" role="alert">
+                <p className="text-xs text-bad" role="alert">
                   {liveItemErrors[0]}
                 </p>
               )}
@@ -1571,14 +1570,14 @@ export function MultilingualCatalogPanel() {
                 <button
                   type="button"
                   onClick={() => setItemModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-xs font-semibold text-[#a89f91]"
+                  className="min-h-[44px] px-4 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingItem || liveItemErrors.length > 0}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#e09f3e] text-[#13110f] text-xs font-bold hover:bg-[#ebb156] disabled:opacity-50"
+                  className="min-h-[44px] px-5 rounded-xl bg-gold text-ink text-xs font-bold hover:bg-gold-hi disabled:opacity-50"
                 >
                   {savingItem
                     ? 'Saving...'

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -8,12 +8,11 @@ import {
   RotateCcw,
   Share2,
   Swords,
-} from 'lucide-react';
+} from '../components/icons';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
-import { KitengeBackdrop, KitengeBorderStrip } from '../components/art/EastAfricanPatterns';
 import {
   DUEL_DECK_META,
   DUEL_QUESTION_COUNT,
@@ -29,20 +28,11 @@ import {
 import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
-import {
-  TILE_REVEAL_INITIAL_OPEN,
-  TILE_REVEAL_INTERVAL_MS,
-  TILE_REVEAL_TOTAL_TILES,
-  buildTileRevealOrder,
-  getTileRevealBonus,
-} from '../shared/pubNostalgiaArt';
+import { useMood } from '../lib/mood';
 import { AVATAR_OPTIONS, type LanguageMix } from '../shared/types';
 
-const TileRevealBoard = lazy(() =>
-  import('../components/art/TileRevealBoard').then((m) => ({ default: m.TileRevealBoard }))
-);
-const PubNostalgiaMedia = lazy(() =>
-  import('../components/art/PubNostalgiaMedia').then((m) => ({ default: m.PubNostalgiaMedia }))
+const ReferencePhoto = lazy(() =>
+  import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 
 interface FriendDuelViewProps {
@@ -52,6 +42,7 @@ interface FriendDuelViewProps {
 type DuelStage = 'setup' | 'playing' | 'summary';
 
 export function FriendDuelView({ onBack }: FriendDuelViewProps) {
+  useMood('rush');
   const { recordCompletedMatch } = useAuth();
   const incomingDuel = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -78,39 +69,9 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   const [score, setScore] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [questionStartedAt, setQuestionStartedAt] = useState<number>(Date.now());
-  const [revealedTiles, setRevealedTiles] = useState<number[]>([]);
   const [copied, setCopied] = useState(false);
 
   const currentQuestion = questions[qIndex] ?? null;
-  const isTileReveal = Boolean(currentQuestion?.prompt.tileReveal && currentQuestion?.prompt.nostalgiaArtId);
-  const revealOrder = useMemo(
-    () =>
-      currentQuestion && isTileReveal
-        ? buildTileRevealOrder(`${activeSeed}-${currentQuestion.prompt.id}`)
-        : [],
-    [activeSeed, currentQuestion, isTileReveal]
-  );
-
-  useEffect(() => {
-    if (stage !== 'playing' || !isTileReveal) {
-      setRevealedTiles([]);
-      return;
-    }
-    setRevealedTiles(revealOrder.slice(0, TILE_REVEAL_INITIAL_OPEN));
-  }, [stage, qIndex, isTileReveal, revealOrder]);
-
-  useEffect(() => {
-    if (stage !== 'playing' || !isTileReveal || selectedIdx !== null) return;
-    if (revealedTiles.length >= TILE_REVEAL_TOTAL_TILES - 1) return;
-    const id = window.setTimeout(() => {
-      const next = revealOrder.find((idx) => !revealedTiles.includes(idx));
-      if (typeof next === 'number') {
-        soundFx.playTileFlip();
-        setRevealedTiles((prev) => [...prev, next]);
-      }
-    }, TILE_REVEAL_INTERVAL_MS);
-    return () => window.clearTimeout(id);
-  }, [stage, isTileReveal, selectedIdx, revealedTiles, revealOrder]);
 
   const handleStartDuel = (opts?: { isRematch?: boolean }) => {
     const cleanName = playerName.trim() || generateEastAfricanNickname();
@@ -141,9 +102,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
     const isCorrect = idx === currentQuestion.correctDisplayIndex;
     const elapsedSec = (Date.now() - questionStartedAt) / 1000;
     const speedBonus = Math.max(0, Math.round((15 - elapsedSec) * 8));
-    const hiddenTiles = isTileReveal ? Math.max(0, TILE_REVEAL_TOTAL_TILES - revealedTiles.length) : 0;
-    const tileBonus = isTileReveal ? getTileRevealBonus(hiddenTiles, 1) : 0;
-    const earned = isCorrect ? 150 + speedBonus + tileBonus : 0;
+    const earned = isCorrect ? 150 + speedBonus : 0;
 
     if (isCorrect) {
       soundFx.playCorrect();
@@ -152,10 +111,6 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       }
     } else {
       soundFx.playWrong();
-    }
-
-    if (isTileReveal) {
-      setRevealedTiles([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     }
 
     setScore((prev) => prev + earned);
@@ -173,7 +128,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       const packMap: Record<DuelDeckId, { id: string; title: string }> = {
         mixed: { id: 'all_star', title: 'Friend Duel Mix' },
         sports: { id: 'sports_classics', title: 'Kenyan Sports Classics' },
-        nostalgia_reveal: { id: 'tile_reveal_2000s', title: '2000s Cartoons & Billboards' },
+        nostalgia_reveal: { id: 'guess_reference', title: 'Guess the Reference' },
         sheng: { id: 'sheng_street', title: 'Sheng & Street Talk' },
       };
       const duelPack = packMap[activeDeckId] ?? packMap.mixed;
@@ -227,17 +182,17 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
   const didTie = activeOpponent ? score === activeOpponent.creatorScore : false;
 
   return (
-    <div className="min-h-screen bg-[#13110f] text-[#f6f2ea] relative flex flex-col">
+    <div className="min-h-screen text-fg relative flex flex-col">
       <div className="fixed inset-0 pointer-events-none z-0">
-        <KitengeBackdrop opacity={0.045} />
+        
       </div>
 
-      <header className="relative z-10 sticky top-0 bg-[#13110f]/90 backdrop-blur-md border-b border-[#f6f2ea]/10">
+      <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={onBack}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#201d1a] border border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-panel text-muted hover:text-fg"
               aria-label="Back to home"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -249,7 +204,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             <button
               type="button"
               onClick={() => setLanguageMix((l) => (l === 'english' ? 'swahili' : 'english'))}
-              className="min-h-[40px] px-3 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/15 text-xs font-semibold text-[#e09f3e]"
+              className="min-h-[40px] px-3 rounded-xl bg-panel text-xs font-semibold text-accent"
             >
               {languageMix === 'english' ? 'SW' : 'EN'}
             </button>
@@ -260,14 +215,10 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
       <main className="relative z-10 flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
         {stage === 'setup' && (
           <div className="space-y-6 my-auto">
-            <KitengeBorderStrip className="rounded-full overflow-hidden" />
+            
 
             <div className="space-y-2 text-center">
-              <p className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.2em] text-[#e09f3e]">
-                <Swords className="w-3.5 h-3.5" />
-                {languageMix === 'swahili' ? 'Pambano la Marafiki' : 'Async Friend Duel'}
-              </p>
-              <h1 className="text-3xl sm:text-5xl font-extrabold font-display tracking-tight">
+              <h1 className="text-3xl sm:text-5xl font-display">
                 {activeOpponent
                   ? languageMix === 'swahili'
                     ? `Mshinde ${activeOpponent.creatorName}!`
@@ -276,7 +227,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                     ? 'Tuma Changamoto'
                     : 'Challenge a Friend'}
               </h1>
-              <p className="text-sm sm:text-base text-[#a89f91] max-w-md mx-auto">
+              <p className="text-sm sm:text-base text-muted max-w-md mx-auto">
                 {activeOpponent
                   ? languageMix === 'swahili'
                     ? `${activeOpponent.creatorName} alipata ${activeOpponent.creatorScore} pts kwenye maswali 6 ya ${DUEL_DECK_META[activeOpponent.deckId].swLabel}. Cheza sasa!`
@@ -288,29 +239,29 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             </div>
 
             {activeOpponent && (
-              <div className="p-4 rounded-2xl bg-[#201d1a] border border-[#e09f3e]/40 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-panel flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <AvatarMark avatarId={activeOpponent.creatorAvatar} size={44} />
                   <div className="min-w-0">
-                    <p className="font-bold text-[#f6f2ea] truncate">{activeOpponent.creatorName}</p>
-                    <p className="text-xs text-[#a89f91]">
+                    <p className="font-bold text-fg truncate">{activeOpponent.creatorName}</p>
+                    <p className="text-xs text-muted">
                       {DUEL_DECK_META[activeOpponent.deckId].label} · {activeOpponent.answers.filter(Boolean).length}/
                       {DUEL_QUESTION_COUNT}
                     </p>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-mono-tabular text-2xl font-extrabold text-[#e09f3e]">
+                  <p className="font-mono-tabular text-2xl font-extrabold text-accent">
                     {activeOpponent.creatorScore}
                   </p>
-                  <p className="text-[11px] uppercase tracking-wider text-[#a89f91]">to beat</p>
+                  <p className="text-[11px] text-muted">to beat</p>
                 </div>
               </div>
             )}
 
-            <div className="p-5 sm:p-6 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/10 space-y-5">
+            <div className="p-5 sm:p-6 rounded-2xl bg-panel space-y-5">
               <div className="space-y-2">
-                <label className="text-xs font-mono uppercase tracking-wider text-[#a89f91]">
+                <label className="text-xs font-semibold text-muted">
                   {languageMix === 'swahili' ? 'Jina Lako' : 'Your Name'}
                 </label>
                 <div className="flex gap-2">
@@ -320,7 +271,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     placeholder={languageMix === 'swahili' ? 'Mfano: Wazito wa Rongai' : 'e.g. Wazito wa Rongai'}
-                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-[#f6f2ea] placeholder:text-[#a89f91]/60 focus:outline-none focus:border-[#e09f3e]"
+                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg placeholder:text-muted/60 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="button"
@@ -328,7 +279,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                       soundFx.playTap();
                       setPlayerName(generateEastAfricanNickname({ exclude: [playerName] }));
                     }}
-                    className="min-h-[48px] px-3.5 rounded-xl bg-[#13110f] border border-[#e09f3e]/45 text-[#e09f3e] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#e09f3e]/10"
+                    className="min-h-[48px] px-3.5 rounded-xl bg-well border border-accent/45 text-accent text-xs font-semibold flex items-center gap-1.5 hover:bg-pick"
                     title="Random East African nickname"
                   >
                     <Dices className="w-4 h-4" />
@@ -338,7 +289,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#a89f91]">
+                <p className="text-xs font-semibold text-muted">
                   {languageMix === 'swahili' ? 'Chagua Mnyama' : 'Pick Avatar'}
                 </p>
                 <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -352,11 +303,11 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                       }}
                       className={`min-h-[48px] p-1.5 rounded-xl border flex flex-col items-center justify-center transition-all ${
                         avatarId === av.id
-                          ? 'bg-[#e09f3e]/18 border-[#e09f3e]'
-                          : 'bg-[#13110f] border-[#f6f2ea]/10 hover:border-[#f6f2ea]/30'
+                          ? 'bg-pick border-accent'
+                          : 'bg-well border-fg/10 hover:border-fg/30'
                       }`}
                     >
-                      <AvatarMark avatarId={av.id} size={28} />
+                      <AvatarMark avatarId={av.id} size={52} />
                     </button>
                   ))}
                 </div>
@@ -364,7 +315,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
 
               {!activeOpponent && (
                 <div className="space-y-2">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#a89f91]">
+                  <p className="text-xs font-semibold text-muted">
                     {languageMix === 'swahili' ? 'Chagua Mada' : 'Choose Duel Deck'}
                   </p>
                   <div className="grid sm:grid-cols-2 gap-2.5">
@@ -381,14 +332,14 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                           }}
                           className={`p-3.5 rounded-xl border text-left transition-colors ${
                             active
-                              ? 'bg-[#e09f3e]/15 border-[#e09f3e] text-[#f6f2ea]'
-                              : 'bg-[#13110f] border-[#f6f2ea]/10 text-[#a89f91] hover:text-[#f6f2ea]'
+                              ? 'bg-pick border-accent text-fg'
+                              : 'bg-well border-fg/10 text-muted hover:text-fg'
                           }`}
                         >
-                          <p className="font-bold text-sm text-[#f6f2ea]">
+                          <p className="font-bold text-sm text-fg">
                             {languageMix === 'swahili' ? meta.swLabel : meta.label}
                           </p>
-                          <p className="text-xs text-[#a89f91] mt-0.5">
+                          <p className="text-xs text-muted mt-0.5">
                             {languageMix === 'swahili' ? meta.swDescription : meta.description}
                           </p>
                         </button>
@@ -401,7 +352,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               <button
                 type="button"
                 onClick={() => handleStartDuel()}
-                className="w-full min-h-[54px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold text-base hover:bg-[#ebb156] flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi flex items-center justify-center gap-2 transition-colors"
               >
                 <Swords className="w-5 h-5" />
                 {activeOpponent
@@ -423,14 +374,14 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             <div className="space-y-5 flex-1 flex flex-col">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#e09f3e]">
+                  <p className="text-xs font-semibold text-accent">
                     {qIndex + 1}/{questions.length} · {currentQuestion.prompt.category || 'Duel'}
                   </p>
-                  <p className="font-mono-tabular text-lg font-extrabold text-[#f6f2ea]">{score} pts</p>
+                  <p className="font-mono-tabular text-lg font-extrabold text-fg">{score} pts</p>
                 </div>
                 {activeOpponent && (
-                  <div className="text-right text-xs text-[#a89f91]">
-                    <p className="font-semibold text-[#f6f2ea]">{activeOpponent.creatorName}</p>
+                  <div className="text-right text-xs text-muted">
+                    <p className="font-semibold text-fg">{activeOpponent.creatorName}</p>
                     <p>
                       {oppResult === 1 ? '✓ Got it right' : oppResult === 0 ? '✗ Missed' : 'Ghost target'}
                     </p>
@@ -445,46 +396,25 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                     className={`h-1.5 flex-1 rounded-full ${
                       idx < answers.length
                         ? answers[idx]
-                          ? 'bg-[#2d936c]'
-                          : 'bg-[#c83e37]'
+                          ? 'bg-leaf'
+                          : 'bg-tomato'
                         : idx === qIndex
-                          ? 'bg-[#e09f3e]'
-                          : 'bg-[#f6f2ea]/12'
+                          ? 'bg-gold'
+                          : 'bg-fg/12'
                     }`}
                   />
                 ))}
               </div>
 
-              {isTileReveal && currentQuestion.prompt.nostalgiaArtId && (
+              {currentQuestion.prompt.pictureId && (
                 <div className="max-w-md mx-auto w-full">
                   <Suspense fallback={null}>
-                    <TileRevealBoard
-                      artId={currentQuestion.prompt.nostalgiaArtId}
-                      revealedIndices={revealedTiles}
-                      revealAll={selectedIdx !== null}
-                      interactive={selectedIdx === null}
-                      languageMix={languageMix}
-                      onRevealTile={(tileIdx) => {
-                        if (selectedIdx !== null || revealedTiles.includes(tileIdx)) return;
-                        setRevealedTiles((prev) => [...prev, tileIdx]);
-                      }}
-                    />
+                    <ReferencePhoto photoId={currentQuestion.prompt.pictureId} languageMix={languageMix} />
                   </Suspense>
                 </div>
               )}
 
-              {!isTileReveal && currentQuestion.prompt.nostalgiaArtId && (
-                <div className="max-w-xs mx-auto w-full">
-                  <Suspense fallback={null}>
-                    <PubNostalgiaMedia
-                      artId={currentQuestion.prompt.nostalgiaArtId}
-                      languageMix={languageMix}
-                    />
-                  </Suspense>
-                </div>
-              )}
-
-              <h2 className="text-xl sm:text-3xl font-bold font-display leading-snug text-[#f6f2ea]">
+              <h2 className="text-xl sm:text-3xl font-question leading-snug text-fg">
                 {loc.text}
               </h2>
 
@@ -507,9 +437,9 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                         selectedIdx === null
                           ? ''
                           : isCorrect
-                            ? 'ring-2 ring-[#2d936c]'
+                            ? 'ring-2 ring-good'
                             : isPicked
-                              ? 'ring-2 ring-[#c83e37]'
+                              ? 'ring-2 ring-bad'
                               : 'opacity-55'
                       }`}
                     >
@@ -526,19 +456,19 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               </div>
 
               {selectedIdx !== null && (
-                <div className="mt-auto p-4 sm:p-5 rounded-2xl bg-[#201d1a] border border-[#f6f2ea]/15 space-y-3">
-                  <p className="text-sm font-bold text-[#e09f3e]">
+                <div className="mt-auto p-4 sm:p-5 rounded-2xl bg-panel space-y-3">
+                  <p className="text-sm font-bold text-accent">
                     {selectedIdx === currentQuestion.correctDisplayIndex
                       ? languageMix === 'swahili'
                         ? 'Sawa kabisa!'
                         : 'Spot on!'
                       : `${languageMix === 'swahili' ? 'Jibu' : 'Answer'}: ${loc.answer}`}
                   </p>
-                  <p className="text-sm text-[#a89f91] leading-relaxed">{loc.note}</p>
+                  <p className="text-sm text-muted leading-relaxed">{loc.note}</p>
                   <button
                     type="button"
                     onClick={handleNextQuestion}
-                    className="w-full min-h-[50px] rounded-xl bg-[#e09f3e] text-[#13110f] font-bold hover:bg-[#ebb156]"
+                    className="w-full min-h-[50px] rounded-xl bg-gold text-ink font-bold hover:bg-gold-hi"
                   >
                     {qIndex + 1 >= questions.length
                       ? languageMix === 'swahili'
@@ -560,9 +490,9 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               <CelebrationConfetti variant="victory" triggerKey={`duel-${activeSeed}-${score}`} />
             )}
 
-            <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#e09f3e]/16 via-[#201d1a] to-[#201d1a] border border-[#e09f3e]/60 text-center space-y-3 winner-golden-aura">
-              <Crown className="w-10 h-10 text-[#e09f3e] mx-auto crown-float-anim" aria-hidden="true" />
-              <h1 className="text-3xl sm:text-5xl font-extrabold font-display">
+            <div className="p-6 sm:p-8 rounded-3xl bg-panel text-center space-y-3 winner-golden-aura">
+              <Crown className="w-10 h-10 text-accent mx-auto" aria-hidden="true" />
+              <h1 className="text-3xl sm:text-5xl font-display">
                 {activeOpponent
                   ? didWin
                     ? languageMix === 'swahili'
@@ -577,19 +507,19 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                     ? 'Changamoto Iko Tayari!'
                     : 'Challenge Ready!'}
               </h1>
-              <p className="text-lg font-mono-tabular text-[#e09f3e] font-bold">
+              <p className="text-lg font-mono-tabular text-accent font-bold">
                 {score} pts · {answers.filter(Boolean).length}/{DUEL_QUESTION_COUNT} correct
               </p>
 
               {activeOpponent && (
                 <div className="grid grid-cols-2 gap-3 pt-2 max-w-sm mx-auto">
-                  <div className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15">
-                    <p className="text-xs text-[#a89f91] truncate">{playerName}</p>
-                    <p className="font-mono-tabular text-2xl font-extrabold text-[#f6f2ea]">{score}</p>
+                  <div className="p-3 rounded-xl bg-well border border-fg/15">
+                    <p className="text-xs text-muted truncate">{playerName}</p>
+                    <p className="font-mono-tabular text-2xl font-extrabold text-fg">{score}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#13110f] border border-[#f6f2ea]/15">
-                    <p className="text-xs text-[#a89f91] truncate">{activeOpponent.creatorName}</p>
-                    <p className="font-mono-tabular text-2xl font-extrabold text-[#e09f3e]">
+                  <div className="p-3 rounded-xl bg-well border border-fg/15">
+                    <p className="text-xs text-muted truncate">{activeOpponent.creatorName}</p>
+                    <p className="font-mono-tabular text-2xl font-extrabold text-accent">
                       {activeOpponent.creatorScore}
                     </p>
                   </div>
@@ -621,9 +551,9 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="min-h-[54px] px-5 rounded-xl bg-[#201d1a] border border-[#f6f2ea]/20 text-[#f6f2ea] font-semibold flex items-center justify-center gap-2 hover:border-[#e09f3e]"
+                className="min-h-[54px] px-5 rounded-xl bg-panel text-fg font-semibold flex items-center justify-center gap-2 hover:border-accent"
               >
-                {copied ? <Check className="w-4 h-4 text-[#2d936c]" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="w-4 h-4 text-good" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Link Copied!' : 'Copy Challenge Link'}
               </button>
             </div>
@@ -631,7 +561,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             <button
               type="button"
               onClick={() => handleStartDuel({ isRematch: true })}
-              className="w-full min-h-[48px] rounded-xl bg-[#13110f] border border-[#f6f2ea]/15 text-sm font-semibold text-[#a89f91] hover:text-[#f6f2ea] flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
               {languageMix === 'swahili' ? 'Pambano Jipya' : 'Start Fresh Duel'}

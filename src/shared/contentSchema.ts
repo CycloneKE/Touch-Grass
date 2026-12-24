@@ -73,7 +73,6 @@ export type PackStatus = 'draft' | 'published' | 'archived';
 export type PackRoundSlot = 'any' | 'opener' | 'mid' | 'finale' | 'tiebreaker';
 export type MediaKind = 'image' | 'svg' | 'audio';
 export type MediaAspectRatio = '16:9' | '4:3' | '1:1' | '3:4';
-export type MediaRevealGroup = 'none' | 'kenyan_billboard' | 'cartoon_prop' | 'landmark';
 export type SubmissionType = 'new_item' | 'translation';
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected';
 
@@ -127,7 +126,6 @@ export interface ContentMediaDoc {
   publicUrl: string;
   storagePath?: string;
   aspectRatio: MediaAspectRatio;
-  tileRevealGroup: MediaRevealGroup;
   creatorCredit: string;
   licenseName: string;
   licenseUrl?: string;
@@ -147,8 +145,6 @@ export interface TriviaMeta {
   scoreScale?: number;
   musicTheme?: MusicTheme;
   musicEra?: MusicEra;
-  tileReveal?: boolean;
-  tileRevealGroup?: 'kenyan_billboard' | 'cartoon_prop';
 }
 
 export interface RiddleMeta {
@@ -699,9 +695,7 @@ export function contentRecordToPromptItem(
     easinessScore: item.easinessScore,
     category: item.triviaMeta?.category,
     countyName: item.triviaMeta?.countyName,
-    nostalgiaArtId: item.mediaId,
-    tileReveal: item.triviaMeta?.tileReveal,
-    tileRevealGroup: item.triviaMeta?.tileRevealGroup,
+    pictureId: item.mediaId,
     musicTheme: item.triviaMeta?.musicTheme,
     musicEra: item.triviaMeta?.musicEra,
     twistKind: item.triviaMeta?.twistKind,

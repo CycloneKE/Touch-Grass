@@ -5,7 +5,7 @@ export type MatchMode =
   | 'pass_and_play'
   | 'daily_solo'
   | 'friend_duel'
-  | 'tile_reveal'
+  | 'tile_reveal' // Guess the Reference. Old name kept because saved histories use it.
   | 'bracket';
 
 export interface MatchRecordInput {
@@ -179,7 +179,7 @@ export function formatMatchModeLabel(mode: MatchMode): string {
     case 'friend_duel':
       return 'Friend Duel';
     case 'tile_reveal':
-      return 'Tile Reveal';
+      return 'Guess the Reference';
     case 'bracket':
       return 'Pub Bracket';
     default:
@@ -236,7 +236,7 @@ export function computeProfileStats(
     if (m.packId === 'swahili_vitendawili') riddleMatches += 1;
     if (m.packId === 'sheng_street' || m.locale === 'x-sheng') shengMatches += 1;
     if (m.packId === 'sports_classics') sportsMatches += 1;
-    if (m.packId === 'tile_reveal_2000s' || m.mode === 'tile_reveal') tileMatches += 1;
+    if (m.packId === 'guess_reference' || m.packId === 'tile_reveal_2000s' || m.mode === 'tile_reveal') tileMatches += 1;
     if ((m.packId === 'pub_night' || m.mode === 'bracket') && m.isWin) pubWins += 1;
   }
 
@@ -299,9 +299,9 @@ export function computeProfileStats(
     },
     {
       id: 'nostalgia_eye',
-      titleEn: 'Sharp Eye 2000s',
-      titleSw: 'Jicho Kali 2000s',
-      descriptionEn: 'Finish a Tile Reveal puzzle round.',
+      titleEn: 'Sharp Eye',
+      titleSw: 'Jicho Kali',
+      descriptionEn: 'Finish a round of Guess the Reference.',
       unlocked: tileMatches >= 1,
       accentHex: '#e09f3e',
     },
