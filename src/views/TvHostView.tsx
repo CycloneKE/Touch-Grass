@@ -210,11 +210,11 @@ function PlayerStatusChip({
 /** The answer choices as large colour-coded tiles. */
 function OptionGrid({ options }: { options: string[] }) {
   return (
-    <div className="grid grid-cols-2 gap-4 text-left">
+    <div className="grid sm:grid-cols-2 gap-2 sm:gap-4 text-left">
       {options.map((text, i) => {
         return (
-          <div key={i} className="py-3 pl-3 pr-5 rounded-2xl bg-panel flex items-center gap-4">
-            <LetterTop index={i} className="w-[4.25rem] h-[4.25rem]" />
+          <div key={i} className="py-1.5 sm:py-3 pl-2 sm:pl-3 pr-5 rounded-2xl bg-panel flex items-center gap-3 sm:gap-4">
+            <LetterTop index={i} className="w-10 h-10 sm:w-[4.25rem] sm:h-[4.25rem]" />
             <span className="text-xl lg:text-[1.65rem] font-question text-fg leading-snug line-clamp-3">
               {text}
             </span>
@@ -759,7 +759,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       )}
 
       {/* Top bar: what game this is, where we are, and how to join. */}
-      <header className="relative z-10 flex items-center justify-between gap-6 pb-3 border-b border-fg/10 shrink-0">
+      <header className="relative z-10 flex items-center justify-between flex-wrap sm:flex-nowrap gap-x-6 gap-y-3 pb-3 border-b border-fg/10 shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={handleExitPress}
@@ -782,10 +782,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between sm:shrink-0">
           {roomState.phase !== 'LOBBY' && (
-            <span className="mr-3 text-base text-muted whitespace-nowrap">
-              {sw ? 'Jiunge' : 'Join'}: {joinHost} ·{' '}
+            <span className="sm:mr-3 text-base text-muted whitespace-nowrap">
+              {sw ? 'Jiunge' : 'Join'}: <span className="max-sm:hidden">{joinHost} · </span>
               <NumberPlate code={roomState.code} className="ml-1 text-xl align-middle" />
             </span>
           )}
@@ -838,14 +838,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
       {/* LOBBY: how to join, who is in, start. */}
       {roomState.phase === 'LOBBY' && (
-        <main className="relative z-10 flex-1 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 items-start py-4">
+        <main className="relative z-10 flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 items-start py-4">
           {/* Left: how to join */}
           <section className="space-y-8">
             <div className="space-y-2">
               <h1 className="text-5xl font-display leading-tight">Join on your phone</h1>
               <p className="text-xl text-soft">No app needed. Any phone browser works.</p>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 sm:gap-8">
               <div className="p-3 bg-fg rounded-xl shrink-0">
                 <QRCodeSVG
                   value={joinUrl}
@@ -871,7 +871,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </section>
 
           {/* Right: players, start, settings */}
-          <section className="flex flex-col gap-6 rounded-2xl bg-panel p-8">
+          <section className="flex flex-col gap-6 rounded-2xl bg-panel p-5 sm:p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-3xl font-display">
                 {roomState.players.length === 0
@@ -909,7 +909,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 Names appear here as people join.
               </p>
             ) : (
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {roomState.players.map((p) => {
                   const team = roomState.teamMode?.assignments[p.id];
                   return (
@@ -979,7 +979,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
-              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['couples', 'squad', 'big_room'] as PlayMode[]).map((m) => (
@@ -994,7 +994,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         })
                       }
                       aria-pressed={roomState.mode === m}
-                      className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.mode === m
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'
@@ -1006,7 +1006,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
-              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Difficulty</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['easy', 'mixed', 'hard'] as const).map((d) => (
@@ -1014,7 +1014,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={d}
                       onClick={() => sendMessage({ type: 'host:update_config', hostSecret, difficulty: d })}
                       aria-pressed={roomState.difficulty === d}
-                      className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.difficulty === d
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'
@@ -1026,7 +1026,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
-              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Mood</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['chill', 'lit', 'savage'] as EnergyLevel[]).map((en) => (
@@ -1034,7 +1034,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={en}
                       onClick={() => handleSelectEnergy(en)}
                       aria-pressed={roomState.energy === en}
-                      className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         roomState.energy === en
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'
@@ -1046,7 +1046,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
-              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Language</span>
                 <div className="grid grid-cols-2 gap-2">
                   {(
@@ -1059,7 +1059,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={l.id}
                       onClick={() => sendMessage({ type: 'host:update_config', hostSecret, languageMix: l.id })}
                       aria-pressed={normalizeLanguageMix(roomState.languageMix) === l.id}
-                      className={`min-h-[2.75rem] px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
                         normalizeLanguageMix(roomState.languageMix) === l.id
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'
@@ -1071,7 +1071,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
-              <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Teams</span>
                 <div className="flex gap-2">
                   <button
@@ -1481,14 +1481,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
           <FitToHeight>
           <div
-            className={`grid gap-10 items-center ${
+            className={`grid gap-4 sm:gap-10 items-center ${
               isPictureQuestion
                 ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]'
                 : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]'
             }`}
           >
             {/* In a picture round the picture is the question, so it shows on every screen size. */}
-            <div className={isPictureQuestion ? 'block w-full max-w-3xl mx-auto lg:max-w-none' : 'hidden lg:block'}>
+            <div className={isPictureQuestion ? 'block w-full max-w-[11rem] sm:max-w-3xl mx-auto lg:max-w-none' : 'hidden lg:block'}>
               <TvVisual
                 prompt={prompt}
                 landmark={countyLandmark}
@@ -1745,7 +1745,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap"
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
             >
               <Flag className="w-4 h-4" />
               {reportedQuestionIds[prompt.id] ? 'Reported' : 'Something wrong with this question?'}
@@ -1816,15 +1816,15 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         style={{ width: `${scoreBarPercent(p.score, topScore)}%` }}
                         aria-hidden="true"
                       />
-                      <div className={`relative flex items-center gap-5 px-5 ${dense ? 'py-2' : 'py-3.5'}`}>
+                      <div className={`relative flex items-center gap-2.5 sm:gap-5 px-3 sm:px-5 ${dense ? 'py-2' : 'py-3.5'}`}>
                         <span
-                          className={`w-10 text-right tabular-nums text-3xl font-extrabold shrink-0 ${
+                          className={`w-6 sm:w-10 text-right tabular-nums text-3xl font-extrabold shrink-0 ${
                             leading ? 'text-accent' : 'text-muted'
                           }`}
                         >
                           {rank}
                         </span>
-                        <AvatarMark avatarId={p.avatarId} size={dense ? 48 : 64} />
+                        <AvatarMark avatarId={p.avatarId} size={dense ? 48 : 64} className="max-sm:w-11 max-sm:h-11" />
                         <div className="min-w-0 flex-1">
                           <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-fg truncate leading-tight`}>
                             {p.name}
@@ -1841,7 +1841,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           </span>
                         )}
                         <span
-                          className={`tabular-nums ${dense ? 'text-3xl' : 'text-4xl'} font-extrabold text-fg min-w-[5.5rem] text-right shrink-0`}
+                          className={`tabular-nums ${dense ? 'text-3xl' : 'text-4xl'} font-extrabold text-fg sm:min-w-[5.5rem] text-right shrink-0`}
                         >
                           {p.score}
                         </span>
