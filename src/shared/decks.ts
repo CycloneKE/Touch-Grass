@@ -2,6 +2,7 @@ import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { EXTRA_DECKS } from './extraDecks';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
+import { isAllowed } from './questionRating';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import {
@@ -2808,22 +2809,25 @@ export function filterSongCatalog(
 }
 
 /**
- * How strongly each tier is pulled into the deck. Occasion and energy together are worth
- * at most 9 points, so +/-10 decides the matter while still leaving a fallback when a small
- * pack simply has nothing else. Icebreakers have no right answer and are left alone.
+ * How much likelier a question of each tier is to be dealt. These are odds, not a ranking:
+ * every question that suits the game keeps a real chance, so none stays hidden for good.
+ * Zero means never, unless a small pack has nothing else. Icebreakers have no right answer
+ * and are left alone.
  */
-const TIER_PULL: Record<DifficultyPreference, Record<PromptItem['tier'], number>> = {
-  easy: { rahisi: 10, kati: 0, ngumu: -200 },
-  mixed: { rahisi: 0, kati: 1, ngumu: 1 },
-  hard: { rahisi: -200, kati: 0, ngumu: 10 },
+const TIER_ODDS: Record<DifficultyPreference, Record<PromptItem['tier'], number>> = {
+  easy: { rahisi: 4, kati: 1, ngumu: 0 },
+  mixed: { rahisi: 1, kati: 1.3, ngumu: 1.3 },
+  hard: { rahisi: 0, kati: 1, ngumu: 4 },
 };
 
 const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngumu: 2 };
 
-/** How many recently dealt questions a device or server remembers between games. */
-export const RECENT_PROMPT_MEMORY = 60;
+/** How many dealt questions a screen remembers: more than there are, so all get a turn. */
+export const RECENT_PROMPT_MEMORY = 1500;
+/** The latest of those are held back for as long as anything else is left. */
+export const HELD_BACK = 300;
 
-export function buildCuratedDeck(params: {
+export interface DeckParams {
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
@@ -2842,21 +2846,14 @@ export function buildCuratedDeck(params: {
   formats?: RoundFormat[] | null;
   /** The host's own questions. All of them are played; the rest of the deck fills up around them. */
   ownPrompts?: PromptItem[];
-  /** Ids dealt in recent games. They are held back unless nothing fresh is left. */
+  /** Ids dealt in recent games, oldest first. The oldest come back first when nothing fresh is left. */
   recentIds?: Iterable<string>;
-}): PromptItem[] {
-  const own = params.ownPrompts ?? [];
-  if (own.length > 0) {
-    const rest = params.totalRounds - own.length;
-    const onlyOwn = params.formats?.length === 0;
-    const others = rest > 0 && !onlyOwn
-      ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
-      : [];
-    return orderRounds([...own, ...others], params.difficulty ?? 'mixed');
-  }
+  /** How hard players have found a question. Defaults to the mark its writer gave it. */
+  tierOf?: (item: PromptItem) => PromptItem['tier'];
+}
 
-  const recent = new Set(params.recentIds ?? []);
-  const difficulty = params.difficulty ?? 'mixed';
+/** Every question that suits this game, before any are chosen. */
+export function suitablePrompts(params: DeckParams): PromptItem[] {
   const allExtras = params.extraPrompts ?? [];
   const enabledFormats = [...MODE_ENABLED_FORMATS[params.mode]];
   if (params.occasion === 'pub' && !enabledFormats.includes('pub_nostalgia')) {
@@ -2888,7 +2885,7 @@ export function buildCuratedDeck(params: {
     ...countyPrompts,
   ];
 
-  const pool = mix || hasCustomPack
+  return mix || hasCustomPack
     ? (mix ? everything() : [...allExtras, ...params.packItems!]).filter((item) => {
         if (mix && !item.isAiGenerated && !mix.has(item.format)) return false;
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
@@ -2910,21 +2907,50 @@ export function buildCuratedDeck(params: {
         if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
         return true;
       });
+}
 
-  // Score relevance by occasion & energy while keeping randomness
+export function buildCuratedDeck(params: DeckParams): PromptItem[] {
+  const own = params.ownPrompts ?? [];
+  if (own.length > 0) {
+    const rest = params.totalRounds - own.length;
+    const onlyOwn = params.formats?.length === 0;
+    const others = rest > 0 && !onlyOwn
+      ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
+      : [];
+    return orderRounds([...own, ...others], params.difficulty ?? 'mixed', params.tierOf);
+  }
+
+  // Later positions were dealt more recently.
+  const shown = Array.from(params.recentIds ?? []);
+  const older = new Set(shown.slice(0, -HELD_BACK));
+  const recent = new Map(shown.slice(-HELD_BACK).map((id, i) => [id, i]));
+  const difficulty = params.difficulty ?? 'mixed';
+  const tierOf = params.tierOf ?? ((item: PromptItem) => item.tier);
+  const allowed = (it: PromptItem) => isAllowed(it, difficulty, tierOf(it));
+  const mix = params.formats && params.formats.length > 0 ? new Set(params.formats) : null;
+  const pool = suitablePrompts(params);
+
+  // Draw lots. Questions written for this occasion and energy hold more tickets, but every
+  // suitable question holds one. (The double log turns odds into a random order.)
   const scored = pool
     .map((item) => {
-      let relevance = Math.random() * 2;
-      if (item.occasions.includes(params.occasion)) relevance += 4;
-      if (item.energies.includes(params.energy)) relevance += 3;
-      if (item.isAiGenerated) relevance += 8;
-      else if (item.format !== 'icebreaker') relevance += TIER_PULL[difficulty][item.tier];
-      // Seen in a recent game: sort it behind every fresh question, but keep it
-      // available so a small format (a handful of items) never runs dry.
-      if (recent.has(item.id)) relevance -= 100;
-      return { item, relevance };
+      let odds = 1;
+      if (item.occasions.includes(params.occasion)) odds *= 2;
+      if (item.energies.includes(params.energy)) odds *= 1.5;
+      if (item.format !== 'icebreaker' && !item.isAiGenerated) odds *= TIER_ODDS[difficulty][tierOf(item)] || 1;
+      let order = Math.log(odds) - Math.log(-Math.log(Math.random() || Number.MIN_VALUE));
+      // The host asked for these.
+      if (item.isAiGenerated) order += 1000;
+      // Seen lately: behind every fresh question, the longest ago first.
+      const seen = recent.get(item.id);
+      if (seen !== undefined) order -= 1000 + seen;
+      // Seen long ago: a question never shown here usually goes first.
+      else if (older.has(item.id)) order -= 3;
+      // Against the host's difficulty: only when there is truly nothing else.
+      if (!allowed(item)) order -= 100_000;
+      return { item, order };
     })
-    .sort((a, b) => b.relevance - a.relevance)
+    .sort((a, b) => b.order - a.order)
     .map((s) => s.item);
 
   const selected: PromptItem[] = [];
@@ -2975,7 +3001,7 @@ export function buildCuratedDeck(params: {
       const next = left.filter((f) => (played.get(f) ?? 0) === fewest);
       const format = next[Math.floor(Math.random() * next.length)];
       const easy = easyLeft > 0 && format !== 'icebreaker'
-        ? pickItem((it) => it.format === format && it.tier === 'rahisi' && !recent.has(it.id))
+        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && !recent.has(it.id))
         : null;
       if (easy) easyLeft -= 1;
       if (easy ?? pickItem((it) => it.format === format)) played.set(format, fewest + 1);
@@ -2985,19 +3011,19 @@ export function buildCuratedDeck(params: {
 
   // Mixed games always keep one easy round per seven, so everybody scores early on.
   if (difficulty === 'mixed') {
-    for (let left = Math.max(1, Math.round(params.totalRounds / 7)); left > 0 && selected.length < params.totalRounds; left--) {
-      if (!pickItem((it) => it.tier === 'rahisi' && !recent.has(it.id) && !usedFormats.has(it.format))) break;
+    const already = selected.filter((it) => it.format !== 'icebreaker' && tierOf(it) === 'rahisi').length;
+    for (let left = Math.max(1, Math.round(params.totalRounds / 7)) - already; left > 0 && selected.length < params.totalRounds; left--) {
+      if (!pickItem((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
     }
   }
 
   // A longer game gets one question that goes quiet or proud and one that gets a laugh, so the
   // room does not stay on one note. The difficulty setting still decides which are allowed.
   if (params.totalRounds >= 5) {
-    const allowed = (it: PromptItem) =>
-      TIER_PULL[difficulty][it.tier] > -200 && !recent.has(it.id) && !usedFormats.has(it.format);
     for (const moods of [['moving', 'proud'], ['funny']]) {
       if (selected.length >= params.totalRounds) break;
-      pickItem((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it));
+      if (selected.some((it) => it.mood !== undefined && moods.includes(it.mood))) continue;
+      pickItem((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
     }
   }
 
@@ -3024,18 +3050,22 @@ export function buildCuratedDeck(params: {
     if (!picked) break;
   }
 
-  return orderRounds(selected, difficulty);
+  return orderRounds(selected, difficulty, tierOf);
 }
 
 /** Orders rounds so no two of the same kind sit back to back where that can be avoided. */
-function orderRounds(selected: PromptItem[], difficulty: DifficultyPreference): PromptItem[] {
+function orderRounds(
+  selected: PromptItem[],
+  difficulty: DifficultyPreference,
+  tierOf: (item: PromptItem) => PromptItem['tier'] = (item) => item.tier
+): PromptItem[] {
   const kind = (it: PromptItem | undefined) => (it?.ownCategory ? 'own' : it?.format);
   const ordered: PromptItem[] = [];
   // Mixed games climb: gentle openers first, the hardest questions near the double-points
   // finale. The random part keeps the order from feeling mechanical.
   const climb = (it: PromptItem) =>
     difficulty === 'mixed' && it.format !== 'icebreaker'
-      ? TIER_RANK[it.tier] + Math.random() * 0.8
+      ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
       : Math.random() * 2.8;
   const remaining = selected
     .map((item) => ({ item, at: climb(item) }))

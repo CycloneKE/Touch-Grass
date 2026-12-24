@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx test/joinCapacity.test.ts && tsx test/twistRound.test.ts && tsx test/icebreakers.test.ts && tsx test/contentQuality.test.ts && tsx test/difficulty.test.ts && tsx test/choices.test.ts && tsx test/events.test.ts && tsx test/ownQuestions.test.ts && tsx test/contentSchema.test.ts && tsx test/tvControls.test.ts && tsx test/phoneHelpers.test.ts && tsx test/oauthHelpers.test.ts && tsx test/packsAndProfile.test.ts && tsx test/hostAccounts.test.ts && tsx test/mpesa.test.ts"
+    "test": "tsx test/joinCapacity.test.ts && tsx test/twistRound.test.ts && tsx test/icebreakers.test.ts && tsx test/contentQuality.test.ts && tsx test/difficulty.test.ts && tsx test/choices.test.ts && tsx test/questionRating.test.ts && tsx test/events.test.ts && tsx test/ownQuestions.test.ts && tsx test/cupLinks.test.ts && tsx test/contentSchema.test.ts && tsx test/tvControls.test.ts && tsx test/phoneHelpers.test.ts && tsx test/oauthHelpers.test.ts && tsx test/packsAndProfile.test.ts && tsx test/hostAccounts.test.ts && tsx test/mpesa.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
