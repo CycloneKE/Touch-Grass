@@ -38,10 +38,13 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | Kenyan Music History | `src/shared/musicHistoryDeck.ts` | The people and stories behind the songs, from taarab and mugithi to benga and genge. |
 | Where We Come From | `src/shared/rootsDeck.ts` | How the languages, communities and names of East Africa began. Origin stories are told as tradition, not as proven history. |
 | East African stories | `src/shared/deepCutsDeck.ts` | True stories spread over the other rounds and tagged funny, surprising, moving or proud. Games of five rounds or more include one that is moving or proud and one that is funny. |
+| More riddles and proverbs | `src/shared/riddlesDeck.ts` | Kiswahili riddles, and riddles and proverbs from the Kikuyu, Kamba, Maasai, Luo, Meru and Somali. |
+| More slang | `src/shared/slangDeck.ts` | New and old Sheng. Only easy and medium slang is dealt, so do not mark a card `ngumu`. |
+| County stories | `src/shared/countyStoriesDeck.ts` | What happened in a county and why, instead of "which county?". |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
 
-Every round above except the East African stories has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
+The three "more" and "stories" files for riddles, slang and counties join the packs those rounds already have. The East African stories are spread over other rounds; every other round above has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
 ## Run locally
 
