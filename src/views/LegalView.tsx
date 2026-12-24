@@ -1,5 +1,6 @@
-import { ArrowLeft, ShieldCheck, FileText } from '../components/icons';
+import { ArrowLeft, FileText } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
+import { PrivacyPolicy } from '../components/PrivacyPolicy';
 
 interface LegalViewProps {
   doc: 'privacy' | 'terms';
@@ -51,63 +52,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
 
       <main className="max-w-3xl w-full mx-auto px-6 py-10 space-y-8 flex-1">
         {doc === 'privacy' ? (
-          <article className="space-y-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-accent">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Kenya Data Protection Act, 2019 Aligned Draft</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-display">Privacy Policy</h1>
-              <p className="text-xs text-muted">Last updated: December 2026 · Plain-language summary</p>
-            </div>
-
-            <section className="p-6 rounded-2xl bg-panel space-y-4 text-sm text-muted leading-relaxed">
-              <h2 className="text-base font-bold text-fg">1. Data Minimisation (Nicknames Only)</h2>
-              <p>
-                Touch Grass follows the principles of the{' '}
-                <strong className="text-fg">Kenya Data Protection Act, 2019</strong>. We only
-                collect the temporary <strong className="text-fg">nickname</strong> and emblem you
-                choose when joining a game room so scores and answers can appear on the shared screen.
-                We do not ask players for email addresses, phone numbers, national IDs, or accounts to play.
-              </p>
-
-              <h2 className="text-base font-bold text-fg">2. Live Rooms &amp; Temporary Memory</h2>
-              <p>
-                Room codes, nicknames, bluffs, and round scores exist only in temporary server memory for
-                the duration of your game night and are cleared automatically after rooms go idle. Your
-                browser may store your last chosen nickname, an optional 18+ confirmation flag, and a
-                random device identifier locally to prevent spam submissions.
-              </p>
-
-              <h2 className="text-base font-bold text-fg">3. Community Riddle Submissions &amp; Contributor Verification</h2>
-              <p>
-                If you submit a community riddle (<em className="not-italic">kitendawili</em>), it
-                enters a moderation queue first. We collect your{' '}
-                <strong className="text-fg">
-                  display name, county, optional community/source, consent timestamp, and a required
-                  private contact (Kenyan +254 phone number or email address)
-                </strong>
-                . Your contact is collected solely so our editorial moderators can verify authenticity,
-                prevent spam, or follow up on heritage attributions—
-                <strong className="text-fg">
-                  your phone number or email is never published on the website, shown on TV screens,
-                  or shared with other players
-                </strong>
-                . Only your display name, county, and optional origin community appear alongside
-                approved riddles.
-              </p>
-
-              <h2 className="text-base font-bold text-fg">4. Your Rights &amp; Data Deletion Under Kenyan Law</h2>
-              <p>
-                Under the Kenya Data Protection Act, 2019, you have the right to know how your
-                information is used, to request correction, or to ask for complete deletion of your
-                contributor contact details and any published community riddle carrying your name and
-                county. To request removal or correction, flag the riddle in-game with &ldquo;Report
-                this question&rdquo; or reach out through the moderation team using the verified
-                contact you submitted.
-              </p>
-            </section>
-          </article>
+          <PrivacyPolicy />
         ) : (
           <article className="space-y-6">
             <div className="space-y-2">
