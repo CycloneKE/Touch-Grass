@@ -294,11 +294,6 @@ class SoundController {
     this.playTone(440, 0.07, 'sine', 0, 0.05);
   }
 
-  public playTileFlip() {
-    this.playNoiseSweep(0.055, 0.022);
-    this.playTone(587.33, 0.07, 'triangle', 0.01, 0.055);
-  }
-
   public playTick() {
     this.playTone(784, 0.05, 'square', 0, 0.025);
   }

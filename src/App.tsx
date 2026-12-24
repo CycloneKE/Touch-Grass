@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
+import { MoodBackdrop } from './components/kit/MoodBackdrop';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
@@ -13,7 +14,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { DailyChallengeView } from './views/DailyChallengeView';
 import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
-import { TileRevealMiniRoundView } from './views/TileRevealMiniRoundView';
+import { ReferenceRoundView } from './views/ReferenceRoundView';
 import { TvHostView } from './views/TvHostView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
@@ -43,9 +44,8 @@ type RouteState =
       initialFriendCode?: string;
     }
   | {
-      view: 'tile_reveal';
+      view: 'reference';
       initialLang?: LanguageMix;
-      initialGroup?: 'all' | 'kenyan_billboard' | 'cartoon_prop';
     }
   | { view: 'duel' }
   | { view: 'brackets' }
@@ -85,14 +85,8 @@ function resolveInitialRoute(): RouteState {
 
   const path = window.location.pathname;
   if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
-  if (path === '/tile-reveal') {
-    const rawGroup = params.get('group');
-    const initialGroup: 'all' | 'kenyan_billboard' | 'cartoon_prop' | undefined =
-      rawGroup === 'kenyan_billboard' || rawGroup === 'cartoon_prop' || rawGroup === 'all'
-        ? rawGroup
-        : undefined;
-    return { view: 'tile_reveal', initialGroup };
-  }
+  // /tile-reveal is the old address of this page, kept for links already shared.
+  if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
   if (path === '/duel') return { view: 'duel' };
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
@@ -235,11 +229,10 @@ export default function App() {
       );
     }
 
-    if (route.view === 'tile_reveal') {
+    if (route.view === 'reference') {
       return (
-        <TileRevealMiniRoundView
+        <ReferenceRoundView
           initialLang={route.initialLang}
-          initialGroup={route.initialGroup}
           onExitHome={navigateHome}
         />
       );
@@ -282,8 +275,8 @@ export default function App() {
         onOpenDailyChallenge={(initialLang) => {
           navigatePath('/daily', { view: 'daily', initialLang });
         }}
-        onOpenTileReveal={(initialLang) => {
-          navigatePath('/tile-reveal', { view: 'tile_reveal', initialLang });
+        onOpenReference={(initialLang) => {
+          navigatePath('/reference', { view: 'reference', initialLang });
         }}
         onOpenDuel={() => {
           navigatePath('/duel', { view: 'duel' });
@@ -309,6 +302,7 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <MoodBackdrop />
       {renderRoute()}
       <AuthModal />
       <OfflineIndicator />

@@ -47,6 +47,14 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 
 The three "more" and "stories" files for riddles, slang and counties join the packs those rounds already have. The East African stories are spread over other rounds; every other round above has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
+### Guess the Reference (cartoons and adverts)
+
+Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. Questions live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
+
+### Photographs and credits
+
+Round pictures, player animals and photo clues are real photographs under open licences. The licences require a credit, so every photo must have its title, photographer and source in `src/shared/gamePhotos.ts` or `src/shared/referenceDeck.ts`. The Photo Credits page (`/credits`) is built from those lists.
+
 ## Run locally
 
 ```bash

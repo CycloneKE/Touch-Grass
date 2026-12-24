@@ -5,6 +5,7 @@ import { DEEP_CUTS_DECK } from './deepCutsDeck';
 import { EVERYDAY_DECK } from './everydayDeck';
 import { HARD_DECK } from './hardDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
+import { REFERENCE_DECK } from './referenceDeck';
 import { RIDDLES_DECK } from './riddlesDeck';
 import { ROOTS_DECK } from './rootsDeck';
 import { SLANG_DECK } from './slangDeck';
@@ -18,6 +19,7 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...BLUFF_FACTS_DECK,
   ...ROOTS_DECK,
   ...DEEP_CUTS_DECK,
+  ...REFERENCE_DECK,
   ...RIDDLES_DECK,
   ...SLANG_DECK,
   ...COUNTY_STORIES_DECK,

@@ -21,12 +21,12 @@ export function IcebreakerRuleCard({
   const points = icebreakerPoints(kind, TIER_POINTS[tier]) * multiplier;
   return (
     <div
-      className={`rounded-xl bg-[#e09f3e]/12 border border-[#e09f3e]/45 text-left ${large ? 'px-6 py-4' : 'px-4 py-3'}`}
+      className={`rounded-xl bg-pick border border-accent/60 text-fg text-left ${large ? 'px-6 py-4' : 'px-4 py-3'}`}
     >
-      <p className={`font-semibold text-[#e09f3e] ${large ? 'text-lg' : 'text-xs'}`}>
+      <p className={`font-semibold ${large ? 'text-lg' : 'text-sm'}`}>
         {getUiCopy(languageMix).howToWinLabel}
       </p>
-      <p className={`font-semibold text-[#f6f2ea] leading-snug ${large ? 'text-2xl' : 'text-sm'}`}>
+      <p className={`font-bold leading-snug ${large ? 'text-2xl' : 'text-base'}`}>
         {icebreakerRule(kind, points, languageMix === 'swahili', multiplier, performerName)}
       </p>
     </div>

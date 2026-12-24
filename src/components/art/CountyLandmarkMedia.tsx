@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlacePhoto, type CountyLandmarkId } from '../../shared/placePhotos';
-import { CountyLandmarkArt } from './CountyClashArt';
 import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
 
 interface CountyLandmarkMediaProps {
@@ -43,15 +42,11 @@ export function CountyLandmarkMedia({
 
   return (
     <div className={`flex flex-col ${className}`}>
-      <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden bg-[#181512]">
-        {/* The drawing shows straight away and stays until the photo arrives, however slowly; only a real load error keeps it for good. The frame has a fixed aspect ratio, so nothing below it shifts. */}
+      <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden">
+        {/* A plain painted card holds the space while the photo loads; if it cannot load, the place is named in words. The frame has a fixed aspect ratio, so nothing below it shifts. */}
         {status !== 'loaded' && (
-          <div className="w-full h-full flex items-center justify-center">
-            <CountyLandmarkArt
-              landmarkId={landmarkId}
-              alt={altText}
-              className="w-full h-full"
-            />
+          <div className="w-full h-full flex items-center justify-center bg-sky text-paper p-6 text-center text-lg font-semibold">
+            {status === 'failed' ? altText : null}
           </div>
         )}
 
@@ -86,7 +81,7 @@ export function CountyLandmarkMedia({
 
       {showCaption && photo && (
         <p
-          className={`mt-1 text-[0.7rem] leading-tight text-[#a89f91] ${
+          className={`mt-1 text-[0.7rem] leading-tight text-muted ${
             status === 'loaded' ? '' : 'invisible'
           }`}
           aria-hidden={status !== 'loaded'}
@@ -97,7 +92,7 @@ export function CountyLandmarkMedia({
             target="_blank"
             rel="noopener noreferrer"
             tabIndex={status === 'loaded' ? 0 : -1}
-            className="underline hover:text-[#f6f2ea]"
+            className="underline hover:text-fg"
           >
             {photo.licence}
           </a>

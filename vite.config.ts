@@ -29,8 +29,8 @@ export default defineConfig(() => {
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#13110f',
-          background_color: '#13110f',
+          theme_color: '#0b1a2e',
+          background_color: '#0b1a2e',
           categories: ['games', 'entertainment', 'social'],
           icons: [
             {
@@ -56,7 +56,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
           // Question pictures are fetched when needed, not all at once when the app installs.
-          globIgnores: ['**/photos/**', '**/art/**'],
+          globIgnores: ['**/photos/**', '**/pictures/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/],
           runtimeCaching: [
@@ -69,7 +69,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/(?:photos|art)\/.*/i,
+              urlPattern: /\/(?:photos|pictures)\/.*/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'landmark-photos',

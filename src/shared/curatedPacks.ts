@@ -12,7 +12,7 @@ export type PackId =
   | 'all_star'
   | 'pub_night'
   | 'sports_classics'
-  | 'tile_reveal_2000s'
+  | 'guess_reference'
   | 'sheng_street'
   | 'swahili_vitendawili'
   | 'county_clash_47'
@@ -78,6 +78,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'think_twice',
       'bluff_facts',
       'pub_nostalgia',
+      'guess_reference',
       'icebreaker',
     ],
     isFeatured: true,
@@ -112,7 +113,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     primaryLocale: 'en',
     accentHex: '#e09f3e',
     iconKey: 'beer',
-    formats: ['pub_nostalgia', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'bluff_facts'],
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'bluff_facts'],
     isFeatured: true,
     approxSizeKb: 92,
   },
@@ -197,18 +198,18 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     approxSizeKb: 24,
   },
   {
-    id: 'tile_reveal_2000s',
-    slug: '2000s-cartoons-billboards',
-    titleEn: '2000s Cartoons & Billboards',
-    titleSw: 'Katuni na Mabango 2000s',
-    titleSheng: 'Katuni & Billboards 2000s',
-    taglineEn: 'Uncover a picture square by square and name the old show or advert.',
-    taglineSw: 'Fumbo 16 za kufichua vigae kutoka runinga na barabara za Kenya.',
-    taglineSheng: 'Fumbua tile moja baada ya ingine utambue props na ads za zamani.',
+    id: 'guess_reference',
+    slug: 'guess-the-reference',
+    titleEn: 'Guess the Reference',
+    titleSw: 'Dokezo la Picha',
+    titleSheng: 'Shika Reference',
+    taglineEn: 'A written clue and a real photo. Name the cartoon or the advert.',
+    taglineSw: 'Dokezo na picha halisi. Taja katuni au tangazo.',
+    taglineSheng: 'Clue moja, picha moja. Taja cartoon ama ad.',
     primaryLocale: 'en',
     accentHex: '#e09f3e',
     iconKey: 'layout_grid',
-    formats: ['pub_nostalgia'],
+    formats: ['guess_reference'],
     isFeatured: true,
     approxSizeKb: 32,
   },
@@ -316,14 +317,15 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
           sportsIds.has(item.id) ||
           item.format === 'name_the_jam' ||
           item.format === 'una_uhakika' ||
+          item.format === 'guess_reference' ||
           item.format === 'music_history' ||
           isBluffFormat(item.format)
       );
     }
     case 'sports_classics':
       return [...SPORTS_CLASSICS_DECK, ...EXTRA_DECKS.filter((p) => p.category === 'Kenyan Sports')];
-    case 'tile_reveal_2000s':
-      return PUB_NOSTALGIA_DECK.filter((item) => item.tileReveal === true);
+    case 'guess_reference':
+      return allPrompts.filter((item) => item.format === 'guess_reference');
     case 'sheng_street':
       return allPrompts
         .filter((item) => item.format === 'sheng_bluff' || item.format === 'matatu_madness')

@@ -994,7 +994,7 @@ async function bootstrap() {
     const distDir = path.resolve(__dirname, 'dist');
     // Landmark photos never change under the same name, so browsers may keep them for a week.
     app.use('/photos', express.static(path.join(distDir, 'photos'), { maxAge: '7d' }));
-    app.use('/art', express.static(path.join(distDir, 'art'), { maxAge: '7d' }));
+    app.use('/pictures', express.static(path.join(distDir, 'pictures'), { maxAge: '7d' }));
     app.use(express.static(distDir));
     // An unknown /api address must answer with an error the app can read, never the home page.
     app.use('/api', (_req, res) => {
@@ -1002,7 +1002,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|(?:host|play|join)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|duel|brackets|reference|tile-reveal|(?:host|play|join)\/[^/]+)\/?$/;
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
       res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));

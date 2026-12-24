@@ -28,13 +28,6 @@ import {
   type IcebreakerVote,
 } from '../shared/icebreakerRules.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
-import {
-  TILE_REVEAL_INITIAL_OPEN,
-  TILE_REVEAL_INTERVAL_MS,
-  TILE_REVEAL_TOTAL_TILES,
-  buildTileRevealOrder,
-  getTileRevealBonus,
-} from '../shared/pubNostalgiaArt.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { containsProfanity } from './moderation.ts';
 import {
@@ -128,8 +121,6 @@ interface SubmissionRecord {
   bluffOptionId?: string;
   /** Una Uhakika? closest-guess rounds: the number the player typed. */
   numericGuess?: number;
-  /** Pub Nostalgia tile-reveal rounds: tiles still hidden when player locked in. */
-  hiddenTilesAtSubmit?: number;
   skipped?: boolean;
   submittedAt: number;
 }
@@ -172,10 +163,6 @@ interface InternalRoom {
   timerDurationMs: number;
   roundStartedAt: number;
   phaseTimeout: ReturnType<typeof setTimeout> | null;
-  tileRevealOrder: number[];
-  revealedTileIndices: number[];
-  nextTileRevealAt: number | null;
-  tileRevealInterval: ReturnType<typeof setInterval> | null;
   lowAccuracyStreak: number;
   aiGenerationCount: number;
   lastActivityAt: number;
@@ -446,10 +433,6 @@ export class GameEngine {
       timerDurationMs: 0,
       roundStartedAt: 0,
       phaseTimeout: null,
-      tileRevealOrder: [],
-      revealedTileIndices: [],
-      nextTileRevealAt: null,
-      tileRevealInterval: null,
       lowAccuracyStreak: 0,
       aiGenerationCount: 0,
       lastActivityAt: Date.now(),
@@ -1395,14 +1378,8 @@ export class GameEngine {
           numericGuess = parsed;
         }
 
-        const hiddenTilesAtSubmit =
-          activePrompt?.tileReveal && activePrompt.nostalgiaArtId
-            ? Math.max(0, TILE_REVEAL_TOTAL_TILES - room.revealedTileIndices.length)
-            : undefined;
-
         room.submissions.set(player.id, {
           numericGuess,
-          hiddenTilesAtSubmit,
           optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
           textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
           targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
@@ -1428,34 +1405,6 @@ export class GameEngine {
           this.buildBluffChoicesAndStartVote(room);
         } else if (room.phase === 'QUESTION_ACTIVE') {
           this.resolveActiveRound(room);
-        }
-        break;
-      }
-
-      case 'host:reveal_tile': {
-        if (msg.hostSecret !== room.hostSecret) return;
-        if (room.phase !== 'QUESTION_ACTIVE') return;
-        const activePrompt = room.deck[room.roundIndex];
-        if (!activePrompt?.tileReveal || !activePrompt.nostalgiaArtId) return;
-        const reqIdx = typeof msg.tileIndex === 'number' ? Math.floor(msg.tileIndex) : -1;
-        let toOpen: number | undefined;
-        if (
-          reqIdx >= 0 &&
-          reqIdx < TILE_REVEAL_TOTAL_TILES &&
-          !room.revealedTileIndices.includes(reqIdx)
-        ) {
-          toOpen = reqIdx;
-        } else {
-          toOpen = room.tileRevealOrder.find((idx) => !room.revealedTileIndices.includes(idx));
-        }
-        if (typeof toOpen === 'number') {
-          room.revealedTileIndices = [...room.revealedTileIndices, toOpen];
-          const remaining = room.tileRevealOrder.filter(
-            (idx) => !room.revealedTileIndices.includes(idx)
-          );
-          room.nextTileRevealAt =
-            remaining.length > 1 ? Date.now() + TILE_REVEAL_INTERVAL_MS : null;
-          this.broadcastRoomState(room);
         }
         break;
       }
@@ -1758,9 +1707,6 @@ export class GameEngine {
     room.bluffTexts.clear();
     room.bluffOptionsInternal = [];
     room.tegaReadyIds.clear();
-    room.tileRevealOrder = [];
-    room.revealedTileIndices = [];
-    room.nextTileRevealAt = null;
     room.reveal = null;
     room.performerId = null;
     for (const p of room.players.values()) {
@@ -1840,7 +1786,6 @@ export class GameEngine {
         performer.hasResponded = true;
       }
     }
-    const isTileReveal = Boolean(prompt?.tileReveal && prompt?.nostalgiaArtId);
     room.timerDurationMs =
       prompt?.format === 'think_twice'
         ? 45000
@@ -1848,20 +1793,8 @@ export class GameEngine {
         ? DARE_TIMER_MS
         : prompt?.format === 'icebreaker'
         ? 35000
-        : isTileReveal
-        ? 30000
         : 25000;
     room.timerEndsAt = Date.now() + room.timerDurationMs;
-
-    if (isTileReveal && prompt) {
-      room.tileRevealOrder = buildTileRevealOrder(`${room.code}-${room.roundIndex}-${prompt.id}`);
-      room.revealedTileIndices = room.tileRevealOrder.slice(0, TILE_REVEAL_INITIAL_OPEN);
-      this.startTileRevealLoop(room);
-    } else {
-      room.tileRevealOrder = [];
-      room.revealedTileIndices = [];
-      room.nextTileRevealAt = null;
-    }
 
     room.phaseTimeout = setTimeout(() => {
       if (room.phase === 'QUESTION_ACTIVE') {
@@ -2118,11 +2051,7 @@ export class GameEngine {
           correctResponders += 1;
           const speedBonus = Math.max(0, Math.round(((room.timerDurationMs - elapsedMs) / room.timerDurationMs) * 80)) * multiplier;
           const streakBonus = player.streak >= 2 ? 50 * multiplier : 0;
-          const tileBonus =
-            prompt.tileReveal && prompt.nostalgiaArtId
-              ? getTileRevealBonus(sub.hiddenTilesAtSubmit ?? 0, multiplier)
-              : 0;
-          const pts = basePoints + speedBonus + streakBonus + tileBonus;
+          const pts = basePoints + speedBonus + streakBonus;
           player.score += pts;
           player.streak += 1;
           player.lastPointsDelta = pts;
@@ -2134,8 +2063,7 @@ export class GameEngine {
             player.stats.fastestAnswerMs = elapsedMs;
           }
           const reasonParts: string[] = [];
-          if (tileBonus > 0) reasonParts.push(`Guessed early (+${tileBonus})`);
-          else if (speedBonus >= 40) reasonParts.push(`Fast answer (+${speedBonus})`);
+          if (speedBonus >= 40) reasonParts.push(`Fast answer (+${speedBonus})`);
           winners.push({
             playerId,
             name: player.name,
@@ -2172,11 +2100,6 @@ export class GameEngine {
       }
     }
 
-    if (prompt.tileReveal && prompt.nostalgiaArtId) {
-      room.revealedTileIndices = Array.from({ length: TILE_REVEAL_TOTAL_TILES }, (_, i) => i);
-      room.nextTileRevealAt = null;
-    }
-
     room.phase = 'ROUND_REVEAL';
     room.timerEndsAt = null;
     room.reveal = {
@@ -2199,11 +2122,6 @@ export class GameEngine {
       clearTimeout(room.phaseTimeout);
       room.phaseTimeout = null;
     }
-    if (room.tileRevealInterval) {
-      clearInterval(room.tileRevealInterval);
-      room.tileRevealInterval = null;
-    }
-    room.nextTileRevealAt = null;
   }
 
   private ensureBalancedTeamAssignments(room: InternalRoom) {
@@ -2228,58 +2146,9 @@ export class GameEngine {
     }
   }
 
-  private startTileRevealLoop(room: InternalRoom) {
-    if (room.tileRevealInterval) {
-      clearInterval(room.tileRevealInterval);
-      room.tileRevealInterval = null;
-    }
-    const prompt = room.deck[room.roundIndex];
-    if (!prompt?.tileReveal || !prompt.nostalgiaArtId) {
-      room.nextTileRevealAt = null;
-      return;
-    }
-    if (room.revealedTileIndices.length >= TILE_REVEAL_TOTAL_TILES - 1) {
-      room.nextTileRevealAt = null;
-      return;
-    }
-    room.nextTileRevealAt = Date.now() + TILE_REVEAL_INTERVAL_MS;
-    room.tileRevealInterval = setInterval(() => {
-      if (room.phase !== 'QUESTION_ACTIVE' || room.isPaused) {
-        if (room.tileRevealInterval) {
-          clearInterval(room.tileRevealInterval);
-          room.tileRevealInterval = null;
-        }
-        room.nextTileRevealAt = null;
-        return;
-      }
-      if (room.revealedTileIndices.length >= TILE_REVEAL_TOTAL_TILES - 1) {
-        room.nextTileRevealAt = null;
-        if (room.tileRevealInterval) {
-          clearInterval(room.tileRevealInterval);
-          room.tileRevealInterval = null;
-        }
-        return;
-      }
-      const nextIdx = room.tileRevealOrder.find((idx) => !room.revealedTileIndices.includes(idx));
-      if (typeof nextIdx !== 'number') {
-        room.nextTileRevealAt = null;
-        return;
-      }
-      room.revealedTileIndices = [...room.revealedTileIndices, nextIdx];
-      const stillHidden = TILE_REVEAL_TOTAL_TILES - room.revealedTileIndices.length;
-      room.nextTileRevealAt =
-        stillHidden > 1 ? Date.now() + TILE_REVEAL_INTERVAL_MS : null;
-      this.broadcastRoomState(room);
-    }, TILE_REVEAL_INTERVAL_MS);
-  }
-
   private scheduleActiveTimer(room: InternalRoom, remainingMs: number) {
     this.clearRoomTimer(room);
     room.timerEndsAt = Date.now() + remainingMs;
-    const prompt = room.deck[room.roundIndex];
-    if (room.phase === 'QUESTION_ACTIVE' && prompt?.tileReveal && prompt.nostalgiaArtId) {
-      this.startTileRevealLoop(room);
-    }
     room.phaseTimeout = setTimeout(() => {
       if (room.phase === 'BLUFF_WRITE') {
         this.buildBluffChoicesAndStartVote(room);
@@ -2352,23 +2221,13 @@ export class GameEngine {
             isAiGenerated: prompt.isAiGenerated,
             category: prompt.category,
             countyName: prompt.countyName,
-            nostalgiaArtId: prompt.nostalgiaArtId,
-            tileReveal: prompt.tileReveal,
-            tileRevealGroup: prompt.tileRevealGroup,
+            pictureId: prompt.pictureId,
             musicTheme: prompt.musicTheme,
             musicEra: prompt.musicEra,
             twistKind: prompt.twistKind,
             unit: isClosestGuessPrompt(prompt) ? prompt.unit : undefined,
           }
         : null,
-      tileRevealState:
-        prompt?.tileReveal && prompt.nostalgiaArtId
-          ? {
-              totalTiles: TILE_REVEAL_TOTAL_TILES,
-              revealedIndices: room.revealedTileIndices,
-              nextRevealAt: room.nextTileRevealAt,
-            }
-          : null,
       bluffChoices,
       reveal: room.phase === 'ROUND_REVEAL' ? room.reveal : null,
       customDeckCount: room.customDeck.length,

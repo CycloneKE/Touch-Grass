@@ -1,5 +1,5 @@
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
-import { NOSTALGIA_ART_CATALOG } from '../shared/pubNostalgiaArt';
+import { REFERENCE_PHOTOS } from '../shared/referenceDeck';
 
 /**
  * Tells the browser how wide a question picture is drawn, so it picks the right file:
@@ -39,6 +39,6 @@ export function preloadPictures(items: { imageUrl?: string; webpSrcSet?: string 
 /** The pictures a round of this kind can show. */
 export function picturesForFormat(format: string | undefined): { imageUrl?: string; webpSrcSet?: string }[] {
   if (format === 'county_clash') return PLACE_PHOTOS_LIST;
-  if (format === 'pub_nostalgia') return Object.values(NOSTALGIA_ART_CATALOG).filter((a) => a.kind === 'image');
+  if (format === 'guess_reference') return Object.values(REFERENCE_PHOTOS);
   return [];
 }

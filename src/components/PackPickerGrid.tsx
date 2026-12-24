@@ -1,18 +1,7 @@
 import { useState } from 'react';
-import {
-  Beer,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  Download,
-  Flame,
-  Heart,
-  LayoutGrid,
-  MapPin,
-  Sparkles,
-  Trophy,
-  WifiOff,
-} from 'lucide-react';
+import { Check, CheckCircle2, Download } from './icons';
+import { RoundFormatIllustration } from './art/RoundFormatCards';
+import type { RoundFormat } from '../shared/types';
 import {
   cachePackOffline,
   formatBytesCompact,
@@ -39,7 +28,7 @@ const PACK_COUNTS: Record<PackId, number> = {
   all_star: getPackItemCount('all_star'),
   pub_night: getPackItemCount('pub_night'),
   sports_classics: getPackItemCount('sports_classics'),
-  tile_reveal_2000s: getPackItemCount('tile_reveal_2000s'),
+  guess_reference: getPackItemCount('guess_reference'),
   sheng_street: getPackItemCount('sheng_street'),
   swahili_vitendawili: getPackItemCount('swahili_vitendawili'),
   county_clash_47: getPackItemCount('county_clash_47'),
@@ -50,27 +39,21 @@ const PACK_COUNTS: Record<PackId, number> = {
   bluff_night: getPackItemCount('bluff_night'),
 };
 
-function renderPackIcon(iconKey: CuratedPackMeta['iconKey'], color: string) {
-  const props = { className: 'w-5 h-5 shrink-0', style: { color } };
-  switch (iconKey) {
-    case 'sparkles':
-      return <Sparkles {...props} />;
-    case 'beer':
-      return <Beer {...props} />;
-    case 'trophy':
-      return <Trophy {...props} />;
-    case 'layout_grid':
-      return <LayoutGrid {...props} />;
-    case 'flame':
-      return <Flame {...props} />;
-    case 'book_open':
-      return <BookOpen {...props} />;
-    case 'map_pin':
-      return <MapPin {...props} />;
-    case 'heart':
-      return <Heart {...props} />;
-  }
-}
+/** The round picture that stands for each pack. */
+const PACK_COVER: Record<PackId, RoundFormat> = {
+  all_star: 'matatu_madness',
+  pub_night: 'pub_nostalgia',
+  sports_classics: 'una_uhakika',
+  guess_reference: 'guess_reference',
+  sheng_street: 'sheng_bluff',
+  swahili_vitendawili: 'kitendawili',
+  county_clash_47: 'county_clash',
+  icebreakers_squad: 'icebreaker',
+  music_history: 'music_history',
+  roots: 'roots',
+  big_brain: 'think_twice',
+  bluff_night: 'bluff_facts',
+};
 
 export function PackPickerGrid({
   selectedPackId,
@@ -114,26 +97,22 @@ export function PackPickerGrid({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-medium text-[#e09f3e] flex items-center gap-1.5">
-            <WifiOff className="w-3.5 h-3.5" />
-            <span>Curated Packs · Offline-Ready for Pub Wi-Fi</span>
-          </p>
-          <h3 className="text-2xl font-bold font-display text-[#f6f2ea]">
-            Choose a Pack
+          <h3 className="text-2xl font-display text-fg">
+            Choose a pack
           </h3>
         </div>
-        <p className="text-xs text-[#a89f91]">
-          {cachedIds.size} of {CURATED_PACKS.length} packs ready offline on this device
+        <p className="text-sm text-soft">
+          Save a pack to play it without internet. {cachedIds.size} of {CURATED_PACKS.length} saved.
         </p>
       </div>
 
       {cacheNotice && (
-        <p role="status" className="text-xs font-medium text-[#2d936c]">
+        <p role="status" className="text-xs font-medium text-good">
           {cacheNotice}
         </p>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {CURATED_PACKS.map((pack) => {
           const isSelected = selectedPackId === pack.id;
           const isCached = cachedIds.has(pack.id);
@@ -144,69 +123,38 @@ export function PackPickerGrid({
           return (
             <div
               key={pack.id}
-              className={`rounded-2xl p-4 flex flex-col justify-between gap-4 border transition-colors ${
-                isSelected
-                  ? 'bg-[#25211c] border-[#e09f3e] ring-1 ring-[#e09f3e]/50'
-                  : 'bg-[#201d1a] border-[#f6f2ea]/10 hover:border-[#f6f2ea]/25'
-              }`}
+              className={`rounded-xl bg-panel p-2 flex flex-col ${isSelected ? 'ring-4 ring-gold' : ''}`}
             >
               <button
                 type="button"
                 onClick={() => onSelectPack(pack)}
-                className="text-left space-y-2.5 flex-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e09f3e] rounded-xl"
+                className="text-left flex-1 cursor-pointer rounded-lg"
                 aria-pressed={isSelected}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#13110f] border border-[#f6f2ea]/10"
-                  >
-                    {renderPackIcon(pack.iconKey, pack.accentHex)}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono-tabular text-[#a89f91]">
-                    <span>{count} cards</span>
-                    {isSelected && (
-                      <Check className="w-4 h-4 text-[#e09f3e]" aria-hidden="true" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <h4 className="text-sm font-bold font-display text-[#f6f2ea] leading-snug">
-                    {title}
-                  </h4>
-                  <p className="text-xs text-[#a89f91] leading-relaxed">{tagline}</p>
-                </div>
-
-                <div className="text-[11px] text-[#a89f91] flex items-center gap-1.5">
-                  <span className="font-mono-tabular text-[#e09f3e]">
-                    {pack.primaryLocale}
+                <RoundFormatIllustration format={PACK_COVER[pack.id]} className="!aspect-[16/9]" />
+                <span className="block px-2 pt-3 space-y-1">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-base sm:text-lg font-display leading-tight min-w-0 break-words">{title}</span>
+                    {isSelected && <Check className="w-5 h-5 shrink-0" aria-hidden="true" />}
                   </span>
-                  <span aria-hidden="true">·</span>
-                  <span>~{pack.approxSizeKb} KB</span>
-                </div>
+                  <span className="block text-sm text-muted leading-snug">{tagline}</span>
+                </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleToggleOffline(pack)}
-                className={`w-full min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  isCached
-                    ? 'bg-[#2d936c]/15 border-[#2d936c]/50 text-[#2d936c] hover:bg-[#2d936c]/25'
-                    : 'bg-[#13110f] border-[#f6f2ea]/12 text-[#a89f91] hover:text-[#f6f2ea] hover:border-[#e09f3e]/40'
-                }`}
-              >
-                {isCached ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Ready Offline</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-3.5 h-3.5 shrink-0" />
-                    <span>Download for Offline</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center justify-between gap-2 px-2 pt-2">
+                <span className="hidden sm:inline text-sm text-muted tabular-nums">{count} cards</span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleOffline(pack)}
+                  aria-label={isCached ? `Remove ${pack.titleEn} from this device` : `Save ${pack.titleEn} for offline play`}
+                  className={`min-h-[44px] px-2 -mr-2 rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer hover:bg-raised ${
+                    isCached ? 'text-good' : 'text-fg'
+                  }`}
+                >
+                  {isCached ? <CheckCircle2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+                  {isCached ? 'Saved' : 'Save offline'}
+                </button>
+              </div>
             </div>
           );
         })}
