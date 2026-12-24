@@ -6,6 +6,7 @@ import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { NumberPlate } from '../components/kit/NumberPlate';
+import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
@@ -42,6 +43,7 @@ import {
   timerFraction,
 } from '../lib/phoneHelpers';
 import { useRoomSocket } from '../lib/useRoomSocket';
+import { canVoteForSelf, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
 import { parseGuess } from '../shared/twistScoring';
 import type { PlayerPublic } from '../shared/types';
 import {
@@ -501,6 +503,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const isClosestGuess = prompt?.format === 'una_uhakika' && prompt.twistKind === 'closest_guess';
   const myRank = rankByScore(roomState?.players ?? []).find((r) => r.player.id === me.id)?.rank ?? 1;
   const outcome = myRoundOutcome(roomState?.reveal, me.id, me.lastPointsDelta);
+  const performer = roomState?.players.find((p) => p.id === roomState.currentPrompt?.performerId);
+  const iAmPerforming = performer?.id === me.id;
   const countyLandmark =
     prompt?.format === 'county_clash'
       ? matchCountyLandmark(prompt.countyName ?? roomState?.reveal?.countyName, prompt.id)
@@ -760,6 +764,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {tierLabel(prompt.tier, roomState.languageMix)} ·{' '}
                   {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
                     ? 300
+                    : prompt.icebreakerSubType
+                    ? icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier])
                     : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
                   {copy.ptsUnit}
                 </span>
@@ -818,10 +824,35 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               )}
 
               <h2 className="text-xl font-question leading-snug">{prompt.prompt}</h2>
+              {prompt.format === 'icebreaker' && prompt.icebreakerSubType && !iAmPerforming && (
+                <IcebreakerRuleCard
+                  kind={prompt.icebreakerSubType}
+                  tier={prompt.tier}
+                  multiplier={roomState.isDoublePoints ? 2 : 1}
+                  languageMix={roomState.languageMix}
+                  performerName={performer?.name}
+                />
+              )}
               {errorMsg && <p className="text-xs text-bad font-medium">{errorMsg}</p>}
             </div>
 
-            {me.hasResponded ? (
+            {iAmPerforming ? (
+              <div className="mt-auto space-y-2.5">
+                <div className="p-6 rounded-2xl bg-gold text-ink text-center space-y-2">
+                  <p className="font-display text-2xl">{copy.onTheSpotTitle}</p>
+                  <p className="text-base">{copy.onTheSpotDesc}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    tap();
+                    sendMessage({ type: 'player:submit_answer', playerId: me.id, skipped: true });
+                  }}
+                  className="w-full min-h-[44px] rounded-xl text-sm font-semibold text-muted hover:text-fg"
+                >
+                  {copy.passDareBtn}
+                </button>
+              </div>
+            ) : me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-panel border-3 border-good text-center space-y-2">
                 <Check className="w-7 h-7 text-good mx-auto" />
                 <p className="font-semibold text-lg">{copy.lockedTitle}</p>
@@ -891,7 +922,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   </>
                 ) : prompt.format === 'icebreaker' && prompt.icebreakerSubType === 'most_likely' ? (
                   <div className="grid grid-cols-2 gap-2.5">
-                    {roomState.players.map((p) => (
+                    {roomState.players
+                      .filter((p) => p.id !== me.id || canVoteForSelf(roomState.players.filter((x) => x.connected).length))
+                      .map((p) => (
                       <button
                         key={p.id}
                         onClick={() => {
@@ -911,9 +944,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     ))}
                   </div>
                 ) : (
-                  (prompt.options && prompt.options.length > 0
-                    ? prompt.options
-                    : copy.fallbackIcebreakerOptions
+                  (prompt.icebreakerSubType === 'dare_story'
+                    ? verdictLabels(roomState.languageMix === 'swahili')
+                    : prompt.options ?? []
                   ).map((opt, idx) => (
                     <AnswerOptionTile
                       key={idx}
@@ -1020,7 +1053,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {roomState.reveal?.correctAnswer && (
                   <div>
                     <p className="text-xs font-semibold text-muted">
-                      {copy.theAnswerLabel}
+                      {prompt?.format === 'icebreaker' ? copy.theResultLabel : copy.theAnswerLabel}
                     </p>
                     <p className="text-xl font-display leading-snug">{roomState.reveal.correctAnswer}</p>
                   </div>

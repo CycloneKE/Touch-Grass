@@ -399,7 +399,7 @@ export const GROUP_ICEBREAKERS: PromptItem[] = [
   breaker({ id: 'ib-g1', type: 'most_likely',
     en: 'Who is most likely to say "niko njiani" while still in bed?',
     sw: 'Nani anaweza kusema "niko njiani" akiwa bado kitandani?',
-    note: 'If they won, check what time they arrived today.', swNote: 'Akishinda, muulize alifika saa ngapi leo.' }),
+    note: 'Check what time they arrived today.', swNote: 'Muulize alifika saa ngapi leo.' }),
   breaker({ id: 'ib-g2', type: 'most_likely',
     en: 'Who is most likely to vanish when the bill arrives?',
     sw: 'Nani anaweza kutoweka bili ikifika?',
@@ -449,4 +449,33 @@ export const GROUP_ICEBREAKERS: PromptItem[] = [
     note: 'Choose somebody who can take a joke.', swNote: 'Chagua mtu anayeweza kuvumilia utani.' }),
 ];
 
-export const HARD_DECK: PromptItem[] = [...HARD_QUESTIONS, ...GROUP_ICEBREAKERS];
+/** Warmer turns: players bring their own language, home and family into the room. */
+export const HOME_ICEBREAKERS: PromptItem[] = [
+  breaker({ id: 'ib-h1', type: 'dare_story',
+    en: 'Teach the room to say "I am hungry" in your mother tongue. Everybody must repeat it.',
+    sw: 'Fundisha kila mtu kusema "nina njaa" kwa lugha yako ya mama. Wote warudie.',
+    note: 'No mother tongue? Call somebody who has one.', swNote: 'Huijui? Mpigie anayeijua.' }),
+  breaker({ id: 'ib-h2', type: 'dare_story',
+    en: 'Tell the room who you were named after, or how your name was chosen.',
+    sw: 'Eleza uliitwa jina la nani, au jina lako lilichaguliwaje.',
+    note: 'Many names here hold a grandparent, a season or a story.', swNote: 'Majina mengi hapa hubeba babu, bibi, msimu au hadithi.' }),
+  breaker({ id: 'ib-h3', type: 'dare_story',
+    en: 'Act out how your parent reacted when you brought home bad results. No words allowed.',
+    sw: 'Igiza jinsi mzazi wako alivyofanya ulipoleta matokeo mabaya. Bila maneno.',
+    note: 'Some of you are still recovering.', swNote: 'Wengine bado mnapona.' }),
+  breaker({ id: 'ib-h4', type: 'dare_story',
+    en: 'Tell us one thing an elder in your family said that you still live by.',
+    sw: 'Tuambie jambo moja mzee wa familia yako alisema ambalo bado unalifuata.',
+    note: 'Send them a message tonight if you can.', swNote: 'Mtumie ujumbe leo usiku ukiweza.' }),
+  breaker({ id: 'ib-h5', type: 'most_likely',
+    en: 'Who is most likely to cry at a wedding where they barely know the couple?',
+    sw: 'Nani anaweza kulia kwenye harusi ya watu asiowajua vizuri?',
+    note: 'Somebody pass the tissue already.', swNote: 'Mtu ampe tishu sasa hivi.' }),
+  breaker({ id: 'ib-h6', type: 'would_you_rather',
+    en: 'Would you rather hear one more story from a grandparent or read one letter from your future grandchild?',
+    sw: 'Ungependa kusikia hadithi moja zaidi ya babu au bibi, au kusoma barua ya mjukuu wako wa baadaye?',
+    options: ["A grandparent's story", "A grandchild's letter"], swOptions: ['Hadithi ya babu au bibi', 'Barua ya mjukuu'],
+    note: 'Tell the room what you would want to hear.', swNote: 'Waambie wenzako ungependa kusikia nini.' }),
+];
+
+export const HARD_DECK: PromptItem[] = [...HARD_QUESTIONS, ...GROUP_ICEBREAKERS, ...HOME_ICEBREAKERS];

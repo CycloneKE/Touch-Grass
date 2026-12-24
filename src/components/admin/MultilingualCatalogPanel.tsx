@@ -63,6 +63,7 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'county_clash',
   'una_uhakika',
   'music_history',
+  'roots',
   'think_twice',
   'bluff_facts',
   'pub_nostalgia',

@@ -71,7 +71,7 @@ interface LandingHubProps {
 }
 
 /** Two rounds take a double-width card, so the thirteen rounds fill complete rows. */
-const WIDE_ROUNDS = new Set<RoundFormat>(['matatu_madness', 'icebreaker']);
+const WIDE_ROUNDS = new Set<RoundFormat>(['matatu_madness']);
 
 export function LandingHub({
   initialJoinCode = '',
@@ -729,7 +729,7 @@ export function LandingHub({
               <div
                 key={key}
                 className={`bg-panel rounded-xl p-2 sm:p-2.5 pb-4 flex flex-col gap-3 ${
-                  WIDE_ROUNDS.has(key) ? 'col-span-2' : ''
+                  WIDE_ROUNDS.has(key) ? 'col-span-2' : key === 'icebreaker' ? 'max-md:col-span-2' : ''
                 }`}
               >
                 <Suspense fallback={<div className="aspect-[16/10] rounded-lg bg-raised" />}>

@@ -21,6 +21,7 @@ import {
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
+import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { PWAInstallButton } from '../components/PWAInstallButton';
@@ -41,6 +42,15 @@ import {
   formatPromptText,
   RECENT_PROMPT_MEMORY,
 } from '../shared/decks';
+import {
+  canVoteForSelf,
+  icebreakerKind,
+  icebreakerPoints,
+  pickPerformer,
+  scoreIcebreaker,
+  verdictLabels,
+  type IcebreakerVote,
+} from '../shared/icebreakerRules';
 import {
   TILE_REVEAL_INITIAL_OPEN,
   TILE_REVEAL_TOTAL_TILES,
@@ -130,11 +140,8 @@ const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 /** Points for one correct answer in this round, before the 2x final-round multiplier. */
 function pointsPerCorrect(prompt: PromptItem): number {
   if (isBluffFormat(prompt.format)) return 300;
-  if (prompt.format === 'icebreaker') {
-    if (prompt.icebreakerSubType === 'most_likely') return 150;
-    if (prompt.icebreakerSubType === 'couple_match') return TIER_POINTS[prompt.tier];
-    return 120;
-  }
+  const kind = icebreakerKind(prompt);
+  if (kind) return icebreakerPoints(kind, TIER_POINTS[prompt.tier]);
   return TIER_POINTS[prompt.tier];
 }
 
@@ -521,6 +528,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     setSpiceConsent((s) => !s);
   };
 
+  /** How often each player has been put on the spot in this game. */
+  const dareTurnsRef = useRef(new Map<string, number>());
+
   const prepareRound = (
     nextDeck: PromptItem[],
     idx: number,
@@ -555,7 +565,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     setShuffledOpts(options);
     setShuffledCorrect(correctIndex);
     setTurnPicks({});
-    setTurnPlayerIdx(0);
+    if (idx === 0) dareTurnsRef.current.clear();
+    const performer =
+      icebreakerKind(item) === 'dare_story' ? pickPerformer(currentPlayers, dareTurnsRef.current) : undefined;
+    if (performer) {
+      dareTurnsRef.current.set(performer.id, (dareTurnsRef.current.get(performer.id) ?? 0) + 1);
+    }
+    setTurnPlayerIdx(performer ? currentPlayers.findIndex((p) => p.id === performer.id) : 0);
     setRoundIdx(idx);
     setLocalBluffInput('');
     setLocalBluffTexts({});
@@ -568,6 +584,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     } else if (isBluffFormat(item.format) && currentPlayers.length >= 3) {
       setBluffSubPhase('write');
       setStage('PASS_CURTAIN');
+    } else if (performer) {
+      // Nothing is secret in a dare, so there is no phone to pass around.
+      setBluffSubPhase(null);
+      setStage('PLAYER_TURN');
     } else {
       setBluffSubPhase(null);
       setStage('PASS_CURTAIN');
@@ -630,6 +650,34 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     prepareRound(generatedDeck, 0, initialPlayers);
   };
 
+  /** In a dare the player holding the phone performs, and the whole room gives one verdict. */
+  function scoreLocalIcebreaker(picks: typeof turnPicks) {
+    const kind = icebreakerKind(currentPrompt);
+    if (!currentPrompt || !kind) return null;
+    const performer = kind === 'dare_story' ? players[turnPlayerIdx] : undefined;
+    const votes: IcebreakerVote[] = [];
+    for (const [id, pick] of Object.entries(picks)) {
+      if (pick.skipped) continue;
+      votes.push({
+        voterId: id,
+        voterName: players.find((p) => p.id === id)?.name ?? '',
+        optionIndex: pick.optionIndex,
+        targetId: pick.targetId,
+      });
+    }
+    return scoreIcebreaker({
+      kind,
+      votes,
+      options: shuffledOpts,
+      nameOf: (id) => players.find((p) => p.id === id)?.name ?? '',
+      performer,
+      performerPassed: Boolean(performer && picks[performer.id]?.skipped),
+      tierPoints: TIER_POINTS[currentPrompt.tier],
+      multiplier: isDouble ? 2 : 1,
+      sw: languageMix === 'swahili',
+    });
+  }
+
   const resolveLocalRound = (finalPicks: typeof turnPicks) => {
     if (!currentPrompt) return;
     const multiplier = isDouble ? 2 : 1;
@@ -676,48 +724,18 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           voterIds: voterMap.get(opt.id) ?? [],
         }))
       );
-    } else if (currentPrompt.format === 'icebreaker' && currentPrompt.icebreakerSubType === 'couple_match') {
-      const picks = updated.map((p) => finalPicks[p.id]).filter((pk) => pk && !pk.skipped);
-      const allMatch = picks.length >= 2 && picks.every((pk) => pk.optionIndex === picks[0].optionIndex);
+    } else if (currentPrompt.format === 'icebreaker') {
+      const result = scoreLocalIcebreaker(finalPicks);
       updated.forEach((p) => {
-        const pk = finalPicks[p.id];
-        if (!pk || pk.skipped) return;
-        const pts = allMatch ? basePts : 50 * multiplier;
-        p.score += pts;
-        p.lastPointsDelta = pts;
-        if (allMatch) {
+        if (finalPicks[p.id]?.skipped) p.stats.skippedCount += 1;
+        const award = result?.awards.find((a) => a.playerId === p.id);
+        if (!award) return;
+        p.score += award.points;
+        p.lastPointsDelta = award.points;
+        if (result?.coupleMatched) {
           p.streak += 1;
           p.stats.correctCount += 1;
         }
-      });
-    } else if (currentPrompt.format === 'icebreaker' && currentPrompt.icebreakerSubType === 'most_likely') {
-      const tally = new Map<string, number>();
-      Object.values(finalPicks).forEach((pk) => {
-        if (pk.targetId) tally.set(pk.targetId, (tally.get(pk.targetId) ?? 0) + 1);
-      });
-      const maxV = Math.max(0, ...tally.values());
-      // Everyone tied on the most votes shares the win, and each gets the full award.
-      updated
-        .filter((p) => maxV > 0 && (tally.get(p.id) ?? 0) === maxV)
-        .forEach((winner) => {
-          winner.score += basePts;
-          winner.lastPointsDelta = basePts;
-        });
-    } else if (currentPrompt.format === 'icebreaker') {
-      updated.forEach((p) => {
-        const pk = finalPicks[p.id];
-        if (!pk || pk.skipped) {
-          p.stats.skippedCount += 1;
-          return;
-        }
-        const optText = typeof pk.optionIndex === 'number' ? shuffledOpts[pk.optionIndex] ?? '' : '';
-        if (/\bskip\b|\bruka\b/i.test(optText)) {
-          p.stats.skippedCount += 1;
-          return;
-        }
-        const pts = basePts;
-        p.score += pts;
-        p.lastPointsDelta = pts;
       });
     } else {
       updated.forEach((p) => {
@@ -835,7 +853,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     const nextPicks = { ...turnPicks, [activePlayer.id]: pick };
     setTurnPicks(nextPicks);
 
-    if (turnPlayerIdx + 1 < players.length) {
+    if (!isDare && turnPlayerIdx + 1 < players.length) {
       setTurnPlayerIdx(turnPlayerIdx + 1);
       setStage('PASS_CURTAIN');
     } else {
@@ -843,25 +861,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
   };
 
-  const coupleMatchedLocal = useMemo(() => {
-    if (currentPrompt?.icebreakerSubType !== 'couple_match') return undefined;
-    const activePicks = Object.values(turnPicks).filter((p) => !p.skipped);
-    return activePicks.length >= 2 && activePicks.every((p) => p.optionIndex === activePicks[0].optionIndex);
-  }, [currentPrompt, turnPicks]);
-
-  // "Most Likely To": who got the votes, so the reveal can name the person and show the count.
-  const mostLikelyResult = useMemo(() => {
-    if (currentPrompt?.icebreakerSubType !== 'most_likely') return null;
-    const counts = new Map<string, number>();
-    Object.values(turnPicks).forEach((pk) => {
-      if (pk.targetId) counts.set(pk.targetId, (counts.get(pk.targetId) ?? 0) + 1);
-    });
-    const tally = players
-      .map((p) => ({ player: p, votes: counts.get(p.id) ?? 0 }))
-      .sort((a, b) => b.votes - a.votes);
-    const top = tally[0]?.votes ?? 0;
-    return { tally, winners: top > 0 ? tally.filter((t) => t.votes === top).map((t) => t.player) : [] };
-  }, [currentPrompt, turnPicks, players]);
+  const localKind = icebreakerKind(currentPrompt);
+  const isDare = localKind === 'dare_story';
+  const icebreakerResult = stage === 'ROUND_REVEAL' ? scoreLocalIcebreaker(turnPicks) : null;
 
   return (
     <div className="min-h-screen bg-ground text-fg flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
@@ -1457,9 +1459,26 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               );
             })()}
 
+            {isDare && (
+              <p className="flex items-center gap-3 text-xl font-display text-accent">
+                <AvatarMark avatarId={players[turnPlayerIdx].avatarId} size={40} />
+                {copy.onTheSpotOther(players[turnPlayerIdx].name)}
+              </p>
+            )}
+
             <h2 className="text-2xl font-question leading-snug">
               {formatPromptText(currentPrompt, languageMix)}
             </h2>
+
+            {localKind && (
+              <IcebreakerRuleCard
+                kind={localKind}
+                tier={currentPrompt.tier}
+                multiplier={isDouble ? 2 : 1}
+                languageMix={languageMix}
+                performerName={players[turnPlayerIdx].name}
+              />
+            )}
           </div>
 
           {bluffSubPhase === 'write' ? (
@@ -1515,9 +1534,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </div>
           ) : (
             <div className="space-y-2.5 mt-auto">
-              {currentPrompt.icebreakerSubType === 'most_likely' ? (
+              {isDare && (
+                <p className="text-sm text-muted">{copy.askRoomVerdict(players[turnPlayerIdx].name)}</p>
+              )}
+              {localKind === 'most_likely' ? (
                 <div className="grid grid-cols-2 gap-2.5">
-                  {players.map((p) => (
+                  {players
+                    .filter((_, i) => i !== turnPlayerIdx || canVoteForSelf(players.length))
+                    .map((p) => (
                     <button
                       key={p.id}
                       onClick={() => submitCurrentPlayerPick({ targetId: p.id })}
@@ -1529,7 +1553,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   ))}
                 </div>
               ) : (
-                shuffledOpts.map((opt, idx) => (
+                (isDare ? verdictLabels(languageMix === 'swahili') : shuffledOpts).map((opt, idx) => (
                   <AnswerOptionTile
                     key={idx}
                     index={idx}
@@ -1544,7 +1568,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   onClick={() => submitCurrentPlayerPick({ skipped: true })}
                   className="w-full min-h-[44px] text-xs font-semibold text-muted hover:text-fg"
                 >
-                  {copy.skipPromptZeroPenalty}
+                  {isDare ? copy.passDareBtn : copy.skipPromptZeroPenalty}
                 </button>
               )}
             </div>
@@ -1559,11 +1583,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <div className="space-y-2.5 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-good">
-                  {coupleMatchedLocal !== undefined
-                    ? coupleMatchedLocal
-                      ? copy.coupleMatchWin
-                      : copy.coupleMatchMiss
-                    : copy.answerCulturalNoteLabel}
+                  {icebreakerResult ? copy.theResultLabel : copy.answerCulturalNoteLabel}
                   {currentPrompt.category && (
                     <span className="ml-1 text-accent">
                       · {currentPrompt.countyName ? `${currentPrompt.countyName} · ` : ''}
@@ -1575,22 +1595,19 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   <span className="text-[11px] text-muted">{copy.aiGeneratedTag}</span>
                 )}
               </div>
-              {mostLikelyResult ? (
+              {icebreakerResult ? (
                 <>
-                  <h2 className="text-2xl font-display">
-                    {mostLikelyResult.winners.length === 0
-                      ? copy.nobodyVoted
-                      : mostLikelyResult.winners.length === 1
-                      ? copy.mostLikelySingle(mostLikelyResult.winners[0].name)
-                      : copy.mostLikelyTie(mostLikelyResult.winners.map((w) => w.name).join(' & '))}
-                  </h2>
-                  <ul className="text-sm text-muted space-y-0.5">
-                    {mostLikelyResult.tally.map(({ player, votes }) => (
-                      <li key={player.id}>
-                        {player.name}: <span className="font-mono-tabular">{votes}</span> {copy.voteWord(votes)}
-                      </li>
-                    ))}
-                  </ul>
+                  <h2 className="text-2xl font-display">{icebreakerResult.headline}</h2>
+                  {!isDare && (
+                    <ul className="text-sm text-muted space-y-0.5">
+                      {icebreakerResult.tallies.map((t) => (
+                        <li key={t.label}>
+                          {t.label}: <span className="font-mono-tabular">{t.count}</span> {copy.voteWord(t.count)} (
+                          {t.voterNames.join(', ')})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </>
               ) : (
                 <h2 className="text-2xl font-display">

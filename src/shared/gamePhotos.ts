@@ -91,6 +91,14 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
     paint: YELLOW,
     credit: flickr('Blue pen', 'zangefarsicom zangefarsicom', 'zangefarsi/14553026420'),
   },
+  roots: {
+    src: '/game/rounds/roots.webp',
+    alt: 'an old baobab tree',
+    paint: YELLOW,
+    position: 'bottom',
+    inset: '4% 0 0',
+    credit: flickr('baobab tree', 'quinn norton', 'quinn/38797'),
+  },
   matatu_madness: {
     src: '/game/matatu.webp',
     alt: 'a lime green matatu',
