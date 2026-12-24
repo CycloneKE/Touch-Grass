@@ -22,7 +22,7 @@ export function CategoryDialog({ initial, totalRounds, languageMix, onSave, onCl
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground tv-safe-zone"
+      className="fixed inset-0 z-50 overflow-y-auto mood-curtain tv-safe-zone"
     >
       <div className="max-w-[72rem] mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

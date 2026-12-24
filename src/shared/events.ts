@@ -33,9 +33,8 @@ export interface SavedEvent extends EventSetup {
 export interface EventTemplate extends EventSetup {
   id: string;
   line: string;
-  /** The round whose photograph stands for this event, and the paint behind it. */
+  /** The round whose photograph and colours stand for this event. */
   picture: RoundFormat;
-  paint: string;
 }
 
 export const EVENT_NAME_MAX = 32;
@@ -76,7 +75,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Family gathering',
     line: 'Riddles, food, school days and songs',
     picture: 'kitendawili',
-    paint: '#ffc629',
     formats: ['kitendawili', 'county_clash', 'kcpe_revenge', 'mama_mboga', 'roots', 'name_the_jam', 'icebreaker'],
     totalRounds: 7,
     difficulty: 'easy',
@@ -89,7 +87,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Birthday party',
     line: 'Icebreakers, songs, bluffing and old TV',
     picture: 'name_the_jam',
-    paint: '#ee6c1a',
     formats: ['icebreaker', 'name_the_jam', 'bluff_facts', 'guess_reference', 'pub_nostalgia', 'sheng_bluff'],
     totalRounds: 7,
     difficulty: 'mixed',
@@ -102,7 +99,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Office party',
     line: 'Icebreakers, puzzles and trick questions',
     picture: 'icebreaker',
-    paint: '#0f7f57',
     formats: ['icebreaker', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
     totalRounds: 7,
     difficulty: 'mixed',
@@ -115,7 +111,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Pub quiz',
     line: 'Old TV, music and street slang',
     picture: 'pub_nostalgia',
-    paint: '#1f5fc4',
     formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness'],
     totalRounds: 10,
     difficulty: 'hard',
@@ -128,7 +123,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Date night',
     line: 'For two: icebreakers, songs and puzzles',
     picture: 'music_history',
-    paint: '#d9342b',
     formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
     totalRounds: 7,
     difficulty: 'mixed',
@@ -141,7 +135,6 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Community group',
     line: 'Heritage, counties and proverbs',
     picture: 'roots',
-    paint: '#ffc629',
     formats: ['kitendawili', 'roots', 'county_clash', 'music_history', 'una_uhakika', 'mama_mboga'],
     totalRounds: 7,
     difficulty: 'easy',

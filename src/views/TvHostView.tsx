@@ -996,7 +996,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   <button
                     type="button"
                     onClick={() => setCategoriesOpen(true)}
-                    className="min-h-[2.75rem] px-4 rounded-lg bg-ground text-sm font-semibold text-soft hover:text-fg"
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg"
                   >
                     Change categories
                   </button>

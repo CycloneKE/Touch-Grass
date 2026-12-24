@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { ArrowLeft, Save, Trash2 } from '../components/icons';
+import { moodVars } from '../lib/mood';
 import { createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import { useSavedEvents, type StoredEvent } from '../lib/savedEvents';
 import { useTvTextSize } from '../lib/useTvTextSize';
@@ -15,6 +16,7 @@ import {
   type EventSetup,
 } from '../shared/events';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
+import { ROUND_MOOD } from '../shared/moods';
 import {
   DIFFICULTY_LABELS,
   type LanguageMix,
@@ -32,7 +34,7 @@ interface EventSetupViewProps {
 
 function chipClass(on: boolean): string {
   return `min-h-[3.1rem] rounded-lg text-lg font-bold cursor-pointer ${
-    on ? 'bg-fg text-ground' : 'bg-ground text-soft hover:text-fg'
+    on ? 'bg-fg text-ground' : 'bg-well text-soft hover:text-fg'
   }`;
 }
 
@@ -76,7 +78,7 @@ export function EventSetupView({
 
   if (!draft) {
     return (
-      <main className="tv-root min-h-dvh bg-ground text-fg tv-safe-zone flex flex-col gap-6">
+      <main className="tv-root min-h-dvh text-fg tv-safe-zone flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -101,8 +103,8 @@ export function EventSetupView({
                 className="p-2 rounded-xl bg-panel text-left cursor-pointer flex sm:block items-center gap-3"
               >
                 <span
-                  className="block w-24 sm:w-full h-20 sm:h-[8.2rem] shrink-0 rounded-lg overflow-hidden"
-                  style={{ backgroundColor: t.paint }}
+                  className="mood-card block w-24 sm:w-full h-20 sm:h-[8.2rem] shrink-0 rounded-lg overflow-hidden"
+                  style={moodVars(ROUND_MOOD[t.picture])}
                 >
                   <img src={photo.src} alt="" className="cutout w-full h-full object-contain p-1.5" />
                 </span>
@@ -210,7 +212,7 @@ export function EventSetupView({
   );
 
   return (
-    <main className="tv-root min-h-dvh bg-ground text-fg tv-safe-zone grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start lg:items-stretch">
+    <main className="tv-root min-h-dvh text-fg tv-safe-zone grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start lg:items-stretch">
       <div className="space-y-5 min-w-0">
         <div className="flex items-center gap-4">
           <button
@@ -276,7 +278,7 @@ export function EventSetupView({
               maxLength={EVENT_NAME_MAX}
               autoComplete="off"
               onChange={(e) => change({ name: e.target.value })}
-              className="mt-1.5 w-full min-h-[3.1rem] px-3 rounded-lg bg-ground border-2 border-muted text-lg font-medium"
+              className="mt-1.5 w-full min-h-[3.1rem] px-3 rounded-lg bg-well border-2 border-muted text-lg font-medium"
             />
           </label>
           <div className="flex gap-2">

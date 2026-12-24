@@ -1,5 +1,7 @@
 import { Check } from './icons';
+import { moodVars } from '../lib/mood';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
+import { ROUND_MOOD } from '../shared/moods';
 import { EVENT_CATEGORIES } from '../shared/events';
 import { formatLabel, type LanguageMix, type RoundFormat } from '../shared/types';
 
@@ -23,12 +25,12 @@ export function CategoryGrid({ chosen, onChange, languageMix }: CategoryGridProp
             aria-pressed={on}
             onClick={() => onChange(on ? chosen.filter((f) => f !== format) : [...chosen, format])}
             className={`relative p-1.5 rounded-xl flex flex-col cursor-pointer ${
-              on ? 'bg-panel ring-4 ring-gold' : 'bg-raised text-fg'
+              on ? 'bg-pick ring-4 ring-gold' : 'bg-well text-soft'
             }`}
           >
             <span
-              className="block w-full h-[4.6rem] rounded-lg overflow-hidden"
-              style={{ backgroundColor: on ? photo.paint : 'rgb(4 38 27 / 0.28)' }}
+              className={`block w-full h-[4.6rem] rounded-lg overflow-hidden ${on ? 'mood-card' : ''}`}
+              style={moodVars(ROUND_MOOD[format])}
             >
               <img
                 src={photo.src}
