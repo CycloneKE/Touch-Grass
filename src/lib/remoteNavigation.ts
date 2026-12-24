@@ -176,9 +176,8 @@ export function startRemoteNavigation(): () => void {
   let usingArrows = false;
   let usingPointer = false;
   let current: HTMLElement | null = null;
-  let currentRect: DOMRect | null = null;
   let scope: HTMLElement = document.body;
-  /** What was highlighted under each dialog, to return to when it closes. */
+  /** The last highlight on the page itself, to return to when a dialog closes. */
   let beforeDialog: HTMLElement | null = null;
   /** True when the highlight was put there by the page, not by moving the pointer. */
   let placedByPage = false;
@@ -198,7 +197,8 @@ export function startRemoteNavigation(): () => void {
       placedAt = Date.now();
     }
     current = el;
-    currentRect = el?.getBoundingClientRect() ?? currentRect;
+    // Noted here, not when a dialog opens: a dialog may take the focus at once.
+    if (el && !el.closest(DIALOG)) beforeDialog = el;
     placedByPage = byPage;
     document.documentElement.toggleAttribute('data-tv-remote', active());
   };
@@ -225,8 +225,6 @@ export function startRemoteNavigation(): () => void {
     if (!active() || window.location.pathname === '/admin') return;
     const next = currentScope();
     if (next !== scope) {
-      const cameFrom = scope;
-      if (cameFrom === document.body) beforeDialog = current;
       scope = next;
       const focused = document.activeElement as HTMLElement | null;
       const back = next === document.body ? beforeDialog : null;
@@ -235,10 +233,7 @@ export function startRemoteNavigation(): () => void {
       else place(startingTarget(scope));
       return;
     }
-    if (isUsable(current)) {
-      currentRect = current.getBoundingClientRect();
-      return;
-    }
+    if (isUsable(current)) return;
     // With a pointer over open space, having nothing highlighted is normal.
     if (current === null && usingPointer && !placedByPage) return;
     place(startingTarget(scope));
