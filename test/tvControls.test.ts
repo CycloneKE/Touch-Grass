@@ -3,11 +3,14 @@
  *   npm test
  */
 import {
+  DpadPointerDetector,
   directionForKey,
   ignoreKeysForMs,
   isBackKey,
   isNextKey,
   isPauseKey,
+  isTvUserAgent,
+  pickNearestToPoint,
   pickSpatialTarget,
   primaryActionForPhase,
   primaryActionHint,
@@ -79,8 +82,9 @@ ok(directionForKey(key({ key: 'ArrowUp' })) === 'up', 'up arrow points up');
 ok(directionForKey(key({ key: 'ArrowDown' })) === 'down', 'down arrow points down');
 ok(directionForKey(key({ key: 'ArrowLeft' })) === 'left', 'left arrow points left');
 ok(directionForKey(key({ key: 'ArrowRight', targetTag: 'BUTTON' })) === 'right', 'right arrow moves on from a button');
-ok(directionForKey(key({ key: 'ArrowRight', targetTag: 'SELECT' })) === null, 'a dropdown keeps its own arrows');
-ok(directionForKey(key({ key: 'ArrowLeft', targetTag: 'INPUT' })) === null, 'a text box keeps its own arrows');
+ok(directionForKey(key({ key: 'ArrowRight', targetTag: 'SELECT' })) === 'right', 'a dropdown does not trap the highlight');
+ok(directionForKey(key({ key: 'ArrowLeft', targetTag: 'INPUT' })) === null, 'left and right still move the typing cursor');
+ok(directionForKey(key({ key: 'ArrowDown', targetTag: 'INPUT' })) === 'down', 'down leaves a text box');
 ok(directionForKey(key({ key: ' ' })) === null, 'Space is not a direction');
 for (const k of ['Escape', 'GoBack', 'BrowserBack', 'Backspace']) {
   ok(isBackKey(key({ key: k })) === true, `"${k}" counts as Back`);
@@ -117,6 +121,44 @@ section('5c. the highlight moves to the nearest button that way');
   // Up and down may drift sideways to reach the next row when nothing is straight above.
   const offsetAbove = { left: 600, top: 300, width: 100, height: 40 };
   ok(pickSpatialTarget(rowEnd, [offsetAbove], 'up') === 0, 'up still reaches a row above that is off to the side');
+}
+
+{
+  // A narrow button, a full-width button just below it, and one straight below but far away.
+  const narrow = { left: 900, top: 0, width: 100, height: 40 };
+  const wide = { left: 0, top: 60, width: 1000, height: 40 };
+  const farBelow = { left: 900, top: 400, width: 100, height: 40 };
+  ok(pickSpatialTarget(narrow, [farBelow, wide], 'down') === 1, 'a wide button just below is not skipped');
+  // Two buttons on one row with slightly different heights.
+  const tall = { left: 200, top: -5, width: 100, height: 60 };
+  ok(pickSpatialTarget({ left: 0, top: 0, width: 100, height: 40 }, [tall], 'down') === -1, 'a neighbour on the same row is not "below"');
+}
+
+section('5d. TV browsers that draw their own pointer');
+{
+  const start = { left: 100, top: 100, width: 200, height: 50 };
+  const exit = { left: 100, top: 400, width: 200, height: 50 };
+  const inner = { left: 120, top: 110, width: 40, height: 20 };
+  ok(pickNearestToPoint(350, 180, [start, exit], 300) === 0, 'the nearest button is picked without touching it');
+  ok(pickNearestToPoint(130, 120, [start, inner], 300) === 1, 'inside two buttons, the smaller one wins');
+  ok(pickNearestToPoint(1500, 900, [start, exit], 300) === -1, 'nothing is picked when every button is far away');
+
+  const pad = new DpadPointerDetector();
+  for (let i = 0; i < 8; i++) pad.push(12, 0);
+  ok(!pad.detected, 'one straight run is not enough');
+  for (let i = 0; i < 8; i++) pad.push(0, 12);
+  ok(pad.detected, 'straight across then straight down is a direction pad');
+  const mouse = new DpadPointerDetector();
+  for (let i = 0; i < 60; i++) mouse.push(5, i % 6 === 0 ? 1 : 0);
+  ok(!mouse.detected, 'a hand on a mouse is not');
+  for (let i = 0; i < 5; i++) pad.push(3, 4);
+  ok(pad.looksLikeMouse && !pad.detected, 'slanted movement switches it off again');
+
+  ok(isTvUserAgent('Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 Chrome/94 TV Safari/537.36'), 'Samsung TV');
+  ok(isTvUserAgent('Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/108 Safari/537.36'), 'LG TV');
+  ok(isTvUserAgent('Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Silk/120 Safari/537.36'), 'Fire TV');
+  ok(!isTvUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36'), 'a laptop is not a TV');
+  ok(!isTvUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36'), 'a phone is not a TV');
 }
 
 section('6. ranking and score bars');

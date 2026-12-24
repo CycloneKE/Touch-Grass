@@ -366,6 +366,7 @@ export function LandingHub({
 
               <div className="flex flex-wrap items-center gap-3.5">
                 <button
+                  data-tv-primary
                   onClick={handleCreateRoom}
                   disabled={creatingRoom}
                   className="min-h-[50px] px-6 py-3 rounded-xl bg-[#e09f3e] text-[#13110f] font-semibold text-sm flex items-center gap-2.5 hover:bg-[#ebb156] transition-colors whitespace-nowrap shrink-0 cursor-pointer"

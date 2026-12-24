@@ -30,6 +30,16 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 
 Each has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
+### Using a TV remote
+
+The arrows jump the highlight from button to button and OK presses it. On a
+dropdown, press OK, change the choice with the arrows, then press OK again.
+
+Some TV browsers draw their own pointer, and a web page cannot turn that off.
+There the highlight snaps to the button nearest the pointer, and OK presses the
+highlighted button. If a TV is not recognised, open the site once with `?tv=1`
+at the end of the address (`?tv=0` turns it off).
+
 ## Run locally
 
 ```bash

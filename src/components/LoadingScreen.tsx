@@ -354,6 +354,8 @@ export function LoadingScreen({
       role="status"
       aria-live="polite"
       aria-label="Loading Touch Grass"
+      aria-hidden={shouldExit || undefined}
+      data-tv-scope={shouldExit ? undefined : ''}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#13110f] select-none transition-[opacity,transform] duration-[650ms] ease-out ${
@@ -445,6 +447,7 @@ export function LoadingScreen({
         <div className="mt-7 flex h-12 items-center justify-center">
           <button
             type="button"
+            data-tv-primary
             onClick={handleEnter}
             disabled={!canEnter}
             className={`min-h-[44px] whitespace-nowrap rounded-full px-7 py-2.5 text-sm font-semibold tracking-wide transition-all duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e09f3e] ${

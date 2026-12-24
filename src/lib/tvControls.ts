@@ -9,6 +9,8 @@
  *   - Space, Page Down and N always do the main action, for keyboards and
  *     presentation clickers that have no direction pad.
  *
+ * The arrows themselves are handled for every page in remoteNavigation.ts.
+ *
  * Kept as plain functions (no React) so they can be tested on their own.
  * The TV screen calls these from one key listener.
  */
@@ -108,9 +110,18 @@ export function isNextKey(e: TvKeyInfo): boolean {
 
 export type TvDirection = 'up' | 'down' | 'left' | 'right';
 
-/** The direction a D-pad or arrow key points, or null for any other key. */
+/**
+ * The direction a D-pad or arrow key points, or null for any other key.
+ *
+ * No field may trap the highlight. Up and down always leave a text box, while
+ * left and right still move the typing cursor inside it (remoteNavigation.ts
+ * lets them leave once the cursor reaches either end). A dropdown lets every
+ * arrow pass; OK opens it for changing (see remoteNavigation.ts).
+ */
 export function directionForKey(e: TvKeyInfo): TvDirection | null {
-  if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return null;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.targetEditable) return null;
+  const inText = e.targetTag === 'INPUT' || e.targetTag === 'TEXTAREA';
+  if (inText && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return null;
   switch (e.key) {
     case 'ArrowUp':
       return 'up';
@@ -132,7 +143,7 @@ export function directionForKey(e: TvKeyInfo): TvDirection | null {
  */
 export function isBackKey(e: TvKeyInfo): boolean {
   if (!isPlain(e)) return false;
-  return ['Escape', 'GoBack', 'BrowserBack', 'Backspace'].includes(e.key);
+  return ['Escape', 'GoBack', 'BrowserBack', 'XF86Back', 'Backspace'].includes(e.key);
 }
 
 /** P, or the remote's play/pause button. */
@@ -150,8 +161,9 @@ export interface TvRect {
 
 /**
  * Which button the highlight moves to when a direction is pressed, the way a
- * TV menu does it: only buttons lying that way count, and the nearest one wins,
- * with sideways drift counting double so the highlight keeps to its row or column.
+ * TV menu does it: only buttons lying that way count, and the nearest one wins.
+ * Distance is measured between edges, so a wide button just below is not passed
+ * over because its middle is far away. Middles only settle near-ties.
  * Returns the index into `candidates`, or -1 when nothing lies that way (the
  * highlight then stays put rather than jumping somewhere unexpected).
  */
@@ -176,45 +188,105 @@ function pickNearest(
   dir: TvDirection,
   allowed: (index: number) => boolean
 ): number {
-  const fx = from.left + from.width / 2;
-  const fy = from.top + from.height / 2;
+  const horizontal = dir === 'left' || dir === 'right';
+  const forward = dir === 'right' || dir === 'down';
+  // Start and end of a rectangle along the direction of travel, and across it.
+  const along = (r: TvRect) => (horizontal ? [r.left, r.left + r.width] : [r.top, r.top + r.height]);
+  const across = (r: TvRect) => (horizontal ? [r.top, r.top + r.height] : [r.left, r.left + r.width]);
+  const middle = ([start, end]: number[]) => (start + end) / 2;
+  const [fromStart, fromEnd] = along(from);
+  const [fromSideStart, fromSideEnd] = across(from);
+
   let best = -1;
   let bestScore = Infinity;
   candidates.forEach((c, i) => {
     if (!allowed(i)) return;
-    const cx = c.left + c.width / 2;
-    const cy = c.top + c.height / 2;
-    let along: number;
-    let across: number;
-    switch (dir) {
-      case 'right':
-        along = c.left - (from.left + from.width);
-        if (cx <= fx + 1) return;
-        across = Math.abs(cy - fy);
-        break;
-      case 'left':
-        along = from.left - (c.left + c.width);
-        if (cx >= fx - 1) return;
-        across = Math.abs(cy - fy);
-        break;
-      case 'down':
-        along = c.top - (from.top + from.height);
-        if (cy <= fy + 1) return;
-        across = Math.abs(cx - fx);
-        break;
-      case 'up':
-        along = from.top - (c.top + c.height);
-        if (cy >= fy - 1) return;
-        across = Math.abs(cx - fx);
-        break;
-    }
-    const score = Math.max(0, along) + across * 2;
+    const [start, end] = along(c);
+    const gap = forward ? start - fromEnd : fromStart - end;
+    // Beside us rather than beyond us: not this way. Slight overlaps are fine.
+    if (gap < -Math.min(end - start, fromEnd - fromStart) / 2) return;
+    const [sideStart, sideEnd] = across(c);
+    const sideGap = Math.max(0, sideStart - fromSideEnd, fromSideStart - sideEnd);
+    const drift = Math.abs(middle([sideStart, sideEnd]) - middle([fromSideStart, fromSideEnd]));
+    const score = Math.max(0, gap) + sideGap * 2 + drift * 0.1;
     if (score < bestScore) {
       bestScore = score;
       best = i;
     }
   });
   return best;
+}
+
+/**
+ * For TV browsers that draw their own pointer: the button nearest to it, so the
+ * moderator only has to get close. A button under the pointer always wins (the
+ * smallest, if they are nested). Returns -1 when nothing is within `reach`.
+ */
+export function pickNearestToPoint(
+  x: number,
+  y: number,
+  candidates: readonly TvRect[],
+  reach: number
+): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  let bestArea = Infinity;
+  candidates.forEach((c, i) => {
+    const dx = Math.max(0, c.left - x, x - (c.left + c.width));
+    const dy = Math.max(0, c.top - y, y - (c.top + c.height));
+    const distance = Math.hypot(dx, dy);
+    const area = c.width * c.height;
+    if (distance > reach) return;
+    if (distance < bestDistance || (distance === bestDistance && area < bestArea)) {
+      best = i;
+      bestDistance = distance;
+      bestArea = area;
+    }
+  });
+  return best;
+}
+
+/** True when the browser says it is running on a TV. Many TV browsers do not say so. */
+export function isTvUserAgent(ua: string): boolean {
+  if (/\bMobile\b/.test(ua) && /Tizen/.test(ua) && !/TV/.test(ua)) return false;
+  return /SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|VIDAA|BRAVIA|GoogleTV|Google TV|Android ?TV|\bAFT[A-Z0-9]+|Viera|Roku|MiTV|TV Bro|CrKey/i.test(
+    ua
+  );
+}
+
+/**
+ * Recognises a pointer driven by a direction pad from how it moves. A D-pad
+ * pointer only travels in straight lines, across and then up or down; a hand on
+ * a mouse almost never does. Feed it each movement; it answers true once it has
+ * seen a clear run each way with nothing slanted between them.
+ */
+export class DpadPointerDetector {
+  private horizontal = 0;
+  private vertical = 0;
+  private slanted = 0;
+
+  push(dx: number, dy: number): boolean {
+    if (dx === 0 && dy === 0) return this.detected;
+    if (dx !== 0 && dy !== 0) {
+      this.slanted++;
+      this.horizontal = 0;
+      this.vertical = 0;
+    } else {
+      this.slanted = 0;
+      if (dx !== 0) this.horizontal++;
+      else this.vertical++;
+    }
+    return this.detected;
+  }
+
+  get detected(): boolean {
+    return this.horizontal >= 8 && this.vertical >= 8;
+  }
+
+  /** Several slanted movements in a row: this is a real mouse after all. */
+  get looksLikeMouse(): boolean {
+    return this.slanted >= 5;
+  }
 }
 
 /** Competition ranking: players on the same score share a rank (1, 1, 3). */
