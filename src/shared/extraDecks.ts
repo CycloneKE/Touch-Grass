@@ -2,6 +2,7 @@ import type { PromptItem } from './types';
 import { COUNTY_STORIES_DECK } from './countyStoriesDeck';
 import { BLUFF_FACTS_DECK } from './bluffFactsDeck';
 import { DEEP_CUTS_DECK } from './deepCutsDeck';
+import { EVERYDAY_DECK } from './everydayDeck';
 import { HARD_DECK } from './hardDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
 import { REFERENCE_DECK } from './referenceDeck';
@@ -22,4 +23,5 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...RIDDLES_DECK,
   ...SLANG_DECK,
   ...COUNTY_STORIES_DECK,
+  ...EVERYDAY_DECK,
 ];
