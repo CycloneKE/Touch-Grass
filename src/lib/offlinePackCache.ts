@@ -7,7 +7,7 @@ import type { PromptItem } from '../shared/types';
 
 export const OFFLINE_PACK_STORAGE_PREFIX = 'tg_offline_pack_v1_';
 export const OFFLINE_PACK_INDEX_KEY = 'tg_offline_pack_index_v1';
-export const OFFLINE_PACK_CACHE_VERSION = 6;
+export const OFFLINE_PACK_CACHE_VERSION = 7;
 
 export interface CachedPackRecord {
   packId: PackId;
