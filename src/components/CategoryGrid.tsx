@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Check } from './icons';
 import { moodVars } from '../lib/mood';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
@@ -9,12 +10,15 @@ interface CategoryGridProps {
   chosen: RoundFormat[];
   onChange: (next: RoundFormat[]) => void;
   languageMix: LanguageMix;
+  /** An extra tile in front of the categories. */
+  lead?: ReactNode;
 }
 
 /** Every category as a picture that switches on or off. */
-export function CategoryGrid({ chosen, onChange, languageMix }: CategoryGridProps) {
+export function CategoryGrid({ chosen, onChange, languageMix, lead }: CategoryGridProps) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {lead}
       {EVENT_CATEGORIES.map((format) => {
         const on = chosen.includes(format);
         const photo = ROUND_PHOTOS[format];

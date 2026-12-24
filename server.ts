@@ -30,7 +30,9 @@ import {
   type PaymentRecord,
 } from './src/server/mpesa.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
-import { containsProfanity, DailyDeviceRateLimiter } from './src/server/moderation.ts';
+import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
+import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
   SESSION_COOKIE_NAME,
   SOCIAL_PROVIDERS,
@@ -347,6 +349,41 @@ async function bootstrap() {
     res.json(hostSummary(await getHostAccount(req), getClientIp(req)));
   });
 
+  // ---- A host's own questions, on their way from the phone to the TV -------
+  const ownDrafts = new OwnDraftStore();
+  const ownDraftLimiter = new DailyDeviceRateLimiter(500, 500);
+
+  /** Answers with an error and returns true when the questions contain a word we do not show. */
+  function refuseOwnWords(own: OwnCategory | null, res: Response): boolean {
+    const word = own && findBlockedWord(
+      own.name,
+      ...own.questions.flatMap((q) => [q.prompt, q.answer, ...q.wrong])
+    );
+    if (word) res.status(400).json({ error: `Please take out the word "${word}".` });
+    return Boolean(word);
+  }
+
+  app.use('/api/own-questions/:id', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    if (OWN_DRAFT_ID.test(req.params.id)) next();
+    else res.status(404).json({ error: 'This link is not complete. Scan the code on the TV again.' });
+  });
+
+  app.get('/api/own-questions/:id', (req, res) => {
+    res.json(ownDrafts.get(req.params.id));
+  });
+
+  app.put('/api/own-questions/:id', (req, res) => {
+    const own = normalizeOwnCategory(req.body?.category);
+    if (refuseOwnWords(own, res)) return;
+    const ip = getClientIp(req);
+    if (!ownDraftLimiter.checkAndRecord(undefined, ip).allowed) {
+      res.status(429).json({ error: 'Too many changes today. Try again tomorrow.' });
+      return;
+    }
+    res.json(ownDrafts.put(req.params.id, own));
+  });
+
   // ---- Saved events -------------------------------------------------------
   // Only offered when the database is connected. Without it an account's events would be lost
   // at the next restart, so the browser keeps them on the device instead.
@@ -372,6 +409,7 @@ async function bootstrap() {
       res.status(400).json({ error: 'That event needs a name and at least one category.' });
       return;
     }
+    if (refuseOwnWords(event.own ?? null, res)) return;
     if (!hostAccounts.saveEvent(account.id, event)) {
       res.status(409).json({ error: 'Too many saved events. Delete one first.' });
       return;
@@ -486,6 +524,8 @@ async function bootstrap() {
   app.post('/api/rooms', (req, res) => {
     const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds } =
       req.body ?? {};
+    const own = normalizeOwnCategory(req.body?.own);
+    if (refuseOwnWords(own, res)) return;
     const room = engine.createRoom({
       mode,
       occasion,
@@ -496,6 +536,7 @@ async function bootstrap() {
       musicEra,
       packId,
       formats,
+      own,
       eventName,
       totalRounds,
     });
@@ -1044,7 +1085,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|events|duel|brackets|reference|tile-reveal|(?:host|play|join)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write)\/[^/]+)\/?$/;
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
       res.status(known ? 200 : 404).sendFile(path.join(distDir, 'index.html'));

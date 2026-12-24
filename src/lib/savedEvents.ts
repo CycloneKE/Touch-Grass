@@ -117,6 +117,10 @@ export function useSavedEvents() {
           return { where: 'account' };
         }
         if (res.status === 409) return { error: FULL_MESSAGE };
+        if (res.status === 400) {
+          const data = (await res.json()) as { error?: string };
+          return { error: data.error ?? 'That event could not be saved.' };
+        }
       } catch {
         // Fall through to this device.
       }

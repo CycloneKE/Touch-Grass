@@ -43,8 +43,11 @@ export async function createRoomRequest(
   } catch {
     throw new Error(SERVER_UNREACHABLE_MESSAGE);
   }
-  if (!isJson(res) || !res.ok) throw new Error(SERVER_UNREACHABLE_MESSAGE);
+  if (!isJson(res)) throw new Error(SERVER_UNREACHABLE_MESSAGE);
   const data = await res.json().catch(() => null);
+  // 400 comes with something the host can fix, such as a word in their own questions.
+  if (res.status === 400 && typeof data?.error === 'string') throw new Error(data.error);
+  if (!res.ok) throw new Error(SERVER_UNREACHABLE_MESSAGE);
   if (!data || typeof data.code !== 'string' || typeof data.hostSecret !== 'string') {
     throw new Error(SERVER_UNREACHABLE_MESSAGE);
   }
