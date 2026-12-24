@@ -2,8 +2,8 @@ import { REFERENCE_PHOTOS } from './referenceDeck';
 import type { RoundFormat } from './types';
 
 /**
- * Cut-out photographs used as the game's artwork: one object per round, one animal per player,
- * and the matatu on the home page. Every picture is a real photo under an open licence with its
+ * Cut-out photographs used as the game's artwork: one object per
+ * round. Every picture is a real photo under an open licence with its
  * background removed. The licences require the credit, which PhotoCreditsView shows.
  */
 interface PhotoCredit {
@@ -29,19 +29,6 @@ export interface RoundPhoto extends GamePhoto {
   inset?: string;
 }
 
-export interface AnimalPhoto extends GamePhoto {
-  label: string;
-  paint: string;
-  /** Darker shade of the same paint, for the crimped edge of the bottle top. */
-  shade: string;
-}
-
-const YELLOW = '#ffb930';
-const RED = '#f0503f';
-const BLUE = '#3478e5';
-const GREEN = '#16a374';
-const ORANGE = '#f5853b';
-
 function flickr(title: string, creator: string, sourceUrl: string): PhotoCredit {
   return {
     title,
@@ -59,14 +46,6 @@ const MATATU_CREDIT: PhotoCredit = {
   licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bright_green_Stungi_matatu_with_scorpion_decals.jpg',
   changes: 'Number plate and people in the windows painted out.',
-};
-
-export const HERO_PHOTO = {
-  src: '/game/matatu.webp',
-  alt: 'A lime green Nairobi matatu with scorpion artwork',
-  width: 947,
-  height: 516,
-  credit: MATATU_CREDIT,
 };
 
 export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
@@ -163,82 +142,10 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
   },
 };
 
-export const ANIMAL_PHOTOS: Record<string, AnimalPhoto> = {
-  simba: {
-    src: '/game/animals/simba.webp',
-    label: 'Simba',
-    alt: 'a lion',
-    paint: BLUE,
-    shade: '#1f4fa3',
-    credit: flickr('JaxZoo_1-30-15-4900', 'Rob Bixby', 'scubabix/16380908206'),
-  },
-  nyati: {
-    src: '/game/animals/nyati.webp',
-    label: 'Nyati',
-    alt: 'a buffalo',
-    paint: YELLOW,
-    shade: '#c98310',
-    credit: flickr('Buffel', 'Martijn.Munneke', 'martijnmunneke/6290937334'),
-  },
-  tai: {
-    src: '/game/animals/tai.webp',
-    label: 'Tai',
-    alt: 'a martial eagle',
-    paint: RED,
-    shade: '#a92e22',
-    credit: flickr('Martial Eagle', 'Jon Mountjoy', 'mountjoy/5192232645'),
-  },
-  twiga: {
-    src: '/game/animals/twiga.webp',
-    label: 'Twiga',
-    alt: 'a giraffe sticking out its tongue',
-    paint: GREEN,
-    shade: '#0b6b4b',
-    credit: {
-      title: 'Giraffe animal head',
-      creator: 'Kat Spence',
-      licence: 'Public domain',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Giraffe_animal_head.jpg',
-    },
-  },
-  kifaru: {
-    src: '/game/animals/kifaru.webp',
-    label: 'Kifaru',
-    alt: 'a rhino',
-    paint: ORANGE,
-    shade: '#b3561a',
-    credit: flickr('Rino', 'J. Todd Poling', 'bigdog3c/2923741022'),
-  },
-  chui: {
-    src: '/game/animals/chui.webp',
-    label: 'Chui',
-    alt: 'a leopard',
-    paint: '#3d3570',
-    shade: '#251f4b',
-    credit: flickr('paradise_park24', 'Charlie Marshall', '100915417@N07/9624900270'),
-  },
-  kobe: {
-    src: '/game/animals/kobe.webp',
-    label: 'Kobe',
-    alt: 'a tortoise',
-    paint: '#7ccbea',
-    shade: '#3f8cab',
-    credit: flickr('Victor', 'Bushtography', 'bushtography/17061451947'),
-  },
-  punda: {
-    src: '/game/animals/punda.webp',
-    label: 'Punda',
-    alt: 'a zebra',
-    paint: '#ee7fa6',
-    shade: '#b04a70',
-    credit: flickr('796713933109_0_ALB', 'Brian Switek', '80811273@N00/1533134639'),
-  },
-};
-
-/** Every distinct photograph above, for the credits page. The matatu and its round share one photo. */
+/** Every distinct photograph above, for the credits page. */
 export const GAME_PHOTO_CREDITS: GamePhoto[] = [
   ...new Map<string, GamePhoto>(
-    [HERO_PHOTO, ...Object.values(ROUND_PHOTOS), ...Object.values(ANIMAL_PHOTOS)].map((p) => [p.src, p])
+    Object.values(ROUND_PHOTOS).map((p) => [p.src, p])
   ).values(),
 ];
 

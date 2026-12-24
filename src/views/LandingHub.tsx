@@ -6,7 +6,7 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { PackPickerGrid } from '../components/PackPickerGrid';
 import { PWAInstallButton } from '../components/PWAInstallButton';
-import { HERO_PHOTO } from '../shared/gamePhotos';
+import { HeroScreens } from '../components/art/HeroScreens';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import {
@@ -345,7 +345,7 @@ export function LandingHub({
         </div>
       </header>
 
-      {/* Hero: what it is, a Nairobi matatu, and the glass panel where you type a room code */}
+      {/* Hero: what it is, the game on a TV and phones, and the glass panel where you type a room code */}
       <section className="overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 pt-10 lg:pt-14 grid lg:grid-cols-12 gap-x-6 items-end">
           <div className="lg:col-span-7 lg:pb-14 space-y-6 relative z-10">
@@ -392,14 +392,7 @@ export function LandingHub({
           </div>
 
           <div className="lg:col-span-5 relative mt-8 lg:mt-0">
-            <img
-              src={HERO_PHOTO.src}
-              alt={HERO_PHOTO.alt}
-              width={HERO_PHOTO.width}
-              height={HERO_PHOTO.height}
-              fetchPriority="high"
-              className="relative z-10 block w-[112%] max-w-none lg:w-[150%] lg:-ml-[10%] -mb-5 lg:-mb-6"
-            />
+            <HeroScreens className="w-full lg:w-[118%] mb-5 lg:mb-8" />
           </div>
         </div>
 

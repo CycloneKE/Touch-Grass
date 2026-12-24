@@ -27,7 +27,7 @@ interface BottleTopProps {
 
 /**
  * A soda bottle top, the piece Kenyans use to play draughts. It marks the answer
- * choices and carries each player's animal.
+ * choices.
  */
 export function BottleTop({ paint, shade, children, size, className = '', label }: BottleTopProps) {
   return (
