@@ -26,9 +26,12 @@ import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
   buildDuelQuestions,
+  createFreshDuelSeed,
   decodeDuelPayload,
+  duelResultHeadline,
   encodeDuelPayload,
 } from '../src/lib/duelChallenge.ts';
+import { withLinkPreview } from '../src/server/linkPreview.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
 import {
@@ -351,10 +354,26 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   const dayB = buildDailyChallenge('2026-12-18');
   ok(
     dayA1.length === 6 &&
-      dayA1.filter((q) => q.kind === 'sheng').length === 3 &&
-      dayA1.filter((q) => q.kind === 'trivia').length === 3,
-    'daily challenge always deals 3 Sheng + 3 Trivia rounds (6 total)'
+      dayA1.filter((q) => q.kind === 'sheng').length === 1 &&
+      dayA1.filter((q) => q.sourcePrompt.format === 'county_clash').length === 1,
+    'daily challenge deals six questions, with one slang word and one county'
   );
+
+  const lastDay = new Map<string, number>();
+  let shortestGap = Infinity;
+  let missingKiswahili = 0;
+  for (let day = 0; day < 365; day++) {
+    const key = new Date(Date.UTC(2026, 11, 1 + day)).toISOString().slice(0, 10);
+    const questions = buildDailyChallenge(key);
+    if (new Set(questions.map((q) => q.id)).size !== 6) shortestGap = 0;
+    for (const q of questions) {
+      if (!q.sourcePrompt.swahiliPrompt) missingKiswahili++;
+      shortestGap = Math.min(shortestGap, day - (lastDay.get(q.id) ?? -Infinity));
+      lastDay.set(q.id, day);
+    }
+  }
+  ok(shortestGap >= 60, `no daily question comes back within 60 days (soonest: ${shortestGap})`);
+  ok(missingKiswahili === 0, 'every daily question has Kiswahili wording');
   ok(
     dayA1.map((q) => `${q.id}:${q.correctDisplayIndex}`).join(',') ===
       dayA2.map((q) => `${q.id}:${q.correctDisplayIndex}`).join(','),
@@ -695,6 +714,43 @@ section('Async Friend Duels');
       decoded?.answers.join(',') === payload.answers.join(','),
     'encodeDuelPayload / decodeDuelPayload round-trips UTF-8 payloads cleanly'
   );
+  const result = decodeDuelPayload(
+    encodeDuelPayload({
+      ...payload,
+      opponent: { name: 'Otieno', avatar: 'chui', score: payload.creatorScore + 10, answers: [1, 1, 1, 0, 1, 1] },
+    })
+  );
+  ok(
+    result?.opponent?.name === 'Otieno' &&
+      duelResultHeadline(result, 'english') === `Otieno beat ${payload.creatorName}`,
+    'a result link carries both players and names the winner'
+  );
+
+  const played = buildDuelQuestions(seed, 'mixed').map((q) => q.prompt.id);
+  const rematch = buildDuelQuestions(createFreshDuelSeed('mixed', played), 'mixed');
+  ok(!rematch.some((q) => played.includes(q.prompt.id)), 'a rematch asks new questions');
+
+  const shell = '<head><!-- link-preview -->old<!-- /link-preview --></head>';
+  const preview = withLinkPreview(
+    shell,
+    'https://game.example',
+    `/duel?d=${encodeDuelPayload({ ...payload, creatorName: '"><b>$&' })}`
+  );
+  ok(
+    preview.includes('&quot;&gt;&lt;b&gt;$&amp; scored') &&
+      !preview.includes('<b>') &&
+      preview.includes('https://game.example/share/duel.jpg'),
+    'a shared duel link names the player safely and has a picture'
+  );
+  ok(
+    ['/', '/daily', '/reference', '/play/ABCD', '//'].every((path) => {
+      const html = withLinkPreview(shell, 'https://game.example', path);
+      const image = html.match(/share\/(\w+\.jpg)/)?.[1];
+      return image && existsSync(new URL(`../public/share/${image}`, import.meta.url));
+    }),
+    'every page has a share picture that exists'
+  );
+
   ok(decodeDuelPayload('not-valid-base64!!!') === null, 'decodeDuelPayload safely rejects malformed input');
 }
 
