@@ -1,5 +1,6 @@
 import { MUSIC_CATALOG } from '../shared/musicCatalog';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowDown,
   ArrowLeft,
@@ -12,12 +13,16 @@ import {
   RotateCcw,
   Share2,
   Shuffle,
+  Smartphone,
   Trophy,
 } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 import { BracketTree } from '../components/bracket/BracketTree';
+import { CrowdMatch, CrowdTextSize, FitToScreen } from '../components/bracket/CrowdMatch';
+import { ModeratorPhoneDialog } from '../components/bracket/ModeratorPhoneDialog';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { useAuth } from '../lib/authContext';
+import { useCupTv } from '../lib/cupSocket';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { getCachedPackItems, isPackCached } from '../lib/offlinePackCache';
 import { soundFx } from '../lib/soundFx';
@@ -50,6 +55,7 @@ import {
   type DisplayLocaleMode,
   type PackId,
 } from '../shared/curatedPacks';
+import { buildCupSnapshot, type CupCommand, type CupTvScreen } from '../shared/cupLink';
 import type { PromptItem } from '../shared/types';
 
 const ReferencePhoto = lazy(() =>
@@ -143,6 +149,12 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   const [activeTab, setActiveTab] = useState<'bracket' | 'standings'>('bracket');
   const [bracketFeedback, setBracketFeedback] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  // Moderator's phone
+  const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
+  const [controlsHere, setControlsHere] = useState(false);
+  /** The phone put the bracket or the standings on screen in the middle of a match. */
+  const [matchHidden, setMatchHidden] = useState(false);
 
   // Live face-off state
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
@@ -251,6 +263,10 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     setBracketFeedback(null);
     setConfirmReset(false);
     soundFx.playHornHype();
+    // A phone hosting on its own small screen, or offline, has no use for the offer.
+    if (!cupLink.paired && navigator.onLine && window.matchMedia('(min-width: 1024px)').matches) {
+      setPhoneDialogOpen(true);
+    }
   };
 
   const handleReseedOpening = () => {
@@ -300,6 +316,9 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   const openMatch = (match: BracketMatch) => {
     if (!saved || !match.teamA || !match.teamB) return;
     if (match.status === 'completed' || match.status === 'bye') return;
+    setMatchHidden(false);
+    // Already being played: show it again instead of drawing new questions.
+    if (match.id === activeMatchId) return;
 
     const questions = drawMatchQuestions(saved.packId, saved.questionsPerMatch);
     const resumeIdx = Math.min(
@@ -443,6 +462,97 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   const isTied = scoreA === scoreB;
   const onLastQuestion = qIdx + 1 >= faceOffQuestions.length;
 
+  const showMatch = Boolean(activeMatch) && !matchHidden;
+  const tvScreen: CupTvScreen = showMatch ? 'match' : activeTab;
+  const snapshot = buildCupSnapshot(saved, {
+    tvScreen,
+    origin: window.location.origin,
+    message: bracketFeedback,
+    live:
+      saved && activeMatch && localizedPrompt
+        ? {
+            matchId: activeMatch.id,
+            questionNumber: qIdx + 1,
+            questionCount: faceOffQuestions.length,
+            isTiebreak: qIdx >= saved.questionsPerMatch,
+            onLastQuestion,
+            question: localizedPrompt.promptText,
+            answer: localizedPrompt.answer,
+            note: localizedPrompt.culturalNote,
+            answerShown,
+          }
+        : null,
+  });
+
+  const showOnTv = (screen: CupTvScreen) => {
+    if (screen === 'match') setMatchHidden(false);
+    else {
+      setMatchHidden(true);
+      setActiveTab(screen);
+    }
+  };
+
+  /** Runs what the moderator pressed on the phone, unless the cup has moved on since. */
+  const runPhoneCommand = (command: CupCommand) => {
+    if (!saved) return;
+    if (command.kind === 'show') return showOnTv(command.screen);
+    if (command.kind === 'rematch') {
+      if (saved.championId) handleResetTournament('rematch');
+      return;
+    }
+    if (command.kind === 'open_match') {
+      const match = saved.matches.find((m) => m.id === command.matchId);
+      if (match && !activeMatch) openMatch(match);
+      return;
+    }
+    if (command.kind === 'reopen_match') {
+      if (!activeMatch) handleReopenMatch(command.matchId);
+      return;
+    }
+
+    if (!activeMatch || command.matchId !== activeMatch.id) return;
+    if (command.kind === 'score') return adjustLiveScore(command.side, command.delta);
+    if (command.kind === 'close_match') return setActiveMatchId(null);
+    if (command.kind === 'winner') {
+      const winner = command.side === 'A' ? activeMatch.teamA : activeMatch.teamB;
+      if (!winner || (!command.walkover && !onLastQuestion)) return;
+      const wentToTiebreak = qIdx >= saved.questionsPerMatch || isTied;
+      crownMatchWinner(winner.id, command.walkover ? 'walkover' : wentToTiebreak ? 'tiebreaker' : 'score');
+      return;
+    }
+
+    if (command.questionNumber !== qIdx + 1) return;
+    setMatchHidden(false);
+    if (command.kind === 'next') handleNextQuestion();
+    else if (command.kind === 'tiebreaker' && onLastQuestion && isTied) handleDrawTiebreaker();
+    else if (command.kind === 'reveal' && !answerShown) {
+      soundFx.playReveal();
+      setAnswerShown(true);
+    }
+  };
+  const runPhoneCommandRef = useRef(runPhoneCommand);
+  runPhoneCommandRef.current = runPhoneCommand;
+
+  // Each press is drawn before the next one runs, so two quick points both count.
+  const cupLink = useCupTv(phoneDialogOpen, snapshot, (command) =>
+    flushSync(() => runPhoneCommandRef.current(command))
+  );
+
+  // A phone that has just connected takes over, and the controls leave the crowd's screen.
+  const { paired, phoneOnline } = cupLink;
+  useEffect(() => {
+    if (!phoneOnline) return;
+    setControlsHere(false);
+    setPhoneDialogOpen(false);
+  }, [phoneOnline]);
+
+  const phoneControl = Boolean(saved) && paired && !controlsHere;
+
+  const takeControlHere = (here: boolean) => {
+    setControlsHere(here);
+    if (here) setMatchHidden(false);
+  };
+
   return (
     <div className="min-h-screen text-fg relative flex flex-col">
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -453,18 +563,20 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
       <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-panel text-muted hover:text-fg transition-colors"
-              aria-label="Back to home"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
+            {!phoneControl && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-panel text-muted hover:text-fg transition-colors"
+                aria-label="Back to home"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
             <BrandLogo size="sm" />
           </div>
 
-          <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-muted">
+          <nav className={`hidden ${phoneControl ? '' : 'sm:flex'} items-center gap-6 text-sm font-medium text-muted`}>
             <button
               type="button"
               onClick={() => {
@@ -472,7 +584,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 setActiveTab('bracket');
               }}
               className={`whitespace-nowrap shrink-0 transition-colors ${
-                !saved || (activeTab === 'bracket' && !activeMatch)
+                !saved || (activeTab === 'bracket' && !showMatch)
                   ? 'text-fg underline underline-offset-4 decoration-accent'
                   : 'hover:text-fg'
               }`}
@@ -487,7 +599,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                   setActiveTab('standings');
                 }}
                 className={`whitespace-nowrap shrink-0 transition-colors ${
-                  activeTab === 'standings' && !activeMatch
+                  activeTab === 'standings' && !showMatch
                     ? 'text-fg underline underline-offset-4 decoration-accent'
                     : 'hover:text-fg'
                 }`}
@@ -498,15 +610,38 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={cycleLocale}
-              className="min-h-[44px] px-3.5 rounded-xl bg-panel text-xs font-semibold text-accent hover:bg-raised whitespace-nowrap shrink-0"
-              aria-label="Switch language mode"
-            >
-              {localeShortLabel}
-            </button>
-            {saved && !activeMatch && (
+            {saved && (
+              <button
+                type="button"
+                data-tv-primary={phoneControl || undefined}
+                onClick={() =>
+                  phoneControl && !phoneOnline ? takeControlHere(true) : setPhoneDialogOpen(true)
+                }
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  phoneControl && !phoneOnline ? 'bg-gold text-ink' : 'bg-panel text-muted hover:text-fg'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span className={phoneControl ? '' : 'sr-only sm:not-sr-only'}>
+                  {!phoneControl
+                    ? "Moderator's phone"
+                    : phoneOnline
+                      ? 'Phone in control'
+                      : 'Phone lost. Use this screen'}
+                </span>
+              </button>
+            )}
+            {!phoneControl && (
+              <button
+                type="button"
+                onClick={cycleLocale}
+                className="min-h-[44px] px-3.5 rounded-xl bg-panel text-xs font-semibold text-accent hover:bg-raised whitespace-nowrap shrink-0"
+                aria-label="Switch language mode"
+              >
+                {localeShortLabel}
+              </button>
+            )}
+            {saved && !showMatch && !phoneControl && (
               <button
                 type="button"
                 onClick={() => setConfirmReset((v) => !v)}
@@ -825,10 +960,11 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
         )}
 
         {/* ACTIVE TOURNAMENT VIEW */}
-        {saved && !activeMatch && (
+        {saved && !showMatch && (
+          <FitToScreen on={phoneControl}>
           <div className="space-y-6">
             {/* Optional Reset Confirmation */}
-            {confirmReset && (
+            {confirmReset && !phoneControl && (
               <div className="p-4 rounded-2xl bg-panel border-3 border-bad flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-fg">
                   Start a new tournament or run an immediate rematch with inverted seeds?
@@ -906,7 +1042,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  {!phoneControl && <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                     <a
                       href={`https://wa.me/?text=${encodeURIComponent(waShareText)}`}
                       target="_blank"
@@ -923,7 +1059,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     >
                       Rematch (Flip Seeds)
                     </button>
-                  </div>
+                  </div>}
                 </section>
               </>
             )}
@@ -946,7 +1082,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              {!phoneControl && <div className="flex flex-wrap items-center gap-2">
                 {!progress?.hasAnyPlayed && (
                   <button
                     type="button"
@@ -986,11 +1122,11 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     Standings
                   </button>
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* Real Progress KPI Strip */}
-            {progress && (
+            {progress && !phoneControl && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-panel">
                   <p className="text-xs text-muted">Matches Played</p>
@@ -1021,7 +1157,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               </div>
             )}
 
-            {bracketFeedback && (
+            {bracketFeedback && !phoneControl && (
               <p role="status" className="text-xs font-medium text-accent">
                 {bracketFeedback}
               </p>
@@ -1033,6 +1169,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 localeMode={localeMode}
                 onSelectMatch={openMatch}
                 onReopenMatch={handleReopenMatch}
+                readOnly={phoneControl}
               />
             ) : (
               <div className="rounded-2xl bg-panel overflow-x-auto">
@@ -1090,10 +1227,20 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               </div>
             )}
           </div>
+          </FitToScreen>
         )}
 
         {/* LIVE MATCH FACE-OFF ARENA */}
-        {saved && activeMatch && activeMatch.teamA && activeMatch.teamB && (
+        {phoneControl && showMatch && snapshot.live && (
+          <FitToScreen on>
+            <CrowdMatch
+              match={snapshot.live}
+              pictureId={currentPrompt?.pictureId}
+              swahili={localeMode === 'swahili'}
+            />
+          </FitToScreen>
+        )}
+        {!phoneControl && showMatch && saved && activeMatch?.teamA && activeMatch.teamB && (
           <div className="max-w-3xl mx-auto space-y-5">
             <div className="flex items-center justify-between gap-3">
               <button
@@ -1316,6 +1463,16 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
           </div>
         )}
       </main>
+
+      {phoneControl && <CrowdTextSize />}
+      {phoneDialogOpen && (
+        <ModeratorPhoneDialog
+          link={cupLink}
+          controlsHere={controlsHere}
+          onControlsHere={takeControlHere}
+          onClose={() => setPhoneDialogOpen(false)}
+        />
+      )}
     </div>
   );
 }

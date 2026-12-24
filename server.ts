@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, type WebSocket } from 'ws';
 import { AiGenerationTimeoutError, generateCustomAiRound } from './src/server/aiGenerator.ts';
 import {
   AiAllowance,
@@ -33,6 +33,7 @@ import {
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { CupLinks } from './src/server/cupLinks.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -1059,6 +1060,8 @@ async function bootstrap() {
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  const cupWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  const cupLinks = new CupLinks();
 
   // Vite middleware in dev, static dist in production
   const isProd = process.env.NODE_ENV === 'production';
@@ -1088,7 +1091,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
@@ -1111,6 +1114,10 @@ async function bootstrap() {
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit('connection', ws, request);
       });
+    } else if (pathname === '/ws/cup') {
+      cupWss.handleUpgrade(request, socket, head, (ws) => {
+        cupWss.emit('connection', ws, request);
+      });
     } else if (pathname !== '/__vite_hmr') {
       socket.destroy();
     }
@@ -1124,6 +1131,23 @@ async function bootstrap() {
       engine.handleSocketClose(ws);
     });
   });
+
+  // The pub cup's moderator phone. A phone that goes to sleep or out of range closes nothing, so
+  // each side is asked for a sign of life, and the TV can say when the phone is really gone.
+  const alive = new WeakSet<WebSocket>();
+  cupWss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (data) => cupLinks.handleMessage(ws, data.toString()));
+    ws.on('close', () => cupLinks.handleClose(ws));
+  });
+  setInterval(() => {
+    for (const ws of cupWss.clients) {
+      if (!alive.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+  }, 10_000).unref();
 
   const PORT = Number(process.env.PORT || 3000);
   server.listen(PORT, '0.0.0.0', () => {
