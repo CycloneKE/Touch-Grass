@@ -39,6 +39,12 @@ An event can be saved to use again. It stays on that device, or with the host's 
 
 To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself. `test/events.test.ts` checks that every event can fill its game.
 
+### Running the pub cup from the moderator's phone
+
+The pub cup (`/brackets`) runs on one screen, and a phone is optional. "Moderator's phone" shows a QR code. The phone that scans it opens `/moderate/<id>` and shows a two-digit number; it gets control only when somebody picks that number on the TV, so a player who scans the code gets nothing. The TV then shows the crowd the question, score, bracket or standings, while the phone holds the private answer and every control.
+
+The TV owns the cup. The phone sends requests and the server only passes them on (`src/shared/cupLink.ts`, `src/server/cupLinks.ts`, `src/lib/cupSocket.ts`). If the phone is lost, the score stays and the remote takes over with one press. Phone control needs the internet on both devices and WebSockets on the server at `/ws/cup`; without them the cup still runs from the TV. `test/cupLinks.test.ts` checks who gets control and what survives a lost connection.
+
 ### Close choices, bluffing, puzzles and music history
 
 Wrong answers should make people argue. County questions offer neighbouring counties, listed in `src/shared/countyChoices.ts`; where a neighbour would also be right, the choices there are picked by hand. `test/choices.test.ts` checks this.

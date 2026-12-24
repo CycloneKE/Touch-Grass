@@ -15,6 +15,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { DailyChallengeView } from './views/DailyChallengeView';
 import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
+import { CupModeratorView } from './views/CupModeratorView';
 import { ReferenceRoundView } from './views/ReferenceRoundView';
 import { EventSetupView } from './views/EventSetupView';
 import { WriteQuestionsView } from './views/WriteQuestionsView';
@@ -37,6 +38,7 @@ type RouteState =
   | { view: 'host'; roomCode: string; hostSecret: string }
   | { view: 'play'; roomCode: string }
   | { view: 'write'; linkId: string }
+  | { view: 'moderate'; linkId: string }
   | { view: 'admin' }
   | { view: 'privacy' }
   | { view: 'terms' }
@@ -122,6 +124,9 @@ function resolveInitialRoute(): RouteState {
   }
   if (path.startsWith('/write/')) {
     return { view: 'write', linkId: path.replace('/write/', '').replace(/\/+$/, '') };
+  }
+  if (path.startsWith('/moderate/')) {
+    return { view: 'moderate', linkId: path.replace('/moderate/', '').replace(/\/+$/, '') };
   }
   if (path.startsWith('/play/') || path.startsWith('/join/')) {
     const code = path.replace(/^\/(play|join)\//, '').replace(/\/+$/, '').toUpperCase().trim();
@@ -251,6 +256,10 @@ export default function App() {
 
     if (route.view === 'write') {
       return <WriteQuestionsView linkId={route.linkId} />;
+    }
+
+    if (route.view === 'moderate') {
+      return <CupModeratorView linkId={route.linkId} />;
     }
 
     if (route.view === 'play') {
