@@ -169,7 +169,7 @@ export function OwnQuestionsEditor({ title, value, onChange, footer }: OwnQuesti
         </ol>
       )}
       {full ? (
-        <p className="text-base text-soft">That is {OWN_QUESTIONS_MAX} questions, enough for the longest game.</p>
+        <p className="text-base text-soft">That is {OWN_QUESTIONS_MAX} questions, the most one event can hold.</p>
       ) : (
         <button
           type="button"

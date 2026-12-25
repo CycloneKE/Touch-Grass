@@ -42,7 +42,21 @@ export interface EventTemplate extends EventSetup {
 
 export const EVENT_NAME_MAX = 32;
 export const MAX_SAVED_EVENTS = 20;
-export const EVENT_ROUND_CHOICES = [5, 7, 10, 12] as const;
+/** A round is one question. Twelve gives most categories two each. */
+export const DEFAULT_ROUNDS = 12;
+export const MIN_ROUNDS = 3;
+export const MAX_ROUNDS = 20;
+const EVENT_ROUND_CHOICES = [7, 12, 15, 20];
+
+/** The lengths a host can pick, with the event's own length added when it is another one. */
+export function roundChoices(own: number): number[] {
+  return [...new Set([...EVENT_ROUND_CHOICES, own])].sort((a, b) => a - b);
+}
+
+export function normalizeRounds(raw: unknown): number {
+  const rounds = typeof raw === 'number' ? raw : NaN;
+  return Number.isFinite(rounds) ? Math.min(Math.max(Math.round(rounds), MIN_ROUNDS), MAX_ROUNDS) : DEFAULT_ROUNDS;
+}
 
 /** Order on the setup screen. Rounds missing here are added at the end. */
 const CATEGORY_ORDER: RoundFormat[] = [
@@ -79,7 +93,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Riddles, food, school days and songs',
     picture: 'kitendawili',
     formats: ['kitendawili', 'county_clash', 'kcpe_revenge', 'mama_mboga', 'roots', 'name_the_jam', 'icebreaker'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'easy',
     mode: 'big_room',
     occasion: 'family',
@@ -91,7 +105,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Icebreakers, songs, bluffing and old TV',
     picture: 'name_the_jam',
     formats: ['icebreaker', 'name_the_jam', 'bluff_facts', 'guess_reference', 'pub_nostalgia', 'sheng_bluff'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'mixed',
     mode: 'big_room',
     occasion: 'squad',
@@ -103,7 +117,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Icebreakers, African brands and puzzles',
     picture: 'icebreaker',
     formats: ['icebreaker', 'made_in_africa', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'mixed',
     mode: 'big_room',
     occasion: 'squad',
@@ -114,8 +128,8 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     name: 'Pub quiz',
     line: 'Old TV, music and street slang',
     picture: 'pub_nostalgia',
-    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness'],
-    totalRounds: 10,
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash'],
+    totalRounds: 20,
     difficulty: 'hard',
     mode: 'big_room',
     occasion: 'pub',
@@ -127,7 +141,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'For two: icebreakers, songs and puzzles',
     picture: 'music_history',
     formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
-    totalRounds: 7,
+    totalRounds: 10,
     difficulty: 'mixed',
     mode: 'couples',
     occasion: 'couples',
@@ -139,7 +153,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Heritage, counties and proverbs',
     picture: 'roots',
     formats: ['kitendawili', 'roots', 'county_clash', 'music_history', 'una_uhakika', 'mama_mboga'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'easy',
     mode: 'big_room',
     occasion: 'family',
@@ -150,7 +164,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
 export const EMPTY_EVENT: EventSetup = {
   name: 'My event',
   formats: [],
-  totalRounds: 7,
+  totalRounds: DEFAULT_ROUNDS,
   difficulty: 'mixed',
   mode: 'big_room',
   occasion: 'squad',
@@ -180,12 +194,11 @@ export function normalizeSavedEvent(raw: unknown): SavedEvent | null {
   const formats = normalizeFormats(e.formats) ?? (own ? [] : null);
   const name = normalizeEventName(e.name);
   if (!formats || !name || typeof e.id !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(e.id)) return null;
-  const rounds = Number(e.totalRounds);
   return {
     id: e.id,
     name,
     formats,
-    totalRounds: Number.isFinite(rounds) ? Math.min(Math.max(Math.round(rounds), 3), 12) : 7,
+    totalRounds: normalizeRounds(e.totalRounds),
     difficulty: normalizeDifficulty(e.difficulty),
     mode: oneOf(e.mode, ['couples', 'squad', 'big_room'], 'big_room'),
     occasion: oneOf(e.occasion, ['couples', 'squad', 'family', 'icebreaker', 'pub'], 'squad'),

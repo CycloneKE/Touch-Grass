@@ -13,7 +13,7 @@ import {
   suitablePrompts,
 } from '../shared/decks.ts';
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
-import { normalizeEventName, normalizeFormats } from '../shared/events.ts';
+import { normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
   fitNextQuestion,
@@ -439,7 +439,7 @@ export class GameEngine {
         ? params.musicEra
         : 'all';
     const packId: PackId = isValidPackId(params?.packId) ? params.packId : 'all_star';
-    const totalRounds = Math.min(Math.max(params?.totalRounds ?? 7, 3), 12);
+    const totalRounds = normalizeRounds(params?.totalRounds);
 
     const own = normalizeOwnCategory(params?.own);
 
@@ -1148,7 +1148,7 @@ export class GameEngine {
         const formats = normalizeFormats(msg.formats);
         if (formats) room.formats = formats;
         if (typeof msg.totalRounds === 'number') {
-          room.totalRounds = Math.min(Math.max(msg.totalRounds, 3), 12);
+          room.totalRounds = normalizeRounds(msg.totalRounds);
         }
         this.broadcastRoomState(room);
         break;
@@ -1803,7 +1803,8 @@ export class GameEngine {
         planned,
         pool: room.pool,
         others: room.deck.filter((_, i) => i !== next),
-        avoid: new Set([...room.recentIds.slice(-HELD_BACK), ...room.deck.map((d) => d.id)]),
+        // A new question is only swapped for another new one.
+        avoid: new Set([...(room.recentIds.includes(planned.id) ? room.recentIds.slice(-HELD_BACK) : room.recentIds), ...room.deck.map((d) => d.id)]),
         level: room.level,
         target: targetShare(room.difficulty, next / Math.max(1, room.deck.length - 1), stuck),
         difficulty: room.difficulty,

@@ -20,7 +20,7 @@ export interface OwnCategory {
 export const OWN_NAME_MAX = 24;
 export const OWN_PROMPT_MAX = 160;
 export const OWN_ANSWER_MAX = 60;
-/** The longest game has 12 rounds, so this many can always all be played. */
+/** As many as a standard game has rounds. Never more than MAX_ROUNDS, so all can be played. */
 export const OWN_QUESTIONS_MAX = 12;
 export const OWN_DEFAULT_NAME = 'Our questions';
 

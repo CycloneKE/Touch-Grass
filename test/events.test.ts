@@ -8,13 +8,17 @@ import { HostAccountStore, type HostAccount } from '../src/server/hostAccounts.t
 import { readDeviceEvents, removeDeviceEvent, writeDeviceEvent } from '../src/lib/savedEvents.ts';
 import { buildCuratedDeck } from '../src/shared/decks.ts';
 import {
+  DEFAULT_ROUNDS,
   describeMix,
   EVENT_CATEGORIES,
   EVENT_NAME_MAX,
   EVENT_TEMPLATES,
+  MAX_ROUNDS,
   MAX_SAVED_EVENTS,
   normalizeFormats,
+  normalizeRounds,
   normalizeSavedEvent,
+  roundChoices,
   uniqueEventName,
   type EventSetup,
   type SavedEvent,
@@ -24,7 +28,7 @@ import { FORMAT_META, type RoundFormat } from '../src/shared/types.ts';
 let passed = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); passed++; console.log('  ok:', msg); };
 
-const deal = (e: Pick<EventSetup, 'formats' | 'totalRounds'> & Partial<EventSetup>) =>
+const deal = (e: Pick<EventSetup, 'formats' | 'totalRounds'> & Partial<EventSetup> & { recentIds?: string[] }) =>
   buildCuratedDeck({
     mode: e.mode ?? 'big_room',
     occasion: e.occasion ?? 'squad',
@@ -33,6 +37,7 @@ const deal = (e: Pick<EventSetup, 'formats' | 'totalRounds'> & Partial<EventSetu
     totalRounds: e.totalRounds,
     spiceEnabled: false,
     formats: e.formats,
+    recentIds: e.recentIds,
   });
 const countOf = (deck: { format: string }[]) => {
   const n: Record<string, number> = {};
@@ -57,8 +62,12 @@ for (const t of EVENT_TEMPLATES) {
   ok(good, `${t.name}: full game, no repeats, only and all of its own categories`);
 }
 {
-  const n = countOf(deal({ formats: ['county_clash', 'kitendawili', 'think_twice'], totalRounds: 12 }));
-  ok(n.county_clash === 4 && n.kitendawili === 4 && n.think_twice === 4, 'rounds are shared evenly, whatever the size of a category');
+  let fair = true;
+  for (let i = 0; i < 50; i++) {
+    const n = countOf(deal({ formats: ['county_clash', 'kitendawili', 'think_twice'], totalRounds: 12 }));
+    fair &&= Math.max(...Object.values(n)) <= 5 && n.kitendawili >= 2 && n.think_twice >= 2 && n.county_clash >= n.think_twice;
+  }
+  ok(fair, 'a large category gets a little more, and never takes over');
 }
 {
   const seen = new Set<string>();
@@ -67,10 +76,34 @@ for (const t of EVENT_TEMPLATES) {
 }
 for (const f of EVENT_CATEGORIES) {
   for (const mode of ['couples', 'squad', 'big_room'] as const) {
-    assert.equal(deal({ formats: [f], totalRounds: 12, mode }).length, 12, `${f} alone fills 12 rounds for ${mode}`);
+    const most = f === 'guess_reference' ? 19 : MAX_ROUNDS;
+    assert.ok(deal({ formats: [f], totalRounds: MAX_ROUNDS, mode }).length >= most, `${f} alone fills ${most} rounds for ${mode}`);
   }
 }
-ok(true, 'any single category fills the longest game, for every group size');
+ok(true, 'any single category fills the longest game, for every group size (Guess the Reference has 19 questions)');
+
+console.log('\n# Repeats');
+for (const t of EVENT_TEMPLATES) {
+  let first = Infinity;
+  for (let run = 0; run < 3; run++) {
+    const shown: string[] = [];
+    let games = 0;
+    while (games < 60) {
+      const deck = deal({ ...t, recentIds: shown });
+      if (deck.some((q) => shown.includes(q.id))) break;
+      shown.push(...deck.map((q) => q.id));
+      games += 1;
+    }
+    first = Math.min(first, games);
+  }
+  ok(first >= 15, `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
+}
+
+console.log('\n# Lengths');
+ok(EVENT_TEMPLATES.every((t) => t.totalRounds >= t.formats.length), 'every ready-made event has room for all its categories');
+ok(roundChoices(12).join() === '7,12,15,20' && roundChoices(10).join() === '7,10,12,15,20', 'an event with another length keeps it on offer');
+ok(normalizeRounds(undefined) === DEFAULT_ROUNDS && normalizeRounds(99) === MAX_ROUNDS && normalizeRounds(1) === 3 && normalizeRounds('x') === DEFAULT_ROUNDS,
+  'a wrong length is corrected');
 
 console.log('\n# Rooms');
 {

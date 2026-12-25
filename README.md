@@ -37,13 +37,14 @@ It works like chess ratings, with the room playing against the question. A quest
 - **Between games**, each question's totals are saved in the `question_totals` collection (answers, right answers, passes and games). After 30 answers, the learned difficulty replaces the mark its writer gave it. The host's Easy setting still never deals a question written as hard.
 - **No player is ever rated or saved.** The room's level is forgotten when the game ends.
 - **Not rated:** icebreakers, Closest Guess, AI rounds and the host's own questions. The daily quiz and friend duels do not use ratings, because everyone must get the same questions.
+- **Repeats:** a screen remembers what it has shown, and a question comes back only when nothing new is left in its category. The memory is kept in that browser, so a different device starts afresh. `test/events.test.ts` counts the games before the first repeat.
 - **Lite pass-and-play** gets the fairer dealing but does not adapt or send totals, because it works without a connection.
 
 On the admin page, **Question Check** lists questions that fewer people get right than blind guessing would give. The answer may be wrong, or it may be a good trick. "Answer is right" takes it off the list; "I corrected it" starts its count again.
 
 ### Events and categories
 
-"Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. Rounds are shared evenly between the chosen categories, whatever their size. Categories can still be changed in the lobby before the game starts.
+"Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. A round is one question; the standard game has 12, and a host can pick 7, 12, 15 or 20. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
 
 A host can also write their own questions. "Write your own" on the category screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
 
