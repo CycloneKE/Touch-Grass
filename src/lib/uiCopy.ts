@@ -49,6 +49,13 @@ export interface UiCopy {
   onTheSpotOther: (name: string) => string;
   passDareBtn: string;
   askRoomVerdict: (name: string) => string;
+  onTheSpotPartner: (name: string) => string;
+  coupleOwnStep: string;
+  coupleGuessStep: (partner: string) => string;
+  coupleChangeAnswer: string;
+  couplePick: (mine: string, partner: string, guess: string) => string;
+  coupleResultLabel: string;
+  couplePrivateNote: string;
   youChoseRevealLabel: string;
   liveStandingsTitle: string;
   youAreRank: (rank: number) => string;
@@ -139,6 +146,13 @@ const ENGLISH_COPY: UiCopy = {
   onTheSpotOther: (name) => `${name} is on the spot`,
   passDareBtn: 'Pass (no points lost)',
   askRoomVerdict: (name) => `Ask the room: did ${name} earn it?`,
+  onTheSpotPartner: (name) => `${name}, you decide.`,
+  coupleOwnStep: 'Step 1 of 2: your own answer',
+  coupleGuessStep: (partner) => `Step 2 of 2: what did ${partner} choose?`,
+  coupleChangeAnswer: 'Change my own answer',
+  couplePick: (mine, partner, guess) => `${mine}. Your guess for ${partner}: ${guess}`,
+  coupleResultLabel: 'What you two said',
+  couplePrivateNote: 'Your answers are not kept after the game.',
   youChoseRevealLabel: 'You chose:',
   liveStandingsTitle: 'Scores',
   youAreRank: (rank) => `You are #${rank}`,
@@ -228,6 +242,13 @@ const SWAHILI_COPY: UiCopy = {
   onTheSpotOther: (name) => `Ni zamu ya ${name}`,
   passDareBtn: 'Ruka (hupotezi alama)',
   askRoomVerdict: (name) => `Waulize wote: ${name} amestahili?`,
+  onTheSpotPartner: (name) => `${name}, amua wewe.`,
+  coupleOwnStep: 'Hatua ya 1 kati ya 2: jibu lako mwenyewe',
+  coupleGuessStep: (partner) => `Hatua ya 2 kati ya 2: ${partner} amechagua nini?`,
+  coupleChangeAnswer: 'Badilisha jibu langu',
+  couplePick: (mine, partner, guess) => `${mine}. Kisio lako kwa ${partner}: ${guess}`,
+  coupleResultLabel: 'Mlichosema nyinyi wawili',
+  couplePrivateNote: 'Majibu yenu hayahifadhiwi baada ya mchezo.',
   youChoseRevealLabel: 'Ulichagua:',
   liveStandingsTitle: 'Msimamo wa Alama',
   youAreRank: (rank) => `Uko nafasi ya #${rank}`,

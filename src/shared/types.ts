@@ -55,6 +55,7 @@ export type RoundFormat =
 export type TwistKind = 'trap' | 'myth_fact' | 'closest_guess';
 
 export type IcebreakerSubType =
+  | 'know_me'
   | 'couple_match'
   | 'most_likely'
   | 'would_you_rather'
@@ -301,6 +302,9 @@ export interface PlayerPublic {
     bluffsFooled: number;
     skippedCount: number;
     fastestAnswerMs: number | null;
+    /** Couples only: how often this player guessed their partner's answer, out of how many tries. */
+    partnerRight?: number;
+    partnerGuesses?: number;
   };
 }
 
@@ -320,7 +324,8 @@ export interface RoundRevealSummary {
   category?: string;
   countyName?: string;
   winners: { playerId: string; name: string; points: number; reason: string }[];
-  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean }[];
+  /** `detail` replaces the vote count and names where counting votes would say nothing. */
+  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean; detail?: string }[];
   coupleMatched?: boolean;
   bluffOptions?: BluffOptionPublic[];
   adaptiveHint?: string;

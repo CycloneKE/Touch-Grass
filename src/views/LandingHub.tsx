@@ -155,6 +155,8 @@ export function LandingHub({
 
   const handleModeChange = (nextMode: PlayMode) => {
     setMode(nextMode);
+    // The couples pack has nothing for a group.
+    if (nextMode !== 'couples' && selectedPackId === 'just_us_two') setSelectedPackId(DEFAULT_PACK_ID);
     if (nextMode === 'couples') setOccasion('couples');
     else if (nextMode === 'squad') setOccasion('squad');
     else setOccasion('pub');
@@ -172,6 +174,9 @@ export function LandingHub({
     }
     if (pack.id === 'pub_night' || pack.id === 'guess_reference' || pack.id === 'sports_classics' || pack.id === 'music_history') {
       setOccasion('pub');
+    } else if (pack.id === 'just_us_two') {
+      setMode('couples');
+      setOccasion('couples');
     } else if (pack.id === 'icebreakers_squad') {
       setOccasion('icebreaker');
     }
@@ -505,7 +510,7 @@ export function LandingHub({
               <div className="space-y-2">
                 {(
                   [
-                    { id: 'couples', title: 'Couples (2 players)', desc: 'See if you think alike. Spicy questions are optional' },
+                    { id: 'couples', title: 'Couples (2 players)', desc: 'Guess each other’s answers. Spicy questions are optional' },
                     { id: 'squad', title: 'Friends (3 to 8)', desc: 'Bluffing and bragging rights' },
                     { id: 'big_room', title: 'Big group (bars, events)', desc: 'Up to 8 players, everyone else answers as the audience' },
                   ] as const

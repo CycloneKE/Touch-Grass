@@ -138,7 +138,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'date',
     name: 'Date night',
-    line: 'For two: icebreakers, songs and puzzles',
+    line: 'For two: guess each other’s answers, with songs and food',
     picture: 'music_history',
     formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
     totalRounds: 10,
@@ -221,7 +221,7 @@ export function uniqueEventName(name: string, taken: string[]): string {
 }
 
 /** One plain line on what the chosen mix will do. */
-export function describeMix(rounds: number, categories: number, ownCount = 0): string {
+export function describeMix(rounds: number, categories: number, ownCount = 0, coupleRounds = 0): string {
   if (ownCount > 0) {
     const all = roundsWithOwn(rounds, categories, ownCount);
     const rest = all - ownCount;
@@ -230,6 +230,11 @@ export function describeMix(rounds: number, categories: number, ownCount = 0): s
     return `${all} rounds: ${yours} and ${rest} from the chosen categories.`;
   }
   if (categories === 0) return 'Choose at least one category.';
+  if (coupleRounds > 0 && categories > 1) {
+    return `${rounds} rounds: ${coupleRounds} about the two of you, the rest from ${categories - 1} other ${
+      categories === 2 ? 'category' : 'categories'
+    }.`;
+  }
   if (categories > rounds) {
     return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;
   }

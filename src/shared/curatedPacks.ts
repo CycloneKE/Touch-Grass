@@ -5,7 +5,7 @@ import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
-import type { LanguageMix, PromptItem, RoundFormat } from './types';
+import type { LanguageMix, PlayMode, PromptItem, RoundFormat } from './types';
 import { isBluffFormat } from './types';
 
 export type PackId =
@@ -17,6 +17,7 @@ export type PackId =
   | 'swahili_vitendawili'
   | 'county_clash_47'
   | 'icebreakers_squad'
+  | 'just_us_two'
   | 'music_history'
   | 'roots'
   | 'made_in_africa'
@@ -264,14 +265,30 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     approxSizeKb: 58,
   },
   {
+    id: 'just_us_two',
+    slug: 'just-us-two',
+    titleEn: 'Just Us Two',
+    titleSw: 'Sisi Wawili Tu',
+    titleSheng: 'Sisi Wawili Tu',
+    taglineEn: 'For couples: guess each other’s answers and see who knows who better.',
+    taglineSw: 'Kwa wapenzi: kisia majibu ya mwenzi wako, muone nani anamjua mwenzake zaidi.',
+    taglineSheng: 'Unamjua partner wako kweli? Kisia majibu yake.',
+    primaryLocale: 'en',
+    accentHex: '#c83e37',
+    iconKey: 'heart',
+    formats: ['icebreaker'],
+    isFeatured: true,
+    approxSizeKb: 60,
+  },
+  {
     id: 'icebreakers_squad',
     slug: 'couples-squad-icebreakers',
     titleEn: 'Icebreakers',
-    titleSw: 'Maswali ya Marafiki na Wapenzi',
+    titleSw: 'Maswali ya Marafiki',
     titleSheng: 'Vibe Check & Dares',
     taglineEn: 'Who is most likely to, would you rather, and light dares.',
     taglineSw: 'Nani Zaidi, Ungechagua Nini, na changamoto za kuchekesha.',
-    taglineSheng: 'Vunja barafu na squad ama partner bila stress.',
+    taglineSheng: 'Vunja barafu na squad bila stress.',
     primaryLocale: 'en',
     accentHex: '#c83e37',
     iconKey: 'heart',
@@ -285,6 +302,11 @@ export const DEFAULT_PACK_ID: PackId = 'all_star';
 
 export function isValidPackId(raw: unknown): raw is PackId {
   return typeof raw === 'string' && CURATED_PACKS.some((pack) => pack.id === raw);
+}
+
+/** The couples pack has nothing for a group, so a room that changes to a group gets the group icebreakers. */
+export function packForMode(packId: PackId, mode: PlayMode): PackId {
+  return packId === 'just_us_two' && mode !== 'couples' ? 'icebreakers_squad' : packId;
 }
 
 export function getCuratedPackMeta(packId: string | null | undefined): CuratedPackMeta {
@@ -357,6 +379,8 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts.filter((item) => item.format === 'county_clash');
     case 'icebreakers_squad':
       return allPrompts.filter((item) => item.format === 'icebreaker');
+    case 'just_us_two':
+      return allPrompts.filter((item) => item.format === 'icebreaker' && item.modes.includes('couples'));
     case 'music_history':
       return allPrompts.filter((item) => item.format === 'music_history');
     case 'roots':

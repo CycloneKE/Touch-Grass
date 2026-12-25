@@ -6,6 +6,7 @@ import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { NumberPlate } from '../components/kit/NumberPlate';
+import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
@@ -41,7 +42,7 @@ import {
 } from '../lib/phoneHelpers';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { gameMood, useMood } from '../lib/mood';
-import { canVoteForSelf, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
+import { canVoteForSelf, coupleRoundName, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
 import { parseGuess } from '../shared/twistScoring';
 import type { PlayerPublic } from '../shared/types';
 import {
@@ -177,6 +178,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const [recapOpen, setRecapOpen] = useState(false);
   // What this player picked or typed this round, so the locked-in and reveal screens can echo it back.
   const [myPick, setMyPick] = useState<string | null>(null);
+  /** Guess my answer: the player's own choice, held here until they have guessed their partner's. */
+  const [ownChoice, setOwnChoice] = useState<number | null>(null);
 
   // Community riddle modal state & 18+ spice gate
   const [showRiddleForm, setShowRiddleForm] = useState(false);
@@ -237,6 +240,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const pickScope = `${roomState?.roundIndex ?? -1}:${roomState?.phase === 'BLUFF_WRITE' ? 'write' : 'answer'}`;
   useEffect(() => {
     setMyPick(null);
+    setOwnChoice(null);
   }, [pickScope]);
 
   const lastPhaseCueRef = useRef<string | null>(null);
@@ -763,14 +767,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3 text-sm text-muted">
                 <span className="text-accent font-semibold min-w-0">
-                  {prompt?.ownCategory ?? formatMeta?.label}
+                  {prompt?.ownCategory ??
+                    (roomState.mode === 'couples' && prompt.icebreakerSubType
+                      ? coupleRoundName(prompt.icebreakerSubType, copy.lang === 'swahili')
+                      : formatMeta?.label)}
                   {prompt.category ? ` · ${prompt.category}` : ''}
                   {prompt.isAiGenerated && (
                     <span className="ml-2 text-xs font-normal text-muted">· {copy.aiGeneratedTag}</span>
                   )}
                 </span>
                 <span className="capitalize shrink-0 whitespace-nowrap">
-                  {tierLabel(prompt.tier, roomState.languageMix)} ·{' '}
+                  {prompt.format !== 'icebreaker' && `${tierLabel(prompt.tier, roomState.languageMix)} · `}
                   {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
                     ? 300
                     : prompt.icebreakerSubType
@@ -782,6 +789,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
               {prompt.format !== 'county_clash' &&
                 prompt.format !== 'name_the_jam' &&
+                // Two steps of choices need the room on a small screen.
+                prompt.icebreakerSubType !== 'know_me' &&
                 !prompt.pictureId && (
                   <Suspense fallback={null}>
                     <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
@@ -826,6 +835,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   multiplier={roomState.isDoublePoints ? 2 : 1}
                   languageMix={roomState.languageMix}
                   performerName={performer?.name}
+                  forTwo={roomState.mode === 'couples'}
                 />
               )}
               {errorMsg && <p className="text-xs text-bad font-medium">{errorMsg}</p>}
@@ -915,6 +925,29 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       />
                     ))}
                   </>
+                ) : prompt.icebreakerSubType === 'know_me' ? (
+                  <PartnerGuessChoices
+                    options={prompt.options ?? []}
+                    partnerName={roomState.players.find((p) => p.id !== me.id && p.connected)?.name ?? ''}
+                    ownChoice={ownChoice}
+                    onOwnChoice={(idx) => {
+                      tap();
+                      setOwnChoice(idx);
+                    }}
+                    onGuess={(guess, partner) => {
+                      if (ownChoice === null) return;
+                      tap();
+                      const options = prompt.options ?? [];
+                      setMyPick(copy.couplePick(options[ownChoice], partner, options[guess]));
+                      sendMessage({
+                        type: 'player:submit_answer',
+                        playerId: me.id,
+                        optionIndex: ownChoice,
+                        partnerGuess: guess,
+                      });
+                    }}
+                    languageMix={roomState.languageMix}
+                  />
                 ) : prompt.format === 'icebreaker' && prompt.icebreakerSubType === 'most_likely' ? (
                   <div className="grid grid-cols-2 gap-2.5">
                     {roomState.players
@@ -1031,7 +1064,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {roomState.reveal?.correctAnswer && (
                   <div>
                     <p className="text-xs font-semibold text-muted">
-                      {prompt?.format === 'icebreaker' ? copy.theResultLabel : copy.theAnswerLabel}
+                      {prompt?.format === 'icebreaker' ? (roomState.mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : copy.theAnswerLabel}
                     </p>
                     <p className="text-xl font-display leading-snug">{roomState.reveal.correctAnswer}</p>
                   </div>

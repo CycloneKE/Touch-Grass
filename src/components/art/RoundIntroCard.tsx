@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FORMAT_META, formatLabel, normalizeLanguageMix, type LanguageMix, type RoundFormat } from '../../shared/types';
+import { coupleRoundLine, coupleRoundName } from '../../shared/icebreakerRules';
+import { FORMAT_META, formatLabel, normalizeLanguageMix, type IcebreakerSubType, type LanguageMix, type RoundFormat } from '../../shared/types';
 import { RoundFormatIllustration } from './RoundFormatCards';
 
 interface RoundIntroCardProps {
@@ -9,6 +10,8 @@ interface RoundIntroCardProps {
   format: RoundFormat;
   /** Set for a host's own question: the name they gave their category. */
   ownCategory?: string;
+  /** Set in a couples game: which kind of couple round this is. */
+  coupleKind?: IcebreakerSubType;
   isDoublePoints?: boolean;
   languageMix?: LanguageMix;
 }
@@ -23,6 +26,7 @@ export function RoundIntroCard({
   totalRounds,
   format,
   ownCategory,
+  coupleKind,
   isDoublePoints = false,
   languageMix,
 }: RoundIntroCardProps) {
@@ -47,7 +51,7 @@ export function RoundIntroCard({
   if (!visible) return null;
 
   const sw = normalizeLanguageMix(languageMix) === 'swahili';
-  const name = ownCategory ?? formatLabel(format, languageMix);
+  const name = ownCategory ?? (coupleKind ? coupleRoundName(coupleKind, sw) : formatLabel(format, languageMix));
   const roundLine = sw ? `Raundi ${roundNumber} kati ya ${totalRounds}` : `Round ${roundNumber} of ${totalRounds}`;
 
   return (
@@ -65,7 +69,7 @@ export function RoundIntroCard({
         <div className="space-y-4">
           <p className="text-2xl font-semibold text-muted">{roundLine}</p>
           <h2 className="text-7xl font-display text-fg leading-[1.05] break-words">{name}</h2>
-          <p className="text-2xl text-soft leading-snug">{ownCategory ? 'Questions your host wrote for this event' : FORMAT_META[format]?.tagline}</p>
+          <p className="text-2xl text-soft leading-snug">{ownCategory ? 'Questions your host wrote for this event' : coupleKind ? coupleRoundLine(coupleKind, sw) : FORMAT_META[format]?.tagline}</p>
           {isDoublePoints && (
             <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-gold text-ink text-xl font-bold">
               {sw ? 'Raundi ya mwisho: alama mara mbili' : 'Last round: double points'}

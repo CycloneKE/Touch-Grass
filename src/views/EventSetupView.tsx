@@ -17,6 +17,7 @@ import {
   uniqueEventName,
   type EventSetup,
 } from '../shared/events';
+import { coupleRounds } from '../shared/coupleDeck';
 import type { OwnCategory } from '../shared/ownQuestions';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD } from '../shared/moods';
@@ -258,6 +259,7 @@ export function EventSetupView({
           chosen={draft.formats}
           onChange={(formats) => change({ formats })}
           languageMix={languageMix}
+          forTwo={draft.mode === 'couples'}
           lead={
             <button
               type="button"
@@ -309,7 +311,7 @@ export function EventSetupView({
           </div>
         </fieldset>
         <p aria-live="polite" className="text-lg leading-snug">
-          {describeMix(draft.totalRounds, draft.formats.length, own?.questions.length)}
+          {describeMix(draft.totalRounds, draft.formats.length, own?.questions.length, draft.mode === 'couples' && draft.formats.includes('icebreaker') ? coupleRounds(draft.totalRounds) : 0)}
         </p>
 
         <div className="mt-auto space-y-3">

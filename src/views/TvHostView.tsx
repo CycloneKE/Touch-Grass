@@ -97,7 +97,7 @@ import {
   type PromptItem,
   type PublicRoomState,
 } from '../shared/types';
-import { icebreakerPoints } from '../shared/icebreakerRules';
+import { coupleRoundName, icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
 import { loadRecentPromptIds, rememberPromptIds } from '../lib/recentPrompts';
@@ -677,7 +677,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const copy = getUiCopy(roomState.languageMix);
   const performer = roomState.players.find((p) => p.id === prompt?.performerId);
   const roundName = prompt
-    ? prompt.ownCategory ?? formatLabel(prompt.format, roomState.languageMix)
+    ? prompt.ownCategory ??
+      (roomState.mode === 'couples' && prompt.icebreakerSubType
+        ? coupleRoundName(prompt.icebreakerSubType, sw)
+        : formatLabel(prompt.format, roomState.languageMix))
     : '';
   const joinHost = window.location.host;
 
@@ -725,6 +728,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             totalRounds={roomState.totalRounds}
             format={prompt.format}
             ownCategory={prompt.ownCategory}
+            coupleKind={roomState.mode === 'couples' ? prompt.icebreakerSubType : undefined}
             isDoublePoints={roomState.isDoublePoints}
             languageMix={roomState.languageMix}
           />
@@ -1531,7 +1535,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               ) : (
                 <p className="text-2xl text-soft">
                   {performer
-                    ? sw ? 'Waamuzi, pigeni kura kwenye simu zenu.' : 'Judges, vote on your phones.'
+                    ? roomState.mode === 'couples'
+                      ? sw ? 'Mwenzi, amua kwenye simu yako.' : 'Partner, decide on your phone.'
+                      : sw ? 'Waamuzi, pigeni kura kwenye simu zenu.' : 'Judges, vote on your phones.'
                     : sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}
                 </p>
               )}
@@ -1543,6 +1549,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   multiplier={roomState.isDoublePoints ? 2 : 1}
                   languageMix={roomState.languageMix}
                   performerName={performer?.name}
+                  forTwo={roomState.mode === 'couples'}
                 />
               )}
             </div>
@@ -1622,7 +1629,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <div className="rounded-2xl bg-panel p-7 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold">
                     <span className="flex items-center gap-2 text-good">
-                      <CheckCircle2 className="w-6 h-6" /> {prompt.format === 'icebreaker' ? copy.theResultLabel : sw ? 'Jibu' : 'The answer'}
+                      <CheckCircle2 className="w-6 h-6" /> {prompt.format === 'icebreaker' ? (roomState.mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : sw ? 'Jibu' : 'The answer'}
                       {roomState.reveal.countyName && (
                         <span className="ml-1 font-normal text-muted">
                           · {roomState.reveal.countyName.replace(/\s*\(\d+\)$/, '')}
@@ -1685,10 +1692,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-semibold text-xl text-fg">{vt.label}</span>
                           <span className="tabular-nums text-lg text-soft shrink-0">
-                            {vt.count} {vt.count === 1 ? (sw ? 'kura' : 'vote') : sw ? 'kura' : 'votes'}
+                            {!vt.detail && `${vt.count} ${sw ? 'kura' : vt.count === 1 ? 'vote' : 'votes'}`}
                           </span>
                         </div>
-                        <p className="text-sm text-muted mt-1.5">{vt.voterNames.join(', ')}</p>
+                        <p className="text-sm text-muted mt-1.5">{vt.detail ?? vt.voterNames.join(', ')}</p>
                       </div>
                     ))}
                   </div>

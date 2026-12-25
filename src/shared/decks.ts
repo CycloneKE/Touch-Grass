@@ -1,5 +1,6 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { EXTRA_DECKS } from './extraDecks';
+import { COUPLE_ROUND_ORDER, coupleRounds } from './coupleDeck';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { isAllowed } from './questionRating';
@@ -1887,251 +1888,8 @@ export const CURATED_DECK: PromptItem[] = [
   },
 
   // ========================
-  // 8. ICEBREAKERS & COUPLES CHALLENGES (Love, Family, Friendship, Money & Life in Kenya)
+  // 8. ICEBREAKERS (couples have their own, in coupleDeck.ts)
   // ========================
-  {
-    id: 'ib-c1',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Family & In-Laws Sync: A sibling calls on the 20th of the month with an urgent KES 15,000 shortfall. What rule do you and your partner actually agree on?',
-    englishPrompt: 'Money & Family Sync: A relative calls mid-month with an urgent KES 15,000 request. What rule does your partner expect?',
-    swahiliPrompt: 'Ndoa na Familia: Ndugu anaomba msaada wa haraka wa KES 15,000 tarehe ishirini. Mwenzi wako anatarajia utaratibu upi?',
-    options: [
-      'Talk it over together first before sending anything',
-      'Handle it if urgent, then tell each other honestly later',
-      'Help strictly out of personal fun-money allowance',
-      'Pitch in half now and politely cap the rest',
-    ],
-    swahiliOptions: [
-      'Kujadiliana pamoja kwanza kabla ya kutuma pesa',
-      'Kutatua dharura kisha kumwambia mwenzi ukweli baadaye',
-      'Kutoa kutoka fedha binafsi pekee bila kugusa bajeti ya pamoja',
-      'Kuchangia nusu sasa na kuweka mpaka wazi',
-    ],
-    answer: 'Sync your honest money boundary & talk about why!',
-    swahiliAnswer: 'Linganisheni msimamo wenu kuhusu pesa na familia!',
-    culturalNote: '"Black tax" and supporting extended family without hurting your own household is one of the realest Kenyan couple conversations—match picks and unpack why.',
-    swahiliCulturalNote: 'Kusaidia ndugu bila kuvuruga bajeti ya nyumbani ni gumzo la msingi kwa wapenzi wengi—linganisheni mitazamo yenu!',
-    reviewed: false,
-    reviewerNote: 'Couples family/money boundary check.',
-  },
-  {
-    id: 'ib-c2',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'In-Law Boundaries: If one of your parents drops subtle criticism about how you run your home during a visit, what is your partner’s ideal move?',
-    englishPrompt: 'Family Boundaries: When a parent criticises how you both run your home, how does your partner want you to react?',
-    swahiliPrompt: 'Mipaka ya Wakwe: Mzazi akitoa lawama kuhusu jinsi mnavyoendesha nyumba yenu, mwenzi wako anatarajia msimamo upi?',
-    options: [
-      'Back my partner privately and address my parent 1-on-1 later',
-      'Step in warmly on the spot so my partner isn’t alone',
-      'Smile politely to keep peace, then laugh about it together later',
-      'Hold a calm joint conversation with both parents next week',
-    ],
-    swahiliOptions: [
-      'Kumlinda mwenzi faraghani na kuzungumza na mzazi wangu baadaye',
-      'Kuingilia kati kwa heshima papo hapo mwenzi asijisikie mpweke',
-      'Kutabasamu kuweka amani kisha kulimaliza pamoja baadaye',
-      'Kuwakabili wazazi pamoja kwa utulivu wiki inayofuata',
-    ],
-    answer: 'United front wins Couple Sync points!',
-    swahiliAnswer: 'Umoja wenu mbele ya familia ndio ushindi!',
-    culturalNote: 'Kenyan relationships test teamwork when elders weigh in—knowing whether your partner wants instant backup or quiet diplomacy prevents silent resentment.',
-    swahiliCulturalNote: 'Kujua kama mwenzi wako anataka utetezi wa papo hapo au diplomasia ya faragha huepusha migongano ya kifamilia.',
-    reviewed: false,
-    reviewerNote: 'Couples in-law boundaries check.',
-  },
-  {
-    id: 'ib-c3',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Friendship Loyalty Check: A long-time friend of your partner consistently makes slick "jokes" at your expense. How should it be handled?',
-    englishPrompt: 'Friendship & Loyalty: When your partner’s old friend keeps making subtle digs at you, what should happen next?',
-    swahiliPrompt: 'Urafiki na Uaminifu: Rafiki wa zamani wa mwenzi wako akiendelea kutoa vijembe dhidi yako, hatua ipi ni bora?',
-    options: [
-      'The partner whose friend it is pulls them aside privately',
-      'Check them lightly in the moment with a calm boundary',
-      'Quietly reduce group hangouts without big drama',
-      'Wait to see if it happens one more time before speaking up',
-    ],
-    swahiliOptions: [
-      'Mwenye rafiki huyo amvute pembeni na kumweka sawa faraghani',
-      'Kumjibu kwa utani mzito papo hapo aelewe mipaka',
-      'Kupunguza kukutana nao kimya kimya bila ugomvi',
-      'Kusubiri aonyeshe tena ndipo hatua ichukuliwe',
-    ],
-    answer: 'Match expectations on protecting each other!',
-    swahiliAnswer: 'Linganisheni msimamo wa kulindana mbele ya marafiki!',
-    culturalNote: 'Balancing day-one squad friendships with protecting your partner’s peace is an art—matching here shows how closely you read each other.',
-    swahiliCulturalNote: 'Kusawazisha urafiki wa muda mrefu na heshima ya mpenzi wako ni nguzo ya uhusiano imara.',
-    reviewed: false,
-    reviewerNote: 'Couples friendship loyalty prompt.',
-  },
-  {
-    id: 'ib-c4',
-    format: 'icebreaker',
-    icebreakerSubType: 'would_you_rather',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Life Goals Crossroads: Put savings into a quiet 25-guest ruracio + first plot/investment, OR host one grand Kenyan wedding everyone remembers?',
-    englishPrompt: 'Future Planning: Would you rather keep it to 25 guests + buy land/invest, OR host the huge unforgettable Kenyan celebration?',
-    swahiliPrompt: 'Ndoto za Maisha: Ungependelea sherehe ndogo ya watu 25 na kununua shamba/uwekezaji, AU harusi kubwa isiyosahaulika?',
-    options: [
-      'Quiet 25-guest celebration + land / investment',
-      'Full unforgettable Kenyan celebration with our people',
-    ],
-    swahiliOptions: [
-      'Sherehe ndogo ya watu 25 + uwekezaji wa kudumu',
-      'Sherehe kubwa ya kukata na shoka na ndugu na marafiki',
-    ],
-    answer: 'Compare life priorities and see where you meet!',
-    swahiliAnswer: 'Linganisheni vipaumbele vyenu vya maisha ya baadaye!',
-    culturalNote: 'From kamati ya harusi WhatsApp groups to plots in Juja or Kisaju, every Kenyan couple debates legacy vs. celebration.',
-    swahiliCulturalNote: 'Kuanzia vikao vya harusi hadi ununuzi wa ardhi, hili ni swali linalofichua malengo halisi ya wapenzi.',
-    reviewed: false,
-    reviewerNote: 'Couples life/wedding priorities prompt.',
-  },
-  {
-    id: 'ib-c5',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'rahisi',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Stress & Love Sync: After a brutal week where your partner goes unusually quiet, what actually reaches them fastest?',
-    englishPrompt: 'Love & Care Sync: When your partner is overwhelmed and quiet, which gesture reaches them best?',
-    swahiliPrompt: 'Upendo na Utulivu: Mwenzi wako akizidiwa na mawazo na kukaa kimya, ni hatua ipi inayomsaidia haraka zaidi?',
-    options: [
-      'Quiet company on the couch with zero pressure to explain',
-      'Quietly taking chores, errands, or dinner off their plate',
-      'Sitting down together for an honest late-night talk',
-      'Pulling them out for fresh air and a long scenic drive',
-    ],
-    swahiliOptions: [
-      'Kukaa karibu kwa utulivu bila kumshinikiza aongee',
-      'Kumsaidia kazi za nyumbani na maandalizi ya chakula kimya kimya',
-      'Kuketi pamoja usiku kwa mazungumzo ya wazi kutoka moyoni',
-      'Kumtoa nje kupunga hewa na kuendesha gari kwa utulivu',
-    ],
-    answer: 'Match what truly restores your partner!',
-    swahiliAnswer: 'Linganisheni kile kinachompa mwenzi wako ahueni ya kweli!',
-    culturalNote: 'What comforts you isn’t always what comforts your partner—getting this right is better than a thousand flowers.',
-    swahiliCulturalNote: 'Kujua namna ya kumtuliza mpenzi wako anapokuwa na msongo wa mawazo ni lugha bora ya mapenzi.',
-    reviewed: false,
-    reviewerNote: 'Couples emotional support sync.',
-  },
-  {
-    id: 'ib-c6',
-    format: 'icebreaker',
-    icebreakerSubType: 'dare_story',
-    tier: 'rahisi',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Gratitude & Roots Story: Share one moment from the past year when your partner defended you, showed up unexpectedly, or made you feel deeply chosen.',
-    englishPrompt: 'Heart-to-Heart Story: Tell your partner about a moment this year when they showed up for you and made you feel truly chosen.',
-    swahiliPrompt: 'Hadithi ya Moyo: Msimulie mwenzi wako tukio moja la mwaka huu alipokusimamia au kukufanya ujisikie umechaguliwa kweli.',
-    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
-    swahiliOptions: ['Nimeshirikisha kutoka moyoni (+150 pts)', 'Ruka (Bila Adhabu)'],
-    answer: 'Honesty and presence win the round!',
-    swahiliAnswer: 'Ukweli na shukrani hushinda raundi hii!',
-    culturalNote: 'Big milestones get the photos, but the small Tuesday sacrifices are what hold Kenyan couples together.',
-    swahiliCulturalNote: 'Matukio makubwa hupigwa picha, lakini mambo madogo ya kila siku ndiyo hujenga ndoa na urafiki imara.',
-    reviewed: false,
-    reviewerNote: 'Warm couples gratitude prompt.',
-  },
-  {
-    id: 'ib-c7',
-    format: 'icebreaker',
-    icebreakerSubType: 'would_you_rather',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Career & Roots Dilemma: If your dream opportunity opened in Kigali or Mombasa while both your families are settled in Nairobi, what wins?',
-    englishPrompt: 'Life Crossroads: Take a dream career leap in Mombasa/Kigali for 3 years OR stay rooted near family and your circle in Nairobi?',
-    swahiliPrompt: 'Njia Panda ya Maisha: Ungemshawishi mwenzi muhamie Mombasa au Kigali kwa fursa kubwa ya kikazi, AU mubaki Nairobi karibu na familia na marafiki?',
-    options: [
-      'Pack up together and build a fresh 3-year chapter',
-      'Stay rooted near our Kenyan family & day-one community',
-    ],
-    swahiliOptions: [
-      'Tufunge virago pamoja tujenge sura mpya ugenini',
-      'Tubaki imara karibu na familia na marafiki zetu',
-    ],
-    answer: 'See whether ambition or roots win tonight!',
-    swahiliAnswer: 'Oneni kama ndoto mpya au mizizi ya nyumbani itashinda!',
-    culturalNote: 'Moving towns tests both friendship circles and family duty—great couples talk about the trade-offs before the job offer arrives.',
-    swahiliCulturalNote: 'Kuhama mji hupima uimara wa uhusiano, urafiki na wajibu kwa wazazi.',
-    reviewed: false,
-    reviewerNote: 'Couples relocation/life goal dilemma.',
-  },
-  {
-    id: 'ib-c8',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples'],
-    energies: ['lit', 'savage'],
-    isSpicy: true,
-    prompt: 'Spice Dial (Opt-In): Which unfiltered romantic move from your partner still gives you butterflies every single time?',
-    englishPrompt: 'Spice Dial (Opt-In): Which romantic gesture from your partner still sparks instant chemistry every time?',
-    swahiliPrompt: 'Kipimo cha Ukaribu (Hiari): Ni kitendo gani cha mahaba kutoka kwa mwenzi wako kinachokuwasha hisia kila wakati?',
-    options: [
-      'Slow undivided attention—phones locked away all night',
-      'An unexpected spicy Sheng/Swahili voice note mid-workday',
-      'Planning an out-of-town night away without announcing details',
-      'Unrushed touch, back rub, and genuine admiration',
-    ],
-    swahiliOptions: [
-      'Umakini wa pamoja usiku mzima simu zikiwa zimezimwa',
-      'Ujumbe wa sauti wenye mahaba katikati ya siku ya kazi',
-      'Kupanga safari ya siri ya usiku mmoja nje ya mji',
-      'Mguso wa polepole, masaji na maneno ya sifa za kweli',
-    ],
-    answer: 'Bonus points when both picks match!',
-    swahiliAnswer: 'Alama za ziada mkiendana kwenye chaguo!',
-    culturalNote: 'Mutual opt-in Spice Dial card—keep the conversation flowing or tap Skip with zero penalty.',
-    swahiliCulturalNote: 'Kadi ya hiari ya wapenzi—mnaweza kuzungumza wazi au kuruka bila kupoteza alama.',
-    reviewed: false,
-    reviewerNote: 'Verify 18+ Spice Dial tone & consent.',
-  },
-  {
-    id: 'ib-c9',
-    format: 'icebreaker',
-    icebreakerSubType: 'dare_story',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Friendship Check: Name one friend who kept you honest during a hard season—and what boundary or lesson they taught you about love or life.',
-    englishPrompt: 'Friendship & Life: Shout out a friend who kept you grounded in a tough season and one real lesson they taught you.',
-    swahiliPrompt: 'Urafiki wa Kweli: Mtaje rafiki aliyekushika mkono wakati mgumu na somo moja kubwa alilokufundisha kuhusu maisha au mapenzi.',
-    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
-    swahiliOptions: ['Nimetaja na kushukuru (+150 pts)', 'Ruka (Bila Adhabu)'],
-    answer: 'Real friendships shape strong relationships!',
-    swahiliAnswer: 'Marafiki wa kweli hujenga maisha na mahusiano bora!',
-    culturalNote: 'Healthy love doesn’t erase true friendships—celebrating the people who shaped you deepens how well you know each other.',
-    swahiliCulturalNote: 'Upendo wa kweli huthamini marafiki waliokukuza kabla na wakati wa uhusiano wenu.',
-    reviewed: false,
-    reviewerNote: 'Couples friendship appreciation story.',
-  },
   {
     id: 'ib-p1',
     format: 'icebreaker',
@@ -2191,8 +1949,8 @@ export const CURATED_DECK: PromptItem[] = [
     format: 'icebreaker',
     icebreakerSubType: 'would_you_rather',
     tier: 'kati',
-    modes: ['couples', 'squad', 'big_room'],
-    occasions: ['couples', 'squad', 'family', 'icebreaker', 'pub'],
+    modes: ['squad', 'big_room'],
+    occasions: ['squad', 'family', 'icebreaker', 'pub'],
     energies: ['chill', 'lit'],
     prompt: 'Would You Rather: Double your current income in a lonely town where you know nobody OR keep your salary five minutes from your best friends and family?',
     englishPrompt: 'Life Choice: Double your income in a town where you know nobody OR keep your pay close to family and day-one friends?',
@@ -2891,13 +2649,8 @@ export function suitablePrompts(params: DeckParams): PromptItem[] {
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
-        // Group votes need a group, and questions about a partner are for couples only.
-        // Couples may still get group dares and choices, which work for two.
-        if (item.format === 'icebreaker') {
-          return params.mode === 'couples'
-            ? item.icebreakerSubType !== 'most_likely'
-            : item.modes.includes(params.mode);
-        }
+        // Questions for a group and questions for two people who are together never mix.
+        if (item.format === 'icebreaker') return item.modes.includes(params.mode);
         return true;
       })
     : everything().filter((item) => {
@@ -2972,11 +2725,33 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   const pickNew = (predicate: (it: PromptItem) => boolean): PromptItem | null =>
     pickItem((it) => isNew(it) && predicate(it)) ?? (newLeft().length > 0 ? null : pickItem(predicate));
 
+  // 0. A couples game is mostly about the couple. The kinds take turns, so no two evenings of
+  // rounds feel the same, and two spicy ones come up when both people have asked for them.
+  if (params.mode === 'couples' && (!mix || mix.has('icebreaker'))) {
+    const forTwo = (it: PromptItem) => it.format === 'icebreaker' && !it.isAiGenerated;
+    const others = scored.some((it) => it.format !== 'icebreaker');
+    const wanted = others ? coupleRounds(params.totalRounds) : params.totalRounds;
+    let spicyLeft = params.spiceEnabled ? 2 : 0;
+    for (let i = 0; i < wanted; i++) {
+      const kinds = COUPLE_ROUND_ORDER[i % COUPLE_ROUND_ORDER.length];
+      const fits = (it: PromptItem) => forTwo(it) && kinds.includes(it.icebreakerSubType!);
+      const spicy = spicyLeft > 0 ? pickItem((it) => fits(it) && isNew(it) && Boolean(it.isSpicy)) : null;
+      if (spicy) spicyLeft -= 1;
+      const picked =
+        spicy ??
+        pickItem((it) => fits(it) && isNew(it) && !it.isSpicy) ??
+        pickItem((it) => forTwo(it) && isNew(it) && !it.isSpicy) ??
+        pickItem(fits) ??
+        pickItem(forTwo);
+      if (!picked) break;
+    }
+  }
+
   // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
   // (A host's own mix has no favourites: every chosen category gets the same chance.)
   if (!mix) {
     // (Icebreakers have no answer to remember, so an old one is better than none.)
-    pickItem((it) => it.format === 'icebreaker');
+    if (!usedFormats.has('icebreaker')) pickItem((it) => it.format === 'icebreaker');
     pickNew((it) => it.format === 'name_the_jam');
   }
 
@@ -3010,7 +2785,9 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const cap = Math.ceil(params.totalRounds / mix.size) + 1;
     let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
     const sizes = tally(scored.filter(allowed));
-    let left = [...mix];
+    // The couple rounds are already in, so the rest of the game belongs to the other categories.
+    const coupleShareDone = params.mode === 'couples' && usedFormats.has('icebreaker') && mix.size > 1;
+    let left = [...mix].filter((f) => !(coupleShareDone && f === 'icebreaker'));
     while (selected.length < params.totalRounds && left.length > 0) {
       const waiting = left.filter((f) => count(f) === 0);
       const roomFor = waiting.length > 0 ? waiting : left.filter((f) => count(f) < cap);
@@ -3059,21 +2836,18 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     if (!picked) break;
   }
 
-  // 4. If totalRounds exceeds enabled formats (e.g., 7-round Couples mode),
-  // lean on Vibe Check (icebreaker) in Couples mode, then fill cleanly
+  // 4. More rounds than kinds of round: fill up, never two of the same kind in a row
   while (selected.length < params.totalRounds) {
-    let picked: PromptItem | null = null;
-    if (params.mode === 'couples' || params.occasion === 'couples') {
-      picked = pickNew((it) => it.format === 'icebreaker');
-    }
-    if (!picked) {
-      const lastFmt = selected[selected.length - 1]?.format;
-      picked = pickNew((it) => it.format !== lastFmt) ?? pickItem(() => true);
-    }
-    if (!picked) break;
+    const lastFmt = selected[selected.length - 1]?.format;
+    if (!(pickNew((it) => it.format !== lastFmt) ?? pickItem(() => true))) break;
   }
 
   return orderRounds(selected, difficulty, tierOf);
+}
+
+/** Written for two people who are together, not for a group. */
+function isForTwo(it: PromptItem | undefined): boolean {
+  return it?.format === 'icebreaker' && it.modes.length === 1 && it.modes[0] === 'couples';
 }
 
 /** Orders rounds so no two of the same kind sit back to back where that can be avoided. */
@@ -3082,14 +2856,19 @@ function orderRounds(
   difficulty: DifficultyPreference,
   tierOf: (item: PromptItem) => PromptItem['tier'] = (item) => item.tier
 ): PromptItem[] {
-  const kind = (it: PromptItem | undefined) => (it?.ownCategory ? 'own' : it?.format);
+  // Couple rounds come in several kinds, and those count as different from each other.
+  const kind = (it: PromptItem | undefined) =>
+    it?.ownCategory ? 'own' : isForTwo(it) ? `two:${it?.icebreakerSubType}` : it?.format;
   const ordered: PromptItem[] = [];
   // Mixed games climb: gentle openers first, the hardest questions near the double-points
   // finale. The random part keeps the order from feeling mechanical.
+  // Couple rounds always climb, from light questions to personal ones.
   const climb = (it: PromptItem) =>
-    difficulty === 'mixed' && it.format !== 'icebreaker'
-      ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
-      : Math.random() * 2.8;
+    isForTwo(it)
+      ? TIER_RANK[it.tier] + Math.random() * 0.8
+      : difficulty === 'mixed' && it.format !== 'icebreaker'
+        ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
+        : Math.random() * 2.8;
   const remaining = selected
     .map((item) => ({ item, at: climb(item) }))
     .sort((a, b) => a.at - b.at)
@@ -3102,6 +2881,10 @@ function orderRounds(
     const idx = diffIdx >= 0 ? diffIdx : 0;
     ordered.push(remaining.splice(idx, 1)[0]);
   }
+
+  // Couples finish, for double points, by guessing each other's answers: the round that decides.
+  const last = ordered.map((it) => isForTwo(it) && it.icebreakerSubType === 'know_me').lastIndexOf(true);
+  if (last >= 0) ordered.push(...ordered.splice(last, 1));
 
   return ordered;
 }
