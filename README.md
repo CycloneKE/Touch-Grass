@@ -79,7 +79,7 @@ The three "more" and "stories" files for riddles, slang and counties join the pa
 
 ### Guess the Reference (cartoons and adverts)
 
-Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. Questions live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
+Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. There are 60 questions, enough for five full games of 12 before one repeats. They live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
 
 ### Photographs and credits
 

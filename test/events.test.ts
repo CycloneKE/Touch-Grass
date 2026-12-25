@@ -76,11 +76,10 @@ for (const t of EVENT_TEMPLATES) {
 }
 for (const f of EVENT_CATEGORIES) {
   for (const mode of ['couples', 'squad', 'big_room'] as const) {
-    const most = f === 'guess_reference' ? 19 : MAX_ROUNDS;
-    assert.ok(deal({ formats: [f], totalRounds: MAX_ROUNDS, mode }).length >= most, `${f} alone fills ${most} rounds for ${mode}`);
+    assert.ok(deal({ formats: [f], totalRounds: MAX_ROUNDS, mode }).length >= MAX_ROUNDS, `${f} alone fills ${MAX_ROUNDS} rounds for ${mode}`);
   }
 }
-ok(true, 'any single category fills the longest game, for every group size (Guess the Reference has 19 questions)');
+ok(true, 'any single category fills the longest game, for every group size');
 
 console.log('\n# Repeats');
 for (const t of EVENT_TEMPLATES) {
@@ -97,6 +96,17 @@ for (const t of EVENT_TEMPLATES) {
     first = Math.min(first, games);
   }
   ok(first >= 15, `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
+}
+{
+  const shown: string[] = [];
+  let games = 0;
+  while (games < 60) {
+    const deck = deal({ formats: ['guess_reference'], totalRounds: 12, recentIds: shown });
+    if (deck.some((q) => shown.includes(q.id))) break;
+    shown.push(...deck.map((q) => q.id));
+    games += 1;
+  }
+  ok(games >= 5, `Guess the Reference on its own: ${games} games of 12 rounds before the first repeat`);
 }
 
 console.log('\n# Lengths');
