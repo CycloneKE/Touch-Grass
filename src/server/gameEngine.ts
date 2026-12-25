@@ -12,7 +12,7 @@ import {
   RECENT_PROMPT_MEMORY,
   suitablePrompts,
 } from '../shared/decks.ts';
-import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
+import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type PackId } from '../shared/curatedPacks.ts';
 import { normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
@@ -142,6 +142,8 @@ interface SubmissionRecord {
   optionIndex?: number;
   textAnswer?: string;
   targetPlayerId?: string;
+  /** Guess my answer only: what this player thinks their partner chose. */
+  partnerGuess?: number;
   bluffOptionId?: string;
   /** Una Uhakika? closest-guess rounds: the number the player typed. */
   numericGuess?: number;
@@ -1423,6 +1425,11 @@ export class GameEngine {
           }
         }
 
+        // Choices sent as numbers must be real choices. A guess may be missing, an answer may not.
+        const isChoice = (raw: unknown): raw is number =>
+          Number.isInteger(raw) && room.shuffledOptions[raw as number] !== undefined;
+        if (breaker === 'know_me' && !msg.skipped && !isChoice(msg.optionIndex)) return;
+
         let numericGuess: number | undefined;
         if (isClosestGuessPrompt(activePrompt) && !msg.skipped) {
           const parsed = parseGuess(msg.numericGuess);
@@ -1438,6 +1445,7 @@ export class GameEngine {
           optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
           textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
           targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
+          partnerGuess: breaker === 'know_me' && isChoice(msg.partnerGuess) ? msg.partnerGuess : undefined,
           bluffOptionId: typeof msg.bluffOptionId === 'string' ? msg.bluffOptionId : undefined,
           skipped: Boolean(msg.skipped),
           submittedAt: Date.now(),
@@ -1744,7 +1752,7 @@ export class GameEngine {
       songCatalog: this.songs,
       countyFacts: this.countyFacts,
       formats: room.formats,
-      packItems: room.packId !== 'all_star' ? getPackPrompts(room.packId) : undefined,
+      packItems: room.packId !== 'all_star' ? getPackPrompts(packForMode(room.packId, room.mode)) : undefined,
       recentIds: room.recentIds,
       tierOf: (item: PromptItem) => learnedTier(item, this.ratings.get(item.id)),
     };
@@ -1953,6 +1961,8 @@ export class GameEngine {
         ? 45000
         : icebreakerKind(prompt) === 'dare_story'
         ? DARE_TIMER_MS
+        : icebreakerKind(prompt) === 'know_me'
+        ? 45000
         : prompt?.format === 'icebreaker'
         ? 35000
         : 25000;
@@ -2105,6 +2115,7 @@ export class GameEngine {
           voterName: player.name,
           optionIndex: sub.optionIndex,
           targetId: sub.targetPlayerId,
+          guessIndex: sub.partnerGuess,
         });
       }
       const result = scoreIcebreaker({
@@ -2117,7 +2128,20 @@ export class GameEngine {
         tierPoints: TIER_POINTS[prompt.tier],
         multiplier,
         sw: room.languageMix === 'swahili',
+        forTwo: room.mode === 'couples',
       });
+      for (const guess of result.guesses ?? []) {
+        const player = room.players.get(guess.playerId);
+        if (!player) continue;
+        player.stats.partnerGuesses = (player.stats.partnerGuesses ?? 0) + 1;
+        if (guess.right) {
+          player.stats.partnerRight = (player.stats.partnerRight ?? 0) + 1;
+          player.stats.correctCount += 1;
+          player.streak += 1;
+        } else {
+          player.streak = 0;
+        }
+      }
       for (const award of result.awards) {
         const player = room.players.get(award.playerId);
         if (!player) continue;

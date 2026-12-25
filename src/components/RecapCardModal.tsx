@@ -33,8 +33,11 @@ interface RecapCardModalProps {
   languageMix?: LanguageMix;
 }
 
+/** Three fit side by side on the TV. */
+const MAX_AWARDS = 3;
+
 export interface EarnedAward {
-  key: 'riddle' | 'sheng' | 'fastest';
+  key: 'riddle' | 'sheng' | 'fastest' | 'partner';
   title: string;
   name: string;
   detail: string;
@@ -66,6 +69,19 @@ export function computeAwards(players: PlayerPublic[]) {
     .sort((a, b) => (a.stats.fastestAnswerMs ?? 99999) - (b.stats.fastestAnswerMs ?? 99999))[0];
 
   const awards: EarnedAward[] = [];
+  // Couples: how well each one knows the other comes before everything else.
+  if (players.length === 2) {
+    for (const [i, p] of players.entries()) {
+      const tries = p.stats.partnerGuesses ?? 0;
+      if (tries === 0) continue;
+      awards.push({
+        key: 'partner',
+        title: `Knows ${players[1 - i].name}`,
+        name: p.name,
+        detail: `${p.stats.partnerRight ?? 0} of ${tries} ${tries === 1 ? 'answer' : 'answers'} guessed`,
+      });
+    }
+  }
   if (riddleMaster) {
     awards.push({
       key: 'riddle',
@@ -91,7 +107,7 @@ export function computeAwards(players: PlayerPublic[]) {
     });
   }
 
-  return { champion, champions, riddleMaster, shengBoss, fastest, sorted, ranks, awards };
+  return { champion, champions, riddleMaster, shengBoss, fastest, sorted, ranks, awards: awards.slice(0, MAX_AWARDS) };
 }
 
 /** "Amina Wins!" or, for a tie on top, "Amina and Otieno tie!" */
@@ -173,8 +189,8 @@ function renderRecapCanvas({
   ctx.fillText(
     mode === 'couples'
       ? isSwahili
-        ? 'Matokeo ya Wawili'
-        : 'Couples Sync Recap'
+        ? 'Tunajuana kiasi gani'
+        : 'How well we know us'
       : isSwahili
       ? 'Muhtasari wa Meza'
       : 'Squad Night Recap',

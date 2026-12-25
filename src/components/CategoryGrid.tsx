@@ -10,12 +10,14 @@ interface CategoryGridProps {
   chosen: RoundFormat[];
   onChange: (next: RoundFormat[]) => void;
   languageMix: LanguageMix;
+  /** A couples event: the icebreakers are questions about the two of them. */
+  forTwo?: boolean;
   /** An extra tile in front of the categories. */
   lead?: ReactNode;
 }
 
 /** Every category as a picture that switches on or off. */
-export function CategoryGrid({ chosen, onChange, languageMix, lead }: CategoryGridProps) {
+export function CategoryGrid({ chosen, onChange, languageMix, forTwo = false, lead }: CategoryGridProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {lead}
@@ -44,7 +46,9 @@ export function CategoryGrid({ chosen, onChange, languageMix, lead }: CategoryGr
               />
             </span>
             <span className="flex-1 min-h-[2.4rem] px-1 flex items-center justify-center text-center text-base font-bold leading-tight">
-              {formatLabel(format, languageMix)}
+              {forTwo && format === 'icebreaker'
+                ? languageMix === 'swahili' ? 'Sisi wawili' : 'The two of us'
+                : formatLabel(format, languageMix)}
             </span>
             {on && (
               <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-ink text-paper flex items-center justify-center">

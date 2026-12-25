@@ -21,6 +21,7 @@ import {
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
+import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
@@ -43,6 +44,7 @@ import {
 } from '../shared/decks';
 import {
   canVoteForSelf,
+  coupleRoundName,
   icebreakerKind,
   icebreakerPoints,
   pickPerformer,
@@ -96,6 +98,7 @@ import {
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
   getPackPrompts,
+  packForMode,
   isValidPackId,
   type PackId,
 } from '../shared/curatedPacks';
@@ -173,7 +176,7 @@ interface SavedLiteGame {
   turnPlayerIdx: number;
   shuffledOpts: string[];
   shuffledCorrect: number;
-  turnPicks: Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean }>;
+  turnPicks: Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean; guessIndex?: number }>;
   bluffSubPhase: BluffSubPhase;
   localBluffTexts: Record<string, string>;
   localBluffChoices: BluffOptionPublic[];
@@ -227,6 +230,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   // The welcome-back banner belongs to the screen the player came back to; it goes once play moves on.
   const [resumeKey] = useState(saved ? `${saved.stage}-${saved.roundIdx}-${saved.turnPlayerIdx}` : null);
 
+  /** Guess my answer: the choice of whoever holds the phone, until they have guessed their partner's. */
+  const [ownChoice, setOwnChoice] = useState<number | null>(null);
   const [mode, setMode] = useState<PlayMode>(saved?.mode ?? initialConfig.mode);
   const [occasion] = useState<OccasionType>(saved?.occasion ?? initialConfig.occasion);
   const [energy, setEnergy] = useState<EnergyLevel>(saved?.energy ?? initialConfig.energy);
@@ -276,7 +281,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [shuffledOpts, setShuffledOpts] = useState<string[]>(saved?.shuffledOpts ?? []);
   const [shuffledCorrect, setShuffledCorrect] = useState(saved?.shuffledCorrect ?? 0);
   const [turnPicks, setTurnPicks] = useState<
-    Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean }>
+    Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean; guessIndex?: number }>
   >(saved?.turnPicks ?? {});
 
   // Fibbage-style Sheng Bluff state in Pass & Play (when players.length >= 3)
@@ -583,7 +588,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
     const offlinePackItems =
       packId !== 'all_star'
-        ? getCachedPackItems(packId) ?? getPackPrompts(packId)
+        ? (packForMode(packId, mode) === packId ? getCachedPackItems(packId) : null) ?? getPackPrompts(packForMode(packId, mode))
         : getCachedPackItems('all_star') ?? undefined;
 
     const generatedDeck = buildCuratedDeck({
@@ -623,6 +628,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         voterName: players.find((p) => p.id === id)?.name ?? '',
         optionIndex: pick.optionIndex,
         targetId: pick.targetId,
+        guessIndex: pick.guessIndex,
       });
     }
     return scoreIcebreaker({
@@ -635,6 +641,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       tierPoints: TIER_POINTS[currentPrompt.tier],
       multiplier: isDouble ? 2 : 1,
       sw: languageMix === 'swahili',
+      forTwo: mode === 'couples',
     });
   }
 
@@ -688,6 +695,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       const result = scoreLocalIcebreaker(finalPicks);
       updated.forEach((p) => {
         if (finalPicks[p.id]?.skipped) p.stats.skippedCount += 1;
+        const guess = result?.guesses?.find((g) => g.playerId === p.id);
+        if (guess) {
+          p.stats.partnerGuesses = (p.stats.partnerGuesses ?? 0) + 1;
+          if (guess.right) {
+            p.stats.partnerRight = (p.stats.partnerRight ?? 0) + 1;
+            p.stats.correctCount += 1;
+            p.streak += 1;
+          } else {
+            p.streak = 0;
+          }
+        }
         const award = result?.awards.find((a) => a.playerId === p.id);
         if (!award) return;
         p.score += award.points;
@@ -797,10 +815,12 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     optionIndex?: number;
     targetId?: string;
     bluffOptionId?: string;
+    guessIndex?: number;
     skipped?: boolean;
   }) => {
     const activePlayer = players[turnPlayerIdx];
     if (!activePlayer) return;
+    setOwnChoice(null);
     soundFx.playTap();
     const nextPicks = { ...turnPicks, [activePlayer.id]: pick };
     setTurnPicks(nextPicks);
@@ -1337,7 +1357,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="text-accent font-semibold">
-                {FORMAT_META[currentPrompt.format].label}
+                {mode === 'couples' && localKind
+                  ? coupleRoundName(localKind, languageMix === 'swahili')
+                  : FORMAT_META[currentPrompt.format].label}
                 {currentPrompt.category ? ` · ${currentPrompt.category}` : ''}
                 {currentPrompt.isAiGenerated && (
                   <span className="ml-2 text-[11px] font-normal text-muted">· {copy.aiGeneratedTag}</span>
@@ -1348,7 +1370,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   ? copy.writeFakeMeaningTag
                   : bluffSubPhase === 'vote'
                   ? `${copy.spotTruthTag} (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} ${copy.ptsUnit}${isDouble ? `, ${copy.doubleFinalTag}` : ''})`
-                  : `${currentPrompt.format === 'icebreaker' ? copy.vibeCheckTag : tierLabel(currentPrompt.tier, languageMix)} · ${
+                  : `${currentPrompt.format === 'icebreaker' ? (mode === 'couples' ? '' : `${copy.vibeCheckTag} · `) : `${tierLabel(currentPrompt.tier, languageMix)} · `}${
                       pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)
                     } ${copy.ptsUnit}${isDouble ? ` (${copy.doubleFinalTag})` : ''}`}
               </span>
@@ -1408,6 +1430,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 multiplier={isDouble ? 2 : 1}
                 languageMix={languageMix}
                 performerName={players[turnPlayerIdx].name}
+                forTwo={mode === 'couples'}
               />
             )}
           </div>
@@ -1466,9 +1489,23 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           ) : (
             <div className="space-y-2.5 mt-auto">
               {isDare && (
-                <p className="text-sm text-muted">{copy.askRoomVerdict(players[turnPlayerIdx].name)}</p>
+                <p className="text-sm text-muted">{mode === 'couples'
+                    ? copy.onTheSpotPartner(players[1 - turnPlayerIdx]?.name ?? '')
+                    : copy.askRoomVerdict(players[turnPlayerIdx].name)}</p>
               )}
-              {localKind === 'most_likely' ? (
+              {localKind === 'know_me' ? (
+                <PartnerGuessChoices
+                  options={shuffledOpts}
+                  partnerName={players[1 - turnPlayerIdx]?.name ?? ''}
+                  ownChoice={ownChoice}
+                  onOwnChoice={(idx) => {
+                    soundFx.playTap();
+                    setOwnChoice(idx);
+                  }}
+                  onGuess={(guess) => submitCurrentPlayerPick({ optionIndex: ownChoice ?? undefined, guessIndex: guess })}
+                  languageMix={languageMix}
+                />
+              ) : localKind === 'most_likely' ? (
                 <div className="grid grid-cols-2 gap-2.5">
                   {players
                     .filter((_, i) => i !== turnPlayerIdx || canVoteForSelf(players.length))
@@ -1514,7 +1551,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             <div className="space-y-2.5 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-good">
-                  {icebreakerResult ? copy.theResultLabel : copy.answerCulturalNoteLabel}
+                  {icebreakerResult ? (mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : copy.answerCulturalNoteLabel}
                   {currentPrompt.category && (
                     <span className="ml-1 text-accent">
                       · {currentPrompt.countyName ? `${currentPrompt.countyName} · ` : ''}
@@ -1533,8 +1570,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <ul className="text-sm text-muted space-y-0.5">
                       {icebreakerResult.tallies.map((t) => (
                         <li key={t.label}>
-                          {t.label}: <span className="font-mono-tabular">{t.count}</span> {copy.voteWord(t.count)} (
-                          {t.voterNames.join(', ')})
+                          {t.label}
+                          {t.detail ? (
+                            <> · {t.detail}</>
+                          ) : (
+                            <>
+                              : <span className="font-mono-tabular">{t.count}</span> {copy.voteWord(t.count)} (
+                              {t.voterNames.join(', ')})
+                            </>
+                          )}
                         </li>
                       ))}
                     </ul>
