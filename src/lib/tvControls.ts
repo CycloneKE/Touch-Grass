@@ -246,6 +246,14 @@ export function pickNearestToPoint(
   return best;
 }
 
+/**
+ * An Android device that is not a phone and has no touch screen: a TV or TV box
+ * whose browser does not say so. Tablets report touch points.
+ */
+export function isUntouchableAndroid(ua: string, maxTouchPoints: number): boolean {
+  return /Android/i.test(ua) && !/Mobile/i.test(ua) && maxTouchPoints === 0;
+}
+
 /** True when the browser says it is running on a TV. Many TV browsers do not say so. */
 export function isTvUserAgent(ua: string): boolean {
   if (/\bMobile\b/.test(ua) && /Tizen/.test(ua) && !/TV/.test(ua)) return false;

@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+import { phoneMainAction } from '../lib/phoneHelpers';
+import {
+  DIFFICULTY_LABELS,
+  normalizeLanguageMix,
+  type PhoneAction,
+  type PlayerPublic,
+  type PublicRoomState,
+} from '../shared/types';
+
+interface PhoneHostControlsProps {
+  room: PublicRoomState;
+  me: PlayerPublic;
+  sendMessage: (payload: Record<string, unknown>) => boolean;
+}
+
+const SMALL = 'min-h-[48px] px-3 rounded-xl bg-well text-sm font-semibold text-fg disabled:opacity-40';
+
+/**
+ * Runs the game from a player's phone, for TVs whose remote only slides a cursor.
+ * Shown to the phone in control. The others see it only if that phone drops out.
+ */
+export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsProps) {
+  const sw = normalizeLanguageMix(room.languageMix) === 'swahili';
+  const step = `${room.phase}:${room.roundIndex}`;
+  const [armedStep, setArmedStep] = useState<string | null>(null);
+  const [handingOver, setHandingOver] = useState(false);
+  const armed = armedStep === step;
+
+  useEffect(() => {
+    if (!armedStep) return;
+    const id = window.setTimeout(() => setArmedStep(null), 3000);
+    return () => window.clearTimeout(id);
+  }, [armedStep]);
+
+  const holder = room.players.find((p) => p.id === room.controllerId);
+
+  if (room.controllerId !== me.id) {
+    // Mirrors the server's rule: only when the phone in control has gone.
+    if (!holder || holder.connected || room.occasion === 'pub' || me.isAudience) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => sendMessage({ type: 'player:take_control', playerId: me.id })}
+        className="w-full min-h-[52px] px-4 rounded-xl bg-panel text-sm font-semibold text-accent"
+      >
+        {sw
+          ? `${holder.name} ametoka. Ongoza mchezo kwa simu hii`
+          : `${holder.name} has left. Run the game from this phone`}
+      </button>
+    );
+  }
+
+  const send = (action: PhoneAction, extra: Record<string, unknown> = {}) =>
+    sendMessage({
+      type: 'player:control',
+      playerId: me.id,
+      action,
+      phase: room.phase,
+      roundIndex: room.roundIndex,
+      ...extra,
+    });
+
+  const main = phoneMainAction(room, sw);
+  const timed = room.phase === 'QUESTION_ACTIVE' || room.phase === 'BLUFF_WRITE';
+  const others = room.players.filter((p) => p.connected && p.id !== me.id);
+
+  if (timed) {
+    // The answers are on this screen too, so ending the question takes two taps.
+    return (
+      <section aria-label={sw ? 'Ongoza mchezo' : 'Run the game'} className="pt-3 border-t border-fg/10 grid grid-cols-3 gap-2">
+        <button type="button" onClick={() => send('pause_timer')} className={SMALL}>
+          {room.isPaused ? (sw ? 'Endelea' : 'Resume') : sw ? 'Simamisha' : 'Pause'}
+        </button>
+        <button type="button" onClick={() => send('extend_timer')} className={SMALL}>
+          {sw ? 'Sekunde +10' : '+10 sec'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!armed) {
+              setArmedStep(step);
+              return;
+            }
+            setArmedStep(null);
+            send(main.action);
+          }}
+          className={armed ? `${SMALL} !bg-gold !text-ink` : SMALL}
+        >
+          {armed ? (sw ? 'Gusa tena' : 'Tap again') : main.label}
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label={sw ? 'Ongoza mchezo' : 'Run the game'}
+      className="sticky bottom-0 z-20 -mx-4 -mb-6 px-4 pt-3 pb-6 bg-bar border-t border-fg/10 space-y-3"
+    >
+      {room.phase === 'LOBBY' && (
+        <>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={sw ? 'Ugumu' : 'Difficulty'}>
+            {(['easy', 'mixed', 'hard'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={room.difficulty === d}
+                onClick={() => send('update_config', { difficulty: d })}
+                className={room.difficulty === d ? `${SMALL} !bg-fg !text-ground` : SMALL}
+              >
+                {DIFFICULTY_LABELS[d]}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Lugha' : 'Language'}>
+            {([['english', 'English'], ['swahili', 'Kiswahili']] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={normalizeLanguageMix(room.languageMix) === id}
+                onClick={() => send('update_config', { languageMix: id })}
+                className={normalizeLanguageMix(room.languageMix) === id ? `${SMALL} !bg-fg !text-ground` : SMALL}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <button
+        type="button"
+        onClick={() => send(main.action)}
+        className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform"
+      >
+        {main.label}
+      </button>
+      {room.phase === 'LOBBY' && others.length > 0 && !handingOver && (
+        <button
+          type="button"
+          onClick={() => setHandingOver(true)}
+          className="w-full min-h-[44px] text-sm font-semibold text-muted"
+        >
+          {sw ? 'Mpe mwingine aongoze' : 'Let someone else run it'}
+        </button>
+      )}
+      {room.phase === 'LOBBY' && handingOver && (
+        <div className="grid grid-cols-2 gap-2">
+          {others.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                setHandingOver(false);
+                send('set_controller', { targetPlayerId: p.id });
+              }}
+              className={`${SMALL} truncate`}
+            >
+              {p.name}
+            </button>
+          ))}
+          <button type="button" onClick={() => setHandingOver(false)} className={`${SMALL} text-muted`}>
+            {sw ? 'Ghairi' : 'Cancel'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

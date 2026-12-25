@@ -55,6 +55,7 @@ import {
 } from '../lib/tvControls';
 import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
 import { useTvTextSize } from '../lib/useTvTextSize';
+import { PhoneInControlDialog } from '../components/PhoneInControlDialog';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { getCuratedPackMeta } from '../shared/curatedPacks';
 import { useRoomSocket } from '../lib/useRoomSocket';
@@ -151,10 +152,15 @@ function FitToHeight({ children }: { children: ReactNode }) {
 }
 
 /** Small "Press Space or →" line under the main button (large screens only). */
-function KeyHint({ phase }: { phase: GamePhase }) {
+function KeyHint({ phase, phoneName }: { phase: GamePhase; phoneName?: string }) {
   const hint = primaryActionHint(phase);
   if (!hint) return null;
-  return <p className="hidden lg:block text-sm text-muted">Press {hint}</p>;
+  return (
+    <p className="hidden lg:block text-sm text-muted">
+      Press {hint}
+      {phoneName ? `, or use ${phoneName}'s phone` : ''}
+    </p>
+  );
 }
 
 /** One player: avatar, full name, and a clear done / still-working marker. */
@@ -301,6 +307,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const [ageGateOpen, setAgeGateOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
   const [reportedQuestionIds, setReportedQuestionIds] = useState<Record<string, boolean>>({});
 
   const prevPlayerCount = useRef(0);
@@ -317,6 +324,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   useEffect(() => {
     if (shownId) rememberPromptIds([shownId]);
   }, [shownId]);
+
+  // So that a game started from a phone also skips what this screen showed lately.
+  const inLobby = roomState?.phase === 'LOBBY';
+  useEffect(() => {
+    if (inLobby) sendMessage({ type: 'host:remember', hostSecret, recentIds: loadRecentPromptIds() });
+  }, [inLobby, hostSecret, sendMessage]);
 
   // Once a picture round starts, fetch the rest of its pictures in the background,
   // so the next questions show their photo at once instead of loading on screen.
@@ -343,6 +356,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     prevPlayerCount.current = roomState.players.length;
 
     if (prevPhase.current !== roomState.phase) {
+      // Also covers a game started from a phone, where nobody presses anything here.
+      if (prevPhase.current === 'LOBBY') soundFx.startPartyBeat();
       if (
         roomState.phase === 'TEGA_RITUAL' ||
         roomState.phase === 'BLUFF_WRITE' ||
@@ -435,7 +450,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const currentPhase = roomState?.phase ?? null;
   const playerCount = roomState?.players.length ?? 0;
   const roundIndex = roomState?.roundIndex ?? 0;
-  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen;
+  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen || phoneDialogOpen;
 
   // Exit takes two presses, so a slip on the remote cannot end the game.
   const [exitArmed, setExitArmed] = useState(false);
@@ -644,6 +659,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     );
   }
 
+  const phoneName = roomState.players.find((p) => p.id === roomState.controllerId && p.connected)?.name;
   const prompt = roomState.currentPrompt;
   const timerPct =
     roomState.timerEndsAt && roomState.timerDurationMs > 0
@@ -708,6 +724,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             setCategoriesOpen(false);
           }}
           onClose={() => setCategoriesOpen(false)}
+        />
+      )}
+      {phoneDialogOpen && roomState.phase === 'LOBBY' && (
+        <PhoneInControlDialog
+          players={roomState.players}
+          controllerId={roomState.controllerId}
+          onPick={(playerId) => {
+            sendMessage({ type: 'host:set_controller', hostSecret, playerId });
+            setPhoneDialogOpen(false);
+          }}
+          onClose={() => setPhoneDialogOpen(false)}
         />
       )}
       {buyPassOpen && passOptions && (
@@ -951,12 +978,32 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   <Play className="w-5 h-5 fill-current" />
                   Start game
                 </button>
-                {roomState.players.length >= 1 && <KeyHint phase={roomState.phase} />}
+                {roomState.players.length >= 1 && <KeyHint phase={roomState.phase} phoneName={phoneName} />}
               </div>
             </div>
 
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Run by phone</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold truncate">
+                    {phoneName ??
+                      (roomState.players.length === 0 && roomState.occasion !== 'pub'
+                        ? 'First player to join'
+                        : 'Nobody, this screen only')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPhoneDialogOpen(true)}
+                    disabled={roomState.players.length === 0}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg whitespace-nowrap disabled:opacity-40"
+                  >
+                    Choose phone
+                  </button>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Categories</span>
                 <div className="flex items-center justify-between gap-3">
@@ -1386,7 +1433,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             >
               Show the riddle
             </button>
-            <KeyHint phase={roomState.phase} />
+            <KeyHint phase={roomState.phase} phoneName={phoneName} />
           </div>
         </main>
       )}
@@ -1420,7 +1467,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               >
                 Go to voting
               </button>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1614,7 +1661,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   {sw ? 'Onyesha jibu' : 'Show answer'}
                 </button>
               </div>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1770,7 +1817,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   : sw ? 'Alama' : 'Scores'}
                 <SkipForward className="w-5 h-5" />
               </button>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1881,7 +1928,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     ? sw ? 'Raundi ya mwisho' : 'Last round'
                     : sw ? `Raundi ${nextRound}` : `Round ${nextRound}`}
                 </button>
-                <KeyHint phase={roomState.phase} />
+                <KeyHint phase={roomState.phase} phoneName={phoneName} />
               </div>
             </div>
           </main>

@@ -8,6 +8,7 @@ export interface UiCopy {
   secondsSuffix: string;
   youInTitle: string;
   waitingForHost: string;
+  youRunTheGame: string;
   playersInRoom: (count: number) => string;
   audienceBanner: string;
   spiceToggleTitle: string;
@@ -105,6 +106,7 @@ const ENGLISH_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'You are in!',
   waitingForHost: 'Waiting for the host to start. Eyes on the shared screen.',
+  youRunTheGame: 'You run this game. Start it here when everyone is in.',
   playersInRoom: (count) => `${count} player${count === 1 ? '' : 's'} in the room`,
   audienceBanner: 'The room is full, so you are in the audience. You can still answer along.',
   spiceToggleTitle: 'Spicy questions (18+)',
@@ -201,6 +203,7 @@ const SWAHILI_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'Umeingia!',
   waitingForHost: 'Subiri mwenyeji aanzishe mchezo. Tazama skrini kubwa.',
+  youRunTheGame: 'Wewe ndiye unaongoza mchezo huu. Uanzishe hapa wote wakishaingia.',
   playersInRoom: (count) => `Wachezaji ${count} chumbani`,
   audienceBanner: 'Hali ya Hadhira iko wazi: piga kura na ujibu pamoja na umati!',
   spiceToggleTitle: 'Maswali ya watu wazima (18+)',

@@ -95,6 +95,15 @@ There the highlight snaps to the button nearest the pointer, and OK presses the
 highlighted button. If a TV is not recognised, open the site once with `?tv=1`
 at the end of the address (`?tv=0` turns it off).
 
+### Running the game from a phone
+
+Some TV browsers send nothing at all while their cursor moves, so the remote stays
+slow there. Once the room is open, the remote is not needed: the first player to
+join gets the buttons to start, pause, show answers and go on. Under **Run by
+phone** on the TV the host can choose another player, or nobody. At a pub quiz
+nobody gets the buttons until the host chooses, because strangers may join first.
+If that phone drops out, the other players are offered the controls.
+
 ## Run locally
 
 ```bash
