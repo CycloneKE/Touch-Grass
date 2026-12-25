@@ -137,7 +137,7 @@ the build steps (useful because Nixpacks is no longer actively developed).
 | `ADMIN_PASSWORD` | Yes | Enables the `/admin` moderation console. Use a strong value. |
 | `GEMINI_API_KEY` | No | Powers the optional AI custom round feature. |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | No | Persists community riddles and reports. Without it they are lost on restart. |
-| `APP_URL` | No | Public URL of the deployment. |
+| `APP_URL` | No | Public address of the site, for example `https://play.example.com`. A value that is not a web address is ignored. |
 
 Set secrets in the host's dashboard, never in the repository. See `.env.example`.
 

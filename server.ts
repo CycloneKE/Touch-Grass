@@ -44,6 +44,7 @@ import {
   createOAuthState,
   deleteSocialSession,
   fetchSocialUserProfile,
+  configuredAppUrl,
   getExpectedOrigin,
   getProviderCredentials,
   getRedirectUri,
@@ -1094,6 +1095,9 @@ async function bootstrap() {
 
   // Vite middleware in dev, static dist in production
   const isProd = process.env.NODE_ENV === 'production';
+  if (process.env['APP_URL'] && !configuredAppUrl()) {
+    console.warn('[config] APP_URL is not a web address, so it is ignored. Example: https://play.example.com');
+  }
   if (!isProd) {
     process.env.DISABLE_HMR = 'true';
     const { createServer: createViteServer } = await import('vite');
@@ -1126,7 +1130,7 @@ async function bootstrap() {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
       const host = req.get('host') ?? '';
       const origin =
-        !process.env['APP_URL'] && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+        !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
           ? `${req.protocol}://${host}`
           : getExpectedOrigin();
       res
