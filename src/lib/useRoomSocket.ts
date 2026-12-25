@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicRoomState } from '../shared/types';
+import { SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
+import { clearSeat, loadSeat, saveSeat } from './roomSeat';
+
+/** Away longer than this, a phone may hold a connection that only looks open. */
+const STALE_AFTER_HIDDEN_MS = 5_000;
 
 interface UseRoomSocketOptions {
   roomCode: string;
@@ -15,15 +20,20 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
   const stepRef = useRef('');
   const [playerId, setPlayerId] = useState<string | null>(() => {
-    if (typeof window === 'undefined' || !roomCode) return null;
-    return window.sessionStorage.getItem(`tg_player_${roomCode.toUpperCase()}`);
+    if (role !== 'player' || !roomCode) return null;
+    return loadSeat(roomCode)?.playerId ?? null;
   });
   const [reconnectToken, setReconnectToken] = useState<string | null>(() => {
-    if (typeof window === 'undefined' || !roomCode) return null;
-    return window.sessionStorage.getItem(`tg_player_token_${roomCode.toUpperCase()}`);
+    if (role !== 'player' || !roomCode) return null;
+    return loadSeat(roomCode)?.token ?? null;
   });
-  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'reconnecting' | 'moved'>('connecting');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** Somebody in the room already has the name this player asked for. */
+  const [nameMatch, setNameMatch] = useState<NameMatch | null>(null);
+  /** Set when the player has said the dropped player of that name is them. */
+  const claimSeatRef = useRef(false);
+  const reopenRef = useRef<() => void>(() => {});
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectAttemptRef = useRef(0);
@@ -44,16 +54,17 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
 
   const sendPlayerJoin = useCallback(
     (ws: WebSocket, upperCode: string) => {
-      const savedPlayerId = window.sessionStorage.getItem(`tg_player_${upperCode}`);
-      const savedToken = window.sessionStorage.getItem(`tg_player_token_${upperCode}`);
-      const hasSession = Boolean(savedPlayerId && savedToken);
-      if (!hasSession && !playerNameRef.current) return;
+      const seat = loadSeat(upperCode);
+      if (!seat && !playerNameRef.current) return;
+      setErrorMsg(null);
+      setNameMatch(null);
       ws.send(
         JSON.stringify({
           type: 'player:join',
           roomCode: upperCode,
-          playerId: hasSession ? savedPlayerId : undefined,
-          reconnectToken: hasSession ? savedToken : undefined,
+          playerId: seat?.playerId,
+          reconnectToken: seat?.token,
+          claimSeat: claimSeatRef.current || undefined,
           name: playerNameRef.current ?? 'Guest',
           avatarId: avatarIdRef.current,
         })
@@ -123,18 +134,21 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
             setRoomState(next);
           } else if (msg.type === 'player:assigned' && typeof msg.playerId === 'string') {
             setPlayerId(msg.playerId);
-            window.sessionStorage.setItem(`tg_player_${upperCode}`, msg.playerId);
+            claimSeatRef.current = false;
             if (typeof msg.reconnectToken === 'string' && msg.reconnectToken) {
               setReconnectToken(msg.reconnectToken);
               reconnectTokenRef.current = msg.reconnectToken;
-              window.sessionStorage.setItem(`tg_player_token_${upperCode}`, msg.reconnectToken);
+              saveSeat(upperCode, { playerId: msg.playerId, token: msg.reconnectToken });
             }
           } else if (msg.type === 'error') {
             const text = typeof msg.message === 'string' ? msg.message : 'Connection error';
             setErrorMsg(text);
+            if (msg.nameMatch) {
+              claimSeatRef.current = false;
+              setNameMatch(msg.nameMatch as NameMatch);
+            }
             if (text.toLowerCase().includes('reconnect token')) {
-              window.sessionStorage.removeItem(`tg_player_${upperCode}`);
-              window.sessionStorage.removeItem(`tg_player_token_${upperCode}`);
+              clearSeat(upperCode);
               setPlayerId(null);
               setReconnectToken(null);
               reconnectTokenRef.current = null;
@@ -145,8 +159,13 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         if (unmountedRef.current) return;
+        if (event.code === SEAT_MOVED_CLOSE_CODE) {
+          // Taking the seat straight back would make the two pages fight over it.
+          setConnectionStatus('moved');
+          return;
+        }
         setConnectionStatus('reconnecting');
         const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptRef.current), 6000);
         reconnectAttemptRef.current += 1;
@@ -160,10 +179,39 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       };
     };
 
+    const reopen = () => {
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      const old = wsRef.current;
+      if (old) {
+        old.onopen = old.onmessage = old.onerror = old.onclose = null;
+        old.close();
+      }
+      reconnectAttemptRef.current = 0;
+      setConnectionStatus('reconnecting');
+      connect();
+    };
+    reopenRef.current = reopen;
+
+    // A phone coming back from a lock screen or another app: rejoin now, rather than
+    // wait for a timer or for the phone to notice that its old connection is dead.
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      const wasAway = hiddenAt > 0 && Date.now() - hiddenAt > STALE_AFTER_HIDDEN_MS;
+      hiddenAt = 0;
+      const state = wsRef.current?.readyState;
+      if (state === WebSocket.CLOSED || state === WebSocket.CLOSING || wasAway) reopen();
+    };
+    if (role === 'player') document.addEventListener('visibilitychange', onVisibility);
+
     connect();
 
     return () => {
       unmountedRef.current = true;
+      document.removeEventListener('visibilitychange', onVisibility);
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       const ws = wsRef.current;
       if (ws) {
@@ -193,7 +241,26 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     playerId,
     connectionStatus,
     errorMsg,
-    clearError: () => setErrorMsg(null),
+    nameMatch,
+    clearError: () => {
+      setErrorMsg(null);
+      setNameMatch(null);
+    },
+    /** The next join takes over the dropped player of the same name. */
+    claimSeatOnJoin: () => {
+      claimSeatRef.current = true;
+    },
+    /** Use the game on this page again after it was opened on another one. */
+    resumeHere: () => reopenRef.current(),
+    /** Forget who this phone was, so that somebody else can join on it. */
+    leaveSeat: () => {
+      clearSeat(roomCode);
+      setPlayerId(null);
+      setReconnectToken(null);
+      reconnectTokenRef.current = null;
+      autoJoinRef.current = false;
+      reopenRef.current();
+    },
     sendMessage,
   };
 }

@@ -8,6 +8,10 @@ export interface UiCopy {
   secondsSuffix: string;
   youInTitle: string;
   waitingForHost: string;
+  notYou: (name: string) => string;
+  movedTitle: string;
+  movedDesc: string;
+  movedPlayHere: string;
   playersInRoom: (count: number) => string;
   audienceBanner: string;
   spiceToggleTitle: string;
@@ -105,6 +109,10 @@ const ENGLISH_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'You are in!',
   waitingForHost: 'Waiting for the host to start. Eyes on the shared screen.',
+  notYou: (name) => `Not ${name}? Join as someone else`,
+  movedTitle: 'You are playing on another page',
+  movedDesc: 'This game was opened again somewhere else, and your points went with you.',
+  movedPlayHere: 'Play here instead',
   playersInRoom: (count) => `${count} player${count === 1 ? '' : 's'} in the room`,
   audienceBanner: 'The room is full, so you are in the audience. You can still answer along.',
   spiceToggleTitle: 'Spicy questions (18+)',
@@ -201,6 +209,10 @@ const SWAHILI_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'Umeingia!',
   waitingForHost: 'Subiri mwenyeji aanzishe mchezo. Tazama skrini kubwa.',
+  notYou: (name) => `Wewe si ${name}? Ingia kama mtu mwingine`,
+  movedTitle: 'Unacheza kwenye ukurasa mwingine',
+  movedDesc: 'Mchezo huu umefunguliwa tena mahali pengine, na alama zako zimeenda nawe.',
+  movedPlayHere: 'Cheza hapa',
   playersInRoom: (count) => `Wachezaji ${count} chumbani`,
   audienceBanner: 'Hali ya Hadhira iko wazi: piga kura na ujibu pamoja na umati!',
   spiceToggleTitle: 'Maswali ya watu wazima (18+)',
