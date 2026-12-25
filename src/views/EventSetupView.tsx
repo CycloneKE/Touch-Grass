@@ -11,9 +11,9 @@ import {
   describeMix,
   EMPTY_EVENT,
   EVENT_NAME_MAX,
-  EVENT_ROUND_CHOICES,
   EVENT_TEMPLATES,
   normalizeEventName,
+  roundChoices,
   uniqueEventName,
   type EventSetup,
 } from '../shared/events';
@@ -55,6 +55,8 @@ export function EventSetupView({
   const [draft, setDraft] = useState<EventSetup | null>(null);
   /** Set once the draft is a saved event, so saving again updates it. */
   const [savedId, setSavedId] = useState<string | null>(null);
+  /** Kept from when the event was opened, so its own length stays on offer after a change. */
+  const [lengths, setLengths] = useState<number[]>([]);
   const [notice, setNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -73,6 +75,7 @@ export function EventSetupView({
   const openDraft = (event: EventSetup, id: string | null) => {
     const { name, formats, totalRounds, difficulty, mode, occasion, energy, own = null } = event;
     setDraft({ name, formats, totalRounds, difficulty, mode, occasion, energy, own });
+    setLengths(roundChoices(totalRounds));
     setLinkId(null);
     setWriting(false);
     setSavedId(id);
@@ -275,8 +278,8 @@ export function EventSetupView({
       <section aria-label="Event settings" className="bg-panel rounded-xl p-5 flex flex-col gap-5">
         <fieldset className="space-y-2">
           <legend className="text-lg font-bold mb-2">Rounds</legend>
-          <div className="grid grid-cols-4 gap-2">
-            {EVENT_ROUND_CHOICES.map((n) => (
+          <div className="grid grid-flow-col auto-cols-fr gap-2">
+            {lengths.map((n) => (
               <button
                 key={n}
                 type="button"

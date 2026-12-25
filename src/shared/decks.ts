@@ -2824,7 +2824,7 @@ const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngum
 
 /** How many dealt questions a screen remembers: more than there are, so all get a turn. */
 export const RECENT_PROMPT_MEMORY = 1500;
-/** The latest of those are held back for as long as anything else is left. */
+/** Once everything has been shown, the latest of those are still held back the longest. */
 export const HELD_BACK = 300;
 
 export interface DeckParams {
@@ -2922,7 +2922,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
 
   // Later positions were dealt more recently.
   const shown = Array.from(params.recentIds ?? []);
-  const older = new Set(shown.slice(0, -HELD_BACK));
+  const seenBefore = new Set(shown);
   const recent = new Map(shown.slice(-HELD_BACK).map((id, i) => [id, i]));
   const difficulty = params.difficulty ?? 'mixed';
   const tierOf = params.tierOf ?? ((item: PromptItem) => item.tier);
@@ -2944,8 +2944,8 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
       // Seen lately: behind every fresh question, the longest ago first.
       const seen = recent.get(item.id);
       if (seen !== undefined) order -= 1000 + seen;
-      // Seen long ago: a question never shown here usually goes first.
-      else if (older.has(item.id)) order -= 3;
+      // Seen long ago: still behind every question never shown here.
+      else if (seenBefore.has(item.id)) order -= 500;
       // Against the host's difficulty: only when there is truly nothing else.
       if (!allowed(item)) order -= 100_000;
       return { item, order };
@@ -2966,17 +2966,24 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     return found;
   };
 
+  const isNew = (it: PromptItem) => !seenBefore.has(it.id) && allowed(it);
+  const newLeft = () => scored.filter((it) => !usedIds.has(it.id) && isNew(it));
+  /** For favourites: a question never shown here, or none at all while other new ones are left. */
+  const pickNew = (predicate: (it: PromptItem) => boolean): PromptItem | null =>
+    pickItem((it) => isNew(it) && predicate(it)) ?? (newLeft().length > 0 ? null : pickItem(predicate));
+
   // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
   // (A host's own mix has no favourites: every chosen category gets the same chance.)
   if (!mix) {
+    // (Icebreakers have no answer to remember, so an old one is better than none.)
     pickItem((it) => it.format === 'icebreaker');
-    pickItem((it) => it.format === 'name_the_jam');
+    pickNew((it) => it.format === 'name_the_jam');
   }
 
   // Pub nights and big rooms always get a throwback question and a photo to shout at.
   if (!mix && (params.occasion === 'pub' || params.mode === 'big_room')) {
-    pickItem((it) => it.format === 'pub_nostalgia');
-    pickItem((it) => it.format === 'guess_reference');
+    pickNew((it) => it.format === 'pub_nostalgia');
+    pickNew((it) => it.format === 'guess_reference');
   }
 
   // 2. Include any custom AI prompts without repeating formats prematurely
@@ -2989,22 +2996,38 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     }
   }
 
-  // A host's own mix: share the rounds out evenly between the chosen categories, in random
-  // order, so one with 200 questions does not crowd out one with 20.
+  // A host's own mix: every chosen category gets a round first, in random order. The rest go
+  // where the most questions are still new to this screen, so a small category is not used up
+  // while a large one has hundreds waiting. The cap stops the largest from taking over.
   if (mix) {
-    const played = new Map<PromptItem['format'], number>();
-    for (const it of selected) played.set(it.format, (played.get(it.format) ?? 0) + 1);
+    const tally = (items: PromptItem[]) => {
+      const n = new Map<PromptItem['format'], number>();
+      for (const it of items) n.set(it.format, (n.get(it.format) ?? 0) + 1);
+      return n;
+    };
+    const played = tally(selected);
+    const count = (f: PromptItem['format']) => played.get(f) ?? 0;
+    const cap = Math.ceil(params.totalRounds / mix.size) + 1;
     let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
+    const sizes = tally(scored.filter(allowed));
     let left = [...mix];
     while (selected.length < params.totalRounds && left.length > 0) {
-      const fewest = Math.min(...left.map((f) => played.get(f) ?? 0));
-      const next = left.filter((f) => (played.get(f) ?? 0) === fewest);
-      const format = next[Math.floor(Math.random() * next.length)];
+      const waiting = left.filter((f) => count(f) === 0);
+      const roomFor = waiting.length > 0 ? waiting : left.filter((f) => count(f) < cap);
+      const open = roomFor.length > 0 ? roomFor : left;
+      // New questions first. Once they run out, larger categories still go further.
+      const fresh = tally(newLeft());
+      const withNew = open.filter((f) => fresh.has(f));
+      const next = withNew.length > 0 ? withNew : open;
+      const supply = withNew.length > 0 ? fresh : sizes;
+      const share = (f: PromptItem['format']) =>
+        waiting.length > 0 ? Math.random() : ((supply.get(f) ?? 1) / (count(f) + 1)) * (0.7 + Math.random() * 0.6);
+      const format = next.map((f) => ({ f, at: share(f) })).sort((x, y) => y.at - x.at)[0].f;
       const easy = easyLeft > 0 && format !== 'icebreaker'
-        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && !recent.has(it.id))
+        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && isNew(it))
         : null;
       if (easy) easyLeft -= 1;
-      if (easy ?? pickItem((it) => it.format === format)) played.set(format, fewest + 1);
+      if (easy ?? pickItem((it) => it.format === format)) played.set(format, count(format) + 1);
       else left = left.filter((f) => f !== format);
     }
   }
@@ -3013,7 +3036,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   if (difficulty === 'mixed') {
     const already = selected.filter((it) => it.format !== 'icebreaker' && tierOf(it) === 'rahisi').length;
     for (let left = Math.max(1, Math.round(params.totalRounds / 7)) - already; left > 0 && selected.length < params.totalRounds; left--) {
-      if (!pickItem((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
+      if (!pickNew((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
     }
   }
 
@@ -3023,7 +3046,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     for (const moods of [['moving', 'proud'], ['funny']]) {
       if (selected.length >= params.totalRounds) break;
       if (selected.some((it) => it.mood !== undefined && moods.includes(it.mood))) continue;
-      pickItem((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
+      pickNew((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
     }
   }
 
@@ -3032,7 +3055,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   while (selected.length < params.totalRounds) {
     const unusedFormats = availableFormats.filter((fmt) => !usedFormats.has(fmt));
     if (unusedFormats.length === 0) break;
-    const picked = pickItem((it) => !usedFormats.has(it.format));
+    const picked = pickNew((it) => !usedFormats.has(it.format));
     if (!picked) break;
   }
 
@@ -3041,11 +3064,11 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   while (selected.length < params.totalRounds) {
     let picked: PromptItem | null = null;
     if (params.mode === 'couples' || params.occasion === 'couples') {
-      picked = pickItem((it) => it.format === 'icebreaker');
+      picked = pickNew((it) => it.format === 'icebreaker');
     }
     if (!picked) {
       const lastFmt = selected[selected.length - 1]?.format;
-      picked = pickItem((it) => it.format !== lastFmt) ?? pickItem(() => true);
+      picked = pickNew((it) => it.format !== lastFmt) ?? pickItem(() => true);
     }
     if (!picked) break;
   }

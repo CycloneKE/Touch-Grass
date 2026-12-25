@@ -7,6 +7,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { PackPickerGrid } from '../components/PackPickerGrid';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
+import { DEFAULT_ROUNDS } from '../shared/events';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import {
@@ -191,7 +192,7 @@ export function LandingHub({
         packId: selectedPackId,
         musicTheme,
         musicEra,
-        totalRounds: 7,
+        totalRounds: DEFAULT_ROUNDS,
       });
       onHostCreated(data.code, data.hostSecret);
     } catch (err) {
