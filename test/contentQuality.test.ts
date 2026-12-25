@@ -608,7 +608,8 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
 // ---------------------------------------------------------------------------
 section('Guess the Reference: a clue and a photo hint');
 {
-  ok(REFERENCE_DECK.length >= 18, `at least 18 questions (got ${REFERENCE_DECK.length})`);
+  ok(REFERENCE_DECK.length >= 60, `at least 60 questions, five games of 12 with no repeat (got ${REFERENCE_DECK.length})`);
+  ok(new Set(REFERENCE_DECK.map((p) => p.answer)).size === REFERENCE_DECK.length, 'no two questions share an answer');
   ok(
     new Set(REFERENCE_DECK.map((p) => p.pictureId)).size === Object.keys(REFERENCE_PHOTOS).length,
     'every photo belongs to exactly one question'
