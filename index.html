@@ -24,12 +24,261 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fetched as a "print" sheet, then switched on: otherwise nothing shows until Google answers. -->
     <link
+      id="font-sheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <style>
+      /*
+       * THE LOADING SCREEN
+       *
+       * It lives in this file, not in the app, so it shows as soon as the page opens and stays up
+       * while the app downloads. src/lib/bootScreen.ts takes it away. Colours are written out
+       * because the app's own styles may not have arrived, and older TV browsers lack color-mix.
+       */
+      #boot {
+        /* One bottle top. Every other size follows from it, so the roll always matches the distance. */
+        --top: clamp(3rem, 8vmin, 6rem);
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        text-align: center;
+        color: #fff;
+        font-family: Archivo, system-ui, sans-serif;
+        background:
+          radial-gradient(70vmax 55vmax at 100% 0%, rgb(28 110 164 / 0.62), rgb(28 110 164 / 0) 72%),
+          radial-gradient(75vmax 55vmax at 0% 100%, rgb(240 102 63 / 0.58), rgb(240 102 63 / 0) 70%),
+          #0b1a2e;
+        transition: opacity 200ms ease 160ms;
+      }
+      #boot.boot-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-name {
+        color: #ffce5c;
+        font-size: clamp(2.6rem, 10vmin, 7rem);
+        font-weight: 800;
+        font-stretch: 116%;
+        letter-spacing: -0.025em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .boot-lane {
+        position: relative;
+        width: calc(var(--top) * 6);
+        margin-top: calc(var(--top) * 0.7);
+        padding-top: var(--top);
+      }
+      .boot-top,
+      .boot-trail {
+        animation: boot-travel 16s cubic-bezier(0.08, 0.62, 0.3, 1) both;
+      }
+      .boot-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: var(--top);
+        height: var(--top);
+      }
+      .boot-top svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .boot-spin {
+        transform-origin: 50px 50px;
+        animation: boot-spin 16s cubic-bezier(0.08, 0.62, 0.3, 1) both;
+      }
+      .boot-track {
+        height: max(0.3rem, calc(var(--top) * 0.1));
+        border-radius: 1rem;
+        overflow: hidden;
+        background: rgb(255 255 255 / 0.2);
+      }
+      .boot-trail {
+        width: calc(var(--top) * 5.5);
+        height: 100%;
+        margin-left: calc(var(--top) * -5);
+        border-radius: inherit;
+        background: #ffc53d;
+      }
+      /* The last stretch is left for the moment the game is really ready. */
+      @keyframes boot-travel {
+        to {
+          transform: translateX(calc(var(--top) * 4.4));
+        }
+      }
+      /* 4.4 widths along, divided by the distance around the top (pi widths). */
+      @keyframes boot-spin {
+        to {
+          transform: rotate(504deg);
+        }
+      }
+      .boot-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35em 0.5em;
+        margin: calc(var(--top) * 0.55) 0 0;
+        font-size: clamp(1.15rem, 3.4vmin, 2.4rem);
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .boot-code {
+        padding: 0.1em 0.3em 0.08em 0.42em;
+        border: 0.07em solid #1a1420;
+        border-radius: 0.16em;
+        box-shadow: 0 0 0 0.09em #ffc53d;
+        background: #ffc53d;
+        color: #1a1420;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      /* Room is kept for this from the start, so nothing jumps when it appears. */
+      .boot-help {
+        min-height: 7.5em;
+        max-width: 26em;
+        margin-top: 0.6em;
+        font-size: clamp(1rem, 2.5vmin, 1.75rem);
+        line-height: 1.45;
+        color: rgb(255 255 255 / 0.9);
+      }
+      .boot-help p {
+        margin: 0;
+      }
+      .boot-help button {
+        margin-top: 0.9em;
+        padding: 0.7em 1.5em;
+        border: 0;
+        border-radius: 0.8em;
+        background: #ffc53d;
+        color: #1a1420;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .boot-help button:focus-visible {
+        outline: 0.2em solid #fff;
+        outline-offset: 0.2em;
+      }
+      #boot [hidden] {
+        display: none;
+      }
+      #boot.boot-failed .boot-lane {
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-top,
+        .boot-trail,
+        .boot-spin {
+          animation: none !important;
+        }
+      }
+    </style>
   </head>
   <body class="text-fg antialiased">
+    <div id="boot" data-tv-scope>
+      <div class="boot-name">%BRAND_NAME%</div>
+      <div class="boot-lane" aria-hidden="true">
+        <div class="boot-top">
+          <svg viewBox="0 0 100 100">
+            <g class="boot-spin">
+              <path id="boot-crimp" fill="#0a573e" />
+              <circle cx="50" cy="50" r="42" fill="#12835d" />
+              <polygon points="50.0,23.0 56.8,40.7 75.7,41.7 60.9,53.6 65.9,71.8 50.0,61.5 34.1,71.8 39.1,53.6 24.3,41.7 43.2,40.7" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" />
+            </g>
+            <path d="M15.5 40A36 36 0 0 1 40 15.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="boot-track"><div class="boot-trail"></div></div>
+      </div>
+      <p class="boot-line" role="status">
+        <span id="boot-text">Getting the game ready</span>
+        <span id="boot-code" class="boot-code" hidden></span>
+      </p>
+      <div class="boot-help" role="status">
+        <p id="boot-help"></p>
+        <button id="boot-retry" type="button" hidden onclick="location.reload()">Try again</button>
+      </div>
+    </div>
+    <script>
+      // Runs before the app arrives, so it is written for old TV browsers and uses nothing from src/.
+      (function () {
+        var get = function (id) { return document.getElementById(id); };
+        var boot = get('boot');
+
+        // The crimped edge, the same shape as src/components/kit/BottleTop.tsx.
+        var points = [];
+        for (var i = 0; i < 168; i++) {
+          var angle = (i / 168) * Math.PI * 2;
+          var radius = 47.2 + 2.6 * Math.cos(angle * 21);
+          points.push((50 + radius * Math.sin(angle)).toFixed(1) + ',' + (50 - radius * Math.cos(angle)).toFixed(1));
+        }
+        get('boot-crimp').setAttribute('d', 'M' + points.join('L') + 'Z');
+
+        // Say what is being opened, so somebody who scanned a code knows it worked.
+        var path = location.pathname;
+        var room = /^\/(play|join|host)\/([a-z0-9]{4})\/?$/i.exec(path);
+        var invite = /[?&]join=([a-z0-9]{4})(?:&|$)/i.exec(location.search);
+        var code = room ? room[2] : invite && invite[1];
+        var lines = [
+          [/^\/daily/, "Getting today's questions"],
+          [/^\/duel/, 'Setting up your duel'],
+          [/^\/brackets/, 'Setting up the pub cup'],
+          [/^\/moderate\//, 'Connecting to the pub cup'],
+          [/^\/write\//, 'Opening your question sheet']
+        ];
+        if (code) {
+          get('boot-text').textContent = room && room[1].toLowerCase() === 'host' ? 'Opening room' : 'Joining room';
+          get('boot-code').textContent = code.toUpperCase();
+          get('boot-code').hidden = false;
+        } else {
+          for (var n = 0; n < lines.length; n++) {
+            if (lines[n][0].test(path)) get('boot-text').textContent = lines[n][1];
+          }
+        }
+
+        var waiting = function () { return get('boot') && !boot.classList.contains('boot-done'); };
+        var offerRetry = function () {
+          get('boot-retry').hidden = false;
+          // A TV remote's OK button presses whatever is focused.
+          get('boot-retry').focus();
+        };
+        setTimeout(function () {
+          if (waiting() && !boot.classList.contains('boot-failed')) {
+            get('boot-help').textContent = 'Your internet is slow right now. Still loading, no need to refresh.';
+          }
+        }, 8000);
+        setTimeout(function () {
+          if (waiting() && !boot.classList.contains('boot-failed')) {
+            get('boot-help').textContent = 'This is taking longer than it should. You can keep waiting, or check your internet and try again.';
+            offerRetry();
+          }
+        }, 30000);
+
+        // The app's own file could not be fetched. Errors on files do not bubble, hence "true".
+        window.addEventListener('error', function (event) {
+          var file = event.target;
+          if (!file || file.tagName !== 'SCRIPT' || file.type !== 'module' || !waiting()) return;
+          boot.classList.add('boot-failed');
+          get('boot-text').textContent = 'The game did not load';
+          get('boot-code').hidden = true;
+          get('boot-help').textContent = 'Check your internet, then try again.';
+          offerRetry();
+        }, true);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

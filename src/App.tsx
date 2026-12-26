@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MoodBackdrop } from './components/kit/MoodBackdrop';
-import { LoadingScreen } from './components/LoadingScreen';
+import { finishBootScreen, fontsLoaded } from './lib/bootScreen';
 import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
 import { AdminView } from './views/AdminView';
@@ -155,24 +155,25 @@ function resolveInitialRoute(): RouteState {
   return { view: 'landing', initialJoinCode: joinParam };
 }
 
-function AppBootLoader() {
+/** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
+const BOOT_WAIT_MS = 2500;
+
+/** Takes the loading screen (in index.html) away once the first page can be shown properly. */
+function BootScreenCloser() {
   const { authReady } = useAuth();
-  const [fontsReady, setFontsReady] = useState(
-    () => typeof document === 'undefined' || !('fonts' in document)
-  );
+  const [fontsReady, setFontsReady] = useState(false);
 
   useEffect(() => {
-    if (fontsReady || !('fonts' in document)) return;
-    let active = true;
-    document.fonts.ready.then(() => {
-      if (active) setFontsReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [fontsReady]);
+    void fontsLoaded().then(() => setFontsReady(true));
+    const id = window.setTimeout(finishBootScreen, BOOT_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, []);
 
-  return <LoadingScreen ready={authReady && fontsReady} />;
+  useEffect(() => {
+    if (authReady && fontsReady) finishBootScreen();
+  }, [authReady, fontsReady]);
+
+  return null;
 }
 
 export default function App() {
@@ -354,7 +355,7 @@ export default function App() {
       {renderRoute()}
       <AuthModal />
       <OfflineIndicator />
-      <AppBootLoader />
+      <BootScreenCloser />
     </AuthProvider>
   );
 }
