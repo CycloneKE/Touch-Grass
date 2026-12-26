@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* The final screen: side by side on a TV, and the list alone where a TV browser reports a small screen. */
+@custom-variant tv-tall (@media (min-width: 900px) and (min-height: 621px));
+@custom-variant tv-short (@media (min-width: 900px) and (max-height: 620px));
+
 /*
  * THE LOOK, IN ONE PLACE
  *

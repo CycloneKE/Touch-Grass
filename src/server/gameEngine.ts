@@ -1167,7 +1167,7 @@ export class GameEngine {
         const avatarId =
           typeof msg.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === msg.avatarId)
             ? msg.avatarId
-            : AVATAR_OPTIONS[room.players.size % AVATAR_OPTIONS.length].id;
+            : this.leastUsedEmblem(room);
 
         // Verified reconnect using private reconnectToken only
         if (requestedId && room.players.has(requestedId)) {
@@ -1914,6 +1914,12 @@ export class GameEngine {
     else this.ratings.markRight(id);
     void this.ratings.sync();
     return true;
+  }
+
+  /** For a player who chose no animal: the first one the fewest people in the room have. */
+  private leastUsedEmblem(room: InternalRoom): string {
+    const used = (id: string) => Array.from(room.players.values()).filter((p) => p.avatarId === id).length;
+    return AVATAR_OPTIONS.reduce((best, a) => (used(a.id) < used(best.id) ? a : best)).id;
   }
 
   private plannedRounds(room: InternalRoom): number {
