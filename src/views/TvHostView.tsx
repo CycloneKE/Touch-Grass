@@ -674,6 +674,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   };
 
   const isScrollLockedPhase = roomState.phase !== 'LOBBY' && roomState.phase !== 'GAME_OVER';
+  // The final screen must fit a TV without scrolling, but may scroll when a phone is the host screen.
+  const frameHeight = isScrollLockedPhase
+    ? 'h-dvh overflow-hidden'
+    : roomState.phase === 'GAME_OVER'
+      ? 'min-h-dvh min-[900px]:h-dvh min-[900px]:overflow-hidden'
+      : 'min-h-screen';
   const showIntroOverlay =
     Boolean(prompt) &&
     (roomState.phase === 'TEGA_RITUAL' ||
@@ -703,9 +709,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   return (
     <div
       ref={rootRef}
-      className={`tv-root ${
-        isScrollLockedPhase ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } relative text-fg tv-safe-zone flex flex-col justify-between gap-4`}
+      className={`tv-root ${frameHeight} relative text-fg tv-safe-zone flex flex-col justify-between gap-4`}
     >
       {hypeBanner && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-xl bg-gold text-ink font-display text-2xl score-pop-anim">
@@ -1939,11 +1943,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {roomState.phase === 'GAME_OVER' && (() => {
         const { champions, sorted, ranks, awards } = computeAwards(roomState.players);
         return (
-          <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
+          <main className="relative z-10 flex-1 min-h-0 max-w-[80rem] mx-auto w-full flex flex-col gap-5 py-2">
             <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-1 shrink-0">
               <p className="text-2xl font-semibold text-muted">{sw ? 'Mchezo umeisha' : 'Game over'}</p>
-              <h1 className="text-6xl font-display text-fg">
+              <h1 className="text-5xl font-display text-fg">
                 {roomState.teamMode?.enabled
                   ? roomState.teamMode.scores.A === roomState.teamMode.scores.B
                     ? `${roomState.teamMode.names.A} & ${roomState.teamMode.names.B} Tie!`
@@ -1962,46 +1966,53 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               )}
             </div>
 
-            <Suspense fallback={null}>
-              <PodiumIllustration players={roomState.players} />
-            </Suspense>
+            <FitToHeight>
+              {/* Side by side, so nobody's score is below the edge. A small TV screen shows only the list. */}
+              <div className="grid gap-5 tv-tall:grid-cols-2 tv-tall:items-center p-1">
+                <div className="space-y-4 min-w-0 tv-short:hidden">
+                  <Suspense fallback={null}>
+                    <PodiumIllustration players={roomState.players} />
+                  </Suspense>
 
-            {awards.length > 0 && (
-              <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
-                {awards.map((aw) => (
-                  <div key={aw.key} className="p-5 rounded-xl bg-panel space-y-1">
-                    <p className="text-base text-muted">{aw.title}</p>
-                    <p className="text-2xl font-display text-fg">{aw.name}</p>
-                    <p className="text-base text-soft">{aw.detail}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              {sorted.map((p, i) => {
-                const isWinner = ranks[i] === 1 && p.score > 0;
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex items-center justify-between p-4 rounded-xl ${
-                      isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-accent' : 'text-muted'}`}>
-                        {ranks[i]}
-                      </span>
-                      <AvatarMark avatarId={p.avatarId} size={52} />
-                      <span className="text-xl font-semibold text-fg truncate">{p.name}</span>
+                  {awards.length > 0 && (
+                    <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
+                      {awards.map((aw) => (
+                        <div key={aw.key} className="px-4 py-3 rounded-xl bg-panel min-w-0">
+                          <p className="text-base text-muted">{aw.title}</p>
+                          <p className="text-xl font-display text-fg truncate">{aw.name}</p>
+                          <p className="text-base text-soft">{aw.detail}</p>
+                        </div>
+                      ))}
                     </div>
-                    <span className="tabular-nums text-xl font-bold text-fg shrink-0">{p.score}</span>
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4">
+                <div className={`grid content-start gap-2 ${sorted.length > 8 ? 'sm:grid-cols-2' : 'tv-short:grid-cols-2'}`}>
+                  {sorted.map((p, i) => {
+                    const isWinner = ranks[i] === 1 && p.score > 0;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`flex items-center justify-between gap-3 px-4 py-2 rounded-xl ${
+                          isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-accent' : 'text-muted'}`}>
+                            {ranks[i]}
+                          </span>
+                          <AvatarMark avatarId={p.avatarId} size={44} />
+                          <span className="text-xl font-semibold text-fg truncate">{p.name}</span>
+                        </div>
+                        <span className="tabular-nums text-xl font-bold text-fg shrink-0">{p.score}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </FitToHeight>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
               <button
                 onClick={() => setRecapOpen(true)}
                 className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-raised text-fg font-semibold text-lg flex items-center gap-2 hover:bg-raised whitespace-nowrap"

@@ -1156,7 +1156,13 @@ async function bootstrap() {
     }
   });
 
+  // A phone that goes to sleep, out of range or flat closes nothing, so every connection is
+  // asked for a sign of life. Without it the game keeps waiting for a player who is gone.
+  const alive = new WeakSet<WebSocket>();
   wss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
     ws.on('message', (data) => {
       engine.handleSocketMessage(ws, data.toString());
     });
@@ -1165,9 +1171,7 @@ async function bootstrap() {
     });
   });
 
-  // The pub cup's moderator phone. A phone that goes to sleep or out of range closes nothing, so
-  // each side is asked for a sign of life, and the TV can say when the phone is really gone.
-  const alive = new WeakSet<WebSocket>();
+  // The pub cup's moderator phone.
   cupWss.on('connection', (ws) => {
     alive.add(ws);
     ws.on('pong', () => alive.add(ws));
@@ -1176,7 +1180,7 @@ async function bootstrap() {
     ws.on('close', () => cupLinks.handleClose(ws));
   });
   setInterval(() => {
-    for (const ws of cupWss.clients) {
+    for (const ws of [...wss.clients, ...cupWss.clients]) {
       if (!alive.delete(ws)) ws.terminate();
       else ws.ping();
     }

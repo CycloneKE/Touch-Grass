@@ -41,6 +41,8 @@ import {
   standingsWindow,
   timerFraction,
 } from '../lib/phoneHelpers';
+import { loadChosenEmblem, saveChosenEmblem } from '../lib/emblem';
+import { loadSeat } from '../lib/roomSeat';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { gameMood, useMood } from '../lib/mood';
 import { canVoteForSelf, coupleRoundName, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
@@ -153,23 +155,19 @@ interface PhoneControllerViewProps {
 export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerViewProps) {
   const savedName =
     typeof window !== 'undefined' ? window.localStorage.getItem('tg_nickname') ?? '' : '';
-  const savedAvatar =
-    typeof window !== 'undefined' ? window.localStorage.getItem('tg_avatar') ?? 'simba' : 'simba';
 
   const { activeUser, openAuthModal } = useAuth();
   const [nickname, setNickname] = useState(savedName);
-  const [avatarId, setAvatarId] = useState(savedAvatar);
+  const [avatarId, setAvatarId] = useState<string | null>(loadChosenEmblem);
   const [hasSubmittedJoin, setHasSubmittedJoin] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return Boolean(window.sessionStorage.getItem(`tg_player_${roomCode.toUpperCase()}`));
+    return Boolean(loadSeat(roomCode));
   });
 
   useEffect(() => {
     if (!hasSubmittedJoin && activeUser) {
       setNickname((prev) => prev || activeUser.displayName.slice(0, 18));
-      if (activeUser.avatarId) {
-        setAvatarId(activeUser.avatarId);
-      }
+      // An account that never chose an animal reports the lion, so ask this browser about that one.
+      setAvatarId((prev) => (activeUser.avatarId === 'simba' ? loadChosenEmblem() ?? prev : activeUser.avatarId));
     }
   }, [activeUser, hasSubmittedJoin]);
 
@@ -196,15 +194,32 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const [riddleIsError, setRiddleIsError] = useState(false);
   const [ageGateOpen, setAgeGateOpen] = useState(false);
 
-  const { roomState, playerId, connectionStatus, errorMsg, sendMessage } = useRoomSocket({
+  const {
+    roomState,
+    playerId,
+    connectionStatus,
+    errorMsg,
+    nameMatch,
+    clearError,
+    claimSeatOnJoin,
+    resumeHere,
+    leaveSeat,
+    sendMessage,
+  } = useRoomSocket({
     roomCode,
     role: 'player',
     playerName: nickname.trim() || 'Guest',
-    avatarId,
+    avatarId: avatarId ?? undefined,
     autoJoin: hasSubmittedJoin,
   });
 
   const me = roomState?.players.find((p) => p.id === playerId) ?? null;
+
+  // The room turned this join down, so the next press of the button must try again.
+  useEffect(() => {
+    if (errorMsg && !me) setHasSubmittedJoin(false);
+  }, [errorMsg, me]);
+
   const scored =
     me && roomState?.phase === 'ROUND_REVEAL'
       ? myRoundOutcome(roomState.reveal, me.id, me.lastPointsDelta).kind === 'scored'
@@ -301,8 +316,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     const clean = nickname.trim();
     if (!clean) return;
     window.localStorage.setItem('tg_nickname', clean);
-    window.localStorage.setItem('tg_avatar', avatarId);
+    if (avatarId) saveChosenEmblem(avatarId);
     tap();
+    clearError();
     // useRoomSocket performs the join once autoJoin turns true; sending it here
     // as well would register the same phone as two players.
     setHasSubmittedJoin(true);
@@ -359,6 +375,23 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     }
   };
 
+  if (connectionStatus === 'moved') {
+    return (
+      <div className="min-h-dvh text-fg flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-display">{copy.movedTitle}</h1>
+          <p className="text-sm text-muted">{copy.movedDesc}</p>
+        </div>
+        <button
+          onClick={resumeHere}
+          className="w-full min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
+        >
+          {copy.movedPlayHere}
+        </button>
+      </div>
+    );
+  }
+
   // Pre-Join Nickname + Avatar Picker (Zero PII, < 10s entry)
   if (!hasSubmittedJoin || !me) {
     if (roomCheck === 'missing' || roomCheck === 'invalid') {
@@ -379,6 +412,49 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           >
             Back to home
           </button>
+        </div>
+      );
+    }
+    if (hasSubmittedJoin && !errorMsg && roomCheck !== 'unreachable') {
+      return (
+        <div className="min-h-dvh flex items-center justify-center p-5 text-center" role="status">
+          <p className="text-sm text-muted">Taking you into room {roomCode.toUpperCase()}...</p>
+        </div>
+      );
+    }
+    if (nameMatch?.status === 'dropped') {
+      return (
+        <div className="min-h-dvh text-fg flex flex-col justify-center gap-6 p-5 max-w-md mx-auto text-center">
+          <div className="flex flex-col items-center gap-3">
+            <AvatarMark avatarId={nameMatch.avatarId} size={96} />
+            <h1 className="text-3xl font-display break-words">Are you the same {nameMatch.name}?</h1>
+            <p className="text-sm text-muted">
+              {nameMatch.name} was playing here and dropped out with {nameMatch.score} points.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <button
+              onClick={() => {
+                tap();
+                claimSeatOnJoin();
+                clearError();
+                setHasSubmittedJoin(true);
+              }}
+              className="w-full min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
+            >
+              Yes, carry on with my points
+            </button>
+            <button
+              onClick={() => {
+                tap();
+                clearError();
+                setNickname('');
+              }}
+              className="w-full min-h-[52px] rounded-xl bg-panel text-fg font-semibold text-base"
+            >
+              No, choose another name
+            </button>
+          </div>
         </div>
       );
     }
@@ -459,7 +535,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </div>
 
           <div className="space-y-2">
-            <span className="block text-xs text-muted">Choose Your Emblem</span>
+            <span className="block text-xs text-muted">Choose your emblem, or we will pick one for you</span>
             <div className="grid grid-cols-4 gap-2.5">
               {AVATAR_OPTIONS.map((av) => (
                 <button
@@ -492,7 +568,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               role="alert"
               className="p-3 rounded-xl bg-tomato/15 border border-bad/50 text-sm text-fg font-medium"
             >
-              {errorMsg}
+              {nameMatch
+                ? `${nameMatch.name} is already playing. Add a letter or two so the TV can tell you apart. If that is you on another page, close that page and try again in a few seconds.`
+                : errorMsg}
             </p>
           )}
 
@@ -604,6 +682,18 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 <p className="text-base text-fg leading-relaxed">
                   {roomState.controllerId === me.id ? copy.youRunTheGame : copy.waitingForHost}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tap();
+                    leaveSeat();
+                    setNickname('');
+                    setHasSubmittedJoin(false);
+                  }}
+                  className="min-h-[44px] text-sm font-semibold text-accent text-left"
+                >
+                  {copy.notYou(me.name)}
+                </button>
               </div>
 
               <div className="space-y-2.5">

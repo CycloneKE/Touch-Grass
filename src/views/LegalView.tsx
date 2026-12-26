@@ -75,7 +75,8 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
               <p>
                 Room codes, nicknames, bluffs, and round scores exist only in temporary server memory for
                 the duration of your game night and are cleared automatically after rooms go idle. Your
-                browser may store your last chosen nickname, an optional 18+ confirmation flag, and a
+                browser may store your last chosen nickname, your place in a room for up to 12 hours so you can
+                come back to it, an optional 18+ confirmation flag, and a
                 random device identifier locally to prevent spam submissions.
               </p>
 

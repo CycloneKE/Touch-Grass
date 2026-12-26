@@ -86,6 +86,7 @@ import {
   type SongCatalogItem,
   type RoundFormat,
 } from '../shared/types.ts';
+import { nameKey, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 
 export function validateContributorContact(raw: string): {
   valid: boolean;
@@ -1233,11 +1234,13 @@ export class GameEngine {
         const requestedId = typeof msg.playerId === 'string' ? msg.playerId : '';
         const providedToken = typeof msg.reconnectToken === 'string' ? msg.reconnectToken : '';
         const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
-        const cleanName = rawName && containsProfanity(rawName) ? 'Sunny Guest' : rawName;
+        // We chose this name, not the player, so a clash is ours to settle.
+        const nameWasReplaced = Boolean(rawName) && containsProfanity(rawName);
+        const cleanName = nameWasReplaced ? this.freeName(room, 'Sunny Guest') : rawName;
         const avatarId =
           typeof msg.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === msg.avatarId)
             ? msg.avatarId
-            : AVATAR_OPTIONS[room.players.size % AVATAR_OPTIONS.length].id;
+            : this.leastUsedEmblem(room);
 
         // Verified reconnect using private reconnectToken only
         if (requestedId && room.players.has(requestedId)) {
@@ -1251,18 +1254,7 @@ export class GameEngine {
             );
             return;
           }
-          existing.socket = ws;
-          existing.connected = true;
-          existing.disconnectedAt = undefined;
-          if (cleanName) existing.name = cleanName;
-          ws.send(
-            JSON.stringify({
-              type: 'player:assigned',
-              playerId: existing.id,
-              reconnectToken: existing.reconnectToken,
-            })
-          );
-          this.broadcastRoomState(room);
+          this.seatPlayer(room, existing, ws);
           return;
         }
 
@@ -1284,6 +1276,22 @@ export class GameEngine {
 
         if (!cleanName) {
           ws.send(JSON.stringify({ type: 'error', message: 'Enter a nickname to join the room.' }));
+          return;
+        }
+
+        // Same name as somebody who dropped out: probably that person coming back
+        // in another browser, which cannot know their token. Ask, never assume,
+        // because two people can share a first name.
+        const namesakes = Array.from(room.players.values()).filter(
+          (p) => nameKey(p.name) === nameKey(cleanName)
+        );
+        const dropped = namesakes.find((p) => !p.connected);
+        if (dropped && !nameWasReplaced) {
+          if (msg.claimSeat === true) {
+            this.seatPlayer(room, dropped, ws);
+          } else {
+            this.sendNameMatch(ws, dropped, 'dropped');
+          }
           return;
         }
 
@@ -1309,6 +1317,12 @@ export class GameEngine {
               message: 'Room is full (Squad mode holds 8 players max).',
             })
           );
+          return;
+        }
+
+        const playing = namesakes.find((p) => p.connected);
+        if (playing && !nameWasReplaced) {
+          this.sendNameMatch(ws, playing, 'playing');
           return;
         }
 
@@ -1379,7 +1393,7 @@ export class GameEngine {
         // lobby grace period would sit in the game's roster and scoreboard.
         // Lobby only: once a game is under way nobody is removed, so scores
         // survive a reconnect. A guest whose phone merely slept can still
-        // rejoin mid-game by entering their name again.
+        // rejoin mid-game, as a new player.
         if (room.phase === 'LOBBY') {
           for (const [id, p] of Array.from(room.players.entries())) {
             if (!p.connected) {
@@ -1690,6 +1704,47 @@ export class GameEngine {
     }
   }
 
+  /** Give a player's place, with its marks, to this connection. */
+  private seatPlayer(room: InternalRoom, player: InternalPlayer, ws: WebSocket) {
+    const previous = player.socket;
+    player.socket = ws;
+    player.connected = true;
+    player.disconnectedAt = undefined;
+    ws.send(
+      JSON.stringify({
+        type: 'player:assigned',
+        playerId: player.id,
+        reconnectToken: player.reconnectToken,
+      })
+    );
+    this.broadcastRoomState(room);
+    // Tell an older page it was replaced, or it would sit there frozen.
+    if (previous && previous !== ws) previous.close(SEAT_MOVED_CLOSE_CODE, 'Opened on another page');
+  }
+
+  private sendNameMatch(ws: WebSocket, player: InternalPlayer, status: NameMatch['status']) {
+    const nameMatch: NameMatch = {
+      status,
+      name: player.name,
+      avatarId: player.avatarId,
+      score: player.score,
+    };
+    ws.send(
+      JSON.stringify({
+        type: 'error',
+        message: `There is already a player called ${player.name} in this game. Choose a different name.`,
+        nameMatch,
+      })
+    );
+  }
+
+  private freeName(room: InternalRoom, base: string): string {
+    const taken = new Set(Array.from(room.players.values(), (p) => nameKey(p.name)));
+    let name = base;
+    for (let n = 2; taken.has(nameKey(name)); n += 1) name = `${base} ${n}`;
+    return name;
+  }
+
   public handleSocketClose(ws: WebSocket) {
     for (const room of this.rooms.values()) {
       if (room.hostSocket === ws) {
@@ -1754,6 +1809,7 @@ export class GameEngine {
       if (p.reconnectToken === reconnectToken) {
         p.socket = ws;
         p.connected = true;
+        p.disconnectedAt = undefined;
         return p;
       }
     }
@@ -1959,6 +2015,12 @@ export class GameEngine {
     else this.ratings.markRight(id);
     void this.ratings.sync();
     return true;
+  }
+
+  /** For a player who chose no animal: the first one the fewest people in the room have. */
+  private leastUsedEmblem(room: InternalRoom): string {
+    const used = (id: string) => Array.from(room.players.values()).filter((p) => p.avatarId === id).length;
+    return AVATAR_OPTIONS.reduce((best, a) => (used(a.id) < used(best.id) ? a : best)).id;
   }
 
   private plannedRounds(room: InternalRoom): number {
