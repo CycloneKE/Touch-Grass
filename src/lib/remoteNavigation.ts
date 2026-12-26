@@ -7,12 +7,13 @@
  *      to the next button or field, and OK presses it.
  *   2. The browser draws its own pointer and the arrows slide it about. The page
  *      only learns where the pointer is. Here the highlight snaps to the button
- *      nearest the pointer, and OK presses the highlighted button even when the
- *      pointer is beside it. When a new screen appears its main button is
- *      highlighted, and OK presses that without the pointer moving at all.
+ *      beside the pointer. Anywhere else on the screen OK presses the screen's
+ *      main button, so the pointer can be left where it is for a whole game.
  *
  * Marks for page authors:
- *   data-tv-primary  the button a screen starts on
+ *   data-tv-primary  the next step on this screen, which OK presses by default.
+ *                    Give it a value when one screen moves through several steps:
+ *                    the highlight jumps to it each time the value changes.
  *   data-tv-scope    a full-screen layer that keeps the highlight inside it
  *   data-tv-close    what Back presses in a dialog (otherwise its Close button)
  *
@@ -44,6 +45,14 @@ const DIALOG = '[role="dialog"][aria-modal="true"]';
 const CLOSE = '[data-tv-close], button[aria-label^="Close"]';
 /** Shortest time between a highlight appearing by itself and OK pressing it. */
 const SETTLE_MS = 600;
+/** The same for remotes that send key presses, where only a double press needs catching. */
+const KEY_SETTLE_MS = 350;
+/** How close the pointer must be to pick a button, as a share of the screen's height. */
+const REACH = 0.12;
+/** The same on a screen without a main button, where there is nothing to fall back on. */
+const REACH_WITHOUT_PRIMARY = 0.35;
+/** Things that answer a click themselves without being a highlight target. */
+const HANDLES_CLICKS = 'label, summary, video, audio, iframe, [role="button"], [contenteditable="true"]';
 
 let holdUntil = 0;
 
@@ -86,9 +95,14 @@ function targetsIn(scope: HTMLElement): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isShown);
 }
 
+/** The next step on this screen, if it has one that can be pressed now. */
+function primaryIn(scope: HTMLElement): HTMLElement | null {
+  return Array.from(scope.querySelectorAll<HTMLElement>(PRIMARY)).find(isShown) ?? null;
+}
+
 /** Where the highlight starts when a page or dialog opens. */
 function startingTarget(scope: HTMLElement): HTMLElement | null {
-  const primary = Array.from(scope.querySelectorAll<HTMLElement>(PRIMARY)).find(isShown);
+  const primary = primaryIn(scope);
   if (primary) return primary;
   const all = targetsIn(scope);
   // Prefer a real choice over a text box, a Close button or the top bar.
@@ -188,6 +202,10 @@ export function startRemoteNavigation(): () => void {
   let placedAt = 0;
   let lastArrowAt = 0;
   let pointer: { x: number; y: number } | null = null;
+  let lastPressWasTouch = false;
+  /** Which step the highlight was last moved to: the mark's value, or the button itself. */
+  let lastStep: string | HTMLElement | null = null;
+  let steppedAt = 0;
   let editing: HTMLSelectElement | null = null;
   /** The browser's own dropdown list is open and needs the arrows. */
   let nativeListOpen = false;
@@ -223,6 +241,16 @@ export function startRemoteNavigation(): () => void {
   const isUsable = (el: HTMLElement | null): el is HTMLElement =>
     el !== null && el.isConnected && scope.contains(el) && el.matches(FOCUSABLE) && isShown(el);
 
+  /** True when the screen has moved on to a new step since the last look. */
+  const hasNewStep = (primary: HTMLElement | null): boolean => {
+    // Without one (switched off for a moment, say) the last step still stands.
+    if (!primary) return false;
+    const step = primary.getAttribute('data-tv-primary') || primary;
+    const isNew = lastStep !== null && step !== lastStep;
+    lastStep = step;
+    return isNew;
+  };
+
   /** After the page changes, make sure something sensible is highlighted. */
   const settle = () => {
     if (editing && !editing.isConnected) stopEditing();
@@ -230,6 +258,7 @@ export function startRemoteNavigation(): () => void {
     const next = currentScope();
     if (next !== scope) {
       scope = next;
+      hasNewStep(primaryIn(scope));
       const focused = document.activeElement as HTMLElement | null;
       const back = next === document.body ? beforeDialog : null;
       if (isUsable(back)) place(back);
@@ -237,9 +266,15 @@ export function startRemoteNavigation(): () => void {
       else place(startingTarget(scope));
       return;
     }
+    const primary = primaryIn(scope);
+    if (hasNewStep(primary) && !isField(document.activeElement)) {
+      steppedAt = Date.now();
+      place(primary);
+      return;
+    }
     if (isUsable(current)) return;
-    // With a pointer over open space, having nothing highlighted is normal.
-    if (current === null && usingPointer && !placedByPage) return;
+    // With a pointer over open space and no main button, nothing is highlighted.
+    if (current === null && usingPointer && !placedByPage && !primary) return;
     place(startingTarget(scope));
   };
 
@@ -308,6 +343,25 @@ export function startRemoteNavigation(): () => void {
       return;
     }
 
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const onNothing = e.target === document.body || e.target === document.documentElement;
+      const primary = onNothing ? primaryIn(currentScope()) : null;
+      const now = Date.now();
+      // A held or doubled OK must not run on through the next step as well.
+      const tooSoon = e.repeat || now < holdUntil || now - steppedAt < KEY_SETTLE_MS;
+      if (primary) {
+        usingArrows = true;
+        consume(e);
+        place(primary);
+        if (!tooSoon) press(primary);
+        return;
+      }
+      if (tooSoon && active() && e.target === current && !isField(current)) {
+        consume(e);
+        return;
+      }
+    }
+
     const info = keyInfo(e);
     // Left at the start of the text, or right at the end, leaves the box as well.
     const leaving = e.target instanceof HTMLInputElement && isAtTextEdge(e.target, e.key);
@@ -342,25 +396,28 @@ export function startRemoteNavigation(): () => void {
     }
   };
 
-  const nearestToPointer = (): HTMLElement | null => {
-    if (!pointer) return null;
+  /** What OK should press with the pointer where it is: a button beside it, else the next step. */
+  const pointerTarget = (): HTMLElement | null => {
+    const primary = primaryIn(currentScope());
+    if (!pointer) return primary;
     const all = targetsIn(currentScope()).filter(isReachable);
     const i = pickNearestToPoint(
       pointer.x,
       pointer.y,
       all.map((el) => el.getBoundingClientRect()),
-      window.innerHeight * 0.35
+      window.innerHeight * (primary ? REACH : REACH_WITHOUT_PRIMARY)
     );
-    return i >= 0 ? all[i] : null;
+    return i >= 0 ? all[i] : primary;
   };
 
   const followPointer = () => {
     scope = currentScope();
-    const el = nearestToPointer();
+    const el = pointerTarget();
     const focused = document.activeElement as HTMLElement | null;
     // Leave a text box alone while it is being typed in; otherwise show one highlight only.
     if (focused && focused !== el && focused !== document.body && !isField(focused)) focused.blur();
-    mark(el, false);
+    // A pointer still drifting as the screen changes does not make it a deliberate choice.
+    mark(el, placedByPage && el === current);
   };
 
   let frame = 0;
@@ -401,16 +458,21 @@ export function startRemoteNavigation(): () => void {
       followPointer();
     }
     scope = currentScope();
-    if (!isUsable(current) || !isReachable(current)) return null;
-    if (placedByPage) {
-      const now = Date.now();
-      return now < holdUntil || now - placedAt < SETTLE_MS ? 'ignore' : current;
+    if (!isUsable(current)) return null;
+    const now = Date.now();
+    if (!isReachable(current)) {
+      if (current !== primaryIn(scope)) return null;
+      // Scrolled out of view: bring it back, so nothing is pressed unseen.
+      focusForRemote(current);
+      return 'ignore';
     }
+    if (now < holdUntil) return 'ignore';
+    if (placedByPage) return now - placedAt < SETTLE_MS ? 'ignore' : current;
     // The page changed under the pointer: show the new choice first, press it next time.
-    const nearest = nearestToPointer();
-    if (nearest !== current) {
-      mark(nearest, false);
-      return nearest ? 'ignore' : null;
+    const target = pointerTarget();
+    if (target !== current) {
+      mark(target, false);
+      return target ? 'ignore' : null;
     }
     return current;
   };
@@ -434,8 +496,29 @@ export function startRemoteNavigation(): () => void {
   let decision: HTMLElement | 'ignore' | null | undefined;
   const isRemotePress = (e: MouseEvent) => usingPointer && e.isTrusted && e.button === 0 && e.detail > 0;
 
+  /**
+   * A press on empty space from something that has never moved like a hand: most
+   * likely a TV that does not say it is one, with its pointer left where it was.
+   */
+  const isUnknownRemote = (e: MouseEvent): boolean => {
+    if (usingPointer || !e.isTrusted || e.button !== 0 || window.location.pathname === '/admin') return false;
+    if (!isTv && (detector.movedByHand || lastPressWasTouch)) return false;
+    const el = e.target as Element | null;
+    if (!isTv && el?.closest?.(`${FOCUSABLE}, ${HANDLES_CLICKS}`)) return false;
+    return primaryIn(currentScope()) !== null;
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    lastPressWasTouch = e.pointerType === 'touch';
+  };
+
   const onMouseDown = (e: MouseEvent) => {
     if (e.target instanceof HTMLSelectElement) nativeListOpen = true;
+    if (isUnknownRemote(e)) {
+      usingPointer = true;
+      pointer = { x: e.clientX, y: e.clientY };
+      followPointer();
+    }
     if (!isRemotePress(e)) return;
     decision = decidePress();
     const under = (e.target as Element | null)?.closest?.(FOCUSABLE);
@@ -479,11 +562,12 @@ export function startRemoteNavigation(): () => void {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['disabled', 'data-tv-scope'],
+    attributeFilter: ['disabled', 'data-tv-scope', 'data-tv-primary'],
   });
 
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('mousemove', onMouseMove, true);
+  window.addEventListener('pointerdown', onPointerDown, true);
   window.addEventListener('mousedown', onMouseDown, true);
   window.addEventListener('click', onClick, true);
   window.addEventListener('change', onChange, true);
@@ -497,6 +581,7 @@ export function startRemoteNavigation(): () => void {
     window.cancelAnimationFrame(settleFrame);
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('mousemove', onMouseMove, true);
+    window.removeEventListener('pointerdown', onPointerDown, true);
     window.removeEventListener('mousedown', onMouseDown, true);
     window.removeEventListener('click', onClick, true);
     window.removeEventListener('change', onChange, true);

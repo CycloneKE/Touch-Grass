@@ -40,10 +40,12 @@ export function PhoneInControlDialog({ players, controllerId, onPick, onClose }:
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {players
             .filter((p) => p.connected)
-            .map((p) => (
+            .map((p, i) => (
               <button
                 key={p.id}
                 type="button"
+                // Nobody chosen yet: start on the first person rather than on "Nobody".
+                data-tv-primary={p.id === controllerId || (controllerId === null && i === 0) ? '' : undefined}
                 aria-pressed={p.id === controllerId}
                 onClick={() => onPick(p.id)}
                 className={`${choice} ${tone(p.id === controllerId)}`}
