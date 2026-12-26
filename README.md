@@ -137,6 +137,8 @@ the build steps (useful because Nixpacks is no longer actively developed).
 - To try it by hand: `docker build -t touch-grass .` then
   `docker run -p 3000:3000 -e ADMIN_PASSWORD=choose-a-password touch-grass`.
 - The image runs as an unprivileged user and reports health through `/api/health`.
+- The image includes `curl`, because Coolify's own health check needs it. If a log says "New container is not
+  healthy, rolling back to the old container", the old version is still live: read the lines above it for the reason.
 - Run exactly one container. Game rooms are held in memory.
 
 ### Environment variables
