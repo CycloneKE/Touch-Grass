@@ -272,11 +272,13 @@ export class DpadPointerDetector {
   private horizontal = 0;
   private vertical = 0;
   private slanted = 0;
+  private slantedEver = 0;
 
   push(dx: number, dy: number): boolean {
     if (dx === 0 && dy === 0) return this.detected;
     if (dx !== 0 && dy !== 0) {
       this.slanted++;
+      this.slantedEver++;
       this.horizontal = 0;
       this.vertical = 0;
     } else {
@@ -289,6 +291,11 @@ export class DpadPointerDetector {
 
   get detected(): boolean {
     return this.horizontal >= 8 && this.vertical >= 8;
+  }
+
+  /** It has moved at a slant a few times, which a direction pad does not do. */
+  get movedByHand(): boolean {
+    return this.slantedEver >= 3;
   }
 
   /** Several slanted movements in a row: this is a real mouse after all. */

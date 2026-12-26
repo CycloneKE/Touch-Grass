@@ -97,9 +97,13 @@ The arrows jump the highlight from button to button and OK presses it. On a
 dropdown, press OK, change the choice with the arrows, then press OK again.
 
 Some TV browsers draw their own pointer, and a web page cannot turn that off.
-There the highlight snaps to the button nearest the pointer, and OK presses the
-highlighted button. If a TV is not recognised, open the site once with `?tv=1`
+There OK presses the next step (Start game, Show answer, Next) wherever the
+pointer was left. To press something else, move the pointer onto or beside it.
+If a TV is not recognised, open the site once with `?tv=1`
 at the end of the address (`?tv=0` turns it off).
+
+A new screen must mark its next step with `data-tv-primary`. Leave the mark off
+anything that wipes results, such as a cup's rematch.
 
 ### Running the game from a phone
 

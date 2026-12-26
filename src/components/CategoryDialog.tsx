@@ -44,6 +44,7 @@ export function CategoryDialog({ initial, totalRounds, ownCount, languageMix, mo
             </button>
             <button
               type="button"
+              data-tv-primary
               autoFocus
               disabled={chosen.length === 0}
               onClick={() => onSave(chosen)}

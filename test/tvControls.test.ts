@@ -149,9 +149,11 @@ section('5d. TV browsers that draw their own pointer');
   ok(!pad.detected, 'one straight run is not enough');
   for (let i = 0; i < 8; i++) pad.push(0, 12);
   ok(pad.detected, 'straight across then straight down is a direction pad');
+  ok(!pad.movedByHand, 'a direction pad has not moved by hand');
   const mouse = new DpadPointerDetector();
   for (let i = 0; i < 60; i++) mouse.push(5, i % 6 === 0 ? 1 : 0);
   ok(!mouse.detected, 'a hand on a mouse is not');
+  ok(mouse.movedByHand, 'and it shows it was moved by hand');
   for (let i = 0; i < 5; i++) pad.push(3, 4);
   ok(pad.looksLikeMouse && !pad.detected, 'slanted movement switches it off again');
 
