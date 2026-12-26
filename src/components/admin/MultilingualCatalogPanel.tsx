@@ -69,6 +69,10 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'bluff_facts',
   'pub_nostalgia',
   'guess_reference',
+  'football',
+  'movies',
+  'pop_culture',
+  'online_life',
   'icebreaker',
 ];
 

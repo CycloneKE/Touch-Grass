@@ -4,9 +4,13 @@ import { COUPLE_DECK } from './coupleDeck';
 import { BLUFF_FACTS_DECK } from './bluffFactsDeck';
 import { DEEP_CUTS_DECK } from './deepCutsDeck';
 import { EVERYDAY_DECK } from './everydayDeck';
+import { FOOTBALL_DECK } from './footballDeck';
 import { HARD_DECK } from './hardDeck';
 import { MADE_IN_AFRICA_DECK } from './madeInAfricaDeck';
+import { MOVIES_DECK } from './moviesDeck';
 import { MUSIC_HISTORY_DECK } from './musicHistoryDeck';
+import { ONLINE_DECK } from './onlineDeck';
+import { POP_CULTURE_DECK } from './popCultureDeck';
 import { REFERENCE_DECK } from './referenceDeck';
 import { RIDDLES_DECK } from './riddlesDeck';
 import { ROOTS_DECK } from './rootsDeck';
@@ -28,4 +32,8 @@ export const EXTRA_DECKS: PromptItem[] = [
   ...SLANG_DECK,
   ...COUNTY_STORIES_DECK,
   ...EVERYDAY_DECK,
+  ...FOOTBALL_DECK,
+  ...MOVIES_DECK,
+  ...POP_CULTURE_DECK,
+  ...ONLINE_DECK,
 ];

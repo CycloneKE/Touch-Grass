@@ -59,6 +59,10 @@ export const ROUND_MOOD: Record<RoundFormat, Mood> = {
   guess_reference: 'memory',
   name_the_jam: 'music',
   music_history: 'music',
+  football: 'rush',
+  movies: 'memory',
+  pop_culture: 'music',
+  online_life: 'trick',
   icebreaker: 'together',
   made_in_africa: 'together',
 };

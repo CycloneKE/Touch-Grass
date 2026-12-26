@@ -157,7 +157,7 @@ const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
   ['sheng_bluff'],
   ['county_clash'],
   ['name_the_jam', 'music_history'],
-  ['pub_nostalgia', 'guess_reference'],
+  ['pub_nostalgia', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
   ['kitendawili', 'think_twice', 'una_uhakika', 'bluff_facts'],
   ['kcpe_revenge', 'matatu_madness', 'mama_mboga', 'roots', 'made_in_africa'],
 ];

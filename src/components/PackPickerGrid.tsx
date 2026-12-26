@@ -39,6 +39,10 @@ const PACK_COUNTS: Record<PackId, number> = {
   made_in_africa: getPackItemCount('made_in_africa'),
   big_brain: getPackItemCount('big_brain'),
   bluff_night: getPackItemCount('bluff_night'),
+  football: getPackItemCount('football'),
+  movies: getPackItemCount('movies'),
+  pop_culture: getPackItemCount('pop_culture'),
+  online_life: getPackItemCount('online_life'),
 };
 
 /** The round picture that stands for each pack. */
@@ -57,6 +61,10 @@ const PACK_COVER: Record<PackId, RoundFormat> = {
   made_in_africa: 'made_in_africa',
   big_brain: 'think_twice',
   bluff_night: 'bluff_facts',
+  football: 'football',
+  movies: 'movies',
+  pop_culture: 'pop_culture',
+  online_life: 'online_life',
 };
 
 export function PackPickerGrid({

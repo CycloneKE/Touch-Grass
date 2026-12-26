@@ -22,7 +22,11 @@ export type PackId =
   | 'roots'
   | 'made_in_africa'
   | 'big_brain'
-  | 'bluff_night';
+  | 'bluff_night'
+  | 'football'
+  | 'movies'
+  | 'pop_culture'
+  | 'online_life';
 
 export type DisplayLocaleMode = LanguageMix | 'x-sheng';
 
@@ -82,6 +86,10 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'bluff_facts',
       'pub_nostalgia',
       'guess_reference',
+      'football',
+      'movies',
+      'pop_culture',
+      'online_life',
       'icebreaker',
     ],
     isFeatured: true,
@@ -167,6 +175,70 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     formats: ['made_in_africa'],
     isFeatured: true,
     approxSizeKb: 36,
+  },
+  {
+    id: 'football',
+    slug: 'football',
+    titleEn: 'Football',
+    titleSw: 'Soka',
+    titleSheng: 'Ball',
+    taglineEn: 'Harambee Stars, the Premier League, Champions League nights and the World Cup.',
+    taglineSw: 'Harambee Stars, Premier League, Champions League na Kombe la Dunia.',
+    taglineSheng: 'Kutoka Kasarani hadi Champions League.',
+    primaryLocale: 'en',
+    accentHex: '#e8402f',
+    iconKey: 'trophy',
+    formats: ['football'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'movies',
+    slug: 'movies-and-series',
+    titleEn: 'Movies & Series',
+    titleSw: 'Filamu na Misururu',
+    titleSheng: 'Movie na Series',
+    taglineEn: 'Kenyan films, Netflix hits, Hollywood and anime.',
+    taglineSw: 'Filamu za Kenya, Netflix, Hollywood na anime.',
+    taglineSheng: 'Kama umebinge, hii ni yako.',
+    primaryLocale: 'en',
+    accentHex: '#c97f28',
+    iconKey: 'sparkles',
+    formats: ['movies'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'pop_culture',
+    slug: 'pop-culture',
+    titleEn: 'Pop Culture',
+    titleSw: 'Mastaa na Mitindo',
+    titleSheng: 'Mastaa na Drip',
+    taglineEn: 'The stars, songs, sneakers and moments everyone was talking about.',
+    taglineSw: 'Mastaa, nyimbo, viatu na matukio yaliyozungumziwa na wote.',
+    taglineSheng: 'Mastaa, ngoma na drip.',
+    primaryLocale: 'en',
+    accentHex: '#3563f0',
+    iconKey: 'sparkles',
+    formats: ['pop_culture'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'online_life',
+    slug: 'online-and-gaming',
+    titleEn: 'Online & Gaming',
+    titleSw: 'Mtandaoni na Gemu',
+    titleSheng: 'Online na Game',
+    taglineEn: 'Memes, TikTok sayings, apps and the games on your phone.',
+    taglineSw: 'Meme, misemo ya TikTok, programu na gemu za simu.',
+    taglineSheng: 'Memes, TikTok na game.',
+    primaryLocale: 'en',
+    accentHex: '#c42f6c',
+    iconKey: 'flame',
+    formats: ['online_life'],
+    isFeatured: true,
+    approxSizeKb: 32,
   },
   {
     id: 'bluff_night',
@@ -387,6 +459,11 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts.filter((item) => item.format === 'roots');
     case 'made_in_africa':
       return allPrompts.filter((item) => item.format === 'made_in_africa');
+    case 'football':
+    case 'movies':
+    case 'pop_culture':
+    case 'online_life':
+      return allPrompts.filter((item) => item.format === packId);
     case 'big_brain':
       return allPrompts.filter((item) => item.format === 'think_twice');
     case 'bluff_night':
