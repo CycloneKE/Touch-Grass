@@ -140,6 +140,32 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
     alt: 'an old television showing static',
     credit: flickr('Philips Hotel TV (RC86/11)', 'Andrés Cabanes', 'caban0es/5867470839'),
   },
+  football: {
+    src: '/game/rounds/football.webp',
+    alt: 'a muddy, well-used football',
+    credit: flickr('A well-used football.', 'Joe Lodge', 'joe57spike/4790758010'),
+  },
+  movies: {
+    src: '/game/rounds/movies.webp',
+    alt: 'a striped box of popcorn',
+    credit: {
+      ...flickr('Truffle Popcorn @ Inn At Little Washington', 'cdorobek', 'cdorobek/8234062626'),
+      changes: 'Name on the box painted out.',
+    },
+  },
+  pop_culture: {
+    src: '/game/rounds/pop_culture.webp',
+    alt: 'a pair of purple sunglasses',
+    credit: flickr('Safilo Bogota Event', 'AMGW Agency', 'amgwagency/9009017621'),
+  },
+  online_life: {
+    src: '/game/rounds/online_life.webp',
+    alt: 'a see-through green game controller',
+    credit: {
+      ...flickr('XBOX Controller @ BarcampLondon5 - Day 1', 'Cristiano Betta', 'cristiano_betta/2909881729'),
+      changes: 'Logo and cable removed.',
+    },
+  },
   icebreaker: {
     src: '/game/rounds/icebreaker.webp',
     alt: 'a hot drink in a white cup and saucer',

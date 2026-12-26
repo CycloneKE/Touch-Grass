@@ -60,3 +60,18 @@ export function question(q: QuestionInput): PromptItem {
 export const WEB_CHECKED = 'Web-checked December 2026.';
 export const NEEDS_SOURCE = 'Needs source: written from general knowledge, not yet looked up.';
 export const WORKING = 'Puzzle: check the working and the Kiswahili. No outside source needed.';
+
+/** One question on a few lines: id, difficulty, mood, both wordings, choices, note, source.
+ *  Write the source as `{ lookUp: page }` while nobody has read that page to confirm the fact. */
+export type QuestionRow = [
+  id: string, tier: DifficultyTier, mood: QuestionMood | undefined, en: string, sw: string,
+  options: Four, swOptions: Four | null, note: string, swNote: string, source: string | { lookUp: string },
+];
+
+export function buildRows(format: RoundFormat, category: string, rows: QuestionRow[]): PromptItem[] {
+  return rows.map(([id, tier, mood, en, sw, options, swOptions, note, swNote, source]) =>
+    question({
+      id, format, tier, mood, en, sw, options, swOptions: swOptions ?? undefined,
+      note, swNote, category, check: typeof source === 'string' ? `Web-checked December 2026: ${source}` : `${NEEDS_SOURCE} Look at: ${source.lookUp}`,
+    }));
+}

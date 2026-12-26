@@ -46,6 +46,10 @@ export type RoundFormat =
   | 'bluff_facts'
   | 'pub_nostalgia'
   | 'guess_reference'
+  | 'football'
+  | 'movies'
+  | 'pop_culture'
+  | 'online_life'
   | 'icebreaker';
 
 /**
@@ -562,6 +566,30 @@ export const FORMAT_META: Record<
     labelSw: 'Vipindi vya Zamani',
     tagline: 'Old Kenyan TV, adverts and the cartoons we grew up on',
     shortTag: 'Throwback',
+  },
+  football: {
+    label: 'Football',
+    labelSw: 'Soka',
+    tagline: 'Harambee Stars, the Premier League, Champions League nights and the World Cup',
+    shortTag: 'Football',
+  },
+  movies: {
+    label: 'Movies & Series',
+    labelSw: 'Filamu na Misururu',
+    tagline: 'Kenyan films, Netflix hits, Hollywood and anime',
+    shortTag: 'Movies',
+  },
+  pop_culture: {
+    label: 'Pop Culture',
+    labelSw: 'Mastaa na Mitindo',
+    tagline: 'The stars, songs, sneakers and moments everyone was talking about',
+    shortTag: 'Pop culture',
+  },
+  online_life: {
+    label: 'Online & Gaming',
+    labelSw: 'Mtandaoni na Gemu',
+    tagline: 'Memes, TikTok sayings, apps and the games on your phone',
+    shortTag: 'Online',
   },
   icebreaker: {
     label: 'Icebreakers',

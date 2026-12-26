@@ -2500,7 +2500,7 @@ export function formatPromptCulturalNote(item: PromptItem, mix: LanguageMix): st
 }
 
 const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference'],
+  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
   squad: [
     'icebreaker',
     'name_the_jam',
@@ -2518,6 +2518,10 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'bluff_facts',
     'pub_nostalgia',
     'guess_reference',
+    'football',
+    'movies',
+    'pop_culture',
+    'online_life',
   ],
   big_room: [
     'icebreaker',
@@ -2536,6 +2540,10 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'bluff_facts',
     'pub_nostalgia',
     'guess_reference',
+    'football',
+    'movies',
+    'pop_culture',
+    'online_life',
   ],
 };
 

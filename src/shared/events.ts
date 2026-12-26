@@ -82,6 +82,10 @@ const CATEGORY_ORDER: RoundFormat[] = [
   'una_uhakika',
   'pub_nostalgia',
   'guess_reference',
+  'football',
+  'movies',
+  'pop_culture',
+  'online_life',
   'matatu_madness',
 ];
 
@@ -120,6 +124,18 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     energy: 'lit',
   },
   {
+    id: 'gen_z',
+    name: 'Gen Z night',
+    line: 'Football, series, music stars and memes',
+    picture: 'online_life',
+    formats: ['football', 'movies', 'pop_culture', 'online_life', 'sheng_bluff', 'icebreaker'],
+    totalRounds: DEFAULT_ROUNDS,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
+  },
+  {
     id: 'office',
     name: 'Office party',
     line: 'Icebreakers, African brands and puzzles',
@@ -134,9 +150,9 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'pub',
     name: 'Pub quiz',
-    line: 'Old TV, music and street slang',
+    line: 'Football, old TV, music and slang',
     picture: 'pub_nostalgia',
-    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash'],
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash', 'football'],
     totalRounds: 20,
     difficulty: 'hard',
     mode: 'big_room',
