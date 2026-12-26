@@ -1,6 +1,7 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { EXTRA_DECKS } from './extraDecks';
-import { COUPLE_ROUND_ORDER, coupleRounds } from './coupleDeck';
+import { coupleRoundKind, planCoupleRounds } from './coupleRounds';
+import { guessesPartner, icebreakerKind } from './icebreakerRules';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { isAllowed } from './questionRating';
@@ -2583,7 +2584,7 @@ const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngum
 /** How many dealt questions a screen remembers: more than there are, so all get a turn. */
 export const RECENT_PROMPT_MEMORY = 1500;
 /** Once everything has been shown, the latest of those are still held back the longest. */
-export const HELD_BACK = 300;
+export const HELD_BACK = 360;
 
 export interface DeckParams {
   mode: PlayMode;
@@ -2670,6 +2671,13 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const others = rest > 0 && !onlyOwn
       ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
       : [];
+    // A couples game keeps its rounds, with the host's own questions as the last but one.
+    if (params.mode === 'couples' && others.some(isForTwo)) {
+      const lastKind = coupleRoundKind(others[others.length - 1]);
+      let decider = others.length - 1;
+      while (decider > 0 && coupleRoundKind(others[decider - 1]) === lastKind) decider -= 1;
+      return [...others.slice(0, decider), ...own, ...others.slice(decider)];
+    }
     return orderRounds([...own, ...others], params.difficulty ?? 'mixed', params.tierOf);
   }
 
@@ -2725,26 +2733,94 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   const pickNew = (predicate: (it: PromptItem) => boolean): PromptItem | null =>
     pickItem((it) => isNew(it) && predicate(it)) ?? (newLeft().length > 0 ? null : pickItem(predicate));
 
-  // 0. A couples game is mostly about the couple. The kinds take turns, so no two evenings of
-  // rounds feel the same, and two spicy ones come up when both people have asked for them.
-  if (params.mode === 'couples' && (!mix || mix.has('icebreaker'))) {
-    const forTwo = (it: PromptItem) => it.format === 'icebreaker' && !it.isAiGenerated;
-    const others = scored.some((it) => it.format !== 'icebreaker');
-    const wanted = others ? coupleRounds(params.totalRounds) : params.totalRounds;
-    let spicyLeft = params.spiceEnabled ? 2 : 0;
-    for (let i = 0; i < wanted; i++) {
-      const kinds = COUPLE_ROUND_ORDER[i % COUPLE_ROUND_ORDER.length];
-      const fits = (it: PromptItem) => forTwo(it) && kinds.includes(it.icebreakerSubType!);
-      const spicy = spicyLeft > 0 ? pickItem((it) => fits(it) && isNew(it) && Boolean(it.isSpicy)) : null;
-      if (spicy) spicyLeft -= 1;
-      const picked =
-        spicy ??
-        pickItem((it) => fits(it) && isNew(it) && !it.isSpicy) ??
-        pickItem((it) => forTwo(it) && isNew(it) && !it.isSpicy) ??
-        pickItem(fits) ??
-        pickItem(forTwo);
-      if (!picked) break;
+  /** Quiz questions for Head to head: every category once before any comes back. */
+  const pickQuiz = (played: PromptItem['format'][], easy: boolean): PromptItem | null => {
+    // Each partner gets a different question, so both must have choices: "closest guess" needs a shared one.
+    const quiz = scored.filter(
+      (it) => it.format !== 'icebreaker' && !usedIds.has(it.id) && allowed(it) && it.twistKind !== 'closest_guess'
+    );
+    const asked = quiz.find((it) => it.isAiGenerated);
+    if (asked) return pickItem((it) => it === asked);
+    const fresh = quiz.filter(isNew);
+    const rested = quiz.filter((it) => !recent.has(it.id));
+    const open = fresh.length > 0 ? fresh : rested.length > 0 ? rested : quiz;
+    const times = (f: PromptItem['format']) => played.filter((p) => p === f).length;
+    const formats = [...new Set(open.map((it) => it.format))];
+    const fewest = Math.min(...formats.map(times));
+    const waiting = formats.filter((f) => times(f) === fewest);
+    const format = !mix && played.length === 0 && waiting.includes('name_the_jam')
+      ? 'name_the_jam'
+      : waiting[Math.floor(Math.random() * waiting.length)];
+    const from = open.filter((it) => it.format === format);
+    const chosen = (easy ? from.find((it) => tierOf(it) === 'rahisi') : undefined) ?? from[0];
+    return chosen ? pickItem((it) => it === chosen) : null;
+  };
+
+  /** The other partner's question: the same kind and just as hard, so neither has it easier. */
+  const withTwin = (item: PromptItem): PromptItem => {
+    const kind = icebreakerKind(item);
+    if (item.format === 'icebreaker' ? !guessesPartner(kind, true) : item.twistKind === 'closest_guess') return item;
+    const alike = (it: PromptItem) =>
+      it.format === item.format &&
+      icebreakerKind(it) === kind &&
+      it.twistKind === item.twistKind &&
+      it.options?.length === item.options?.length &&
+      Boolean(it.isSpicy) === Boolean(item.isSpicy);
+    const asHard = (it: PromptItem) => alike(it) && tierOf(it) === tierOf(item);
+    const twin =
+      pickItem((it) => asHard(it) && isNew(it)) ??
+      (kind ? pickItem((it) => alike(it) && isNew(it)) : null) ??
+      // Nothing new: one from long ago, even if it is not quite as hard, before a recent one.
+      pickItem((it) => asHard(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it));
+    return twin ? { ...item, twin } : item;
+  };
+
+  function dealCoupleRounds(): PromptItem[] {
+    const withQuiz = scored.some((it) => it.format !== 'icebreaker' && allowed(it));
+    const plan = planCoupleRounds(params.totalRounds, withQuiz);
+    // Flirty questions, only when both asked for them: one in a round, in up to half the rounds.
+    let spicyLeft = params.spiceEnabled ? Math.max(2, Math.floor(plan.length / 2)) : 0;
+    const quizFormats: PromptItem['format'][] = [];
+    const pickCouple = (kind: string, spicyFirst: boolean): PromptItem | null => {
+      const fits = (it: PromptItem) => it.format === 'icebreaker' && coupleRoundKind(it) === kind;
+      const spicy = spicyFirst ? pickItem((it) => fits(it) && isNew(it) && Boolean(it.isSpicy)) : null;
+      return spicy ?? pickItem((it) => fits(it) && isNew(it) && !it.isSpicy) ?? pickItem(fits);
+    };
+    // The deciding round chooses first, so it always has the newest questions.
+    const rounds = [...plan].reverse().map(({ kind, size }) => {
+      const items: PromptItem[] = [];
+      while (items.length < size) {
+        const spicyFirst = spicyLeft > 0 && !items.some((it) => it.isSpicy);
+        const next = kind === 'quiz'
+          ? pickQuiz(quizFormats, difficulty === 'mixed' && items.length === 0)
+          : pickCouple(kind, spicyFirst);
+        if (!next) break;
+        if (next.isSpicy) spicyLeft -= 1;
+        if (kind === 'quiz') quizFormats.push(next.format);
+        items.push(withTwin(next));
+      }
+      return { kind, items };
+    }).reverse();
+    // A small pack can run dry. Any other kind then makes up the length.
+    let missing = params.totalRounds - rounds.reduce((n, r) => n + r.items.length, 0);
+    for (const r of rounds) {
+      while (missing > 0) {
+        const extra = r.kind === 'quiz' ? pickQuiz(quizFormats, false) : pickCouple(r.kind, false);
+        if (!extra) break;
+        r.items.push(withTwin(extra));
+        missing -= 1;
+      }
     }
+    // Every round climbs from light to personal, or from easy to hard.
+    const rank = (it: PromptItem) => TIER_RANK[it.format === 'icebreaker' ? it.tier : tierOf(it)] + Math.random() * 0.8;
+    return rounds.flatMap((r) => r.items.map((it) => ({ it, at: rank(it) })).sort((x, y) => x.at - y.at).map((x) => x.it));
+  }
+
+  // 0. A couples game is played in rounds, each a different kind of challenge.
+  if (params.mode === 'couples' && (!mix || mix.has('icebreaker')) && scored.some(isForTwo)) {
+    return dealCoupleRounds();
   }
 
   // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
@@ -2785,9 +2861,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const cap = Math.ceil(params.totalRounds / mix.size) + 1;
     let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
     const sizes = tally(scored.filter(allowed));
-    // The couple rounds are already in, so the rest of the game belongs to the other categories.
-    const coupleShareDone = params.mode === 'couples' && usedFormats.has('icebreaker') && mix.size > 1;
-    let left = [...mix].filter((f) => !(coupleShareDone && f === 'icebreaker'));
+    let left = [...mix];
     while (selected.length < params.totalRounds && left.length > 0) {
       const waiting = left.filter((f) => count(f) === 0);
       const roomFor = waiting.length > 0 ? waiting : left.filter((f) => count(f) < cap);
@@ -2856,19 +2930,14 @@ function orderRounds(
   difficulty: DifficultyPreference,
   tierOf: (item: PromptItem) => PromptItem['tier'] = (item) => item.tier
 ): PromptItem[] {
-  // Couple rounds come in several kinds, and those count as different from each other.
-  const kind = (it: PromptItem | undefined) =>
-    it?.ownCategory ? 'own' : isForTwo(it) ? `two:${it?.icebreakerSubType}` : it?.format;
+  const kind = (it: PromptItem | undefined) => (it?.ownCategory ? 'own' : it?.format);
   const ordered: PromptItem[] = [];
   // Mixed games climb: gentle openers first, the hardest questions near the double-points
   // finale. The random part keeps the order from feeling mechanical.
-  // Couple rounds always climb, from light questions to personal ones.
   const climb = (it: PromptItem) =>
-    isForTwo(it)
-      ? TIER_RANK[it.tier] + Math.random() * 0.8
-      : difficulty === 'mixed' && it.format !== 'icebreaker'
-        ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
-        : Math.random() * 2.8;
+    difficulty === 'mixed' && it.format !== 'icebreaker'
+      ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
+      : Math.random() * 2.8;
   const remaining = selected
     .map((item) => ({ item, at: climb(item) }))
     .sort((a, b) => a.at - b.at)
@@ -2881,10 +2950,6 @@ function orderRounds(
     const idx = diffIdx >= 0 ? diffIdx : 0;
     ordered.push(remaining.splice(idx, 1)[0]);
   }
-
-  // Couples finish, for double points, by guessing each other's answers: the round that decides.
-  const last = ordered.map((it) => isForTwo(it) && it.icebreakerSubType === 'know_me').lastIndexOf(true);
-  if (last >= 0) ordered.push(...ordered.splice(last, 1));
 
   return ordered;
 }

@@ -76,7 +76,9 @@ for (const t of EVENT_TEMPLATES) {
 }
 for (const f of EVENT_CATEGORIES) {
   for (const mode of ['couples', 'squad', 'big_room'] as const) {
-    assert.ok(deal({ formats: [f], totalRounds: MAX_ROUNDS, mode }).length >= MAX_ROUNDS, `${f} alone fills ${MAX_ROUNDS} rounds for ${mode}`);
+    // Couples start from 24 questions, so that length stays on offer if they play one category only.
+    const most = mode === 'couples' ? 24 : 20;
+    assert.equal(deal({ formats: [f], totalRounds: most, mode }).length, most, `${f} alone fills ${most} rounds for ${mode}`);
   }
 }
 ok(true, 'any single category fills the longest game, for every group size');
@@ -88,14 +90,14 @@ for (const t of EVENT_TEMPLATES) {
     const shown: string[] = [];
     let games = 0;
     while (games < 60) {
-      const deck = deal({ ...t, recentIds: shown });
+      const deck = deal({ ...t, recentIds: shown }).flatMap((q) => (q.twin ? [q, q.twin] : [q]));
       if (deck.some((q) => shown.includes(q.id))) break;
       shown.push(...deck.map((q) => q.id));
       games += 1;
     }
     first = Math.min(first, games);
   }
-  ok(first >= 15, `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
+  ok(first >= (t.mode === 'couples' ? 10 : 15), `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
 }
 {
   const shown: string[] = [];
@@ -111,6 +113,7 @@ for (const t of EVENT_TEMPLATES) {
 
 console.log('\n# Lengths');
 ok(EVENT_TEMPLATES.every((t) => t.totalRounds >= t.formats.length), 'every ready-made event has room for all its categories');
+ok(roundChoices(24, true).join() === '12,16,24,32', 'couples choose 3, 4, 6 or 8 rounds of four questions');
 ok(roundChoices(12).join() === '7,12,15,20' && roundChoices(10).join() === '7,10,12,15,20', 'an event with another length keeps it on offer');
 ok(normalizeRounds(undefined) === DEFAULT_ROUNDS && normalizeRounds(99) === MAX_ROUNDS && normalizeRounds(1) === 3 && normalizeRounds('x') === DEFAULT_ROUNDS,
   'a wrong length is corrected');

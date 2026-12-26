@@ -58,6 +58,8 @@ export interface UiCopy {
   coupleOwnStep: string;
   coupleGuessStep: (partner: string) => string;
   coupleChangeAnswer: string;
+  coupleYourQuestion: string;
+  couplePartnerQuestion: (partner: string) => string;
   couplePick: (mine: string, partner: string, guess: string) => string;
   coupleResultLabel: string;
   couplePrivateNote: string;
@@ -160,6 +162,8 @@ const ENGLISH_COPY: UiCopy = {
   coupleOwnStep: 'Step 1 of 2: your own answer',
   coupleGuessStep: (partner) => `Step 2 of 2: what did ${partner} choose?`,
   coupleChangeAnswer: 'Change my own answer',
+  coupleYourQuestion: 'This question is only for you',
+  couplePartnerQuestion: (partner) => `${partner} was asked:`,
   couplePick: (mine, partner, guess) => `${mine}. Your guess for ${partner}: ${guess}`,
   coupleResultLabel: 'What you two said',
   couplePrivateNote: 'Your answers are not kept after the game.',
@@ -261,6 +265,8 @@ const SWAHILI_COPY: UiCopy = {
   coupleOwnStep: 'Hatua ya 1 kati ya 2: jibu lako mwenyewe',
   coupleGuessStep: (partner) => `Hatua ya 2 kati ya 2: ${partner} amechagua nini?`,
   coupleChangeAnswer: 'Badilisha jibu langu',
+  coupleYourQuestion: 'Swali hili ni lako peke yako',
+  couplePartnerQuestion: (partner) => `${partner} ameulizwa:`,
   couplePick: (mine, partner, guess) => `${mine}. Kisio lako kwa ${partner}: ${guess}`,
   coupleResultLabel: 'Mlichosema nyinyi wawili',
   couplePrivateNote: 'Majibu yenu hayahifadhiwi baada ya mchezo.',

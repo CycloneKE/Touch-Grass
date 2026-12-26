@@ -5,9 +5,10 @@ import { AnswerOptionTile } from './AnswerOptionTile';
 /** The two steps share the same spot on screen, so a double tap must not answer both. */
 const DOUBLE_TAP_MS = 400;
 
-/** Couples: choose your own answer, then guess your partner's from the same list. */
+/** Couples: choose your own answer, then guess your partner's. */
 export function PartnerGuessChoices({
   options,
+  partnerOptions = options,
   partnerName,
   ownChoice,
   onOwnChoice,
@@ -15,6 +16,8 @@ export function PartnerGuessChoices({
   languageMix,
 }: {
   options: string[];
+  /** The partner's own choices, when they had a different question. */
+  partnerOptions?: string[];
   partnerName: string;
   ownChoice: number | null;
   /** Null goes back to the first step. */
@@ -39,7 +42,7 @@ export function PartnerGuessChoices({
       <p aria-live="polite" className="text-lg font-bold text-accent">
         {guessing ? copy.coupleGuessStep(partner) : copy.coupleOwnStep}
       </p>
-      {options.map((text, idx) => (
+      {(guessing ? partnerOptions : options).map((text, idx) => (
         <AnswerOptionTile
           key={`${guessing ? 'guess' : 'own'}-${idx}`}
           index={idx}

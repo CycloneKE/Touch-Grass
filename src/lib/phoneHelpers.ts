@@ -3,11 +3,38 @@
  * can be tested without a browser.
  */
 import type { PhoneAction, PlayerPublic, PublicRoomState, RoundRevealSummary } from '../shared/types';
+import { coupleRoundTitle, roundResultLine, type CoupleRoundState } from '../shared/coupleRounds';
 import { rankByScore } from './tvControls';
+
+/** Couples: "Round 2 of 6 · question 3 of 4", so nobody has to count. */
+export function coupleRoundProgress(round: CoupleRoundState, sw: boolean): string {
+  return sw
+    ? `Raundi ${round.number} kati ya ${round.total} · swali ${round.question} kati ya ${round.questions}`
+    : `Round ${round.number} of ${round.total} · question ${round.question} of ${round.questions}`;
+}
+
+/** The scores after a couples round: who took it, and what comes next. */
+export function coupleRoundEnding(
+  room: Pick<PublicRoomState, 'coupleRound' | 'roundWinners'>,
+  sw: boolean
+): { result: string; next: string } | null {
+  const round = room.coupleRound;
+  if (!round) return null;
+  const last = round.next !== null && round.number + 1 === round.total;
+  const title = round.next ? coupleRoundTitle(round.next, sw) : '';
+  return {
+    result: roundResultLine(round.kind, round.number, room.roundWinners ?? [], sw),
+    next: !round.next
+      ? ''
+      : last
+        ? sw ? `Raundi ya mwisho: ${title}. Kila swali lina alama mara mbili.` : `Last round: ${title}. Every question is worth double.`
+        : sw ? `Inayofuata: ${title}` : `Next: ${title}`,
+  };
+}
 
 /** The one button the phone in control needs on this screen, worded as on the shared screen. */
 export function phoneMainAction(
-  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'>,
+  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'> & Partial<Pick<PublicRoomState, 'coupleRound'>>,
   sw: boolean
 ): { action: PhoneAction; label: string } {
   switch (room.phase) {
@@ -20,6 +47,9 @@ export function phoneMainAction(
     case 'QUESTION_ACTIVE':
       return { action: 'skip_prompt', label: sw ? 'Onyesha jibu' : 'Show answer' };
     case 'ROUND_REVEAL':
+      if (room.coupleRound && room.coupleRound.question < room.coupleRound.questions) {
+        return { action: 'next_step', label: sw ? 'Swali linalofuata' : 'Next question' };
+      }
       return {
         action: 'next_step',
         label:
@@ -28,11 +58,11 @@ export function phoneMainAction(
             : sw ? 'Alama' : 'Scores',
       };
     case 'SCOREBOARD': {
-      const next = room.roundIndex + 2;
+      const next = room.coupleRound ? room.coupleRound.number + 1 : room.roundIndex + 2;
       return {
         action: 'next_step',
         label:
-          next === room.totalRounds
+          next === (room.coupleRound?.total ?? room.totalRounds)
             ? sw ? 'Raundi ya mwisho' : 'Last round'
             : sw ? `Raundi ${next}` : `Round ${next}`,
       };
