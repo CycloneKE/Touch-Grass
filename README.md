@@ -79,7 +79,7 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | Pop Culture | `src/shared/popCultureDeck.ts` | Gengetone, arbantone, Afrobeats, amapiano, music stars and fashion. |
 | Online & Gaming | `src/shared/onlineDeck.ts` | Memes, sayings, apps and video games. |
 
-The last four are for a younger crowd, and "Gen Z night" plays them together. Ask about things that have already happened and give the year; avoid "who holds the record?" or "who plays for?", because the answer changes. A question whose source is written as `{ lookUp: ... }` still needs somebody to read that page and confirm the fact.
+The last four are for a younger crowd, and "Gen Z night" plays them together. Ask about things that have already happened and give the year; avoid "who holds the record?" or "who plays for?", because the answer changes. A question whose source is written as `{ lookUp: ... }` stays out of the game until somebody has read that page and confirmed the fact; then replace it with the plain address.
 
 The three "more" and "stories" files for riddles, slang and counties join the packs those rounds already have. The East African stories are spread over other rounds; every other round above has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
