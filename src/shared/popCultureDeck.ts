@@ -69,7 +69,7 @@ const KENYAN_STARS: QuestionRow[] = [
     ['Uganda', 'Tanzania', 'Rwanda', 'Burundi'], null,
     'The hook set off the Siaka Siaka dance on TikTok.',
     'Kiitikio chake kilianzisha densi ya Siaka Siaka kwenye TikTok.',
-    { lookUp: 'nation.africa, TikTok phrases Kenyans kept repeating in 2026' }],
+    'okayafrica.com, The Siaka Siaka girls; en.wikipedia.org/wiki/Fik_Fameica'],
   ['pc-ke-10', 'rahisi', undefined,
     'Which group made “Anguka Nayo”, the dance hit of 2024?',
     'Ni kundi gani lililotoa “Anguka Nayo”, wimbo wa densi wa 2024?',
@@ -95,9 +95,9 @@ const KENYAN_STARS: QuestionRow[] = [
     'What do many arbantone songs borrow from?',
     'Nyimbo nyingi za arbantone hukopa kutoka wapi?',
     ['Old Kenyan hits', 'Church hymns', 'Bollywood films', 'Radio adverts'], ['Nyimbo za zamani za Kenya', 'Nyimbo za kanisani', 'Filamu za Bollywood', 'Matangazo ya redio'],
-    'Producers take beats and hooks people already love and mix them with dancehall.',
-    'Watayarishaji huchukua midundo inayopendwa na kuichanganya na dancehall.',
-    { lookUp: 'citizen.digital, article n337680 on arbantone' }],
+    'Producers sample beats people already love, such as Jua Cali’s “Bidii Yangu”. Some use old Jamaican songs too.',
+    'Watayarishaji huchukua midundo inayopendwa, kama “Bidii Yangu” ya Jua Cali. Wengine hutumia nyimbo za zamani za Jamaika.',
+    'afrocritik.com, The rise of arbantone; capitalfm.africa, The advent of the arbantone music genre'],
 ];
 
 const MUSIC_WORLD: QuestionRow[] = [
@@ -258,14 +258,14 @@ const STYLE: QuestionRow[] = [
     ['Puma', 'Reebok', 'Fila', 'Umbro'], null,
     'Both companies are still in the same small German town, Herzogenaurach.',
     'Kampuni zote mbili bado ziko katika mji mmoja mdogo wa Ujerumani, Herzogenaurach.',
-    { lookUp: 'en.wikipedia.org/wiki/Adidas' }],
+    'en.wikipedia.org/wiki/Adidas'],
   ['pc-st-11', 'rahisi', undefined,
     'Why is Rihanna’s make-up brand called Fenty?',
     'Kwa nini vipodozi vya Rihanna vinaitwa Fenty?',
     ['It is her surname', 'It is her home town', 'It is her daughter’s name', 'It is her first song'], ['Ni jina lake la ukoo', 'Ni mji wake wa nyumbani', 'Ni jina la binti yake', 'Ni wimbo wake wa kwanza'],
     'Her full name is Robyn Rihanna Fenty, and she is from Barbados.',
     'Jina lake kamili ni Robyn Rihanna Fenty, na anatoka Barbados.',
-    { lookUp: 'en.wikipedia.org/wiki/Rihanna' }],
+    'en.wikipedia.org/wiki/Rihanna'],
 ];
 
 export const POP_CULTURE_DECK: PromptItem[] = [
