@@ -42,7 +42,7 @@ for (const q of CURATED_DECK.filter((x) => x.format === 'sheng_bluff')) {
 ok(true, 'slang choices checked');
 
 console.log('\n3. New packs');
-for (const [id, min] of [['music_history', 25], ['roots', 40], ['made_in_africa', 36], ['big_brain', 20], ['bluff_night', 40], ['football', 39], ['movies', 39], ['pop_culture', 32], ['online_life', 27]] as const) {
+for (const [id, min] of [['music_history', 25], ['roots', 40], ['made_in_africa', 36], ['big_brain', 20], ['bluff_night', 40], ['football', 40], ['movies', 40], ['pop_culture', 36], ['online_life', 36]] as const) {
   ok(getPackPrompts(id).length >= min, `${id} has at least ${min} questions`);
 }
 

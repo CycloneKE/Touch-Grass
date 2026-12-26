@@ -20,7 +20,7 @@ const HOME: QuestionRow[] = [
     ['Madagascar', 'Morocco', 'Zambia', 'Tanzania'], ['Madagaska', 'Morocco', 'Zambia', 'Tanzania'],
     'Madagascar went all the way to the final and lost it 3-2 to Morocco.',
     'Madagaska walifika hadi fainali na kupoteza 3-2 dhidi ya Morocco.',
-    { lookUp: 'cafonline.com, Kenya’s CHAN dream shattered as Madagascar triumph on penalties' }],
+    'cafonline.com, Kenya’s CHAN dream shattered as Madagascar triumph on penalties'],
   ['fb-ke-3', 'kati', 'surprising',
     'Benni McCarthy became Harambee Stars coach in 2025. With which club did he win the Champions League as a player?',
     'Benni McCarthy alikuwa kocha wa Harambee Stars mwaka 2025. Alishinda Champions League na klabu gani akiwa mchezaji?',
