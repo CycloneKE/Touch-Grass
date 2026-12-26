@@ -8,6 +8,7 @@ export interface UiCopy {
   secondsSuffix: string;
   youInTitle: string;
   waitingForHost: string;
+  youRunTheGame: string;
   notYou: (name: string) => string;
   movedTitle: string;
   movedDesc: string;
@@ -109,6 +110,7 @@ const ENGLISH_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'You are in!',
   waitingForHost: 'Waiting for the host to start. Eyes on the shared screen.',
+  youRunTheGame: 'You run this game. Start it here when everyone is in.',
   notYou: (name) => `Not ${name}? Join as someone else`,
   movedTitle: 'You are playing on another page',
   movedDesc: 'This game was opened again somewhere else, and your points went with you.',
@@ -209,6 +211,7 @@ const SWAHILI_COPY: UiCopy = {
   secondsSuffix: 's',
   youInTitle: 'Umeingia!',
   waitingForHost: 'Subiri mwenyeji aanzishe mchezo. Tazama skrini kubwa.',
+  youRunTheGame: 'Wewe ndiye unaongoza mchezo huu. Uanzishe hapa wote wakishaingia.',
   notYou: (name) => `Wewe si ${name}? Ingia kama mtu mwingine`,
   movedTitle: 'Unacheza kwenye ukurasa mwingine',
   movedDesc: 'Mchezo huu umefunguliwa tena mahali pengine, na alama zako zimeenda nawe.',

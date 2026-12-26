@@ -10,6 +10,7 @@ import {
   isNextKey,
   isPauseKey,
   isTvUserAgent,
+  isUntouchableAndroid,
   pickNearestToPoint,
   pickSpatialTarget,
   primaryActionForPhase,
@@ -157,6 +158,9 @@ section('5d. TV browsers that draw their own pointer');
   ok(isTvUserAgent('Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 Chrome/94 TV Safari/537.36'), 'Samsung TV');
   ok(isTvUserAgent('Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/108 Safari/537.36'), 'LG TV');
   ok(isTvUserAgent('Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Silk/120 Safari/537.36'), 'Fire TV');
+  const box = 'Mozilla/5.0 (Linux; Android 11; QM163E) AppleWebKit/537.36 Chrome/120 Safari/537.36';
+  ok(isUntouchableAndroid(box, 0), 'an Android screen with no touch is a TV');
+  ok(!isUntouchableAndroid(box, 5), 'a tablet is not');
   ok(!isTvUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36'), 'a laptop is not a TV');
   ok(!isTvUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36'), 'a phone is not a TV');
 }

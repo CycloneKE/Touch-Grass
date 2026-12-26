@@ -2,8 +2,45 @@
  * Small, pure helpers behind the phone controller, kept out of the screen so they
  * can be tested without a browser.
  */
-import type { PlayerPublic, RoundRevealSummary } from '../shared/types';
+import type { PhoneAction, PlayerPublic, PublicRoomState, RoundRevealSummary } from '../shared/types';
 import { rankByScore } from './tvControls';
+
+/** The one button the phone in control needs on this screen, worded as on the shared screen. */
+export function phoneMainAction(
+  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'>,
+  sw: boolean
+): { action: PhoneAction; label: string } {
+  switch (room.phase) {
+    case 'LOBBY':
+      return { action: 'start_game', label: sw ? 'Anza mchezo' : 'Start game' };
+    case 'TEGA_RITUAL':
+      return { action: 'open_riddle', label: sw ? 'Onyesha kitendawili' : 'Show the riddle' };
+    case 'BLUFF_WRITE':
+      return { action: 'skip_prompt', label: sw ? 'Nenda kwenye kura' : 'Go to voting' };
+    case 'QUESTION_ACTIVE':
+      return { action: 'skip_prompt', label: sw ? 'Onyesha jibu' : 'Show answer' };
+    case 'ROUND_REVEAL':
+      return {
+        action: 'next_step',
+        label:
+          room.roundIndex + 1 >= room.totalRounds
+            ? sw ? 'Matokeo ya mwisho' : 'Final scores'
+            : sw ? 'Alama' : 'Scores',
+      };
+    case 'SCOREBOARD': {
+      const next = room.roundIndex + 2;
+      return {
+        action: 'next_step',
+        label:
+          next === room.totalRounds
+            ? sw ? 'Raundi ya mwisho' : 'Last round'
+            : sw ? `Raundi ${next}` : `Round ${next}`,
+      };
+    }
+    case 'GAME_OVER':
+      return { action: 'play_again', label: sw ? 'Cheza tena' : 'Play again' };
+  }
+}
 
 export type RoundOutcome =
   | { kind: 'scored'; points: number; reason: string }

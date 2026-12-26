@@ -8,6 +8,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
+import { PhoneHostControls } from '../components/PhoneHostControls';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
@@ -679,7 +680,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   </div>
                 </div>
                 <p className="text-base text-fg leading-relaxed">
-                  {copy.waitingForHost}
+                  {roomState.controllerId === me.id ? copy.youRunTheGame : copy.waitingForHost}
                 </p>
                 <button
                   type="button"
@@ -1240,6 +1241,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             />
           </div>
         )}
+        {roomState && <PhoneHostControls room={roomState} me={me} sendMessage={sendMessage} />}
       </main>
 
       {/* Bottom Sheet for Submitting Community Riddle */}

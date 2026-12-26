@@ -24,6 +24,7 @@ import {
   directionForKey,
   isBackKey,
   isTvUserAgent,
+  isUntouchableAndroid,
   pickNearestToPoint,
   pickSpatialTarget,
   type TvDirection,
@@ -165,7 +166,10 @@ function readTvSetting(): boolean {
     // Storage can be blocked; the address and browser name still work.
     if (asked === '1' || asked === '0') return asked === '1';
   }
-  return isTvUserAgent(navigator.userAgent);
+  return (
+    isTvUserAgent(navigator.userAgent) ||
+    isUntouchableAndroid(navigator.userAgent, navigator.maxTouchPoints)
+  );
 }
 
 /** Start listening. Returns the function that stops it. */

@@ -52,6 +52,7 @@ import {
   type OwnCategory,
 } from '../shared/ownQuestions.ts';
 import {
+  PHONE_ACTIONS,
   AVATAR_OPTIONS,
   COUNTY_FACT_CATEGORIES,
   MUSIC_ERAS,
@@ -156,6 +157,10 @@ interface InternalRoom {
   code: string;
   hostSecret: string;
   hostSocket: WebSocket | null;
+  /** The player whose phone can run the game. */
+  controllerId: string | null;
+  /** 'auto': the first player in. 'picked': chosen by the host. 'off': shared screen only. */
+  controlMode: 'auto' | 'picked' | 'off';
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
@@ -493,6 +498,8 @@ export class GameEngine {
       teamNames: { A: 'Team Simba', B: 'Team Nyati' },
       teamAssignments: new Map(),
       hypeEvent: null,
+      controllerId: null,
+      controlMode: 'auto',
     };
 
     this.rooms.set(code, room);
@@ -1131,6 +1138,72 @@ export class GameEngine {
         break;
       }
 
+      case 'host:remember': {
+        // The shared screen knows what was shown lately. Sent in the lobby, so a
+        // game started from a phone avoids repeats as well.
+        if (msg.hostSecret !== room.hostSecret) return;
+        this.setRecentIds(room, msg.recentIds);
+        break;
+      }
+
+      case 'host:set_controller': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        if (msg.playerId === null) {
+          room.controlMode = 'off';
+          room.controllerId = null;
+        } else {
+          const picked = room.players.get(String(msg.playerId));
+          if (!picked || !picked.connected) return;
+          room.controlMode = 'picked';
+          room.controllerId = picked.id;
+        }
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'player:control': {
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player || player.id !== room.controllerId) return;
+        // A press meant for the last screen must not act on this one.
+        if (msg.phase !== room.phase || msg.roundIndex !== room.roundIndex) return;
+        const action = PHONE_ACTIONS.find((a) => a === msg.action);
+        if (!action) return;
+        this.handleSocketMessage(
+          ws,
+          JSON.stringify({
+            type: `host:${action}`,
+            roomCode: room.code,
+            hostSecret: room.hostSecret,
+            // Only these settings can be changed from a phone.
+            ...(action === 'update_config'
+              ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
+              : {}),
+            ...(action === 'set_controller' && typeof msg.targetPlayerId === 'string'
+              ? { playerId: msg.targetPlayerId }
+              : {}),
+          })
+        );
+        break;
+      }
+
+      case 'player:take_control': {
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player || !this.canTakeControl(room, player)) return;
+        room.controllerId = player.id;
+        this.broadcastRoomState(room);
+        break;
+      }
+
       case 'host:update_config': {
         if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
         if (msg.mode) room.mode = msg.mode as PlayMode;
@@ -1329,11 +1402,7 @@ export class GameEngine {
             }
           }
         }
-        if (Array.isArray(msg.recentIds)) {
-          room.recentIds = msg.recentIds
-            .filter((id): id is string => typeof id === 'string' && id.length <= 80)
-            .slice(-RECENT_PROMPT_MEMORY);
-        }
+        this.setRecentIds(room, msg.recentIds);
         this.startNewGame(room);
         break;
       }
@@ -1745,6 +1814,38 @@ export class GameEngine {
       }
     }
     return undefined;
+  }
+
+  private setRecentIds(room: InternalRoom, raw: unknown) {
+    if (!Array.isArray(raw)) return;
+    room.recentIds = raw
+      .filter((id): id is string => typeof id === 'string' && id.length <= 80)
+      .slice(-RECENT_PROMPT_MEMORY);
+  }
+
+  /** The phone in control has gone, so another player in the room may carry on. */
+  private canTakeControl(room: InternalRoom, player: InternalPlayer): boolean {
+    if (room.occasion === 'pub' || room.controlMode === 'off' || player.isAudience) return false;
+    const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
+    return !holder?.connected;
+  }
+
+  /**
+   * Keeps somebody's phone in control: the first player in, unless the host chose.
+   * In a pub strangers may join first, so nobody gets control until the host
+   * picks them on the shared screen. A phone that drops out keeps its place.
+   */
+  private settleController(room: InternalRoom) {
+    const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
+    const allowed = room.occasion !== 'pub' || room.controlMode === 'picked';
+    if (holder && allowed) return;
+    room.controllerId = null;
+    if (room.occasion === 'pub' || room.controlMode === 'off') return;
+    const first = Array.from(room.players.values()).find((p) => p.connected && !p.isAudience);
+    if (first) {
+      room.controllerId = first.id;
+      room.controlMode = 'auto';
+    }
   }
 
   private getActivePlayers(room: InternalRoom): InternalPlayer[] {
@@ -2484,6 +2585,7 @@ export class GameEngine {
         };
       })(),
       hypeEvent: room.hypeEvent,
+      controllerId: room.controllerId,
     };
   }
 
@@ -2494,6 +2596,7 @@ export class GameEngine {
   }
 
   private broadcastRoomState(room: InternalRoom) {
+    this.settleController(room);
     if (room.hostSocket && room.hostSocket.readyState === room.hostSocket.OPEN) {
       this.sendStateToSocket(room, room.hostSocket);
     }

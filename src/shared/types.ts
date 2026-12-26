@@ -331,8 +331,24 @@ export interface RoundRevealSummary {
   adaptiveHint?: string;
 }
 
+/** What the phone in control may do. Everything else stays on the shared screen. */
+export const PHONE_ACTIONS = [
+  'start_game',
+  'open_riddle',
+  'skip_prompt',
+  'next_step',
+  'play_again',
+  'pause_timer',
+  'extend_timer',
+  'update_config',
+  'set_controller',
+] as const;
+export type PhoneAction = (typeof PHONE_ACTIONS)[number];
+
 export interface PublicRoomState {
   code: string;
+  /** The player whose phone can run the game, or null when only the shared screen can. */
+  controllerId: string | null;
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
