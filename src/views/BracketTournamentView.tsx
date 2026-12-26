@@ -594,6 +594,8 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
             {saved && (
               <button
                 type="button"
+                // Not Rematch: that clears the cup, so it stays a deliberate press.
+                data-tv-primary={saved.championId && !showMatch && !phoneControl ? 'standings' : undefined}
                 onClick={() => {
                   setActiveMatchId(null);
                   setActiveTab('standings');
@@ -946,6 +948,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
 
                 <button
                   type="button"
+                  data-tv-primary="launch"
                   onClick={handleLaunchTournament}
                   className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                 >
@@ -1374,6 +1377,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 ) : (
                   <button
                     type="button"
+                    data-tv-primary={`answer-${qIdx}`}
                     onClick={() => {
                       soundFx.playReveal();
                       setAnswerShown(true);
@@ -1387,6 +1391,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 {!onLastQuestion ? (
                   <button
                     type="button"
+                    data-tv-primary={answerShown ? `next-${qIdx}` : undefined}
                     onClick={handleNextQuestion}
                     className="w-full min-h-[48px] rounded-xl bg-raised text-fg font-semibold text-sm hover:bg-raised"
                   >
@@ -1399,6 +1404,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     {isTied && (
                       <button
                         type="button"
+                        data-tv-primary={answerShown ? `result-${qIdx}` : undefined}
                         onClick={handleDrawTiebreaker}
                         className="w-full min-h-[48px] rounded-xl bg-pick border border-accent/55 text-accent font-bold text-sm flex items-center justify-center gap-2"
                       >
@@ -1415,6 +1421,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
+                        data-tv-primary={answerShown && scoreA > scoreB ? `result-${qIdx}` : undefined}
                         onClick={() =>
                           crownMatchWinner(
                             activeMatch.teamA!.id,
@@ -1427,6 +1434,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       </button>
                       <button
                         type="button"
+                        data-tv-primary={answerShown && scoreB > scoreA ? `result-${qIdx}` : undefined}
                         onClick={() =>
                           crownMatchWinner(
                             activeMatch.teamB!.id,
