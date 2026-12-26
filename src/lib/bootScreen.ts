@@ -3,7 +3,7 @@
  * downloaded. The app's only job is to take it away.
  */
 
-/** Rolls the bottle top to the end of its line, fades the loading screen out and removes it. */
+/** Lights up the whole logo for one last hop, then fades the loading screen out and removes it. */
 export function finishBootScreen() {
   const boot = document.getElementById('boot');
   if (!boot || boot.classList.contains('boot-done')) return;
@@ -13,18 +13,7 @@ export function finishBootScreen() {
   boot.setAttribute('aria-hidden', 'true');
   boot.classList.add('boot-done');
 
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const run = (selector: string, end: string) => {
-      const el = boot.querySelector(selector);
-      if (!el?.animate) return;
-      const from = getComputedStyle(el).transform;
-      el.animate([{ transform: from }, { transform: end }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
-    };
-    run('.boot-top', 'translateX(calc(var(--top) * 5))');
-    run('.boot-trail', 'translateX(calc(var(--top) * 5.5))');
-  }
-
-  window.setTimeout(() => boot.remove(), 400);
+  window.setTimeout(() => boot.remove(), 560);
 }
 
 /** Settles when the lettering is in, or when it cannot be fetched. */
