@@ -42,9 +42,22 @@ import {
   formatPromptOptions,
   formatPromptText,
 } from '../shared/decks';
+import { coupleRoundEnding, coupleRoundProgress } from '../lib/phoneHelpers';
+import {
+  COUPLE_ROUND_CHOICES,
+  COUPLE_ROUND_SIZE,
+  coupleRoundAt,
+  coupleRoundsOf,
+  coupleRoundTagline,
+  coupleRoundTitle,
+  DEFAULT_COUPLE_QUESTIONS,
+  isDoubleQuestion,
+  roundLeaders,
+} from '../shared/coupleRounds';
 import {
   canVoteForSelf,
   coupleRoundName,
+  guessesPartner,
   icebreakerKind,
   icebreakerPoints,
   pickPerformer,
@@ -133,10 +146,10 @@ const SAVED_GAME_KEY = 'tg_lite_game_v1';
 const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 /** Points for one correct answer in this round, before the 2x final-round multiplier. */
-function pointsPerCorrect(prompt: PromptItem): number {
+function pointsPerCorrect(prompt: PromptItem, forTwo: boolean): number {
   if (isBluffFormat(prompt.format)) return 300;
   const kind = icebreakerKind(prompt);
-  if (kind) return icebreakerPoints(kind, TIER_POINTS[prompt.tier]);
+  if (kind) return icebreakerPoints(kind, TIER_POINTS[prompt.tier], forTwo);
   return TIER_POINTS[prompt.tier];
 }
 
@@ -181,6 +194,8 @@ interface SavedLiteGame {
   localBluffTexts: Record<string, string>;
   localBluffChoices: BluffOptionPublic[];
   localBluffReveal: BluffOptionPublic[] | null;
+  /** Couples only: every score as it stood when this round began. */
+  scoreBeforeRound?: Record<string, number>;
 }
 
 function loadSavedGame(): SavedLiteGame | null {
@@ -284,6 +299,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean; guessIndex?: number }>
   >(saved?.turnPicks ?? {});
 
+  /** Couples only: how many questions the next game has. */
+  const [coupleQuestions, setCoupleQuestions] = useState(DEFAULT_COUPLE_QUESTIONS);
+  const [scoreBeforeRound, setScoreBeforeRound] = useState<Record<string, number>>(saved?.scoreBeforeRound ?? {});
+
   // Fibbage-style Sheng Bluff state in Pass & Play (when players.length >= 3)
   const [bluffSubPhase, setBluffSubPhase] = useState<BluffSubPhase>(saved?.bluffSubPhase ?? null);
   const [localBluffInput, setLocalBluffInput] = useState('');
@@ -317,7 +336,17 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     stage === 'GAME_OVER' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
   );
 
-  const isDouble = deck.length > 0 && roundIdx === deck.length - 1;
+  const coupleGame = coupleRoundsOf(deck, mode);
+  const coupleRound = coupleRoundAt(coupleGame, roundIdx);
+  const isDouble = deck.length > 0 && isDoubleQuestion(coupleGame, roundIdx, deck.length);
+  /** Set on the answer screen of a round's last question. */
+  const roundEnding =
+    coupleRound && coupleRound.question === coupleRound.questions
+      ? coupleRoundEnding(
+          { coupleRound, roundWinners: roundLeaders(players, new Map(Object.entries(scoreBeforeRound))).map((p) => p.name) },
+          languageMix === 'swahili'
+        )
+      : null;
 
   // Keep the game in this tab's session storage so a refresh resumes it.
   useEffect(() => {
@@ -348,6 +377,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         localBluffTexts,
         localBluffChoices,
         localBluffReveal,
+        scoreBeforeRound,
       };
       window.sessionStorage.setItem(SAVED_GAME_KEY, JSON.stringify(snapshot));
     } catch {
@@ -356,7 +386,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   }, [
     stage, mode, occasion, energy, languageMix, musicTheme, musicEra, spiceConsent, playerNames, players, deck,
     roundIdx, turnPlayerIdx, shuffledOpts, shuffledCorrect, turnPicks, bluffSubPhase, localBluffTexts,
-    localBluffChoices, localBluffReveal,
+    localBluffChoices, localBluffReveal, scoreBeforeRound,
   ]);
 
   const handleExit = () => {
@@ -538,6 +568,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
     setTurnPlayerIdx(performer ? currentPlayers.findIndex((p) => p.id === performer.id) : 0);
     setRoundIdx(idx);
+    if (coupleRoundAt(coupleRoundsOf(nextDeck, mode), idx)?.question === 1) {
+      setScoreBeforeRound(Object.fromEntries(currentPlayers.map((p) => [p.id, p.score])));
+    }
     setLocalBluffInput('');
     setLocalBluffTexts({});
     setLocalBluffChoices([]);
@@ -596,7 +629,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
       energy,
       difficulty,
-      totalRounds: 7,
+      totalRounds: mode === 'couples' ? coupleQuestions : 7,
       spiceEnabled: spiceConsent,
       extraPrompts: aiCustomPrompts,
       musicTheme,
@@ -648,7 +681,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const resolveLocalRound = (finalPicks: typeof turnPicks) => {
     if (!currentPrompt) return;
     const multiplier = isDouble ? 2 : 1;
-    const basePts = pointsPerCorrect(currentPrompt) * multiplier;
+    const basePts = pointsPerCorrect(currentPrompt, mode === 'couples') * multiplier;
 
     const updated = players.map((p) => ({
       ...p,
@@ -732,6 +765,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           p.streak = 0;
         }
       });
+    }
+
+    if (coupleRound && coupleRound.question === coupleRound.questions) {
+      const best = roundLeaders(updated, new Map(Object.entries(scoreBeforeRound)));
+      if (best.length === 1) best[0].stats.roundsWon = (best[0].stats.roundsWon ?? 0) + 1;
     }
 
     if (updated.some((p) => p.lastPointsDelta > 0)) {
@@ -850,7 +888,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         <BrandLogo size="sm" />
         <div className="flex items-center gap-2 shrink-0">
           <span className={`text-sm font-bold tabular-nums text-accent whitespace-nowrap mr-1 ${stage === 'SETUP' ? 'hidden sm:inline' : ''}`}>
-            {stage === 'SETUP' ? copy.singleDeviceLabel : `${roundIdx + 1}/${deck.length}`}
+            {stage === 'SETUP' ? copy.singleDeviceLabel : coupleRound ? `${languageMix === 'swahili' ? 'Raundi' : 'Round'} ${coupleRound.number}/${coupleRound.total}` : `${roundIdx + 1}/${deck.length}`}
           </span>
           <button
             type="button"
@@ -936,6 +974,26 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   </button>
                 ))}
               </div>
+              {mode === 'couples' && (
+                <>
+                  <span className="text-xs text-muted block">Rounds, {COUPLE_ROUND_SIZE} questions each</span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {COUPLE_ROUND_CHOICES.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={coupleQuestions === n * COUPLE_ROUND_SIZE}
+                        onClick={() => setCoupleQuestions(n * COUPLE_ROUND_SIZE)}
+                        className={`min-h-[42px] rounded-xl text-xs font-semibold ${
+                          coupleQuestions === n * COUPLE_ROUND_SIZE ? 'bg-gold text-ink' : 'bg-well text-muted'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="p-4 rounded-2xl bg-panel space-y-2.5">
@@ -1277,7 +1335,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               onClick={handleStartLocalGame}
               className="flex-1 min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base"
             >
-              Start 7-Round Pass &amp; Play
+              {mode === 'couples'
+                ? `Start ${coupleQuestions / COUPLE_ROUND_SIZE}-Round Pass & Play`
+                : 'Start 7-Round Pass & Play'}
             </button>
             <PWAInstallButton className="min-h-[54px] px-5" />
           </div>
@@ -1355,6 +1415,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       {stage === 'PLAYER_TURN' && currentPrompt && players[turnPlayerIdx] && (
         <main className="flex-1 flex flex-col justify-between gap-5 py-2">
           <div className="space-y-3">
+            {coupleRound && (
+              <p className="text-sm font-semibold text-soft">{coupleRoundProgress(coupleRound, languageMix === 'swahili')}</p>
+            )}
+            {coupleRound?.question === 1 && (turnPlayerIdx === 0 || isDare) && (
+              <div className="p-4 rounded-xl bg-panel">
+                <p className="text-xl font-display">{coupleRoundTitle(coupleRound.kind, languageMix === 'swahili')}</p>
+                <p className="text-sm text-soft">{coupleRoundTagline(coupleRound.kind, languageMix === 'swahili')}</p>
+              </div>
+            )}
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="text-accent font-semibold">
                 {mode === 'couples' && localKind
@@ -1369,9 +1438,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 {bluffSubPhase === 'write'
                   ? copy.writeFakeMeaningTag
                   : bluffSubPhase === 'vote'
-                  ? `${copy.spotTruthTag} (${pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)} ${copy.ptsUnit}${isDouble ? `, ${copy.doubleFinalTag}` : ''})`
+                  ? `${copy.spotTruthTag} (${pointsPerCorrect(currentPrompt, mode === 'couples') * (isDouble ? 2 : 1)} ${copy.ptsUnit}${isDouble ? `, ${copy.doubleFinalTag}` : ''})`
                   : `${currentPrompt.format === 'icebreaker' ? (mode === 'couples' ? '' : `${copy.vibeCheckTag} · `) : `${tierLabel(currentPrompt.tier, languageMix)} · `}${
-                      pointsPerCorrect(currentPrompt) * (isDouble ? 2 : 1)
+                      pointsPerCorrect(currentPrompt, mode === 'couples') * (isDouble ? 2 : 1)
                     } ${copy.ptsUnit}${isDouble ? ` (${copy.doubleFinalTag})` : ''}`}
               </span>
             </div>
@@ -1493,7 +1562,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     ? copy.onTheSpotPartner(players[1 - turnPlayerIdx]?.name ?? '')
                     : copy.askRoomVerdict(players[turnPlayerIdx].name)}</p>
               )}
-              {localKind === 'know_me' ? (
+              {guessesPartner(localKind, mode === 'couples') ? (
                 <PartnerGuessChoices
                   options={shuffledOpts}
                   partnerName={players[1 - turnPlayerIdx]?.name ?? ''}
@@ -1645,6 +1714,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </div>
           )}
 
+          {roundEnding && (
+            <div className="p-4 rounded-xl bg-pick text-fg" role="status">
+              <p className="text-2xl font-display">{roundEnding.result}</p>
+              {roundEnding.next && <p className="text-sm">{roundEnding.next}</p>}
+            </div>
+          )}
+
           <div className="space-y-2">
             {[...players]
               .sort((a, b) => b.score - a.score)
@@ -1680,7 +1756,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               onClick={() => prepareRound(deck, roundIdx + 1)}
               className="flex-1 min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
             >
-              {roundIdx + 1 >= deck.length ? copy.seeFinalRecapBtn : copy.nextRoundBtn}
+              {roundIdx + 1 >= deck.length
+                ? copy.seeFinalRecapBtn
+                : coupleRound && !roundEnding
+                  ? languageMix === 'swahili' ? 'Swali linalofuata' : 'Next question'
+                  : copy.nextRoundBtn}
             </button>
           </div>
         </main>

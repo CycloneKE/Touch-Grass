@@ -5,6 +5,7 @@
  * ones are below; to change what "Family gathering" contains, edit its list here.
  * Categories are the round formats, so a new round shows up on the setup screen by itself.
  */
+import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundCount, coupleRoundTitle, DEFAULT_COUPLE_QUESTIONS, planCoupleRounds } from './coupleRounds.ts';
 import { normalizeOwnCategory, roundsWithOwn, type OwnCategory } from './ownQuestions.ts';
 import {
   FORMAT_META,
@@ -45,12 +46,19 @@ export const MAX_SAVED_EVENTS = 20;
 /** A round is one question. Twelve gives most categories two each. */
 export const DEFAULT_ROUNDS = 12;
 export const MIN_ROUNDS = 3;
-export const MAX_ROUNDS = 20;
+/** Eight couples rounds of four questions. Other games are offered at most twenty. */
+export const MAX_ROUNDS = 32;
 const EVENT_ROUND_CHOICES = [7, 12, 15, 20];
 
 /** The lengths a host can pick, with the event's own length added when it is another one. */
-export function roundChoices(own: number): number[] {
+export function roundChoices(own: number, inRounds = false): number[] {
+  if (inRounds) return [...new Set([...COUPLE_ROUND_CHOICES.map((n) => n * COUPLE_ROUND_SIZE), own])].sort((a, b) => a - b);
   return [...new Set([...EVENT_ROUND_CHOICES, own])].sort((a, b) => a - b);
+}
+
+/** A couples event with couple questions is set in rounds of several questions, not in questions. */
+export function playsInRounds(mode: PlayMode, formats: RoundFormat[] | null): boolean {
+  return mode === 'couples' && (!formats || formats.includes('icebreaker'));
 }
 
 export function normalizeRounds(raw: unknown): number {
@@ -138,10 +146,10 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'date',
     name: 'Date night',
-    line: 'For two: guess each other’s answers, with songs and food',
+    line: 'Six rounds for two, and a winner for each',
     picture: 'music_history',
     formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
-    totalRounds: 10,
+    totalRounds: DEFAULT_COUPLE_QUESTIONS,
     difficulty: 'mixed',
     mode: 'couples',
     occasion: 'couples',
@@ -220,8 +228,19 @@ export function uniqueEventName(name: string, taken: string[]): string {
   }
 }
 
+function describeCoupleRounds(questions: number, withQuiz: boolean, ownCount: number): string {
+  const rest = Math.max(questions - ownCount, 0);
+  const plan = rest > 0 ? planCoupleRounds(rest, withQuiz) : [];
+  const names = [...new Set(plan.map((r) => coupleRoundTitle(r.kind, false)))].join(', ');
+  const yours = ownCount === 1 ? 'your own question' : `your ${ownCount} own questions`;
+  if (rest === 0) return `One round, all from ${yours}.`;
+  if (ownCount > 0) return `${plan.length + 1} rounds: ${names}, and one with ${yours}.`;
+  return `${coupleRoundCount(questions)} rounds of ${COUPLE_ROUND_SIZE} questions: ${names}.`;
+}
+
 /** One plain line on what the chosen mix will do. */
-export function describeMix(rounds: number, categories: number, ownCount = 0, coupleRounds = 0): string {
+export function describeMix(rounds: number, categories: number, ownCount = 0, inRounds = false): string {
+  if (inRounds && categories > 0) return describeCoupleRounds(rounds, categories > 1, ownCount);
   if (ownCount > 0) {
     const all = roundsWithOwn(rounds, categories, ownCount);
     const rest = all - ownCount;
@@ -230,11 +249,6 @@ export function describeMix(rounds: number, categories: number, ownCount = 0, co
     return `${all} rounds: ${yours} and ${rest} from the chosen categories.`;
   }
   if (categories === 0) return 'Choose at least one category.';
-  if (coupleRounds > 0 && categories > 1) {
-    return `${rounds} rounds: ${coupleRounds} about the two of you, the rest from ${categories - 1} other ${
-      categories === 2 ? 'category' : 'categories'
-    }.`;
-  }
   if (categories > rounds) {
     return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;
   }

@@ -37,7 +37,7 @@ interface RecapCardModalProps {
 const MAX_AWARDS = 3;
 
 export interface EarnedAward {
-  key: 'riddle' | 'sheng' | 'fastest' | 'partner';
+  key: 'rounds' | 'riddle' | 'sheng' | 'fastest' | 'partner';
   title: string;
   name: string;
   detail: string;
@@ -81,6 +81,17 @@ export function computeAwards(players: PlayerPublic[]) {
         detail: `${p.stats.partnerRight ?? 0} of ${tries} ${tries === 1 ? 'answer' : 'answers'} guessed`,
       });
     }
+  }
+  // Couples games are played in rounds. Only a clear lead in rounds is worth a mention.
+  const byRounds = [...players].sort((a, b) => (b.stats.roundsWon ?? 0) - (a.stats.roundsWon ?? 0));
+  const mostRounds = byRounds[0]?.stats.roundsWon ?? 0;
+  if (mostRounds > (byRounds[1]?.stats.roundsWon ?? 0)) {
+    awards.push({
+      key: 'rounds',
+      title: 'Most rounds won',
+      name: byRounds[0].name,
+      detail: `${mostRounds} ${mostRounds === 1 ? 'round' : 'rounds'}`,
+    });
   }
   if (riddleMaster) {
     awards.push({

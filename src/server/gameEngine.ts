@@ -13,6 +13,7 @@ import {
   suitablePrompts,
 } from '../shared/decks.ts';
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type PackId } from '../shared/curatedPacks.ts';
+import { coupleRoundAt, coupleRoundsOf, isDoubleQuestion, roundLeaders, type CoupleRoundState } from '../shared/coupleRounds.ts';
 import { normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
@@ -36,6 +37,7 @@ import {
 } from '../shared/leaderboard.ts';
 import {
   DARE_TIMER_MS,
+  guessesPartner,
   canVoteForSelf,
   icebreakerKind,
   pickPerformer,
@@ -193,6 +195,8 @@ interface InternalRoom {
   /** Dares only: the player on the spot this round. */
   performerId: string | null;
   performerTurns: Map<string, number>;
+  /** Couples only: every score as it stood when this round began. */
+  scoreBeforeRound: Map<string, number>;
   players: Map<string, InternalPlayer>;
   submissions: Map<string, SubmissionRecord>;
   reveal: RoundRevealSummary | null;
@@ -479,6 +483,7 @@ export class GameEngine {
       tegaReadyIds: new Set(),
       performerId: null,
       performerTurns: new Map(),
+      scoreBeforeRound: new Map(),
       players: new Map(),
       submissions: new Map(),
       reveal: null,
@@ -1511,7 +1516,8 @@ export class GameEngine {
         // Choices sent as numbers must be real choices. A guess may be missing, an answer may not.
         const isChoice = (raw: unknown): raw is number =>
           Number.isInteger(raw) && room.shuffledOptions[raw as number] !== undefined;
-        if (breaker === 'know_me' && !msg.skipped && !isChoice(msg.optionIndex)) return;
+        const guessing = guessesPartner(breaker, room.mode === 'couples');
+        if (guessing && !msg.skipped && !isChoice(msg.optionIndex)) return;
 
         let numericGuess: number | undefined;
         if (isClosestGuessPrompt(activePrompt) && !msg.skipped) {
@@ -1528,7 +1534,7 @@ export class GameEngine {
           optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
           textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
           targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
-          partnerGuess: breaker === 'know_me' && isChoice(msg.partnerGuess) ? msg.partnerGuess : undefined,
+          partnerGuess: guessing && isChoice(msg.partnerGuess) ? msg.partnerGuess : undefined,
           bluffOptionId: typeof msg.bluffOptionId === 'string' ? msg.bluffOptionId : undefined,
           skipped: Boolean(msg.skipped),
           submittedAt: Date.now(),
@@ -1558,7 +1564,12 @@ export class GameEngine {
       case 'host:next_step': {
         if (msg.hostSecret !== room.hostSecret) return;
         if (room.phase === 'ROUND_REVEAL') {
-          if (room.roundIndex + 1 >= room.deck.length) {
+          const round = this.coupleRound(room);
+          if (round && round.question < round.questions) {
+            // Scores wait for the end of the round, so its questions follow each other quickly.
+            room.roundIndex += 1;
+            this.startRound(room);
+          } else if (room.roundIndex + 1 >= room.deck.length) {
             this.clearRoomTimer(room);
             this.settleRatings(room);
             room.phase = 'GAME_OVER';
@@ -2027,9 +2038,25 @@ export class GameEngine {
     return roundsWithOwn(room.totalRounds, room.formats?.length ?? 1, room.own?.questions.length ?? 0);
   }
 
+  /** Which round of a couples game is being played. Null in every other game. */
+  private coupleRound(room: InternalRoom): CoupleRoundState | null {
+    return coupleRoundAt(coupleRoundsOf(room.deck, room.mode), room.roundIndex);
+  }
+
+  private roundWinners(room: InternalRoom): InternalPlayer[] {
+    return roundLeaders(Array.from(room.players.values()).filter((p) => !p.isAudience), room.scoreBeforeRound);
+  }
+
+  private isDouble(room: InternalRoom): boolean {
+    return room.deck.length > 0 && isDoubleQuestion(coupleRoundsOf(room.deck, room.mode), room.roundIndex, room.deck.length);
+  }
+
   private startRound(room: InternalRoom) {
     this.clearRoomTimer(room);
     const prompt = room.deck[room.roundIndex];
+    if (this.coupleRound(room)?.question === 1) {
+      room.scoreBeforeRound = new Map(Array.from(room.players.values()).map((p) => [p.id, p.score]));
+    }
     if (!prompt) {
       room.phase = 'GAME_OVER';
       this.broadcastRoomState(room);
@@ -2124,7 +2151,7 @@ export class GameEngine {
         ? 45000
         : icebreakerKind(prompt) === 'dare_story'
         ? DARE_TIMER_MS
-        : icebreakerKind(prompt) === 'know_me'
+        : guessesPartner(icebreakerKind(prompt), room.mode === 'couples')
         ? 45000
         : prompt?.format === 'icebreaker'
         ? 35000
@@ -2200,8 +2227,7 @@ export class GameEngine {
     const prompt = room.deck[room.roundIndex];
     if (!prompt) return;
 
-    const isDouble = room.roundIndex === room.deck.length - 1;
-    const multiplier = isDouble ? 2 : 1;
+    const multiplier = this.isDouble(room) ? 2 : 1;
     const basePoints = TIER_POINTS[prompt.tier] * multiplier;
     const winners: RoundRevealSummary['winners'] = [];
     let voteTallies: RoundRevealSummary['voteTallies'] = undefined;
@@ -2425,6 +2451,12 @@ export class GameEngine {
       }
     }
 
+    const round = this.coupleRound(room);
+    if (round && round.question === round.questions) {
+      const best = this.roundWinners(room);
+      if (best.length === 1) best[0].stats.roundsWon = (best[0].stats.roundsWon ?? 0) + 1;
+    }
+
     this.learnFromRound(room, prompt, correctResponders);
 
     room.phase = 'ROUND_REVEAL';
@@ -2527,7 +2559,10 @@ export class GameEngine {
       totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
-      isDoublePoints: room.roundIndex === (room.deck.length > 0 ? room.deck.length : this.plannedRounds(room)) - 1 && room.phase !== 'LOBBY',
+      isDoublePoints: room.phase !== 'LOBBY' && this.isDouble(room),
+      coupleRound: room.phase === 'LOBBY' ? null : this.coupleRound(room),
+      roundWinners:
+        room.phase === 'SCOREBOARD' && this.coupleRound(room) ? this.roundWinners(room).map((p) => p.name) : null,
       spiceActive: this.isSpiceEnabled(room),
       timerEndsAt: room.timerEndsAt,
       timerDurationMs: room.timerDurationMs,

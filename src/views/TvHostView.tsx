@@ -98,6 +98,9 @@ import {
   type PromptItem,
   type PublicRoomState,
 } from '../shared/types';
+import { coupleRoundEnding, coupleRoundProgress, phoneMainAction } from '../lib/phoneHelpers';
+import { coupleRoundCount } from '../shared/coupleRounds';
+import { playsInRounds } from '../shared/events';
 import { coupleRoundName, icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
@@ -682,6 +685,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       : 'min-h-screen';
   const showIntroOverlay =
     Boolean(prompt) &&
+    // Couples rounds are introduced once, not before each of their questions.
+    (roomState.coupleRound?.question ?? 1) === 1 &&
     (roomState.phase === 'TEGA_RITUAL' ||
       roomState.phase === 'BLUFF_WRITE' ||
       roomState.phase === 'QUESTION_ACTIVE');
@@ -723,6 +728,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           totalRounds={roomState.totalRounds}
           ownCount={roomState.ownCategory?.count}
           languageMix={roomState.languageMix}
+          mode={roomState.mode}
           onSave={(formats) => {
             sendMessage({ type: 'host:update_config', hostSecret, formats });
             setCategoriesOpen(false);
@@ -759,6 +765,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             totalRounds={roomState.totalRounds}
             format={prompt.format}
             ownCategory={prompt.ownCategory}
+            coupleRound={roomState.coupleRound}
             coupleKind={roomState.mode === 'couples' ? prompt.icebreakerSubType : undefined}
             isDoublePoints={roomState.isDoublePoints}
             languageMix={roomState.languageMix}
@@ -784,8 +791,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <BrandLogo size="md" />
           {roomState.phase !== 'LOBBY' && roomState.phase !== 'GAME_OVER' && (
             <span className="text-lg text-soft tabular-nums whitespace-nowrap">
-              {sw ? 'Raundi' : 'Round'} {roomState.roundIndex + 1}{' '}
-              <span className="text-muted">/ {roomState.totalRounds}</span>
+              {roomState.coupleRound ? (
+                coupleRoundProgress(roomState.coupleRound, sw)
+              ) : (
+                <>
+                  {sw ? 'Raundi' : 'Round'} {roomState.roundIndex + 1}{' '}
+                  <span className="text-muted">/ {roomState.totalRounds}</span>
+                </>
+              )}
             </span>
           )}
         </div>
@@ -966,7 +979,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <div className="flex items-center justify-between gap-4">
               <p className="text-base text-muted">
                 {roomState.eventName ? `${roomState.eventName} · ` : ''}
-                {roomState.totalRounds} rounds
+                {playsInRounds(roomState.mode, roomState.formats)
+                  ? `${coupleRoundCount(roomState.totalRounds)} rounds, ${roomState.totalRounds} questions`
+                  : `${roomState.totalRounds} rounds`}
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1497,7 +1512,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       ? 'Hatua ya 2: chagua jibu la kweli'
                       : 'Step 2 of 2: pick the real answer'
                     : prompt.icebreakerSubType
-                    ? `${icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier])} ${sw ? 'alama' : 'points'}`
+                    ? `${icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier], roomState.mode === 'couples')} ${sw ? 'alama' : 'points'}`
                     : `${tierLabel(prompt.tier, roomState.languageMix)} · ${TIER_POINTS[prompt.tier]} ${sw ? 'alama' : 'points'}`}
                 </span>
                 {roomState.isDoublePoints && (
@@ -1816,9 +1831,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
                 className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl flex items-center gap-2.5 hover:bg-gold-hi whitespace-nowrap"
               >
-                {roomState.roundIndex + 1 >= roomState.totalRounds
-                  ? sw ? 'Matokeo ya mwisho' : 'Final scores'
-                  : sw ? 'Alama' : 'Scores'}
+                {phoneMainAction(roomState, sw).label}
                 <SkipForward className="w-5 h-5" />
               </button>
               <KeyHint phase={roomState.phase} phoneName={phoneName} />
@@ -1833,14 +1846,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         const topScore = ranked[0]?.player.score ?? 0;
         // With 6 or more players the rows tighten so the whole table fits on a TV.
         const dense = ranked.length > 5;
-        const nextRound = roomState.roundIndex + 2;
-        const lastNext = nextRound === roomState.totalRounds;
+        const ending = coupleRoundEnding(roomState, sw);
+        const lastNext = !ending && roomState.roundIndex + 2 === roomState.totalRounds;
         return (
           <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-6 max-w-[64rem] mx-auto w-full py-2">
             <div className="flex items-end justify-between gap-4 shrink-0">
-              <h2 className="text-5xl font-display text-fg">{sw ? 'Alama' : 'Scores'}</h2>
+              <h2 className="text-5xl font-display text-fg">{ending?.result ?? (sw ? 'Alama' : 'Scores')}</h2>
               <span className="text-xl text-muted tabular-nums">
-                {sw
+                {ending
+                  ? sw
+                    ? `Zimebaki raundi ${roomState.coupleRound!.total - roomState.coupleRound!.number}`
+                    : `${roomState.coupleRound!.total - roomState.coupleRound!.number} more to play`
+                  : sw
                   ? `Baada ya raundi ${roomState.roundIndex + 1} kati ya ${roomState.totalRounds}`
                   : `After round ${roomState.roundIndex + 1} of ${roomState.totalRounds}`}
               </span>
@@ -1888,13 +1905,20 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-fg truncate leading-tight`}>
                             {p.name}
                           </p>
-                          {p.streak >= 2 && (
+                          {ending && (p.stats.roundsWon ?? 0) > 0 && (
+                            <p className="text-lg text-soft leading-tight">
+                              {sw
+                                ? `Ameshinda raundi ${p.stats.roundsWon}`
+                                : `${p.stats.roundsWon} ${p.stats.roundsWon === 1 ? 'round' : 'rounds'} won`}
+                            </p>
+                          )}
+                          {!ending && p.streak >= 2 && (
                             <p className="text-base text-muted leading-tight">
                               {sw ? `${p.streak} mfululizo` : `${p.streak} in a row`}
                             </p>
                           )}
                         </div>
-                        {p.lastPointsDelta > 0 && (
+                        {!ending && p.lastPointsDelta > 0 && (
                           <span className="score-pop-anim tabular-nums text-xl font-bold text-good shrink-0">
                             +{p.lastPointsDelta}
                           </span>
@@ -1913,7 +1937,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             <div className="flex items-center justify-between gap-4 shrink-0">
               <p className="text-xl text-soft">
-                {lastNext
+                {ending
+                  ? ending.next
+                  : lastNext
                   ? sw
                     ? 'Raundi ya mwisho ina alama mara mbili.'
                     : 'The last round is worth double points.'
@@ -1928,9 +1954,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   }}
                   className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl hover:bg-gold-hi whitespace-nowrap"
                 >
-                  {lastNext
-                    ? sw ? 'Raundi ya mwisho' : 'Last round'
-                    : sw ? `Raundi ${nextRound}` : `Round ${nextRound}`}
+                  {phoneMainAction(roomState, sw).label}
                 </button>
                 <KeyHint phase={roomState.phase} phoneName={phoneName} />
               </div>

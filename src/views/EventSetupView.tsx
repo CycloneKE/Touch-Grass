@@ -8,16 +8,18 @@ import { createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import { useSavedEvents, type StoredEvent } from '../lib/savedEvents';
 import { useTvTextSize } from '../lib/useTvTextSize';
 import {
+  DEFAULT_ROUNDS,
   describeMix,
   EMPTY_EVENT,
   EVENT_NAME_MAX,
   EVENT_TEMPLATES,
   normalizeEventName,
+  playsInRounds,
   roundChoices,
   uniqueEventName,
   type EventSetup,
 } from '../shared/events';
-import { coupleRounds } from '../shared/coupleDeck';
+import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundCount } from '../shared/coupleRounds';
 import type { OwnCategory } from '../shared/ownQuestions';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD } from '../shared/moods';
@@ -57,7 +59,7 @@ export function EventSetupView({
   /** Set once the draft is a saved event, so saving again updates it. */
   const [savedId, setSavedId] = useState<string | null>(null);
   /** Kept from when the event was opened, so its own length stays on offer after a change. */
-  const [lengths, setLengths] = useState<number[]>([]);
+  const [openedLength, setOpenedLength] = useState(DEFAULT_ROUNDS);
   const [notice, setNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,9 +76,13 @@ export function EventSetupView({
   }, [deleteArmed]);
 
   const openDraft = (event: EventSetup, id: string | null) => {
-    const { name, formats, totalRounds, difficulty, mode, occasion, energy, own = null } = event;
+    const { name, formats, difficulty, mode, occasion, energy, own = null } = event;
+    // Older saved couples events were not a whole number of rounds.
+    const totalRounds = playsInRounds(mode, formats)
+      ? Math.max(coupleRoundCount(event.totalRounds), COUPLE_ROUND_CHOICES[0]) * COUPLE_ROUND_SIZE
+      : event.totalRounds;
     setDraft({ name, formats, totalRounds, difficulty, mode, occasion, energy, own });
-    setLengths(roundChoices(totalRounds));
+    setOpenedLength(totalRounds);
     setLinkId(null);
     setWriting(false);
     setSavedId(id);
@@ -88,6 +94,9 @@ export function EventSetupView({
     setDraft((d) => (d ? { ...d, ...patch } : d));
     setNotice(null);
   };
+
+  const inRounds = draft !== null && playsInRounds(draft.mode, draft.formats);
+  const lengths = roundChoices(openedLength, inRounds);
 
   if (!draft) {
     return (
@@ -289,7 +298,7 @@ export function EventSetupView({
                 onClick={() => change({ totalRounds: n })}
                 className={chipClass(draft.totalRounds === n)}
               >
-                {n}
+                {inRounds ? n / COUPLE_ROUND_SIZE : n}
               </button>
             ))}
           </div>
@@ -311,7 +320,7 @@ export function EventSetupView({
           </div>
         </fieldset>
         <p aria-live="polite" className="text-lg leading-snug">
-          {describeMix(draft.totalRounds, draft.formats.length, own?.questions.length, draft.mode === 'couples' && draft.formats.includes('icebreaker') ? coupleRounds(draft.totalRounds) : 0)}
+          {describeMix(draft.totalRounds, draft.formats.length, own?.questions.length, playsInRounds(draft.mode, draft.formats))}
         </p>
 
         <div className="mt-auto space-y-3">

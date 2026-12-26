@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CategoryGrid } from './CategoryGrid';
-import { describeMix } from '../shared/events';
-import type { LanguageMix, RoundFormat } from '../shared/types';
+import { describeMix, playsInRounds } from '../shared/events';
+import type { LanguageMix, PlayMode, RoundFormat } from '../shared/types';
 
 interface CategoryDialogProps {
   initial: RoundFormat[];
@@ -9,12 +9,13 @@ interface CategoryDialogProps {
   /** How many questions of their own the host brought. They are played whatever is chosen here. */
   ownCount?: number;
   languageMix: LanguageMix;
+  mode: PlayMode;
   onSave: (formats: RoundFormat[]) => void;
   onClose: () => void;
 }
 
 /** Change what an open room will play, before the game starts. */
-export function CategoryDialog({ initial, totalRounds, ownCount, languageMix, onSave, onClose }: CategoryDialogProps) {
+export function CategoryDialog({ initial, totalRounds, ownCount, languageMix, mode, onSave, onClose }: CategoryDialogProps) {
   const [chosen, setChosen] = useState<RoundFormat[]>(initial);
   return (
     <div
@@ -30,7 +31,7 @@ export function CategoryDialog({ initial, totalRounds, ownCount, languageMix, on
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 id="category-dialog-title" className="text-4xl font-display">Choose the categories</h2>
-            <p aria-live="polite" className="text-lg text-soft">{describeMix(totalRounds, chosen.length, ownCount)}</p>
+            <p aria-live="polite" className="text-lg text-soft">{describeMix(totalRounds, chosen.length, ownCount, playsInRounds(mode, chosen))}</p>
           </div>
           <div className="flex gap-3">
             <button

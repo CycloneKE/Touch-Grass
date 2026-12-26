@@ -1,3 +1,5 @@
+import type { CoupleRoundState } from './coupleRounds.ts';
+
 export type PlayMode = 'couples' | 'squad' | 'big_room';
 export type OccasionType = 'couples' | 'squad' | 'family' | 'icebreaker' | 'pub';
 export type EnergyLevel = 'chill' | 'lit' | 'savage';
@@ -305,6 +307,8 @@ export interface PlayerPublic {
     /** Couples only: how often this player guessed their partner's answer, out of how many tries. */
     partnerRight?: number;
     partnerGuesses?: number;
+    /** Couples only: how many rounds this player has taken alone. */
+    roundsWon?: number;
   };
 }
 
@@ -367,6 +371,10 @@ export interface PublicRoomState {
   roundIndex: number;
   phase: GamePhase;
   isDoublePoints: boolean;
+  /** Couples only: which round this question belongs to. Null in every other game. */
+  coupleRound: CoupleRoundState | null;
+  /** Couples only, on the scores after a round: the names of whoever took it. */
+  roundWinners: string[] | null;
   spiceActive: boolean;
   timerEndsAt: number | null;
   timerDurationMs: number;

@@ -20,7 +20,7 @@ export function IcebreakerRuleCard({
   forTwo?: boolean;
   large?: boolean;
 }) {
-  const points = icebreakerPoints(kind, TIER_POINTS[tier]) * multiplier;
+  const points = icebreakerPoints(kind, TIER_POINTS[tier], forTwo) * multiplier;
   return (
     <div
       className={`rounded-xl bg-pick border border-accent/60 text-fg text-left ${large ? 'px-6 py-4' : 'px-4 py-3'}`}

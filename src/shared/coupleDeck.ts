@@ -10,7 +10,10 @@ import type { DifficultyTier, IcebreakerSubType, PromptItem } from './types.ts';
  *  - The note is a follow-up to talk about after the reveal, not a lesson.
  *
  * The tier says how personal a question is, not how hard: rahisi is light, kati is closer and
- * ngumu goes deep. A game moves from light to deep.
+ * ngumu goes deep. Every round moves from light to deep.
+ *
+ * How the kinds become rounds is in coupleRounds.ts. A full game uses four of each kind, so keep
+ * the kinds about the same size: the smallest one decides how soon a question comes back.
  */
 type Text = [en: string, sw: string];
 
@@ -161,6 +164,18 @@ const GUESS_MY_ANSWER: Choice[] = [
   ['couple-km-36', 'ngumu', ['Which change in yourself are you proudest of?', 'Ni badiliko gani ndani yako unalojivunia zaidi?'],
     [['I am more patient', 'Nina subira zaidi'], ['I speak up more', 'Najieleza zaidi'], ['I handle money better', 'Natumia pesa vizuri zaidi'], ['I trust more easily', 'Naamini watu kwa urahisi']],
     ['Partner, say when you noticed it.', 'Mwenzi, sema uligundua lini.']],
+  ['couple-km-37', 'rahisi', ['You can only keep one app. Which stays?', 'Unaweza kubaki na app moja tu. Ni ipi?'],
+    [['WhatsApp', 'WhatsApp'], ['YouTube', 'YouTube'], ['TikTok', 'TikTok'], ['M-Pesa', 'M-Pesa']],
+    ['Guess how many hours you each spent on it this week.', 'Kisieni kila mmoja ameitumia saa ngapi wiki hii.']],
+  ['couple-km-38', 'rahisi', ['What do you order when you want to treat yourself?', 'Unaagiza nini ukitaka kujifurahisha?'],
+    [['Nyama choma', 'Nyama choma'], ['Pizza', 'Pizza'], ['Cake or ice cream', 'Keki au aiskrimu'], ['A good coffee', 'Kahawa nzuri']],
+    ['Who is paying next time?', 'Nani atalipa wakati ujao?']],
+  ['couple-km-39', 'kati', ['Which would you find hardest to give up for a month?', 'Ni lipi lingekuwa gumu zaidi kuacha kwa mwezi?'],
+    [['Sugar', 'Sukari'], ['Social media', 'Mitandao ya kijamii'], ['Weekend outings', 'Matembezi ya wikendi'], ['Sleeping late', 'Kuchelewa kuamka']],
+    ['Would your partner join you for the first week?', 'Je, mwenzi wako angejiunga nawe wiki ya kwanza?']],
+  ['couple-km-40', 'ngumu', ['When you feel low, what helps you believe in yourself again?', 'Ukivunjika moyo, nini hukurudishia imani?'],
+    [['Prayer or quiet time', 'Maombi au utulivu'], ['A talk with my partner', 'Kuzungumza na mwenzi wangu'], ['Finishing one small job', 'Kumaliza kazi moja ndogo'], ['Remembering past wins', 'Kukumbuka mafanikio ya nyuma']],
+    ['Partner, name a win they tend to forget.', 'Mwenzi, taja ushindi mmoja ambao yeye husahau.']],
 ];
 
 /** Name one of the two of you. Agree and you both score. */
@@ -185,6 +200,26 @@ const ME_OR_YOU: Open[] = [
   ['couple-my-18', 'ngumu', ['Who has changed more since you met?', 'Nani amebadilika zaidi tangu mkutane?'], ['Name one change you love.', 'Taja badiliko moja unalolipenda.']],
   ['couple-my-19', 'ngumu', ['Who finds it harder to say "I need you"?', 'Nani huona ugumu zaidi kusema "nakuhitaji"?'], ['How do they show it instead?', 'Huonyeshaje badala yake?']],
   ['couple-my-20', 'ngumu', ['Who gives up more for the other without saying so?', 'Nani hujitolea zaidi kwa mwenzake bila kusema?'], ['Say thank you for one of those things.', 'Sema asante kwa jambo moja kati ya hayo.']],
+  ['couple-my-21', 'rahisi', ['Who would get lost first in a new town?', 'Nani angepotea kwanza kwenye mji mpya?'], ['Who asks for directions, and who refuses?', 'Nani huuliza njia, na nani hukataa?']],
+  ['couple-my-22', 'rahisi', ['Who has more unread messages right now?', 'Nani ana jumbe nyingi ambazo hazijasomwa sasa?'], ['Check together. No excuses.', 'Angalieni pamoja. Bila visingizio.']],
+  ['couple-my-23', 'rahisi', ['Who is the better dancer?', 'Nani anacheza densi vizuri zaidi?'], ['Ten seconds each to prove it.', 'Sekunde kumi kila mmoja kuthibitisha.']],
+  ['couple-my-24', 'rahisi', ['Who would spend more on shoes?', 'Nani angetumia pesa nyingi zaidi kwa viatu?'], ['What is the oldest pair either of you still wears?', 'Ni jozi gani kuukuu zaidi ambayo bado mnaivaa?']],
+  ['couple-my-25', 'rahisi', ['Who takes longer in the shower?', 'Nani huchukua muda mrefu zaidi kuoga?'], ['Who finishes the hot water?', 'Nani humaliza maji ya moto?']],
+  ['couple-my-26', 'rahisi', ['Who checks the time and still arrives late?', 'Nani huangalia saa na bado huchelewa?'], ['What time do you tell them so that they come on time?', 'Huwa mnamwambia saa ngapi ili afike kwa wakati?']],
+  ['couple-my-27', 'rahisi', ['Who gets hungry again an hour after dinner?', 'Nani huhisi njaa tena saa moja baada ya chakula cha jioni?'], ['What is the usual late snack?', 'Vitafunio vya usiku huwa nini?']],
+  ['couple-my-28', 'rahisi', ['Who would win a cooking contest?', 'Nani angeshinda shindano la upishi?'], ['Name the winning dish.', 'Tajeni chakula cha ushindi.']],
+  ['couple-my-29', 'kati', ['Who worries more about small things?', 'Nani huwa na wasiwasi zaidi kuhusu mambo madogo?'], ['Which worry turned out to be nothing?', 'Ni wasiwasi gani uliisha bila chochote?']],
+  ['couple-my-30', 'kati', ['Who makes friends faster?', 'Nani hupata marafiki haraka zaidi?'], ['Who did you both meet through that person?', 'Ni nani mlikutana naye kupitia mtu huyo?']],
+  ['couple-my-31', 'kati', ['Who gives the better advice?', 'Nani hutoa ushauri bora zaidi?'], ['Name one piece of advice that worked.', 'Tajeni ushauri mmoja uliosaidia.']],
+  ['couple-my-32', 'kati', ['Who is harder to buy a gift for?', 'Nani ni mgumu kununuliwa zawadi?'], ['Give one clear hint now.', 'Toa kidokezo kimoja wazi sasa.']],
+  ['couple-my-33', 'kati', ['Who keeps a secret better?', 'Nani hutunza siri vizuri zaidi?'], ['Whose surprise party would fail?', 'Sherehe ya kushtukiza ya nani ingeharibika?']],
+  ['couple-my-34', 'kati', ['Who takes the bigger risks?', 'Nani huthubutu zaidi?'], ['Which risk paid off?', 'Ni hatari gani ilileta matunda?']],
+  ['couple-my-35', 'ngumu', ['Who needs more time alone?', 'Nani huhitaji muda zaidi wa kuwa peke yake?'], ['How do they ask for it?', 'Huombaje muda huo?']],
+  ['couple-my-36', 'ngumu', ['Who found it harder to trust at the start?', 'Nani aliona ugumu zaidi kuamini mwanzoni?'], ['What changed that?', 'Ni nini kilibadilisha hilo?']],
+  ['couple-my-37', 'rahisi', ['Who would win at a board game?', 'Nani angeshinda mchezo wa bao?'], ['Who is the worse loser?', 'Nani huchukia kushindwa zaidi?']],
+  ['couple-my-38', 'rahisi', ['Who takes more photos?', 'Nani hupiga picha nyingi zaidi?'], ['Show each other the newest one.', 'Onyeshaneni ya hivi karibuni.']],
+  ['couple-my-39', 'kati', ['Who gives in first after an argument?', 'Nani hulegea kwanza baada ya ugomvi?'], ['What usually does the trick?', 'Ni nini husaidia kwa kawaida?']],
+  ['couple-my-40', 'ngumu', ['Who dreams bigger?', 'Nani ana ndoto kubwa zaidi?'], ['Name one dream the other can help with.', 'Tajeni ndoto moja ambayo mwingine anaweza kusaidia.']],
 ];
 
 /** Pick for the two of you. Choose the same and you both score. */
@@ -225,9 +260,93 @@ const SAME_PAGE: Choice[] = [
   ['couple-sp-12', 'kati', ['You have a disagreement in the car on the way to a party. What next?', 'Mmetofautiana garini mkienda sherehe. Mnafanyaje?'],
     [['Finish it before going in', 'Tumalize kabla ya kuingia'], ['Pause it until home', 'Tuiache hadi nyumbani'], ['Go in and act normal', 'Tuingie kama kawaida'], ['Turn back and talk', 'Turudi tuzungumze']],
     ['Agree on a word that means "later, I promise".', 'Kubalianeni neno la "baadaye, naahidi".']],
+  ['couple-sp-13', 'rahisi', ['You can only watch one thing together this month. What is it?', 'Mnaweza kutazama kitu kimoja tu pamoja mwezi huu. Ni nini?'],
+    [['A Kenyan drama', 'Drama ya Kenya'], ['A football match', 'Mechi ya mpira'], ['A comedy show', 'Kipindi cha vichekesho'], ['A long film', 'Filamu ndefu']],
+    ['Who holds the remote?', 'Nani hushika rimoti?']],
+  ['couple-sp-14', 'rahisi', ['What should Saturday morning be for?', 'Jumamosi asubuhi iwe ya nini?'],
+    [['Sleeping', 'Kulala'], ['Cleaning the house', 'Kusafisha nyumba'], ['Exercise', 'Mazoezi'], ['The market', 'Sokoni']],
+    ['What actually happens on Saturday?', 'Jumamosi huwa inatokea nini hasa?']],
+  ['couple-sp-15', 'rahisi', ['A friend is coming for dinner. What do you two cook?', 'Rafiki anakuja kwa chakula cha jioni. Mnapika nini?'],
+    [['Pilau', 'Pilau'], ['Chapati and stew', 'Chapati na mchuzi'], ['Ugali and fish', 'Ugali na samaki'], ['We order in', 'Tunaagiza']],
+    ['Which friend should come first?', 'Ni rafiki gani aje kwanza?']],
+  ['couple-sp-16', 'rahisi', ['What would you name a small business you run together?', 'Mngeita biashara yenu ndogo jina la aina gani?'],
+    [['Both our names', 'Majina yetu wote'], ['Our home town', 'Mji wetu wa nyumbani'], ['A Kiswahili word', 'Neno la Kiswahili'], ['Something funny', 'Kitu cha kuchekesha']],
+    ['Say the full name out loud.', 'Tajeni jina kamili kwa sauti.']],
+  ['couple-sp-17', 'rahisi', ['The power goes out for the evening. What do you do?', 'Umeme umepotea jioni nzima. Mnafanya nini?'],
+    [['Talk by candlelight', 'Kuongea kwa mshumaa'], ['Go out', 'Kutoka nje'], ['Sleep early', 'Kulala mapema'], ['Visit the neighbours', 'Kutembelea majirani']],
+    ['What did you do the last time?', 'Mlifanya nini mara ya mwisho?']],
+  ['couple-sp-18', 'rahisi', ['Which song type belongs at your party?', 'Sherehe yenu ichezwe muziki wa aina gani?'],
+    [['Amapiano', 'Amapiano'], ['Old school RnB', 'RnB ya zamani'], ['Gengetone', 'Gengetone'], ['Rhumba', 'Rhumba']],
+    ['Name the one song that must play.', 'Tajeni wimbo mmoja ambao lazima uchezwe.']],
+  ['couple-sp-19', 'rahisi', ['What makes the best Sunday lunch?', 'Chakula bora cha Jumapili ni kipi?'],
+    [['Home cooked', 'Kilichopikwa nyumbani'], ['At a parent’s house', 'Nyumbani kwa mzazi'], ['Nyama choma out', 'Nyama choma nje'], ['Leftovers and rest', 'Mabaki na mapumziko']],
+    ['Whose turn is it to choose?', 'Ni zamu ya nani kuchagua?']],
+  ['couple-sp-20', 'rahisi', ['Which room should you spend money on first?', 'Ni chumba gani mngetumia pesa kwanza?'],
+    [['The kitchen', 'Jikoni'], ['The bedroom', 'Chumba cha kulala'], ['The sitting room', 'Sebule'], ['The bathroom', 'Bafu']],
+    ['What is the first thing you would change?', 'Mngebadilisha nini kwanza?']],
+  ['couple-sp-21', 'rahisi', ['Your best way to travel across Kenya together?', 'Njia bora ya kuzunguka Kenya pamoja?'],
+    [['The train', 'Treni'], ['Our own drive', 'Gari letu'], ['A night bus', 'Basi la usiku'], ['A quick flight', 'Ndege ya haraka']],
+    ['Which town comes first?', 'Ni mji gani wa kwanza?']],
+  ['couple-sp-22', 'kati', ['You disagree in front of friends. What is best?', 'Mmetofautiana mbele ya marafiki. Lipi ni bora?'],
+    [['Laugh it off', 'Kulichekea'], ['Leave it for home', 'Kuliacha hadi nyumbani'], ['Say it calmly there', 'Kusema kwa utulivu hapo'], ['Step outside to talk', 'Kutoka nje kuongea']],
+    ['Pick a signal for "not here".', 'Chagueni ishara ya "si hapa".']],
+  ['couple-sp-23', 'kati', ['How often should you two have a proper date?', 'Mnafaa kutoka pamoja mara ngapi?'],
+    [['Every week', 'Kila wiki'], ['Twice a month', 'Mara mbili kwa mwezi'], ['Once a month', 'Mara moja kwa mwezi'], ['Whenever we feel like it', 'Wakati wowote tukitaka']],
+    ['When was the last one?', 'Ya mwisho ilikuwa lini?']],
+  ['couple-sp-24', 'kati', ['You win KES 1 million. What comes first?', 'Mmeshinda KES milioni moja. Nini kinakuja kwanza?'],
+    [['Clear every debt', 'Kulipa madeni yote'], ['Buy land', 'Kununua shamba'], ['Start a business', 'Kuanza biashara'], ['Save it all', 'Kuweka zote akiba']],
+    ['And one small treat for today?', 'Na kitu kimoja kidogo cha kujifurahisha leo?']],
+  ['couple-sp-25', 'kati', ['One of you is ill. What helps most?', 'Mmoja wenu ni mgonjwa. Nini husaidia zaidi?'],
+    [['Soup and company', 'Supu na kuwa naye karibu'], ['Quiet and rest', 'Utulivu na kupumzika'], ['Going to a doctor at once', 'Kwenda kwa daktari mara moja'], ['Someone doing the chores', 'Mtu kufanya kazi za nyumbani']],
+    ['Who is the worse patient?', 'Nani ni mgonjwa msumbufu zaidi?']],
+  ['couple-sp-26', 'kati', ['What should you never joke about with each other?', 'Ni jambo gani msitaniane nalo kamwe?'],
+    [['Looks', 'Sura'], ['Family', 'Familia'], ['Money', 'Pesa'], ['Past relationships', 'Mahusiano ya zamani']],
+    ['Is there a joke to retire tonight?', 'Je, kuna utani wa kuacha leo?']],
+  ['couple-sp-27', 'kati', ['A friend wants to borrow from you both. What is your rule?', 'Rafiki anataka kuwakopa nyote. Sheria yenu ni ipi?'],
+    [['Never lend, only give', 'Hatukopeshi, tunatoa tu'], ['Small amounts only', 'Kiasi kidogo tu'], ['Both must agree', 'Lazima tukubaliane'], ['Each decides alone', 'Kila mtu aamue mwenyewe']],
+    ['Has this ever gone wrong?', 'Je, hili limewahi kuharibika?']],
+  ['couple-sp-28', 'kati', ['How should you handle an ex who sends a message?', 'Mpenzi wa zamani akituma ujumbe, mfanyeje?'],
+    [['Tell each other', 'Kuambiana'], ['Ignore it', 'Kuupuuza'], ['Reply politely, once', 'Kujibu kwa heshima, mara moja'], ['Block the number', 'Kuzuia nambari']],
+    ['What would make each of you feel safe?', 'Nini kingewafanya nyote mjihisi salama?']],
+  ['couple-sp-29', 'kati', ['Phones at night: what is fair?', 'Simu usiku: lipi ni haki?'],
+    [['Off at bedtime', 'Kuzimwa wakati wa kulala'], ['Silent, but close', 'Kimya, lakini karibu'], ['In another room', 'Kwenye chumba kingine'], ['Use them freely', 'Kutumia bila mipaka']],
+    ['Try your answer for three nights.', 'Jaribuni jibu lenu kwa siku tatu.']],
+  ['couple-sp-30', 'kati', ['Which should you learn together this year?', 'Mnafaa kujifunza nini pamoja mwaka huu?'],
+    [['A new language', 'Lugha mpya'], ['Dancing', 'Densi'], ['Cooking something new', 'Kupika kitu kipya'], ['Investing', 'Uwekezaji']],
+    ['Who would be the better student?', 'Nani angekuwa mwanafunzi bora?']],
+  ['couple-sp-31', 'kati', ['You have different plans for the same Saturday. What now?', 'Mna mipango tofauti Jumamosi moja. Mnafanyaje?'],
+    [['Each goes their own way', 'Kila mtu aende kwake'], ['Take turns choosing', 'Kuchagua kwa zamu'], ['Do half and half', 'Kugawa siku nusu kwa nusu'], ['Drop both, rest', 'Kuacha zote, kupumzika']],
+    ['Whose plan won last time?', 'Mpango wa nani ulishinda mara ya mwisho?']],
+  ['couple-sp-32', 'ngumu', ['What matters most when you make a big decision?', 'Nini ni muhimu zaidi mkifanya uamuzi mkubwa?'],
+    [['We both agree', 'Sote tukubaliane'], ['We can afford it', 'Tunaweza kumudu'], ['Our families approve', 'Familia zikubali'], ['It feels right', 'Tunahisi ni sawa']],
+    ['Test it on a decision you face now.', 'Mjaribu kwa uamuzi mlio nao sasa.']],
+  ['couple-sp-33', 'ngumu', ['What breaks trust fastest?', 'Ni nini huvunja uaminifu haraka zaidi?'],
+    [['Lies', 'Uongo'], ['Secrets', 'Siri'], ['Broken promises', 'Ahadi zisizotimizwa'], ['Disrespect', 'Dharau']],
+    ['And what rebuilds it?', 'Na ni nini huujenga tena?']],
+  ['couple-sp-34', 'ngumu', ['A hard year is coming. What will you two lean on?', 'Mwaka mgumu unakuja. Mtategemea nini?'],
+    [['Our faith', 'Imani yetu'], ['Our families', 'Familia zetu'], ['Our savings', 'Akiba yetu'], ['Each other’s humour', 'Utani wetu']],
+    ['What carried you through the last one?', 'Nini kiliwasaidia mara iliyopita?']],
+  ['couple-sp-35', 'ngumu', ['What should you two be known for in old age?', 'Mngependa kujulikana kwa nini uzeeni?'],
+    [['An open home', 'Nyumba iliyo wazi kwa wote'], ['Still holding hands', 'Bado kushikana mikono'], ['Something we built', 'Kitu tulichojenga'], ['Good stories', 'Hadithi nzuri']],
+    ['Who do you know who is like that?', 'Mnamjua nani aliye hivyo?']],
+  ['couple-sp-36', 'ngumu', ['When one of you is hurt, what should come first?', 'Mmoja wenu akiumia moyoni, nini kije kwanza?'],
+    [['Saying sorry', 'Kuomba msamaha'], ['Listening fully', 'Kusikiliza kikamilifu'], ['A little space', 'Nafasi kidogo'], ['Fixing the problem', 'Kutatua tatizo']],
+    ['Which one do you usually do first?', 'Huwa mnaanza na ipi?']],
+  ['couple-sp-37', 'rahisi', ['Which snack belongs in the car on a long trip?', 'Ni vitafunio gani viwe garini safari ndefu?'],
+    [['Roast maize', 'Mahindi choma'], ['Crisps', 'Krispi'], ['Fruit', 'Matunda'], ['Groundnuts', 'Njugu']],
+    ['Where do you always stop?', 'Huwa mnasimama wapi kila mara?']],
+  ['couple-sp-38', 'kati', ['Guests have stayed too late. What do you two do?', 'Wageni wamekaa sana. Mnafanya nini?'],
+    [['Start clearing up', 'Kuanza kusafisha'], ['Yawn loudly', 'Kupiga miayo kwa sauti'], ['Tell them kindly', 'Kuwaambia kwa upole'], ['Let them stay', 'Kuwaacha wakae']],
+    ['Which friends is this about?', 'Hii inahusu marafiki gani?']],
+  ['couple-sp-39', 'kati', ['How should you two choose where to live?', 'Mchagueje mahali pa kuishi?'],
+    [['Close to work', 'Karibu na kazi'], ['Close to family', 'Karibu na familia'], ['The lowest rent', 'Kodi ya chini zaidi'], ['The safest area', 'Eneo salama zaidi']],
+    ['What would you give up for it?', 'Mngeacha nini kwa ajili yake?']],
+  ['couple-sp-40', 'ngumu', ['What does being faithful include, besides the obvious?', 'Uaminifu unajumuisha nini zaidi?'],
+    [['Telling the whole truth', 'Kusema ukweli wote'], ['Defending each other', 'Kuteteana'], ['Keeping private things private', 'Kutunza siri za ndani'], ['Showing up every time', 'Kuwepo kila wakati']],
+    ['Say when your partner did this well.', 'Sema wakati mwenzi wako alifanya hivi vizuri.']],
 ];
 
-/** Two choices each. */
+/** Two choices each. Pick yours, then guess your partner's. */
 const THIS_OR_THAT: Choice[] = [
   ['couple-tt-1', 'rahisi', ['One holiday together: the coast or the mountains?', 'Likizo moja pamoja: Pwani au milimani?'], [['The coast', 'Pwani'], ['The mountains', 'Milimani']], ['Say the exact place you are picturing.', 'Taja mahali hasa unapowaza.']],
   ['couple-tt-2', 'rahisi', ['Cook together or order in?', 'Kupika pamoja au kuagiza chakula?'], [['Cook together', 'Kupika pamoja'], ['Order in', 'Kuagiza']], ['Who is the boss in the kitchen?', 'Nani ni bosi jikoni?']],
@@ -237,6 +356,38 @@ const THIS_OR_THAT: Choice[] = [
   ['couple-tt-6', 'kati', ['Know everything about each other’s past, or start from today?', 'Kujua yote ya zamani, au kuanza leo?'], [['Know everything', 'Kujua yote'], ['Start from today', 'Kuanza leo']], ['Where is the line between private and secret?', 'Mpaka uko wapi kati ya faragha na siri?']],
   ['couple-tt-7', 'kati', ['Work together in one business, or keep work apart?', 'Kufanya biashara moja pamoja, au kila mtu na kazi yake?'], [['One business', 'Biashara moja'], ['Keep work apart', 'Kila mtu na yake']], ['If you opened one, what would it sell?', 'Mkianzisha, ingeuza nini?']],
   ['couple-tt-8', 'ngumu', ['More money and less time together, or less money and more time?', 'Pesa zaidi na muda mchache pamoja, au pesa kidogo na muda mwingi?'], [['More money', 'Pesa zaidi'], ['More time', 'Muda zaidi']], ['Which one are you living now?', 'Mnaishi upande gani sasa?']],
+  ['couple-tt-9', 'rahisi', ['Tea or coffee for the rest of your life?', 'Chai au kahawa maisha yako yote?'], [['Tea', 'Chai'], ['Coffee', 'Kahawa']], ['Who made the last cup?', 'Nani alitengeneza kikombe cha mwisho?']],
+  ['couple-tt-10', 'rahisi', ['A big breakfast or a late dinner?', 'Kiamsha kinywa kikubwa au chakula cha usiku?'], [['Big breakfast', 'Kiamsha kinywa'], ['Late dinner', 'Chakula cha usiku']], ['Plan one for this weekend.', 'Pangeni kimoja wikendi hii.']],
+  ['couple-tt-11', 'rahisi', ['Window seat or aisle seat?', 'Kiti cha dirishani au cha njiani?'], [['Window', 'Dirishani'], ['Aisle', 'Njiani']], ['Who gives up the good seat?', 'Nani huachia mwenzake kiti kizuri?']],
+  ['couple-tt-12', 'rahisi', ['Matatu with loud music or a quiet taxi?', 'Matatu yenye muziki au teksi tulivu?'], [['Loud matatu', 'Matatu yenye muziki'], ['Quiet taxi', 'Teksi tulivu']], ['What was your worst ride together?', 'Safari yenu mbaya zaidi ilikuwa ipi?']],
+  ['couple-tt-13', 'rahisi', ['A live match at the stadium or a live concert?', 'Mechi uwanjani au tamasha la muziki?'], [['The match', 'Mechi'], ['The concert', 'Tamasha']], ['Which team or artist would you travel for?', 'Ni timu au msanii gani mngesafiri kumwona?']],
+  ['couple-tt-14', 'rahisi', ['Sweet mandazi or salty chips?', 'Mandazi matamu au chipsi za chumvi?'], [['Mandazi', 'Mandazi'], ['Chips', 'Chipsi']], ['Where are the best ones near you?', 'Bora zaidi karibu nanyi ziko wapi?']],
+  ['couple-tt-15', 'rahisi', ['Photos of every moment, or phone in the pocket?', 'Picha za kila wakati, au simu mfukoni?'], [['Take the photos', 'Kupiga picha'], ['Phone in the pocket', 'Simu mfukoni']], ['Find the first photo of you two.', 'Tafuteni picha yenu ya kwanza.']],
+  ['couple-tt-16', 'rahisi', ['Plan the trip to the minute, or just go?', 'Kupanga safari kwa kila dakika, au kwenda tu?'], [['Plan it', 'Kupanga'], ['Just go', 'Kwenda tu']], ['Which trip proved you right?', 'Ni safari gani ilithibitisha hilo?']],
+  ['couple-tt-17', 'rahisi', ['A cat or a dog at home?', 'Paka au mbwa nyumbani?'], [['A cat', 'Paka'], ['A dog', 'Mbwa']], ['Give it a name right now.', 'Mpeni jina sasa hivi.']],
+  ['couple-tt-18', 'rahisi', ['A book or a podcast?', 'Kitabu au podcast?'], [['A book', 'Kitabu'], ['A podcast', 'Podcast']], ['What should your partner try first?', 'Mwenzi wako aanze na ipi?']],
+  ['couple-tt-19', 'rahisi', ['Dress up for dinner, or go as you are?', 'Kuvalia rasmi kwa dinner, au kwenda ulivyo?'], [['Dress up', 'Kuvalia rasmi'], ['Go as you are', 'Kwenda ulivyo']], ['What should your partner wear next time?', 'Mwenzi wako avae nini wakati ujao?']],
+  ['couple-tt-20', 'rahisi', ['Hot pepper or no pepper at all?', 'Pilipili kali au bila pilipili?'], [['Hot pepper', 'Pilipili kali'], ['No pepper', 'Bila pilipili']], ['Who cries first?', 'Nani hutoa machozi kwanza?']],
+  ['couple-tt-21', 'rahisi', ['Rain on the roof or birds in the morning?', 'Mvua juu ya bati au ndege asubuhi?'], [['Rain on the roof', 'Mvua juu ya bati'], ['Birds in the morning', 'Ndege asubuhi']], ['What sound means home to you?', 'Ni sauti gani hukukumbusha nyumbani?']],
+  ['couple-tt-22', 'kati', ['A surprise or knowing the plan?', 'Kushtukizwa au kujua mpango?'], [['A surprise', 'Kushtukizwa'], ['Knowing the plan', 'Kujua mpango']], ['What was the best surprise so far?', 'Ni jambo gani la kushtukiza lilikuwa bora zaidi?']],
+  ['couple-tt-23', 'kati', ['Settle it tonight, or sleep and talk tomorrow?', 'Kumaliza leo usiku, au kulala na kuongea kesho?'], [['Settle it tonight', 'Kumaliza leo'], ['Talk tomorrow', 'Kuongea kesho']], ['Which has worked better for you two?', 'Ni ipi imewasaidia zaidi nyinyi wawili?']],
+  ['couple-tt-24', 'kati', ['Big family gathering or just the two of you at Christmas?', 'Krismasi na familia nzima au nyinyi wawili tu?'], [['The whole family', 'Familia nzima'], ['Just us two', 'Sisi wawili tu']], ['Could you split the day?', 'Je, mnaweza kugawa siku?']],
+  ['couple-tt-25', 'kati', ['Praise in public or praise in private?', 'Kusifiwa hadharani au faraghani?'], [['In public', 'Hadharani'], ['In private', 'Faraghani']], ['Say one thing now, whichever you chose.', 'Sema jambo moja sasa, kwa njia uliyochagua.']],
+  ['couple-tt-26', 'kati', ['Buy the land first, or see the world first?', 'Kununua shamba kwanza, au kuona dunia kwanza?'], [['Buy the land', 'Kununua shamba'], ['See the world', 'Kuona dunia']], ['What would the first step cost?', 'Hatua ya kwanza ingegharimu pesa ngapi?']],
+  ['couple-tt-27', 'kati', ['One big gift a year, or small ones all year?', 'Zawadi moja kubwa kwa mwaka, au ndogo mwaka mzima?'], [['One big gift', 'Zawadi moja kubwa'], ['Small ones often', 'Ndogo mara kwa mara']], ['What small gift do you still remember?', 'Ni zawadi gani ndogo bado unaikumbuka?']],
+  ['couple-tt-28', 'kati', ['A partner who plans, or a partner who surprises?', 'Mwenzi anayepanga, au mwenzi anayeshtukiza?'], [['One who plans', 'Anayepanga'], ['One who surprises', 'Anayeshtukiza']], ['Which one are you?', 'Wewe ni yupi?']],
+  ['couple-tt-29', 'kati', ['Hear the hard truth, or hear it gently later?', 'Kuambiwa ukweli papo hapo, au kwa upole baadaye?'], [['The truth now', 'Ukweli sasa'], ['Gently, later', 'Kwa upole baadaye']], ['Does your partner know this about you?', 'Je, mwenzi wako anajua hili kukuhusu?']],
+  ['couple-tt-30', 'kati', ['Share a hobby, or keep one of your own?', 'Kushiriki hobby moja, au kila mtu na yake?'], [['Share one', 'Kushiriki moja'], ['Keep my own', 'Kuwa na yangu']], ['Which hobby would you try together?', 'Ni hobby gani mngejaribu pamoja?']],
+  ['couple-tt-31', 'kati', ['Live near your friends, or near the sea?', 'Kuishi karibu na marafiki, au karibu na bahari?'], [['Near friends', 'Karibu na marafiki'], ['Near the sea', 'Karibu na bahari']], ['Who would visit you most?', 'Nani angewatembelea zaidi?']],
+  ['couple-tt-32', 'ngumu', ['Be understood, or be admired?', 'Kueleweka, au kustahiwa?'], [['Understood', 'Kueleweka'], ['Admired', 'Kustahiwa']], ['When did your partner give you that?', 'Ni lini mwenzi wako alikupa hilo?']],
+  ['couple-tt-33', 'ngumu', ['A steady life, or an exciting one?', 'Maisha tulivu, au maisha ya msisimko?'], [['Steady', 'Tulivu'], ['Exciting', 'Ya msisimko']], ['Where could you use more of the other one?', 'Ni wapi mngehitaji zaidi ya upande wa pili?']],
+  ['couple-tt-34', 'ngumu', ['Know what your future holds, or be surprised by it?', 'Kujua yajayo, au kushangazwa nayo?'], [['Know it', 'Kuyajua'], ['Be surprised', 'Kushangazwa']], ['What one thing would you want to know?', 'Ni jambo gani moja ungetaka kujua?']],
+  ['couple-tt-35', 'ngumu', ['Be told "I am proud of you", or "I need you"?', 'Kuambiwa "najivunia wewe", au "nakuhitaji"?'], [['I am proud of you', 'Najivunia wewe'], ['I need you', 'Nakuhitaji']], ['Say it to each other now.', 'Ambianeni sasa.']],
+  ['couple-tt-36', 'ngumu', ['Go back and relive one year, or jump ahead ten?', 'Kurudi mwaka mmoja nyuma, au kuruka miaka kumi mbele?'], [['Go back', 'Kurudi nyuma'], ['Jump ahead', 'Kuruka mbele']], ['Which year, or what do you hope to see?', 'Mwaka upi, au unatumaini kuona nini?']],
+  ['couple-tt-37', 'rahisi', ['Beans or lentils on a cold evening?', 'Maharagwe au dengu jioni ya baridi?'], [['Beans', 'Maharagwe'], ['Lentils', 'Dengu']], ['Who cooks them better?', 'Nani huyapika vizuri zaidi?']],
+  ['couple-tt-38', 'rahisi', ['Swim in the ocean or hike up a hill?', 'Kuogelea baharini au kupanda kilima?'], [['Swim', 'Kuogelea'], ['Hike', 'Kupanda kilima']], ['Which would your partner complain about?', 'Ni ipi mwenzi wako angelalamikia?']],
+  ['couple-tt-39', 'kati', ['Say it with words, or show it by doing?', 'Kusema kwa maneno, au kuonyesha kwa matendo?'], [['With words', 'Kwa maneno'], ['By doing', 'Kwa matendo']], ['Which do you notice faster in your partner?', 'Ni ipi unaiona haraka kwa mwenzi wako?']],
+  ['couple-tt-40', 'ngumu', ['More years together, or more adventures in fewer?', 'Miaka mingi pamoja, au matukio mengi kwa miaka michache?'], [['More years', 'Miaka mingi'], ['More adventures', 'Matukio mengi']], ['What adventure is still on the list?', 'Ni tukio gani bado liko kwenye orodha?']],
 ];
 
 /** One of you does it, the other decides. */
@@ -257,6 +408,30 @@ const YOUR_TURN: Open[] = [
   ['couple-yt-14', 'ngumu', ['Name one thing you want the two of you to do better this year.', 'Taja jambo moja unalotaka mfanye vizuri zaidi mwaka huu.'], ['Say it as "we", not "you".', 'Semeni "sisi", si "wewe".']],
   ['couple-yt-15', 'ngumu', ['Tell your partner about a promise you intend to keep.', 'Mwambie mwenzi wako ahadi unayokusudia kutimiza.'], ['How can they help you keep it?', 'Anawezaje kukusaidia kuitimiza?']],
   ['couple-yt-16', 'ngumu', ['Tell your partner one thing they do that nobody else has done for you.', 'Mwambie mwenzi wako jambo analokufanyia ambalo hakuna mwingine amewahi kufanya.'], ['Stay with that one for a moment.', 'Kaeni na hilo kwa muda.']],
+  ['couple-yt-17', 'rahisi', ['Draw your partner in the air with one finger. They guess the feature you start with.', 'Mchore mwenzi wako hewani kwa kidole. Akisie umeanza na nini.'], ['What did they think it was?', 'Alidhani ni nini?']],
+  ['couple-yt-18', 'rahisi', ['Say your partner’s full name, birthday and favourite food without stopping.', 'Taja jina kamili la mwenzi wako, siku ya kuzaliwa na chakula anachopenda bila kusita.'], ['Partner, was all of it right?', 'Mwenzi, yote yalikuwa sahihi?']],
+  ['couple-yt-19', 'rahisi', ['Sell your partner to a stranger in 20 seconds, like a market trader.', 'Mnadi mwenzi wako kwa mgeni kwa sekunde 20, kama mchuuzi sokoni.'], ['What was the price?', 'Bei ilikuwa ngapi?']],
+  ['couple-yt-20', 'rahisi', ['Act out how your partner wakes up in the morning.', 'Igiza jinsi mwenzi wako anavyoamka asubuhi.'], ['Which part was too accurate?', 'Ni sehemu gani ilikuwa kweli kabisa?']],
+  ['couple-yt-21', 'rahisi', ['Balance on one leg while naming seven Kenyan towns.', 'Simama kwa mguu mmoja ukitaja miji saba ya Kenya.'], ['Which of them will you visit together?', 'Ni upi mtautembelea pamoja?']],
+  ['couple-yt-22', 'rahisi', ['Make your partner laugh in 20 seconds without touching them.', 'Mchekeshe mwenzi wako kwa sekunde 20 bila kumgusa.'], ['What always works on them?', 'Ni nini humchekesha kila mara?']],
+  ['couple-yt-23', 'rahisi', ['Read the last message you sent your partner like a news presenter.', 'Soma ujumbe wa mwisho uliomtumia mwenzi wako kama mtangazaji wa habari.'], ['What was the headline?', 'Kichwa cha habari kilikuwa nini?']],
+  ['couple-yt-24', 'rahisi', ['Show your partner your best dance move. They copy it.', 'Mwonyeshe mwenzi wako densi yako bora. Yeye aige.'], ['Who did it better?', 'Nani alifanya vizuri zaidi?']],
+  ['couple-yt-25', 'rahisi', ['Close your eyes and describe exactly what your partner is wearing.', 'Funga macho na ueleze hasa mwenzi wako amevaa nini.'], ['What did they miss?', 'Amesahau nini?']],
+  ['couple-yt-26', 'rahisi', ['Name three places you two have eaten together, in ten seconds.', 'Taja mahali patatu mmekula pamoja, kwa sekunde kumi.'], ['Which one deserves a second visit?', 'Ni wapi panastahili kurudiwa?']],
+  ['couple-yt-27', 'kati', ['Give a 20 second toast to your partner, as if at a big party.', 'Toa hotuba fupi ya sekunde 20 kumsifu mwenzi wako, kama kwenye sherehe.'], ['Keep one line of it for a real occasion.', 'Hifadhini sentensi moja kwa siku maalum.']],
+  ['couple-yt-28', 'kati', ['Tell your partner’s favourite childhood story as well as you can.', 'Simulia kisa cha utotoni anachokipenda mwenzi wako, vizuri uwezavyo.'], ['Partner, correct one detail.', 'Mwenzi, sahihisha jambo moja.']],
+  ['couple-yt-29', 'kati', ['Name three things that would make your partner’s week easier.', 'Taja mambo matatu yatakayorahisisha wiki ya mwenzi wako.'], ['Do one of them before Friday.', 'Fanya moja kabla ya Ijumaa.']],
+  ['couple-yt-30', 'kati', ['Describe your partner using only the names of food.', 'Mweleze mwenzi wako kwa kutumia majina ya vyakula tu.'], ['Which one was the biggest compliment?', 'Ni kipi kilikuwa sifa kubwa zaidi?']],
+  ['couple-yt-31', 'kati', ['Say what you thought of your partner on the very first day. Be honest.', 'Sema ulivyomfikiria mwenzi wako siku ya kwanza kabisa. Kuwa mkweli.'], ['When did that change?', 'Hilo lilibadilika lini?']],
+  ['couple-yt-32', 'kati', ['Name a habit of yours that your partner puts up with, and thank them.', 'Taja tabia yako ambayo mwenzi wako huvumilia, kisha umshukuru.'], ['Partner, was that the one you expected?', 'Mwenzi, hiyo ndiyo uliyotarajia?']],
+  ['couple-yt-33', 'ngumu', ['Tell your partner about a day they made you proud.', 'Mwambie mwenzi wako kuhusu siku aliyokufanya ujivunie.'], ['Did you tell them at the time?', 'Je, ulimwambia wakati huo?']],
+  ['couple-yt-34', 'ngumu', ['Say one thing you are sorry for. Keep it short. Your partner only listens.', 'Sema jambo moja unalojutia. Kwa ufupi. Mwenzi wako asikilize tu.'], ['No reply is needed tonight.', 'Hakuna jibu linalohitajika leo.']],
+  ['couple-yt-35', 'ngumu', ['Describe an ordinary day together ten years from now.', 'Eleza siku ya kawaida mkiwa pamoja miaka kumi ijayo.'], ['Which part could start this year?', 'Ni sehemu gani inaweza kuanza mwaka huu?']],
+  ['couple-yt-36', 'ngumu', ['Tell your partner what you have learned from them.', 'Mwambie mwenzi wako umejifunza nini kutoka kwake.'], ['Partner, did you know you taught it?', 'Mwenzi, ulijua ulimfundisha hilo?']],
+  ['couple-yt-37', 'rahisi', ['Say a tongue twister your partner chooses, three times fast.', 'Sema kitanza ndimi anachochagua mwenzi wako, mara tatu haraka.'], ['Now swap, just for fun.', 'Sasa badilishaneni, kwa kujifurahisha tu.']],
+  ['couple-yt-38', 'rahisi', ['Imitate your partner looking for their phone or keys.', 'Iga mwenzi wako akitafuta simu au funguo.'], ['Where do they usually turn up?', 'Huwa zinapatikana wapi?']],
+  ['couple-yt-39', 'kati', ['Name two things your partner is better at than you.', 'Taja mambo mawili ambayo mwenzi wako anayaweza kukuliko.'], ['Ask for a lesson in one of them.', 'Omba akufundishe moja.']],
+  ['couple-yt-40', 'ngumu', ['Tell your partner about a moment you knew they were on your side.', 'Mwambie mwenzi wako wakati ulipojua yuko upande wako.'], ['What did they do, exactly?', 'Alifanya nini hasa?']],
 ];
 
 /** Only when both people have turned spicy questions on. Flirty, never explicit. */
@@ -283,6 +458,15 @@ const SPICY: PromptItem[] = [
     ['You now know what works on your partner.', 'Sasa unajua kinachomvutia mwenzi wako.'], true),
   forTwo('couple-cx-9', 'dare_story', 'kati', ['Whisper something to your partner that would make them blush.', 'Mnong’oneze mwenzi wako jambo litakalomfanya aone haya.'], DONE, ['Did it work? The cheeks do not lie.', 'Imefanikiwa? Mashavu hayadanganyi.'], true),
   forTwo('couple-cx-10', 'dare_story', 'kati', ['Give your partner a 30 second shoulder rub. They judge.', 'Mkande mwenzi wako mabega kwa sekunde 30. Yeye ndiye mwamuzi.'], DONE, ['A rematch can wait until after the game.', 'Marudiano yanaweza kusubiri mchezo uishe.'], true),
+  forTwo('couple-cx-11', 'would_you_rather', 'kati', ['A slow dance at home, or a kiss in the rain?', 'Densi ya polepole nyumbani, au busu kwenye mvua?'],
+    [['A slow dance', 'Densi ya polepole'], ['A kiss in the rain', 'Busu kwenye mvua']],
+    ['Check the weather, or put on a song.', 'Angalieni hali ya hewa, au wekeni wimbo.'], true),
+  forTwo('couple-cx-12', 'would_you_rather', 'kati', ['Make the first move, or wait for it?', 'Kuanza wewe, au kusubiri mwenzako aanze?'],
+    [['Make it', 'Kuanza mimi'], ['Wait for it', 'Kusubiri']],
+    ['Swap roles next time.', 'Badilishaneni wakati ujao.'], true),
+  forTwo('couple-cx-13', 'couple_match', 'kati', ['What makes a goodnight message work?', 'Ujumbe mzuri wa usiku mwema una nini?'],
+    [['A little teasing', 'Uchokozi kidogo'], ['A sweet memory', 'Kumbukumbu tamu'], ['A plan for tomorrow', 'Mpango wa kesho'], ['A voice note', 'Voice note']],
+    ['Send one later tonight, even from the next room.', 'Tumeni moja baadaye leo, hata kutoka chumba cha pili.'], true),
 ];
 
 export const COUPLE_DECK: PromptItem[] = [
@@ -293,21 +477,3 @@ export const COUPLE_DECK: PromptItem[] = [
   ...YOUR_TURN.map(([id, tier, ask, talk]) => forTwo(id, 'dare_story', tier, ask, DONE, talk)),
   ...SPICY,
 ];
-
-/**
- * What fills the couple rounds of a game, in this order. Guessing each other's answers comes
- * round most often because it is the only kind where one of the two can pull ahead.
- */
-export const COUPLE_ROUND_ORDER: IcebreakerSubType[][] = [
-  ['know_me'],
-  ['most_likely'],
-  ['know_me'],
-  ['dare_story'],
-  ['know_me'],
-  ['couple_match', 'would_you_rather'],
-];
-
-/** More than half of a couples game is about the two people playing. */
-export function coupleRounds(totalRounds: number): number {
-  return Math.round(totalRounds * 0.6);
-}

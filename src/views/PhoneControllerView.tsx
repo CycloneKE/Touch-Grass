@@ -40,12 +40,14 @@ import {
   secondsLeft,
   standingsWindow,
   timerFraction,
+  coupleRoundEnding,
+  coupleRoundProgress,
 } from '../lib/phoneHelpers';
 import { loadChosenEmblem, saveChosenEmblem } from '../lib/emblem';
 import { loadSeat } from '../lib/roomSeat';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { gameMood, useMood } from '../lib/mood';
-import { canVoteForSelf, coupleRoundName, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
+import { canVoteForSelf, coupleRoundName, guessesPartner, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
 import { parseGuess } from '../shared/twistScoring';
 import type { PlayerPublic } from '../shared/types';
 import {
@@ -597,6 +599,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const outcome = myRoundOutcome(roomState?.reveal, me.id, me.lastPointsDelta);
   const performer = roomState?.players.find((p) => p.id === roomState.currentPrompt?.performerId);
   const iAmPerforming = performer?.id === me.id;
+  const twoSteps = guessesPartner(prompt?.icebreakerSubType, roomState?.mode === 'couples');
+  const roundEnding = roomState ? coupleRoundEnding(roomState, copy.lang === 'swahili') : null;
   const countyLandmark =
     prompt?.format === 'county_clash'
       ? matchCountyLandmark(prompt.countyName ?? roomState?.reveal?.countyName, prompt.id)
@@ -856,6 +860,11 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'QUESTION_ACTIVE' && prompt && (
           <div className="flex-1 flex flex-col justify-between gap-4">
             <div className="space-y-2">
+              {roomState.coupleRound && (
+                <p className="text-sm font-semibold text-soft">
+                  {coupleRoundProgress(roomState.coupleRound, copy.lang === 'swahili')}
+                </p>
+              )}
               <div className="flex items-start justify-between gap-3 text-sm text-muted">
                 <span className="text-accent font-semibold min-w-0">
                   {prompt?.ownCategory ??
@@ -872,7 +881,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
                     ? 300
                     : prompt.icebreakerSubType
-                    ? icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier])
+                    ? icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier], roomState.mode === 'couples')
                     : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
                   {copy.ptsUnit}
                 </span>
@@ -881,7 +890,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               {prompt.format !== 'county_clash' &&
                 prompt.format !== 'name_the_jam' &&
                 // Two steps of choices need the room on a small screen.
-                prompt.icebreakerSubType !== 'know_me' &&
+                !twoSteps &&
                 !prompt.pictureId && (
                   <Suspense fallback={null}>
                     <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
@@ -1016,7 +1025,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       />
                     ))}
                   </>
-                ) : prompt.icebreakerSubType === 'know_me' ? (
+                ) : twoSteps ? (
                   <PartnerGuessChoices
                     options={prompt.options ?? []}
                     partnerName={roomState.players.find((p) => p.id !== me.id && p.connected)?.name ?? ''}
@@ -1179,11 +1188,11 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {roomState?.phase === 'SCOREBOARD' && (
           <div className="my-auto space-y-4">
             <div className="text-center space-y-1">
-              <p className="text-sm font-semibold text-accent">{copy.liveStandingsTitle}</p>
+              <p className="text-sm font-semibold text-accent">{roundEnding?.result ?? copy.liveStandingsTitle}</p>
               <h2 className="text-3xl font-display">{copy.youAreRank(myRank)}</h2>
               <p className="text-sm text-muted">
                 {me.score} {copy.ptsUnit}
-                {outcome.kind === 'scored' ? ` · ${copy.thisRoundPts(outcome.points)}` : ''}
+                {!roundEnding && outcome.kind === 'scored' ? ` · ${copy.thisRoundPts(outcome.points)}` : ''}
               </p>
             </div>
             <StandingsList
@@ -1191,7 +1200,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               meId={me.id}
               youLabel={copy.lang === 'swahili' ? 'wewe' : 'you'}
             />
-            <p className="text-center text-sm text-muted">{copy.nextRoundScreenHint}</p>
+            <p className="text-center text-sm text-muted">{roundEnding?.next ?? copy.nextRoundScreenHint}</p>
           </div>
         )}
 

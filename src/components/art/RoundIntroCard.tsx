@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { coupleRoundTagline, coupleRoundTitle, type CoupleRoundState } from '../../shared/coupleRounds';
 import { coupleRoundLine, coupleRoundName } from '../../shared/icebreakerRules';
 import { FORMAT_META, formatLabel, normalizeLanguageMix, type IcebreakerSubType, type LanguageMix, type RoundFormat } from '../../shared/types';
 import { RoundFormatIllustration } from './RoundFormatCards';
@@ -12,6 +13,8 @@ interface RoundIntroCardProps {
   ownCategory?: string;
   /** Set in a couples game: which kind of couple round this is. */
   coupleKind?: IcebreakerSubType;
+  /** Set when a couples game is played in rounds of several questions. */
+  coupleRound?: CoupleRoundState | null;
   isDoublePoints?: boolean;
   languageMix?: LanguageMix;
 }
@@ -27,6 +30,7 @@ export function RoundIntroCard({
   format,
   ownCategory,
   coupleKind,
+  coupleRound,
   isDoublePoints = false,
   languageMix,
 }: RoundIntroCardProps) {
@@ -51,8 +55,17 @@ export function RoundIntroCard({
   if (!visible) return null;
 
   const sw = normalizeLanguageMix(languageMix) === 'swahili';
-  const name = ownCategory ?? (coupleKind ? coupleRoundName(coupleKind, sw) : formatLabel(format, languageMix));
-  const roundLine = sw ? `Raundi ${roundNumber} kati ya ${totalRounds}` : `Round ${roundNumber} of ${totalRounds}`;
+  const name = coupleRound ? coupleRoundTitle(coupleRound.kind, sw) : ownCategory ?? (coupleKind ? coupleRoundName(coupleKind, sw) : formatLabel(format, languageMix));
+  const number = coupleRound?.number ?? roundNumber;
+  const total = coupleRound?.total ?? totalRounds;
+  const roundLine = sw ? `Raundi ${number} kati ya ${total}` : `Round ${number} of ${total}`;
+  const tagline = coupleRound
+    ? coupleRoundTagline(coupleRound.kind, sw)
+    : ownCategory
+      ? 'Questions your host wrote for this event'
+      : coupleKind
+        ? coupleRoundLine(coupleKind, sw)
+        : FORMAT_META[format]?.tagline;
 
   return (
     <div
@@ -69,7 +82,12 @@ export function RoundIntroCard({
         <div className="space-y-4">
           <p className="text-2xl font-semibold text-muted">{roundLine}</p>
           <h2 className="text-7xl font-display text-fg leading-[1.05] break-words">{name}</h2>
-          <p className="text-2xl text-soft leading-snug">{ownCategory ? 'Questions your host wrote for this event' : coupleKind ? coupleRoundLine(coupleKind, sw) : FORMAT_META[format]?.tagline}</p>
+          <p className="text-2xl text-soft leading-snug">{tagline}</p>
+          {coupleRound && (
+            <p className="text-2xl text-muted">
+              {sw ? `Maswali ${coupleRound.questions}` : `${coupleRound.questions} questions`}
+            </p>
+          )}
           {isDoublePoints && (
             <p className="inline-block mt-2 px-4 py-1.5 rounded-lg bg-gold text-ink text-xl font-bold">
               {sw ? 'Raundi ya mwisho: alama mara mbili' : 'Last round: double points'}
