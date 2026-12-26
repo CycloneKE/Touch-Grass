@@ -128,7 +128,7 @@ for (const t of EVENT_TEMPLATES) {
   let soonest = Infinity;
   const games = 250;
   for (let g = 0; g < games; g++) {
-    for (const q of buildCuratedDeck({ ...params, recentIds: recent })) {
+    for (const q of buildCuratedDeck({ ...params, recentIds: recent }).flatMap((d) => (d.twin ? [d, d.twin] : [d]))) {
       if (last.has(q.id)) soonest = Math.min(soonest, g - last.get(q.id)!);
       last.set(q.id, g);
       seen.add(q.id);

@@ -1,6 +1,7 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { EXTRA_DECKS } from './extraDecks';
 import { coupleRoundKind, planCoupleRounds } from './coupleRounds';
+import { guessesPartner, icebreakerKind } from './icebreakerRules';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { isAllowed } from './questionRating';
@@ -2583,7 +2584,7 @@ const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngum
 /** How many dealt questions a screen remembers: more than there are, so all get a turn. */
 export const RECENT_PROMPT_MEMORY = 1500;
 /** Once everything has been shown, the latest of those are still held back the longest. */
-export const HELD_BACK = 300;
+export const HELD_BACK = 360;
 
 export interface DeckParams {
   mode: PlayMode;
@@ -2734,11 +2735,15 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
 
   /** Quiz questions for Head to head: every category once before any comes back. */
   const pickQuiz = (played: PromptItem['format'][], easy: boolean): PromptItem | null => {
-    const quiz = scored.filter((it) => it.format !== 'icebreaker' && !usedIds.has(it.id) && allowed(it));
+    // Each partner gets a different question, so both must have choices: "closest guess" needs a shared one.
+    const quiz = scored.filter(
+      (it) => it.format !== 'icebreaker' && !usedIds.has(it.id) && allowed(it) && it.twistKind !== 'closest_guess'
+    );
     const asked = quiz.find((it) => it.isAiGenerated);
     if (asked) return pickItem((it) => it === asked);
     const fresh = quiz.filter(isNew);
-    const open = fresh.length > 0 ? fresh : quiz;
+    const rested = quiz.filter((it) => !recent.has(it.id));
+    const open = fresh.length > 0 ? fresh : rested.length > 0 ? rested : quiz;
     const times = (f: PromptItem['format']) => played.filter((p) => p === f).length;
     const formats = [...new Set(open.map((it) => it.format))];
     const fewest = Math.min(...formats.map(times));
@@ -2749,6 +2754,27 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const from = open.filter((it) => it.format === format);
     const chosen = (easy ? from.find((it) => tierOf(it) === 'rahisi') : undefined) ?? from[0];
     return chosen ? pickItem((it) => it === chosen) : null;
+  };
+
+  /** The other partner's question: the same kind and just as hard, so neither has it easier. */
+  const withTwin = (item: PromptItem): PromptItem => {
+    const kind = icebreakerKind(item);
+    if (item.format === 'icebreaker' ? !guessesPartner(kind, true) : item.twistKind === 'closest_guess') return item;
+    const alike = (it: PromptItem) =>
+      it.format === item.format &&
+      icebreakerKind(it) === kind &&
+      it.twistKind === item.twistKind &&
+      it.options?.length === item.options?.length &&
+      Boolean(it.isSpicy) === Boolean(item.isSpicy);
+    const asHard = (it: PromptItem) => alike(it) && tierOf(it) === tierOf(item);
+    const twin =
+      pickItem((it) => asHard(it) && isNew(it)) ??
+      (kind ? pickItem((it) => alike(it) && isNew(it)) : null) ??
+      // Nothing new: one from long ago, even if it is not quite as hard, before a recent one.
+      pickItem((it) => asHard(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it));
+    return twin ? { ...item, twin } : item;
   };
 
   function dealCoupleRounds(): PromptItem[] {
@@ -2773,7 +2799,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
         if (!next) break;
         if (next.isSpicy) spicyLeft -= 1;
         if (kind === 'quiz') quizFormats.push(next.format);
-        items.push(next);
+        items.push(withTwin(next));
       }
       return { kind, items };
     }).reverse();
@@ -2783,7 +2809,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
       while (missing > 0) {
         const extra = r.kind === 'quiz' ? pickQuiz(quizFormats, false) : pickCouple(r.kind, false);
         if (!extra) break;
-        r.items.push(extra);
+        r.items.push(withTwin(extra));
         missing -= 1;
       }
     }

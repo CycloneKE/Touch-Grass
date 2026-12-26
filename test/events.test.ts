@@ -90,7 +90,7 @@ for (const t of EVENT_TEMPLATES) {
     const shown: string[] = [];
     let games = 0;
     while (games < 60) {
-      const deck = deal({ ...t, recentIds: shown });
+      const deck = deal({ ...t, recentIds: shown }).flatMap((q) => (q.twin ? [q, q.twin] : [q]));
       if (deck.some((q) => shown.includes(q.id))) break;
       shown.push(...deck.map((q) => q.id));
       games += 1;

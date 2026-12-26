@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { computeAwards } from '../src/components/RecapCardModal.tsx';
 import { GameEngine } from '../src/server/gameEngine.ts';
 import { COUPLE_DECK } from '../src/shared/coupleDeck.ts';
-import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundsOf, planCoupleRounds, roundResultLine } from '../src/shared/coupleRounds.ts';
+import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundKind, coupleRoundsOf, planCoupleRounds, roundResultLine } from '../src/shared/coupleRounds.ts';
 import { getPackPrompts, packForMode } from '../src/shared/curatedPacks.ts';
 import { buildCuratedDeck, type DeckParams } from '../src/shared/decks.ts';
 import { EVENT_TEMPLATES } from '../src/shared/events.ts';
@@ -42,11 +42,16 @@ const isCouple = (q: { id: string }) => COUPLE_DECK.some((c) => c.id === q.id);
 const deal = (params: Partial<DeckParams>, games = 80) => Array.from({ length: games }, () => buildCuratedDeck({
   mode: 'couples', occasion: 'couples', energy: 'lit', totalRounds: 24, spiceEnabled: false, ...params,
 }));
+const allIds = (d: PromptItem[]) => d.flatMap((q) => (q.twin ? [q.id, q.twin.id] : [q.id]));
 const roundsOf = (d: PromptItem[]) => coupleRoundsOf(d, 'couples')!;
 {
   ok(date.totalRounds === 24, 'Date night has 24 questions');
   const night = deal({ formats: date.formats, totalRounds: date.totalRounds });
-  ok(night.every((d) => d.length === 24 && new Set(d.map((q) => q.id)).size === 24), 'no question comes twice in one game');
+  ok(night.every((d) => d.length === 24 && new Set(allIds(d)).size === 36), 'each partner has 24 questions, 12 of them theirs alone, and none comes twice in one game');
+  const ownEach = ['quiz', 'would_you_rather', 'know_me'];
+  ok(night.every((d) => d.every((q) => Boolean(q.twin) === ownEach.includes(coupleRoundKind(q)))), 'both get different questions, except where they must agree or take turns');
+  ok(night.every((d) => d.every((q) => !q.twin || (q.twin.format === q.format && q.twin.options!.length === q.options!.length && (q.format === 'icebreaker' || q.twin.tier === q.tier)))),
+    'the two questions are of the same kind, and quiz questions are just as hard');
   ok(night.every((d) => roundsOf(d).map((r) => `${r.kind} ${r.size}`).join() === 'most_likely 4,quiz 4,would_you_rather 4,dare_story 4,couple_match 4,know_me 4'),
     'six rounds of four, every one a different kind, and Guess my answer decides it');
   ok(night.every((d) => new Set(d.map((q) => q.format)).size === date.formats.length), 'Head to head uses every other chosen category');
@@ -81,8 +86,8 @@ const roundsOf = (d: PromptItem[]) => coupleRoundsOf(d, 'couples')!;
     let games = 0;
     while (games < 30) {
       const d = deal({ formats: date.formats, recentIds: seen }, 1)[0];
-      if (d.some((q) => isCouple(q) && seen.includes(q.id))) break;
-      seen = [...seen, ...d.map((q) => q.id)];
+      if (allIds(d).some((id) => id.startsWith('couple-') && seen.includes(id))) break;
+      seen = [...seen, ...allIds(d)];
       games += 1;
     }
     first = Math.min(first, games);
@@ -145,6 +150,32 @@ console.log('\n# In a live room');
   answer(b, { optionIndex: 0, partnerGuess: 0 });
   ok(room.phase === 'ROUND_REVEAL' && !JSON.stringify(room.reveal).includes(room.shuffledOptions[0]), 'if one skips, the other answer stays private');
   engine.clearRoomTimer(room);
+  // A question each.
+  const quiz = getPackPrompts('all_star').filter((q) => q.format === 'think_twice');
+  const reset = () => { for (const p of room.players.values()) { p.score = 0; p.streak = 0; } room.roundIndex = 0; };
+  const view = (id?: string) => engine.toPublicState(room, id);
+  room.deck = [{ ...COUPLE_DECK[0], twin: COUPLE_DECK[1] }, { ...quiz[0], twin: quiz[1] }];
+  reset();
+  engine.startRound(room);
+  ok(view(a.id).currentPrompt.id === COUPLE_DECK[0].id && view(b.id).currentPrompt.id === COUPLE_DECK[1].id, 'each phone shows its own question');
+  ok(view(a.id).partnerPrompt.prompt === COUPLE_DECK[1].prompt && view(b.id).partnerPrompt.prompt === COUPLE_DECK[0].prompt, 'and has the partner’s question for the guess');
+  ok(view().currentPrompt.id === COUPLE_DECK[0].id && view().promptOwners.join() === [a.id, b.id].join(), 'the shared screen knows whose is whose');
+  answer(a, { optionIndex: 0, partnerGuess: 2 });
+  answer(b, { optionIndex: 2, partnerGuess: 3 });
+  ok(room.players.get(a.id).score === 200 && room.players.get(b.id).score === 0, 'a guess is checked against the partner’s own question');
+  ok(room.reveal.partners.map((p: any) => `${p.name}: ${p.answer}`).join() === `Amina: ${COUPLE_DECK[0].options![0]},Brian: ${COUPLE_DECK[1].options![2]}`, 'the reveal shows each question with its answer');
+  engine.clearRoomTimer(room);
+  reset();
+  room.roundIndex = 1;
+  room.results = [];
+  engine.startRound(room);
+  answer(a, { optionIndex: room.shuffledCorrectIndex });
+  answer(b, { optionIndex: (room.twin.correctIndex + 1) % room.twin.options.length });
+  ok(room.players.get(a.id).score > 0 && room.players.get(b.id).score === 0 && room.reveal.correctAnswer === 'Amina got it', 'head to head marks each against their own question');
+  ok(room.results.map((r: any) => `${r.prompt.id} ${r.right}/${r.answers}`).join() === `${quiz[0].id} 1/1,${quiz[1].id} 0/1`, 'each question learns only from the partner who had it');
+  engine.clearRoomTimer(room);
+  for (const p of room.players.values()) p.stats.partnerGuesses = p.stats.partnerRight = 0;
+
   // A whole game: two rounds, the scores only between them.
   room.deck = [
     ...COUPLE_DECK.filter((q) => q.icebreakerSubType === 'would_you_rather').slice(0, 2),
@@ -178,7 +209,7 @@ console.log('\n# In a live room');
   ok([a, b].map((p) => room.players.get(p.id).stats.roundsWon).join() === '1,1' && room.players.get(b.id).score === 800, 'one round each, and Brian wins on points');
   ok(!computeAwards([...room.players.values()]).awards.some((w) => w.key === 'rounds'), 'no award for most rounds when it is level');
   const awards = computeAwards([...room.players.values()].map((p: any) => ({ ...p }))).awards;
-  ok(awards[0].title === 'Knows Brian' && awards[0].name === 'Amina' && awards[0].detail === '4 of 5 answers guessed', 'the final screen says who knows whom');
+  ok(awards[0].title === 'Knows Brian' && awards[0].name === 'Amina' && awards[0].detail === '3 of 4 answers guessed', 'the final screen says who knows whom');
 }
 
 console.log(`\n${passed} passed`);

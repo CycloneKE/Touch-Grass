@@ -177,6 +177,8 @@ export function scoreIcebreaker(input: {
   votes: IcebreakerVote[];
   /** Choices as the players saw them. Not used for "most likely" or dares. */
   options: string[];
+  /** Couples: each partner's own choices, when they had different questions. */
+  optionsOf?: (playerId: string) => string[];
   nameOf: (playerId: string) => string;
   performer?: { id: string; name: string } | null;
   performerPassed?: boolean;
@@ -215,7 +217,8 @@ export function scoreIcebreaker(input: {
 
   if (guessesPartner(kind, forTwo)) {
     const [a, b] = votes;
-    const complete = votes.length === 2 && votes.every((v) => options[v.optionIndex ?? -1] !== undefined);
+    const choicesOf = (v: IcebreakerVote) => input.optionsOf?.(v.voterId) ?? options;
+    const complete = votes.length === 2 && votes.every((v) => choicesOf(v)[v.optionIndex ?? -1] !== undefined);
     if (!complete) {
       return {
         headline: sw ? 'Hakuna majibu ya kulinganisha' : 'Not enough answers to compare',
@@ -244,7 +247,8 @@ export function scoreIcebreaker(input: {
       })),
       // One card for each person: what they chose, and what their partner thought it was.
       tallies: read.map(({ me: guesser, partner: chooser, right: hit }) => ({
-        label: `${chooser.voterName}: ${options[chooser.optionIndex!]}`,
+        chooserId: chooser.voterId,
+        label: `${chooser.voterName}: ${choicesOf(chooser)[chooser.optionIndex!]}`,
         count: 1,
         voterNames: [guesser.voterName],
         isWinner: hit,
@@ -253,8 +257,8 @@ export function scoreIcebreaker(input: {
           : hit
             ? sw ? `${guesser.voterName} amepatia` : `${guesser.voterName} guessed it`
             : sw
-              ? `${guesser.voterName} alikisia: ${options[guesser.guessIndex]}`
-              : `${guesser.voterName} guessed: ${options[guesser.guessIndex]}`,
+              ? `${guesser.voterName} alikisia: ${choicesOf(chooser)[guesser.guessIndex]}`
+              : `${guesser.voterName} guessed: ${choicesOf(chooser)[guesser.guessIndex]}`,
       })),
       guesses: read.map((r) => ({ playerId: r.me.voterId, right: r.right })),
     };

@@ -7,6 +7,7 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
+import { PartnerReveals } from '../components/PartnerReveals';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { PhoneHostControls } from '../components/PhoneHostControls';
 import { PWAInstallButton } from '../components/PWAInstallButton';
@@ -600,6 +601,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const performer = roomState?.players.find((p) => p.id === roomState.currentPrompt?.performerId);
   const iAmPerforming = performer?.id === me.id;
   const twoSteps = guessesPartner(prompt?.icebreakerSubType, roomState?.mode === 'couples');
+  const partnerName = roomState?.players.find((p) => p.id !== me.id && p.connected)?.name ?? '';
+  /** Step two, when the partner had another question: that question is on screen now. */
+  const guessingPartner = twoSteps && ownChoice !== null && Boolean(roomState?.partnerPrompt);
   const roundEnding = roomState ? coupleRoundEnding(roomState, copy.lang === 'swahili') : null;
   const countyLandmark =
     prompt?.format === 'county_clash'
@@ -927,7 +931,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 </Suspense>
               )}
 
-              <h2 className="text-xl font-question leading-snug">{prompt.prompt}</h2>
+              {roomState.partnerPrompt && (
+                <p className="text-sm font-semibold text-soft">
+                  {guessingPartner ? copy.couplePartnerQuestion(partnerName) : copy.coupleYourQuestion}
+                </p>
+              )}
+              <h2 aria-live="polite" className="text-xl font-question leading-snug">
+                {guessingPartner ? roomState.partnerPrompt!.prompt : prompt.prompt}
+              </h2>
               {prompt.format === 'icebreaker' && prompt.icebreakerSubType && !iAmPerforming && (
                 <IcebreakerRuleCard
                   kind={prompt.icebreakerSubType}
@@ -1028,7 +1039,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 ) : twoSteps ? (
                   <PartnerGuessChoices
                     options={prompt.options ?? []}
-                    partnerName={roomState.players.find((p) => p.id !== me.id && p.connected)?.name ?? ''}
+                    partnerOptions={roomState.partnerPrompt?.options}
+                    partnerName={partnerName}
                     ownChoice={ownChoice}
                     onOwnChoice={(idx) => {
                       tap();
@@ -1038,7 +1050,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       if (ownChoice === null) return;
                       tap();
                       const options = prompt.options ?? [];
-                      setMyPick(copy.couplePick(options[ownChoice], partner, options[guess]));
+                      setMyPick(copy.couplePick(options[ownChoice], partner, (roomState.partnerPrompt?.options ?? options)[guess]));
                       sendMessage({
                         type: 'player:submit_answer',
                         playerId: me.id,
@@ -1178,7 +1190,11 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               </div>
             )}
 
-            {roomState.reveal?.culturalNote && (
+            {roomState.reveal?.partners && (
+              <PartnerReveals partners={roomState.reveal.partners} languageMix={roomState.languageMix} />
+            )}
+
+            {!roomState.reveal?.partners && roomState.reveal?.culturalNote && (
               <p className="text-sm text-muted leading-relaxed px-1">{roomState.reveal.culturalNote}</p>
             )}
           </div>

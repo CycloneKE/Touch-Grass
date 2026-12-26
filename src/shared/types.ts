@@ -221,6 +221,11 @@ export interface PromptItem {
   twistKind?: TwistKind;
   /** Set on a host's own question: what they called their category. Shown instead of the round name. */
   ownCategory?: string;
+  /**
+   * Couples only: the other partner's question. The first partner in the room gets this item and
+   * the second gets the twin: the same kind of question, just as hard, but a different one.
+   */
+  twin?: PromptItem;
   /** closest_guess only: the true value players are guessing. */
   numericAnswer?: number;
   /** closest_guess only: what the number measures, e.g. "metres" or "km". */
@@ -322,6 +327,19 @@ export interface BluffOptionPublic {
   voterIds?: string[];
 }
 
+/** When each partner had a question of their own: how one of them went. */
+export interface PartnerReveal {
+  playerId: string;
+  name: string;
+  question: string;
+  /** Guess my answer: what this partner chose. Head to head: the right answer. */
+  answer: string;
+  /** What the guesser guessed, or what this partner answered. */
+  detail: string;
+  right: boolean;
+  note: string;
+}
+
 export interface RoundRevealSummary {
   correctAnswer: string;
   culturalNote: string;
@@ -329,8 +347,10 @@ export interface RoundRevealSummary {
   countyName?: string;
   winners: { playerId: string; name: string; points: number; reason: string }[];
   /** `detail` replaces the vote count and names where counting votes would say nothing. */
-  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean; detail?: string }[];
+  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean; detail?: string; chooserId?: string }[];
   coupleMatched?: boolean;
+  /** Set when the two partners had different questions. Takes the place of the tallies. */
+  partners?: PartnerReveal[];
   bluffOptions?: BluffOptionPublic[];
   adaptiveHint?: string;
 }
@@ -402,6 +422,13 @@ export interface PublicRoomState {
     /** closest_guess only: unit label shown beside the number box. */
     unit?: string;
   } | null;
+  /**
+   * Couples only, when each partner has a question of their own. A phone gets its own question as
+   * `currentPrompt` and the other one here. The shared screen gets the first partner's, then this.
+   */
+  partnerPrompt: { id: string; prompt: string; options: string[]; pictureId?: string; category?: string } | null;
+  /** Whose question is whose: the first partner, then the second. */
+  promptOwners: string[] | null;
   bluffChoices: BluffOptionPublic[];
   reveal: RoundRevealSummary | null;
   customDeckCount: number;

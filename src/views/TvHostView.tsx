@@ -31,6 +31,7 @@ import {
   MicOff,
 } from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { PartnerReveals } from '../components/PartnerReveals';
 import { AvatarMark } from '../components/AvatarMark';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { BrandLogo } from '../components/BrandMark';
@@ -219,6 +220,45 @@ function OptionGrid({ options }: { options: string[] }) {
   );
 }
 
+/** Couples: each partner's own question, side by side. */
+function PartnerQuestions({ room }: { room: PublicRoomState }) {
+  const mine = room.currentPrompt;
+  const other = room.partnerPrompt;
+  if (!mine || !other || !room.promptOwners) return null;
+  const sw = normalizeLanguageMix(room.languageMix) === 'swahili';
+  return (
+    <div className="grid sm:grid-cols-2 gap-6 text-left items-start">
+      {[mine, other].map((q, i) => {
+        const owner = room.players.find((p) => p.id === room.promptOwners![i]);
+        return (
+          <section key={q.id} className="rounded-2xl bg-panel p-6 space-y-4 min-w-0">
+            <p className="flex items-center gap-3 text-2xl font-display text-accent">
+              {owner && <AvatarMark avatarId={owner.avatarId} size={48} />}
+              <span className="truncate">{sw ? `Swali la ${owner?.name ?? ''}` : `${owner?.name ?? ''}’s question`}</span>
+            </p>
+            {q.pictureId && (
+              <Suspense fallback={null}>
+                <div className="max-w-sm rounded-xl overflow-hidden">
+                  <ReferencePhoto photoId={q.pictureId} languageMix={room.languageMix} />
+                </div>
+              </Suspense>
+            )}
+            <h1 className="text-3xl font-question text-fg leading-tight">{q.prompt}</h1>
+            <ul className="space-y-2">
+              {(q.options ?? []).map((text, n) => (
+                <li key={n} className="flex items-center gap-3 rounded-xl bg-well pl-2 pr-4 py-1.5">
+                  <LetterTop index={n} className="w-10 h-10 shrink-0" />
+                  <span className="text-xl font-question leading-snug">{text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 /** County Clash question with no photo for its county: a big themed card instead of a generic picture. */
 function CountyThemePanel({ category }: { category: string }) {
   return (
@@ -308,6 +348,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   // Content safety: 18+ age gate & question report dialog
   const [ageGateOpen, setAgeGateOpen] = useState(false);
+  /** Couples with a question each: which of the two is being reported. */
+  const [reportTwin, setReportTwin] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
@@ -324,9 +366,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   // Remember what this screen has shown, so the same people do not meet it again soon.
   const shownPrompt = roomState?.currentPrompt;
   const shownId = shownPrompt && !shownPrompt.ownCategory && !shownPrompt.isAiGenerated ? shownPrompt.id : null;
+  const twinId = roomState?.partnerPrompt?.id;
   useEffect(() => {
-    if (shownId) rememberPromptIds([shownId]);
-  }, [shownId]);
+    if (shownId) rememberPromptIds(twinId ? [shownId, twinId] : [shownId]);
+  }, [shownId, twinId]);
 
   // So that a game started from a phone also skips what this screen showed lately.
   const inLobby = roomState?.phase === 'LOBBY';
@@ -664,6 +707,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   const phoneName = roomState.players.find((p) => p.id === roomState.controllerId && p.connected)?.name;
   const prompt = roomState.currentPrompt;
+  const reported = reportTwin && roomState.partnerPrompt ? roomState.partnerPrompt : prompt;
   const timerPct =
     roomState.timerEndsAt && roomState.timerDurationMs > 0
       ? Math.max(0, Math.min(100, ((roomState.timerEndsAt - Date.now()) / roomState.timerDurationMs) * 100))
@@ -1547,6 +1591,25 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </div>
 
           <FitToHeight>
+          {roomState.partnerPrompt ? (
+            <div className="space-y-5">
+              <PartnerQuestions room={roomState} />
+              {prompt.icebreakerSubType ? (
+                <IcebreakerRuleCard
+                  large
+                  kind={prompt.icebreakerSubType}
+                  tier={prompt.tier}
+                  multiplier={roomState.isDoublePoints ? 2 : 1}
+                  languageMix={roomState.languageMix}
+                  forTwo
+                />
+              ) : (
+                <p className="text-2xl text-soft text-center">
+                  {sw ? 'Kila mtu ajibu swali lake kwenye simu. Msisaidiane!' : 'Answer your own question on your phone. No helping!'}
+                </p>
+              )}
+            </div>
+          ) : (
           <div
             className={`grid gap-4 sm:gap-10 items-center ${
               isPictureQuestion
@@ -1620,6 +1683,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               )}
             </div>
           </div>
+          )}
           </FitToHeight>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-fg/10 shrink-0">
@@ -1714,7 +1778,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     {roomState.reveal.correctAnswer}
                   </h2>
 
-                  {roomState.reveal.culturalNote && (
+                  {!roomState.reveal.partners && roomState.reveal.culturalNote && (
                     <p className="text-2xl text-soft leading-relaxed">{roomState.reveal.culturalNote}</p>
                   )}
                 </div>
@@ -1746,7 +1810,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 )}
 
-                {roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
+                {roomState.reveal.partners && (
+                  <PartnerReveals large partners={roomState.reveal.partners} languageMix={roomState.languageMix} />
+                )}
+
+                {!roomState.reveal.partners && roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
                   <div className="grid sm:grid-cols-2 gap-3">
                     {roomState.reveal.voteTallies.map((vt, idx) => (
                       <div
@@ -1818,12 +1886,32 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <button
               type="button"
               hidden={Boolean(prompt.ownCategory)}
-              onClick={() => setReportOpen(true)}
+              onClick={() => {
+                setReportTwin(false);
+                setReportOpen(true);
+              }}
               className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
             >
               <Flag className="w-4 h-4" />
-              {reportedQuestionIds[prompt.id] ? 'Reported' : 'Something wrong with this question?'}
+              {reportedQuestionIds[prompt.id]
+                ? 'Reported'
+                : roomState.reveal.partners
+                  ? `Report ${roomState.reveal.partners[0].name}’s question`
+                  : 'Something wrong with this question?'}
             </button>
+            {roomState.reveal.partners && roomState.partnerPrompt && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReportTwin(true);
+                  setReportOpen(true);
+                }}
+                className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
+              >
+                <Flag className="w-4 h-4" />
+                {reportedQuestionIds[roomState.partnerPrompt.id] ? 'Reported' : `Report ${roomState.reveal.partners[1].name}’s question`}
+              </button>
+            )}
 
             <div className="flex flex-col ml-auto items-end gap-1.5">
               <button
@@ -2080,19 +2168,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         }}
       />
 
-      {prompt && (
+      {prompt && reported && (
         <ReportQuestionModal
           open={reportOpen}
-          questionId={prompt.id}
+          questionId={reported.id}
           format={prompt.format}
-          promptText={prompt.prompt}
+          promptText={reported.prompt}
           source="tv_host"
           roomCode={roomState.code}
           onClose={() => setReportOpen(false)}
           onReported={() =>
             setReportedQuestionIds((prev) => ({
               ...prev,
-              [prompt.id]: true,
+              [reported.id]: true,
             }))
           }
         />
