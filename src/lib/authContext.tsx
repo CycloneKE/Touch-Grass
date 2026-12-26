@@ -9,6 +9,7 @@ import {
   updateGoogleUserPreferences,
   type StoredGoogleProfile,
 } from './firebase';
+import { saveChosenEmblem } from './emblem';
 import { saveLocalMatchRecord, type MatchRecordInput } from './matchHistory';
 
 export type AuthProviderKind = 'google' | 'discord' | 'twitch' | 'github';
@@ -305,6 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(null);
       setAuthNotice(null);
       persistLocalNicknameAndAvatar(cleanName, avatarId);
+      saveChosenEmblem(avatarId);
 
       if (firebaseUser) {
         try {

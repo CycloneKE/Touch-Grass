@@ -40,6 +40,7 @@ import {
   standingsWindow,
   timerFraction,
 } from '../lib/phoneHelpers';
+import { loadChosenEmblem, saveChosenEmblem } from '../lib/emblem';
 import { loadSeat } from '../lib/roomSeat';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { gameMood, useMood } from '../lib/mood';
@@ -153,12 +154,10 @@ interface PhoneControllerViewProps {
 export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerViewProps) {
   const savedName =
     typeof window !== 'undefined' ? window.localStorage.getItem('tg_nickname') ?? '' : '';
-  const savedAvatar =
-    typeof window !== 'undefined' ? window.localStorage.getItem('tg_avatar') ?? 'simba' : 'simba';
 
   const { activeUser, openAuthModal } = useAuth();
   const [nickname, setNickname] = useState(savedName);
-  const [avatarId, setAvatarId] = useState(savedAvatar);
+  const [avatarId, setAvatarId] = useState<string | null>(loadChosenEmblem);
   const [hasSubmittedJoin, setHasSubmittedJoin] = useState(() => {
     return Boolean(loadSeat(roomCode));
   });
@@ -166,9 +165,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   useEffect(() => {
     if (!hasSubmittedJoin && activeUser) {
       setNickname((prev) => prev || activeUser.displayName.slice(0, 18));
-      if (activeUser.avatarId) {
-        setAvatarId(activeUser.avatarId);
-      }
+      // An account that never chose an animal reports the lion, so ask this browser about that one.
+      setAvatarId((prev) => (activeUser.avatarId === 'simba' ? loadChosenEmblem() ?? prev : activeUser.avatarId));
     }
   }, [activeUser, hasSubmittedJoin]);
 
@@ -210,7 +208,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     roomCode,
     role: 'player',
     playerName: nickname.trim() || 'Guest',
-    avatarId,
+    avatarId: avatarId ?? undefined,
     autoJoin: hasSubmittedJoin,
   });
 
@@ -317,7 +315,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     const clean = nickname.trim();
     if (!clean) return;
     window.localStorage.setItem('tg_nickname', clean);
-    window.localStorage.setItem('tg_avatar', avatarId);
+    if (avatarId) saveChosenEmblem(avatarId);
     tap();
     clearError();
     // useRoomSocket performs the join once autoJoin turns true; sending it here
@@ -536,7 +534,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </div>
 
           <div className="space-y-2">
-            <span className="block text-xs text-muted">Choose Your Emblem</span>
+            <span className="block text-xs text-muted">Choose your emblem, or we will pick one for you</span>
             <div className="grid grid-cols-4 gap-2.5">
               {AVATAR_OPTIONS.map((av) => (
                 <button
