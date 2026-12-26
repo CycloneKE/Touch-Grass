@@ -4,12 +4,18 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {BRAND_NAME} from './src/shared/brand';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      // The loading screen is plain HTML, so the game's name is written into it here.
+      {
+        name: 'brand-name-in-html',
+        transformIndexHtml: (html: string) => html.replaceAll('%BRAND_NAME%', BRAND_NAME),
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
