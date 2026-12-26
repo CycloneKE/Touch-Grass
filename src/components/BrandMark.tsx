@@ -12,7 +12,7 @@ const SIZE_STYLES = {
   xl: 'text-5xl sm:text-6xl',
 };
 
-/** The game's name, set in the display lettering. Used in every header and on the loading screen. */
+/** The game's name, set in the display lettering. Used in every header. */
 export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
   return (
     <span className={`font-display leading-none whitespace-nowrap shrink-0 text-accent ${SIZE_STYLES[size]} ${className}`}>
