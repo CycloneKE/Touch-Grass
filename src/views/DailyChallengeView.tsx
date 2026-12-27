@@ -16,6 +16,7 @@ import {
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { InstallCard } from '../components/PWAInstallButton';
 import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
@@ -290,7 +291,7 @@ export function DailyChallengeView({
   const [lang, setLang] = useState<LanguageMix>(normalizeLanguageMix(initialLang));
   const [activeTab, setActiveTab] = useState<'daily' | 'leaderboard' | 'kamusi'>(initialTab);
 
-  const todayKey = useMemo(() => getLocalDateKey(), []);
+  const [todayKey, setTodayKey] = useState(getLocalDateKey);
   const challengeNumber = useMemo(() => getChallengeNumber(todayKey), [todayKey]);
   const dailyQuestions = useMemo(() => buildDailyChallenge(todayKey), [todayKey]);
 
@@ -427,6 +428,26 @@ export function DailyChallengeView({
       durationSeconds: 0,
     });
   };
+
+  // An installed game can stay open overnight, so coming back to it moves on to the new day's
+  // questions, unless a run is under way.
+  const midRun = !activeAttempt && (isBonusPractice || questionIdx > 0 || selectedIdx !== null);
+  useEffect(() => {
+    if (midRun) return;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || getLocalDateKey() === todayKey) return;
+      setIsBonusPractice(false);
+      setBonusResult(null);
+      setQuestionIdx(0);
+      setSelectedIdx(null);
+      setRunAnswers([]);
+      setRunScore(0);
+      setRunCombo(0);
+      setTodayKey(getLocalDateKey());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [midRun, todayKey]);
 
   // Keyboard support (Enter/Space to advance after answering)
   useEffect(() => {
@@ -779,6 +800,8 @@ export function DailyChallengeView({
 
                 {shareNote && <p className="text-xs text-accent">{shareNote}</p>}
               </div>
+
+              <InstallCard lang={lang} />
 
               {/* Question-by-question breakdown with Easiness Rating */}
               {canReviewAnswers && <div className="space-y-3">

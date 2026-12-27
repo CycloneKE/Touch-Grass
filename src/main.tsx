@@ -1,10 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { startAppUpdates } from './lib/appUpdate.ts';
+import { startOfflinePictures } from './lib/offlinePictures.ts';
 import './index.css';
 
-registerSW({ immediate: true });
+startAppUpdates();
+startOfflinePictures();
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
