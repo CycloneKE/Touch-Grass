@@ -437,7 +437,7 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
 
   const sampleAttempt = mkAttempt('2026-12-17', 5);
   const grid = buildDailyEmojiGrid(sampleAttempt.answers);
-  ok(grid.length > 0 && grid.includes('🟩') && grid.includes('🟨') && grid.includes('🟥'), 'builds Wordle-style emoji grid for Sheng, Trivia, and misses');
+  ok(grid.length > 0 && grid.includes('🟩') && grid.includes('🟦') && grid.includes('🟥'), 'builds Wordle-style emoji grid for Sheng, Trivia, and misses');
 
   const dailyMsg = formatDailyShareText({
     attempt: sampleAttempt,

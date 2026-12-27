@@ -346,7 +346,7 @@ export function buildDailyEmojiGrid(answers: DailyAnswerRecord[]): string {
   return answers
     .map((a) => {
       if (!a.isCorrect) return '🟥';
-      return a.kind === 'sheng' ? '🟩' : '🟨';
+      return a.kind === 'sheng' ? '🟩' : '🟦';
     })
     .join('');
 }
