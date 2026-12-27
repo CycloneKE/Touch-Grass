@@ -14,6 +14,7 @@ import {
   Users,
 } from './icons';
 import { AvatarMark } from './AvatarMark';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { buildDailyWhatsAppHref, type DailyAttemptResult } from '../lib/dailyChallenge';
 import {
   KENYA_DIASPORA_HUBS,
@@ -171,6 +172,7 @@ export function DailyLeaderboardPanel({
   onPlayTodayDaily,
 }: DailyLeaderboardPanelProps) {
   const isSwahili = lang === 'swahili';
+  const isOnline = useOnlineStatus();
   const clientToken = useMemo(() => getOrCreateClientToken(), []);
 
   const initialProfile = useMemo(
@@ -236,7 +238,11 @@ export function DailyLeaderboardPanel({
       setErrorMsg(null);
     } catch {
       setErrorMsg(
-        isSwahili
+        !navigator.onLine
+          ? isSwahili
+            ? 'Hakuna mtandao. Alama zako zimehifadhiwa kwenye kifaa hiki.'
+            : 'The leaderboard needs internet. Your score is saved on this device.'
+          : isSwahili
           ? 'Imeshindwa kupakia orodha ya kimataifa. Jaribu tena.'
           : 'Could not load global standings right now. Try refreshing.'
       );
@@ -248,7 +254,7 @@ export function DailyLeaderboardPanel({
   useEffect(() => {
     void fetchLeaderboard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayKey]);
+  }, [todayKey, isOnline]);
 
   const handlePostScore = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -325,7 +331,7 @@ export function DailyLeaderboardPanel({
       setErrorMsg(
         isSwahili
           ? 'Mtandao umekatika wakati wa kuhifadhi alama.'
-          : 'Network error while syncing your streak.'
+          : 'Could not post your score. It is saved on this device, so try again when you have internet.'
       );
     } finally {
       setSubmitting(false);

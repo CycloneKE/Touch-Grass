@@ -17,7 +17,8 @@ export default defineConfig(() => {
         transformIndexHtml: (html: string) => html.replaceAll('%BRAND_NAME%', BRAND_NAME),
       },
       VitePWA({
-        registerType: 'autoUpdate',
+        // A new version waits until nobody is in the middle of a game: see src/lib/appUpdate.ts.
+        registerType: 'prompt',
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
@@ -27,10 +28,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Touch Grass',
-          short_name: 'Touch Grass',
+          name: BRAND_NAME,
+          short_name: BRAND_NAME,
           description:
-            'East African shared-screen TV and browser party game with English & Kiswahili trivia, Pub Nostalgia, Vitendawili, Sheng bluffs, and offline Pass & Play.',
+            'The Kenyan quiz and party game. Slang, music, counties and old TV, in English and Kiswahili. Play alone, pass one phone around, or host on a TV.',
           start_url: '/',
           scope: '/',
           display: 'standalone',
@@ -62,24 +63,32 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
           // Question pictures are fetched when needed, not all at once when the app installs.
-          globIgnores: ['**/photos/**', '**/pictures/**'],
+          globIgnores: ['**/photos/**', '**/pictures/**', 'sw-handover.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/],
+          // Lets the page that installed the game save its pictures straight away.
+          clientsClaim: true,
+          importScripts: ['sw-handover.js'],
           runtimeCaching: [
             {
-              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+              // A picture never changes under the same name, so each one is downloaded once.
+              urlPattern: /\/(?:photos|pictures)\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'google-fonts',
-                expiration: {maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365},
-              },
-            },
-            {
-              urlPattern: /\/(?:photos|pictures)\/.*/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'landmark-photos',
-                expiration: {maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30},
+                cacheName: 'question-pictures',
+                // More than all sizes of all pictures together, so none is dropped.
+                expiration: {maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true},
+                plugins: [
+                  {
+                    // Without internet, a picture whose large copy was never seen is shown from the
+                    // small copy saved by src/lib/offlinePictures.ts. This function is copied into
+                    // the service worker as text, so it cannot use anything from outside itself.
+                    handlerDidError: async ({request}) => {
+                      const small = request.url.includes('/photos/') ? '-800.webp' : '-480.webp';
+                      return caches.match(request.url.replace(/(-\d+)?\.(webp|jpg)$/, small));
+                    },
+                  },
+                ],
               },
             },
           ],

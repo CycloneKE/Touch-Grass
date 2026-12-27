@@ -336,10 +336,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const recordCompletedMatch = useCallback(
     async (input: MatchRecordInput) => {
+      // Saved on the device first: without internet, the cloud save below waits and may never finish.
+      const local = saveLocalMatchRecord(input, { syncedToCloud: false });
       if (firebaseUser && firebaseUser.emailVerified) {
         try {
-          const result = await saveMatchRecord(firebaseUser, input);
-          saveLocalMatchRecord(input, { id: result.matchId, syncedToCloud: true });
+          const result = await saveMatchRecord(firebaseUser, input, local.id);
+          saveLocalMatchRecord(input, {
+            id: local.id,
+            createdAtMs: local.createdAtMs,
+            syncedToCloud: true,
+          });
           setGoogleProfile((prev) =>
             prev
               ? {
@@ -349,12 +355,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
               : prev
           );
-          return;
         } catch {
-          // Fall back to local persistence if offline or transient error
+          // The copy on this device stays.
         }
       }
-      saveLocalMatchRecord(input, { syncedToCloud: false });
     },
     [firebaseUser]
   );

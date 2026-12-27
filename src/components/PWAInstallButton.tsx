@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Share, X } from './icons';
 import { usePWAInstall } from '../lib/usePWAInstall';
+import { BRAND_NAME } from '../shared/brand';
+import type { LanguageMix } from '../shared/types';
 
 interface PWAInstallButtonProps {
   compact?: boolean;
@@ -32,17 +35,18 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
         <span>Install App</span>
       </button>
 
-      {showIOSGuide && (
+      {/* Drawn on the page itself: inside a glass panel, the next panel would cover it. */}
+      {showIOSGuide && createPortal(
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Install Touch Grass on iPhone or iPad"
+          aria-label={`Install ${BRAND_NAME} on iPhone or iPad`}
         >
           <div className="w-full max-w-sm rounded-2xl bg-panel p-6 space-y-4 text-left shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-accent">Install Touch Grass</p>
+                <p className="text-xs font-semibold text-accent">Install {BRAND_NAME}</p>
                 <h3 className="text-xl font-display text-fg">Add to Home Screen</h3>
               </div>
               <button
@@ -60,7 +64,8 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
                 <span className="font-mono-tabular font-bold text-accent">1.</span>
                 <span>
                   Tap the <Share className="w-4 h-4 inline mx-1 text-fg align-text-bottom" />{' '}
-                  <strong className="text-fg">Share</strong> button in Safari.
+                  <strong className="text-fg">Share</strong> button in your browser. If you do not see
+                  it, open the menu with three dots first.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -71,7 +76,10 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-accent">3.</span>
-                <span>Launch Touch Grass fullscreen anytime—even offline for Pass &amp; Play.</span>
+                <span>
+                  Open it from its new icon once while you have internet. After that, the games you
+                  play on one phone also work without internet.
+                </span>
               </li>
             </ol>
 
@@ -83,8 +91,32 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
               Got it
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
+  );
+}
+
+/** Offers to install the game and says why. Shows nothing where the game is installed or cannot be. */
+export function InstallCard({ lang = 'english' }: { lang?: LanguageMix }) {
+  const { canInstall, isIOS } = usePWAInstall();
+  if (!canInstall && !isIOS) return null;
+  const isSwahili = lang === 'swahili';
+
+  return (
+    <div className="bg-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-1">
+        <h3 className="text-lg font-display">
+          {isSwahili ? 'Cheza hata bila intaneti' : 'Play even without internet'}
+        </h3>
+        <p className="text-sm text-muted">
+          {isSwahili
+            ? 'Weka mchezo kwenye kifaa chako. Picha (takriban MB 3) hupakuliwa mara moja tu.'
+            : 'Install the game on this device. It downloads its pictures once, about 3 MB.'}
+        </p>
+      </div>
+      <PWAInstallButton />
+    </div>
   );
 }

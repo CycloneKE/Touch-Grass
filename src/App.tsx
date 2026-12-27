@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MoodBackdrop } from './components/kit/MoodBackdrop';
+import { updateBetweenGames } from './lib/appUpdate';
 import { finishBootScreen, fontsLoaded } from './lib/bootScreen';
 import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
@@ -155,6 +156,9 @@ function resolveInitialRoute(): RouteState {
   return { view: 'landing', initialJoinCode: joinParam };
 }
 
+/** Live games, which say so themselves when the connection drops. */
+const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate'];
+
 /** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
 const BOOT_WAIT_MS = 2500;
 
@@ -184,6 +188,11 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Back on the home page nothing is being played, so a waiting new version can take over.
+  useEffect(() => {
+    if (route.view === 'landing') updateBetweenGames();
+  }, [route.view]);
 
   // TV remote: arrows jump between buttons on every page.
   useEffect(() => startRemoteNavigation(), []);
@@ -352,9 +361,9 @@ export default function App() {
   return (
     <AuthProvider>
       <MoodBackdrop />
+      {!NEEDS_INTERNET.includes(route.view) && <OfflineIndicator />}
       {renderRoute()}
       <AuthModal />
-      <OfflineIndicator />
       <BootScreenCloser />
     </AuthProvider>
   );

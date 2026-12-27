@@ -18,13 +18,5 @@ export function finishBootScreen() {
 
 /** Settles when the lettering is in, or when it cannot be fetched. */
 export async function fontsLoaded(): Promise<void> {
-  const sheet = document.getElementById('font-sheet') as HTMLLinkElement | null;
-  // index.html switches the sheet from "print" to "all" when it arrives.
-  if (sheet && sheet.media !== 'all') {
-    await new Promise<void>((resolve) => {
-      sheet.addEventListener('load', () => resolve(), { once: true });
-      sheet.addEventListener('error', () => resolve(), { once: true });
-    });
-  }
   await document.fonts?.ready;
 }

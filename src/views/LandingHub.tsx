@@ -5,7 +5,7 @@ import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { PackPickerGrid } from '../components/PackPickerGrid';
-import { PWAInstallButton } from '../components/PWAInstallButton';
+import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
 import { DEFAULT_COUPLE_QUESTIONS } from '../shared/coupleRounds';
 import { DEFAULT_ROUNDS } from '../shared/events';
@@ -486,6 +486,7 @@ export function LandingHub({
               </button>
             ))}
           </div>
+          <InstallCard />
         </section>
 
         {/* Game settings */}
@@ -920,7 +921,6 @@ export function LandingHub({
           <span>The Kenyan party quiz</span>
         </div>
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
-          <PWAInstallButton className="min-h-[36px] px-3 py-1.5 text-xs" />
           <button
             type="button"
             onClick={() => onOpenLegal('privacy')}
