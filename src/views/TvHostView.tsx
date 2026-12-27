@@ -1,5 +1,5 @@
 import { isBluffFormat } from '../shared/types';
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../lib/authContext';
 import { aiAllowanceLine, hostAuthHeaders, useHostAccount } from '../lib/hostAccount';
 import { BuyPassModal, usePassOptions } from '../components/BuyPassModal';
@@ -914,19 +914,31 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   size={256}
                   bgColor="#ffffff"
                   fgColor="#1a1420"
-                  className="w-[12rem] h-[12rem]"
+                  className="size-48 lg:max-[1360px]:size-40"
                 />
               </div>
-              <ol className="space-y-4 text-xl text-soft">
+              <ol className="min-w-0 space-y-4 text-xl text-soft">
                 <li>
                   <span className="text-muted">1.</span> Scan the code, or go to{' '}
-                  <span className="text-fg font-semibold">{joinHost}</span>
+                  <span className="text-fg font-semibold">
+                    {/* A long address may break after a dot, never in the middle of a word. */}
+                    {joinHost.split('.').map((part, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && (
+                          <>
+                            .<wbr />
+                          </>
+                        )}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </span>
                 </li>
                 <li>
                   <span className="text-muted">2.</span> Enter the room code
                 </li>
                 <li>
-                  <NumberPlate code={roomState.code} className="mt-1 text-7xl" />
+                  <NumberPlate code={roomState.code} className="mt-1 text-7xl lg:max-xl:text-5xl" />
                 </li>
               </ol>
             </div>
