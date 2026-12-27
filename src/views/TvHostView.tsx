@@ -38,7 +38,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
-import { LetterTop } from '../components/kit/BottleTop';
+import { AnswerTop } from '../components/kit/BottleTop';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -209,7 +209,7 @@ function OptionGrid({ options }: { options: string[] }) {
       {options.map((text, i) => {
         return (
           <div key={i} className="py-1.5 sm:py-3 pl-2 sm:pl-3 pr-5 rounded-2xl bg-panel flex items-center gap-3 sm:gap-4">
-            <LetterTop index={i} className="w-10 h-10 sm:w-[4.25rem] sm:h-[4.25rem]" />
+            <AnswerTop index={i} className="w-10 h-10 sm:w-[4.25rem] sm:h-[4.25rem]" />
             <span className="text-xl lg:text-[1.65rem] font-question text-fg leading-snug line-clamp-3">
               {text}
             </span>
@@ -247,7 +247,7 @@ function PartnerQuestions({ room }: { room: PublicRoomState }) {
             <ul className="space-y-2">
               {(q.options ?? []).map((text, n) => (
                 <li key={n} className="flex items-center gap-3 rounded-xl bg-well pl-2 pr-4 py-1.5">
-                  <LetterTop index={n} className="w-10 h-10 shrink-0" />
+                  <AnswerTop index={n} className="w-10 h-10 shrink-0" />
                   <span className="text-xl font-question leading-snug">{text}</span>
                 </li>
               ))}

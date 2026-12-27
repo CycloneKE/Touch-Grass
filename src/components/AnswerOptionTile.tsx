@@ -1,4 +1,4 @@
-import { LetterTop } from './kit/BottleTop';
+import { AnswerTop } from './kit/BottleTop';
 
 interface AnswerOptionTileProps {
   index: number;
@@ -10,7 +10,7 @@ interface AnswerOptionTileProps {
 
 /**
  * Unified color-coded answer button used on PhoneControllerView and LitePassAndPlayView
- * so options A-D match the TV screen visually and tactually.
+ * so the answers look the same as on the TV, in the same order.
  */
 export function AnswerOptionTile({
   index,
@@ -29,7 +29,7 @@ export function AnswerOptionTile({
       }`}
     >
       <span className="flex items-center gap-3 min-w-0">
-        <LetterTop index={index} size={46} dimmed={disabled} />
+        <AnswerTop index={index} size={46} dimmed={disabled} />
         <span className="text-[1.0625rem] font-bold text-fg leading-snug">{text}</span>
       </span>
       {badgeText && (

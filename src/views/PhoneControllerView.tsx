@@ -38,7 +38,6 @@ import { getUiCopy } from '../lib/uiCopy';
 import { rankByScore } from '../lib/tvControls';
 import {
   myRoundOutcome,
-  optionLetter,
   secondsLeft,
   standingsWindow,
   timerFraction,
@@ -1027,7 +1026,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                         onClick={() => {
                           if (b.isOwn) return;
                           tap();
-                          setMyPick(`${optionLetter(idx)}. ${b.text}`);
+                          setMyPick(b.text);
                           sendMessage({
                             type: 'player:submit_answer',
                             playerId: me.id,
@@ -1095,7 +1094,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       text={opt}
                       onClick={() => {
                         tap();
-                        setMyPick(`${optionLetter(idx)}. ${opt}`);
+                        setMyPick(opt);
                         sendMessage({
                           type: 'player:submit_answer',
                           playerId: me.id,
