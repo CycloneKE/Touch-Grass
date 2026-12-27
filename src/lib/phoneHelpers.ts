@@ -127,8 +127,3 @@ export function standingsWindow<T extends Pick<PlayerPublic, 'id' | 'score'>>(
   const meInTop = top.some((r) => r.player.id === meId);
   return { top, me: me && !meInTop ? me : null };
 }
-
-/** "A", "B", "C"... for option numbers 0, 1, 2... */
-export function optionLetter(index: number): string {
-  return String.fromCharCode(65 + index);
-}

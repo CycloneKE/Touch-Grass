@@ -22,7 +22,7 @@ export function HeroScreens({ className = '' }: { className?: string }) {
       />
       <Phone
         src="/game/hero/phone-score.webp"
-        alt="Another phone showing a right answer and 269 points"
+        alt="Another phone showing a right answer worth 268 points"
         className="right-[1%] rotate-6"
       />
     </div>

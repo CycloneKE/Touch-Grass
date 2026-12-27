@@ -39,7 +39,7 @@ import {
   type DailyChallengeStorage,
   type DailyQuestionItem,
 } from '../lib/dailyChallenge';
-import { LetterTop } from '../components/kit/BottleTop';
+import { AnswerTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import {
@@ -957,7 +957,7 @@ export function DailyChallengeView({
                             onClick={() => handleSelectOption(idx)}
                             className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
                           >
-                            <LetterTop index={idx} size={42} />
+                            <AnswerTop index={idx} size={42} />
                             <span className="text-sm sm:text-base font-medium text-fg flex-1">
                               {optionText}
                             </span>

@@ -50,16 +50,19 @@ export function BottleTop({ paint, shade, children, size, className = '', label 
   );
 }
 
-/** Paint for answers A to D, shared by the TV and the phones. */
+/** Paint for the answers in order, shared by the TV and the phones. */
 export const OPTION_PAINT = [
-  { paint: '#ffb930', shade: '#c98310', text: '#1a1420' },
-  { paint: '#2f6fdd', shade: '#1d4a9c', text: '#ffffff' },
-  { paint: '#dd4336', shade: '#9a281f', text: '#ffffff' },
-  { paint: '#12835d', shade: '#0a573e', text: '#ffffff' },
+  { paint: '#ffb930', shade: '#c98310' },
+  { paint: '#2f6fdd', shade: '#1d4a9c' },
+  { paint: '#dd4336', shade: '#9a281f' },
+  { paint: '#12835d', shade: '#0a573e' },
 ];
 
-/** Bottle top printed with an answer letter. */
-export function LetterTop({
+/**
+ * Plain bottle top beside an answer. It carries no letter: the answer's own words, in the same
+ * order on the TV and the phones, are what players match. The colour is only a quick aid.
+ */
+export function AnswerTop({
   index,
   size,
   className = '',
@@ -70,23 +73,10 @@ export function LetterTop({
   className?: string;
   dimmed?: boolean;
 }) {
-  const p = dimmed
-    ? { paint: '#6d7280', shade: '#4c505c', text: '#ffffff' }
-    : OPTION_PAINT[index % OPTION_PAINT.length];
+  const p = dimmed ? { paint: '#6d7280', shade: '#4c505c' } : OPTION_PAINT[index % OPTION_PAINT.length];
   return (
     <BottleTop paint={p.paint} shade={p.shade} size={size} className={className}>
-      <text
-        x="50"
-        y="51"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill={p.text}
-        fontFamily="Archivo, sans-serif"
-        fontWeight="800"
-        fontSize="48"
-      >
-        {String.fromCharCode(65 + index)}
-      </text>
+      <circle cx="50" cy="50" r="27" fill="none" stroke={p.shade} strokeOpacity="0.55" strokeWidth="3" />
     </BottleTop>
   );
 }

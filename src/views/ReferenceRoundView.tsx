@@ -15,7 +15,7 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
-import { LetterTop } from '../components/kit/BottleTop';
+import { AnswerTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
@@ -527,7 +527,7 @@ export function ReferenceRoundView({
                           isAnswered ? 'cursor-default' : 'cursor-pointer active:scale-[0.98]'
                         } ${cardClass}`}
                       >
-                        <LetterTop index={idx} size={42} />
+                        <AnswerTop index={idx} size={42} />
                         <span className="text-sm sm:text-base font-semibold text-fg leading-snug flex-1">
                           {optText}
                         </span>
