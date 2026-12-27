@@ -1018,7 +1018,6 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     {roomState.bluffChoices.map((b, idx) => (
                       <AnswerOptionTile
                         key={b.id}
-                        index={idx}
                         text={b.text}
                         disabled={Boolean(b.isOwn)}
                         badgeText={b.isOwn ? copy.bluffYourOwnBadge : undefined}
@@ -1089,7 +1088,6 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   ).map((opt, idx) => (
                     <AnswerOptionTile
                       key={idx}
-                      index={idx}
                       text={opt}
                       onClick={() => {
                         tap();

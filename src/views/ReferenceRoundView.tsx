@@ -15,7 +15,6 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
-import { AnswerTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
@@ -521,13 +520,13 @@ export function ReferenceRoundView({
                       <button
                         key={`${currentPrompt.id}-${idx}`}
                         type="button"
+                        data-answer
                         disabled={isAnswered}
                         onClick={() => handlePickOption(idx)}
-                        className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-3 text-left flex items-center gap-3 transition-colors ${
+                        className={`min-h-[64px] py-2.5 px-5 rounded-xl border-3 text-left flex items-center gap-3 transition-colors ${
                           isAnswered ? 'cursor-default' : 'cursor-pointer active:scale-[0.98]'
                         } ${cardClass}`}
                       >
-                        <AnswerTop index={idx} size={42} />
                         <span className="text-sm sm:text-base font-semibold text-fg leading-snug flex-1">
                           {optText}
                         </span>
