@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
@@ -758,7 +759,7 @@ export class GameEngine {
         ? input.riddle
         : `Kitendawili! "${input.riddle}"`,
       answer: input.answer,
-      culturalNote: input.culturalNote || 'Submitted by a Touch Grass community contributor.',
+      culturalNote: input.culturalNote || `Submitted by a ${BRAND_NAME} community contributor.`,
       authorName: input.authorName || 'Guest',
       county: input.county || 'Kenya',
       contributorId: contributor.id,

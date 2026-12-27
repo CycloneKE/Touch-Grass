@@ -716,7 +716,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       ))}
                     </div>
                     {size === 6 && (
-                      <p className="text-[11px] text-accent">
+                      <p className="text-xs text-accent">
                         Top seeds #1 and #2 receive automatic Round 1 byes.
                       </p>
                     )}
@@ -1273,7 +1273,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               <div className="p-4 rounded-2xl bg-panel space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-tabular text-accent">
+                    <p className="text-xs font-mono-tabular text-accent">
                       Seed #{activeMatch.teamA.seed}
                     </p>
                     <p className="font-bold text-sm sm:text-base text-fg truncate">
@@ -1307,7 +1307,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               <div className="p-4 rounded-2xl bg-panel border border-info/60 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-tabular text-info">
+                    <p className="text-xs font-mono-tabular text-info">
                       Seed #{activeMatch.teamB.seed}
                     </p>
                     <p className="font-bold text-sm sm:text-base text-fg truncate">
@@ -1450,7 +1450,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 )}
 
                 {/* Quick Walkover Override */}
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-[11px] text-muted">
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-muted">
                   <button
                     type="button"
                     onClick={() => crownMatchWinner(activeMatch.teamA!.id, 'walkover')}

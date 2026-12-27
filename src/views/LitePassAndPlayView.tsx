@@ -1316,11 +1316,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                       className="p-3 rounded-xl bg-well border border-fg/15 flex items-start justify-between gap-2.5"
                     >
                       <div className="space-y-1 min-w-0">
-                        <span className="text-[11px] font-semibold text-accent">
+                        <span className="text-xs font-semibold text-accent">
                           {FORMAT_META[draft.format]?.label ?? draft.format} · {tierLabel(draft.tier)}
                         </span>
                         <p className="text-xs font-medium leading-snug">{draft.prompt}</p>
-                        <p className="text-[11px] text-good">
+                        <p className="text-xs text-good">
                           Answer: <span className="font-semibold">{draft.answer}</span>
                         </p>
                       </div>
@@ -1469,7 +1469,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   : FORMAT_META[currentPrompt.format].label}
                 {turnPrompt.category ? ` · ${turnPrompt.category}` : ''}
                 {currentPrompt.isAiGenerated && (
-                  <span className="ml-2 text-[11px] font-normal text-muted">· {copy.aiGeneratedTag}</span>
+                  <span className="ml-2 text-xs font-normal text-muted">· {copy.aiGeneratedTag}</span>
                 )}
               </span>
               <span className="capitalize">
@@ -1564,7 +1564,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   placeholder={copy.bluffPlaceholder}
                   className="w-full p-4 rounded-xl bg-panel text-base text-fg focus:outline-none focus:border-accent"
                 />
-                <div className="text-right text-[11px] font-mono-tabular text-muted">
+                <div className="text-right text-xs font-mono-tabular text-muted">
                   {localBluffInput.length}/80
                 </div>
                 {bluffError && (
@@ -1683,7 +1683,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                   )}
                 </p>
                 {currentPrompt.isAiGenerated && (
-                  <span className="text-[11px] text-muted">{copy.aiGeneratedTag}</span>
+                  <span className="text-xs text-muted">{copy.aiGeneratedTag}</span>
                 )}
               </div>
               {icebreakerResult ? (

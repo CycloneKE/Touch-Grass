@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -370,10 +371,10 @@ export function DailyLeaderboardPanel({
 
   const compareWhatsAppMessage = useMemo(() => {
     const streakLine = isSwahili
-      ? `Mfululizo wangu wa Touch Grass Daily ni siku ${currentStreak} (${
+      ? `Mfululizo wangu wa ${BRAND_NAME} Daily ni siku ${currentStreak} (${
           savedToday ? `${savedToday.correctCount}/${savedToday.totalQuestions}, alama ${savedToday.score}` : 'bado leo'
         }) kutoka ${regionLabel}.`
-      : `My Touch Grass Daily streak is ${currentStreak} ${
+      : `My ${BRAND_NAME} Daily streak is ${currentStreak} ${
           currentStreak === 1 ? 'day' : 'days'
         }${
           savedToday
@@ -658,7 +659,7 @@ export function DailyLeaderboardPanel({
                 href={buildDailyWhatsAppHref(compareWhatsAppMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-leaf text-paper text-xs font-semibold hover:bg-leaf-hi flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-leaf text-paper text-xs font-semibold hover:bg-leaf-deep flex items-center gap-1.5 whitespace-nowrap"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 {isSwahili ? 'Alika Kwenye WhatsApp' : 'Challenge on WhatsApp'}
@@ -885,7 +886,7 @@ export function DailyLeaderboardPanel({
                 <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 sm:gap-5 shrink-0">
                   <div className="flex items-center gap-4 text-xs sm:text-sm">
                     <div className="text-right">
-                      <span className="text-[11px] text-muted block">
+                      <span className="text-xs text-muted block">
                         {playedToday
                           ? isSwahili
                             ? 'Alama Leo'
@@ -903,7 +904,7 @@ export function DailyLeaderboardPanel({
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[11px] text-muted block">
+                      <span className="text-xs text-muted block">
                         {isSwahili ? 'Mfululizo' : 'Streak'}
                       </span>
                       <span className="font-mono-tabular font-bold text-hot inline-flex items-center gap-1">
@@ -913,7 +914,7 @@ export function DailyLeaderboardPanel({
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[11px] text-muted block">
+                      <span className="text-xs text-muted block">
                         {isSwahili ? 'Bora' : 'Best'}
                       </span>
                       <span className="font-mono-tabular font-bold text-accent inline-flex items-center gap-1">

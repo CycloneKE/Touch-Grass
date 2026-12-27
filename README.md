@@ -1,6 +1,6 @@
 # Touch Grass
 
-An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
+The Kenyan quiz and party game, played on a shared screen. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
 ### How icebreakers are won
 

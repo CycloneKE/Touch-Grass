@@ -39,6 +39,7 @@ import {
   type DailyChallengeStorage,
   type DailyQuestionItem,
 } from '../lib/dailyChallenge';
+import { renderDailyCard } from '../lib/dailyCard';
 import { LetterTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
@@ -98,152 +99,6 @@ function EasinessMeter({
       <span>{label}</span>
     </div>
   );
-}
-
-function renderDailyCanvas({
-  attempt,
-  streak,
-  bestStreak,
-  playerName,
-  languageMix,
-}: {
-  attempt: DailyAttemptResult;
-  streak: number;
-  bestStreak: number;
-  playerName: string;
-  languageMix: LanguageMix;
-}): HTMLCanvasElement | null {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1350;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  const isSw = languageMix === 'swahili';
-  ctx.fillStyle = '#0b1a2e';
-  ctx.fillRect(0, 0, 1080, 1350);
-
-  // Kitenge top & bottom bands
-  ctx.fillStyle = '#ffc53d';
-  ctx.fillRect(64, 68, 952, 10);
-  ctx.fillStyle = '#16a374';
-  ctx.fillRect(64, 82, 476, 6);
-  ctx.fillStyle = '#f0663f';
-  ctx.fillRect(540, 82, 476, 6);
-  ctx.fillStyle = '#ffc53d';
-  ctx.fillRect(64, 1272, 952, 10);
-
-  ctx.fillStyle = '#ffc53d';
-  ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    isSw
-      ? `TOUCH GRASS · CHANGAMOTO YA LEO #${attempt.challengeNumber}`
-      : `TOUCH GRASS · DAILY CHALLENGE #${attempt.challengeNumber}`,
-    64,
-    152
-  );
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 66px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(`${attempt.correctCount}/${attempt.totalQuestions} · ${attempt.score} ${isSw ? 'alama' : 'pts'}`, 64, 238);
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '500 28px "JetBrains Mono", monospace';
-  ctx.fillText(`${attempt.dateKey} · ${playerName}`, 64, 294);
-
-  // Streak strip
-  ctx.fillStyle = '#1f3049';
-  ctx.fillRect(64, 340, 952, 148);
-  ctx.strokeStyle = 'rgba(224,159,62,0.45)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(64, 340, 952, 148);
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'MFULULIZO WA SASA' : 'CURRENT STREAK', 100, 392);
-  ctx.fillText(isSw ? 'MFULULIZO BORA' : 'BEST STREAK', 440, 392);
-  ctx.fillText('SHENG / TRIVIA', 740, 392);
-
-  ctx.fillStyle = '#ffc53d';
-  ctx.font = '800 44px "JetBrains Mono", monospace';
-  ctx.fillText(`${streak}d`, 100, 452);
-  ctx.fillStyle = '#16a374';
-  ctx.fillText(`${bestStreak}d`, 440, 452);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(
-    `${attempt.shengCorrect}/${attempt.shengTotal} · ${attempt.triviaCorrect}/${attempt.triviaTotal}`,
-    740,
-    452
-  );
-
-  // 6 Answer Tiles across center
-  const tileSize = 132;
-  const gap = 24;
-  const startX = 64 + (952 - (tileSize * 6 + gap * 5)) / 2;
-  attempt.answers.forEach((ans, idx) => {
-    const x = startX + idx * (tileSize + gap);
-    const y = 556;
-    ctx.fillStyle = !ans.isCorrect
-      ? '#dd4336'
-      : ans.kind === 'sheng'
-      ? '#16a374'
-      : '#ffc53d';
-    ctx.fillRect(x, y, tileSize, tileSize);
-
-    ctx.fillStyle = ans.isCorrect && ans.kind === 'trivia' ? '#0b1a2e' : '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = '800 32px "JetBrains Mono", monospace';
-    ctx.fillText(`${ans.easinessScore}/5`, x + tileSize / 2, y + 66);
-    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(ans.kind === 'sheng' ? 'SHENG' : 'TRIVIA', x + tileSize / 2, y + 102);
-  });
-  ctx.textAlign = 'left';
-
-  // Quip
-  ctx.fillStyle = '#1f3049';
-  ctx.fillRect(64, 758, 952, 180);
-  ctx.fillStyle = '#16a374';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'KAULI YA LEO' : 'DAILY VERDICT', 100, 808);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 600 28px "Plus Jakarta Sans", sans-serif';
-  const quip = getDailyQuip(attempt.correctCount, attempt.totalQuestions, streak, languageMix);
-  const words = quip.split(' ');
-  const line1: string[] = [];
-  const line2: string[] = [];
-  for (const w of words) {
-    if (ctx.measureText([...line1, w].join(' ')).width < 880 && line2.length === 0) {
-      line1.push(w);
-    } else {
-      line2.push(w);
-    }
-  }
-  ctx.fillText(line1.join(' '), 100, 862);
-  if (line2.length > 0) ctx.fillText(line2.join(' '), 100, 904);
-
-  // Word list summary
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'MANENO YA SHENG LEO' : 'TODAY’S SHENG WORDS', 64, 1006);
-  const shengAnswers = attempt.answers.filter((a) => a.kind === 'sheng');
-  shengAnswers.forEach((a, i) => {
-    const y = 1062 + i * 52;
-    ctx.fillStyle = a.isCorrect ? '#16a374' : '#dd4336';
-    ctx.font = '700 28px "JetBrains Mono", monospace';
-    ctx.fillText(a.isCorrect ? '✓' : '✕', 64, y);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(a.wordTag || 'Sheng', 114, y);
-    ctx.fillStyle = '#b9c3d3';
-    ctx.font = '500 24px "JetBrains Mono", monospace';
-    ctx.fillText(`${a.easinessScore}/5 easiness`, 380, y);
-  });
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Play the Daily Solo Challenge · Touch Grass', 64, 1244);
-
-  return canvas;
 }
 
 function buildBonusQuestionPool(): DailyQuestionItem[] {
@@ -512,13 +367,12 @@ export function DailyChallengeView({
     }
   };
 
-  const handleSaveCardPng = () => {
+  const handleSaveCardPng = async () => {
     if (!activeAttempt) return;
-    const canvas = renderDailyCanvas({
+    const canvas = await renderDailyCard({
       attempt: activeAttempt,
       streak: effectiveStreak,
-      bestStreak: storage.bestStreak,
-      playerName: activeUser?.displayName || 'Solo Player',
+      playerName: activeUser?.displayName,
       languageMix: lang,
     });
     if (!canvas) return;
@@ -736,7 +590,7 @@ export function DailyChallengeView({
                     href={buildDailyWhatsAppHref(shareText)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center gap-2 hover:bg-leaf-hi transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center gap-2 hover:bg-leaf-deep transition-colors whitespace-nowrap shrink-0"
                   >
                     <MessageCircle className="w-4 h-4" />
                     {isSwahili ? 'Shiriki WhatsApp' : 'Share to WhatsApp'}
@@ -858,7 +712,7 @@ export function DailyChallengeView({
                         <div className="pt-2 border-t border-fg/10 flex items-center justify-between gap-2">
                           <EasinessMeter easiness={q.easiness} lang={lang} />
                           {q.credit?.includes(' · ') && (
-                            <span className="text-[11px] text-muted truncate">{q.credit}</span>
+                            <span className="text-xs text-muted truncate">{q.credit}</span>
                           )}
                         </div>
                       </div>
@@ -1162,7 +1016,7 @@ export function DailyChallengeView({
                         )}
                       </div>
 
-                      <div className="pt-2.5 border-t border-fg/10 flex items-center justify-end text-[11px] text-muted">
+                      <div className="pt-2.5 border-t border-fg/10 flex items-center justify-end text-xs text-muted">
                         <span className="font-mono-tabular">
                           +{pointsForEasiness(entry.easiness.score)} pts
                         </span>

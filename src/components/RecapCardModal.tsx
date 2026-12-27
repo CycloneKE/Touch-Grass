@@ -229,9 +229,10 @@ function renderRecapCanvas({
     ctx.textAlign = 'center';
     ctx.fillText(p2.name.slice(0, 12), 240, 492);
   }
-  ctx.fillStyle = '#2563c9';
+  // Silver and bronze, the same as the winners' screen.
+  ctx.fillStyle = '#d5dbe6';
   ctx.fillRect(140, 514, 200, 132);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#1a1420';
   ctx.font = '800 42px "Archivo", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('2', 240, 584);
@@ -259,7 +260,7 @@ function renderRecapCanvas({
     ctx.font = '700 25px "Archivo", sans-serif';
     ctx.fillText(p3.name.slice(0, 12), 840, 500);
   }
-  ctx.fillStyle = '#f0663f';
+  ctx.fillStyle = '#d98d5b';
   ctx.fillRect(740, 540, 200, 106);
   ctx.fillStyle = '#1a1420';
   ctx.font = '800 38px "Archivo", sans-serif';
@@ -447,12 +448,12 @@ export function RecapCardModal({
       if (navWithShare.canShare && navWithShare.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Touch Grass · ${champion?.name ?? 'Game'} results`,
+          title: `${BRAND_NAME} · ${champion?.name ?? 'Game'} results`,
           text: summaryText,
         });
       } else if (typeof navigator.share === 'function') {
         await navigator.share({
-          title: `Touch Grass · ${champion?.name ?? 'Game'} results`,
+          title: `${BRAND_NAME} · ${champion?.name ?? 'Game'} results`,
           text: summaryText,
         });
       } else {
@@ -619,7 +620,7 @@ export function RecapCardModal({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center justify-center gap-2 hover:bg-leaf-hi transition-colors whitespace-nowrap"
+              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center justify-center gap-2 hover:bg-leaf-deep transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
               {isSwahili ? 'Tuma kwa Kundi la WhatsApp' : 'Send Score & Quote to WhatsApp'}

@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
-import {BRAND_NAME} from './src/shared/brand';
+import {BRAND_DESCRIPTION, BRAND_NAME, BRAND_TAGLINE} from './src/shared/brand';
 
 export default defineConfig(() => {
   return {
@@ -14,7 +14,11 @@ export default defineConfig(() => {
       // The loading screen is plain HTML, so the game's name is written into it here.
       {
         name: 'brand-name-in-html',
-        transformIndexHtml: (html: string) => html.replaceAll('%BRAND_NAME%', BRAND_NAME),
+        transformIndexHtml: (html: string) =>
+          html
+            .replaceAll('%BRAND_NAME%', BRAND_NAME)
+            .replaceAll('%BRAND_TAGLINE%', BRAND_TAGLINE)
+            .replaceAll('%BRAND_DESCRIPTION%', BRAND_DESCRIPTION),
       },
       VitePWA({
         // A new version waits until nobody is in the middle of a game: see src/lib/appUpdate.ts.
@@ -30,8 +34,7 @@ export default defineConfig(() => {
           id: '/',
           name: BRAND_NAME,
           short_name: BRAND_NAME,
-          description:
-            'The Kenyan quiz and party game. Slang, music, counties and old TV, in English and Kiswahili. Play alone, pass one phone around, or host on a TV.',
+          description: BRAND_DESCRIPTION,
           start_url: '/',
           scope: '/',
           display: 'standalone',

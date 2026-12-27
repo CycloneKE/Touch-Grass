@@ -253,12 +253,11 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
                   <span className="text-sm font-bold text-fg">{badge.titleEn}</span>
                   {badge.unlocked && (
                     <CheckCircle2
-                      className="w-4 h-4 shrink-0"
-                      style={{ color: badge.accentHex }}
+                      className="w-4 h-4 shrink-0 text-good"
                     />
                   )}
                 </div>
-                <p className="text-[11px] text-accent">{badge.titleSw}</p>
+                <p className="text-xs text-accent">{badge.titleSw}</p>
                 <p className="text-xs text-muted leading-relaxed">{badge.descriptionEn}</p>
               </div>
             ))}

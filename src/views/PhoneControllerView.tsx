@@ -1,3 +1,4 @@
+import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { ENERGY_LABELS, MODE_LABELS, isBluffFormat, tierLabel } from '../shared/types';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2 } from '../components/icons';
@@ -587,7 +588,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         <div className="flex flex-col items-center gap-2.5 text-center text-xs text-muted pb-2">
           <PWAInstallButton compact />
-          <span>Touch Grass · Ultra-light mobile controller</span>
+          <span>{BRAND_NAME} · {BRAND_TAGLINE}</span>
         </div>
       </div>
     );
@@ -805,7 +806,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <div className="flex items-center justify-between">
                 <p className="text-sm text-accent font-semibold">{copy.bluffKicker}</p>
                 {prompt.isAiGenerated && (
-                  <span className="text-[11px] text-muted">{copy.aiGeneratedTag}</span>
+                  <span className="text-xs text-muted">{copy.aiGeneratedTag}</span>
                 )}
               </div>
               <h2 className="text-xl font-question">{prompt.prompt}</h2>
@@ -843,7 +844,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     placeholder={copy.bluffPlaceholder}
                     className="w-full p-4 rounded-xl bg-panel text-base text-fg focus:outline-none focus:border-accent"
                   />
-                  <div className="text-right text-[11px] font-mono-tabular text-muted">
+                  <div className="text-right text-xs font-mono-tabular text-muted">
                     {bluffInput.length}/80
                   </div>
                 </div>
@@ -1339,7 +1340,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 placeholder="Private verification: +254712345678 or email"
                 className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
               />
-              <span className="text-[11px] text-muted mt-1 block">
+              <span className="text-xs text-muted mt-1 block">
                 Required for verification only — never shown publicly.
               </span>
             </div>

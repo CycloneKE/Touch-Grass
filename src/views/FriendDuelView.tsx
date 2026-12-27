@@ -309,7 +309,7 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                   <p className="font-mono-tabular text-2xl font-extrabold text-accent">
                     {activeOpponent.creatorScore}
                   </p>
-                  <p className="text-[11px] text-muted">to beat</p>
+                  <p className="text-xs text-muted">to beat</p>
                 </div>
               </div>
             )}
