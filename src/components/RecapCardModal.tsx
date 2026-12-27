@@ -187,11 +187,11 @@ function renderRecapCanvas({
   const isSwahili = normalizeLanguageMix(languageMix) === 'swahili';
 
   // Background
-  ctx.fillStyle = '#0b1a2e';
+  ctx.fillStyle = '#0a1c30';
   ctx.fillRect(0, 0, 1080, 1920);
 
   // Header
-  ctx.fillStyle = '#ffc53d';
+  ctx.fillStyle = '#ff8247';
   ctx.font = '800 38px "Archivo", sans-serif';
   ctx.fillText(BRAND_NAME, 64, 150);
 
@@ -240,14 +240,14 @@ function renderRecapCanvas({
   // 1st place pedestal + champion avatar
   if (p1) {
     renderAvatarOnCanvas(ctx, p1.avatarId, 540, 394, 52);
-    ctx.fillStyle = '#ffc53d';
+    ctx.fillStyle = '#ff8247';
     ctx.font = '800 32px "Archivo", sans-serif';
     ctx.fillText(p1.name.slice(0, 14), 540, 470);
     ctx.fillStyle = '#86f2bd';
     ctx.font = '700 24px "Archivo", sans-serif';
     ctx.fillText(`${p1.score} ${isSwahili ? 'ALAMA' : 'PTS'}`, 540, 500);
   }
-  ctx.fillStyle = '#ffc53d';
+  ctx.fillStyle = '#ff8247';
   ctx.fillRect(420, 514, 240, 132);
   ctx.fillStyle = '#1a1420';
   ctx.font = '800 50px "Archivo", sans-serif';
@@ -260,7 +260,7 @@ function renderRecapCanvas({
     ctx.font = '700 25px "Archivo", sans-serif';
     ctx.fillText(p3.name.slice(0, 12), 840, 500);
   }
-  ctx.fillStyle = '#d98d5b';
+  ctx.fillStyle = '#a9b4c9';
   ctx.fillRect(740, 540, 200, 106);
   ctx.fillStyle = '#1a1420';
   ctx.font = '800 38px "Archivo", sans-serif';
@@ -299,7 +299,7 @@ function renderRecapCanvas({
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 38px "Archivo", sans-serif';
     ctx.fillText(aw.name, 100, y + 90);
-    ctx.fillStyle = '#ffc53d';
+    ctx.fillStyle = '#ff8247';
     ctx.font = '500 26px "Archivo", sans-serif';
     ctx.fillText(aw.detail, 540, y + 86);
   });
@@ -316,7 +316,7 @@ function renderRecapCanvas({
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 34px "Archivo", sans-serif';
     ctx.fillText(`${ranks[idx]}. ${p.name}`, 64, y);
-    ctx.fillStyle = '#ffc53d';
+    ctx.fillStyle = '#ff8247';
     ctx.font = '700 34px "Archivo", sans-serif';
     ctx.fillText(`${p.score} ${isSwahili ? 'alama' : 'pts'}`, 780, y);
   });

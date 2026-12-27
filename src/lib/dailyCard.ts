@@ -8,8 +8,8 @@ const HEIGHT = 1350;
 const MARGIN = 76;
 const INNER = WIDTH - MARGIN * 2;
 
-const GOLD = '#ffc53d';
-const LOGO = '#ffce5c';
+const GOLD = '#ff8247';
+const LOGO = '#ffd0b6';
 const INK = '#1a1420';
 const TEXT = '#ffffff';
 const SOFT = 'rgba(255, 255, 255, 0.93)';

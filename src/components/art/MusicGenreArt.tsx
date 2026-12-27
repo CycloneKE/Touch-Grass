@@ -8,15 +8,15 @@ interface MusicGenreArtProps {
 
 /** Colour of the cassette-label stripe for each kind of music. */
 const TAPE: Record<string, string> = {
-  Gengetone: '#ffc53d',
+  Gengetone: '#ff8247',
   'Sheng Hip-Hop': '#1a1420',
   Kapuka: '#f0793a',
   'Benga and Ohangla': '#12835d',
   'Kenya by Region': '#dd4336',
   'Kenyan Love Songs': '#dd4336',
   Gospel: '#7ccbea',
-  'Bongo Flava': '#ffc53d',
-  'Afrobeats (Nigeria and Ghana)': '#ffc53d',
+  'Bongo Flava': '#ff8247',
+  'Afrobeats (Nigeria and Ghana)': '#ff8247',
   'Amapiano (South Africa)': '#2f6fdd',
   'Congolese Rhumba': '#dd4336',
   'Global Hits': '#2f6fdd',

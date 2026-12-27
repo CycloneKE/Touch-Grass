@@ -325,7 +325,7 @@ export function renderOAuthCallbackHtml(success: boolean, errorMessage?: string)
   return `<!doctype html>
 <html>
   <head><meta charset="utf-8" /><title>${BRAND_NAME} sign-in</title></head>
-  <body style="background:#0b1a2e;color:#ffffff;font-family:Archivo,system-ui,sans-serif;padding:2rem;text-align:center;">
+  <body style="background:#0a1c30;color:#ffffff;font-family:Archivo,system-ui,sans-serif;padding:2rem;text-align:center;">
     <script>
       (function () {
         var msg = ${safeJson};
