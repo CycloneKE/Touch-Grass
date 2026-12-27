@@ -1052,7 +1052,7 @@ export function MultilingualCatalogPanel() {
                       {resolved?.primary.prompt ?? rec.item.canonicalPromptPreview}
                     </p>
                     {resolved?.isFallback && (
-                      <p className="text-[11px] text-accent">
+                      <p className="text-xs text-accent">
                         Fallback used: requested <code>{localeFilter}</code> → showing{' '}
                         <code>{resolved.resolvedLocale}</code>
                       </p>
@@ -1065,7 +1065,7 @@ export function MultilingualCatalogPanel() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-fg/10">
-                    <p className="text-[11px] text-muted">
+                    <p className="text-xs text-muted">
                       Locales: {rec.item.availableLocales.join(', ')} · Easiness{' '}
                       {rec.item.easinessScore}/5
                     </p>

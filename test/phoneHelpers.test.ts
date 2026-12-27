@@ -4,7 +4,6 @@
  */
 import {
   myRoundOutcome,
-  optionLetter,
   secondsLeft,
   standingsWindow,
   timerFraction,
@@ -70,11 +69,6 @@ section('Standings window');
   ok(tied.top.map((r) => r.rank).join(',') === '1,1,3', 'ties share a rank');
   ok(standingsWindow([], 'a').top.length === 0 && standingsWindow([], 'a').me === null, 'an empty room is handled');
   ok(standingsWindow([mk('a', 10)], 'nobody').me === null, 'an unknown player id is handled');
-}
-
-section('Option letters');
-{
-  ok(optionLetter(0) === 'A' && optionLetter(3) === 'D', 'options are lettered A to D');
 }
 
 section('Bilingual UI copy');

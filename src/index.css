@@ -29,7 +29,8 @@
  *
  * Frosted glass panels over coloured light. The light is the mood of the round: cool teal for
  * riddles, red and orange for speed rounds, plum for bluffing (see src/shared/moods.ts).
- * Yellow is kept for the main button and the room code, so the next step is always obvious.
+ * Sunset orange is kept for the main button and the timer, so the next step is always obvious.
+ * It is still named "gold" in class names, from an earlier palette.
  *
  * Screens never name a colour directly. They use the words below:
  *   bg-panel   a sheet of glass          bg-well    a recessed area inside it
@@ -37,10 +38,10 @@
  *   text-fg, text-soft, text-muted       main, secondary and quiet text
  */
 @theme {
-  --color-gold: #ffc53d;
-  --color-gold-hi: #ffd56b;
+  --color-gold: #ff8247;
+  --color-gold-hi: #ff9b69;
   --color-leaf: #0f7f5a;
-  --color-leaf-hi: #12936a;
+  --color-leaf-deep: #0c6a4b;
   --color-tomato: #cf3338;
   --color-sky: #2563c9;
   --color-hot: #ff9a52;
@@ -50,13 +51,13 @@
   --color-ground: #10182a;
   --color-well: rgb(255 255 255 / 0.08);
   --color-raised: rgb(255 255 255 / 0.17);
-  --color-pick: rgb(255 197 61 / 0.24);
+  --color-pick: rgb(255 130 71 / 0.24);
   --color-fg: #ffffff;
   --color-soft: rgb(255 255 255 / 0.93);
   --color-muted: rgb(255 255 255 / 0.84);
-  --color-accent: #ffce5c;
+  --color-accent: #ffd0b6;
   --color-good: #86f2bd;
-  --color-bad: #ffb9b0;
+  --color-bad: #ffc6d0;
   --color-info: #b3d6ff;
 
   --radius-md: 0.5rem;
@@ -74,22 +75,22 @@
 @property --mood-base {
   syntax: "<color>";
   inherits: true;
-  initial-value: #0b1a2e;
+  initial-value: #0a1c30;
 }
 @property --mood-a {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f0663f;
+  initial-value: #17808a;
 }
 @property --mood-b {
   syntax: "<color>";
   inherits: true;
-  initial-value: #1c6ea4;
+  initial-value: #1c5fa4;
 }
 @property --mood-c {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f2a541;
+  initial-value: #ff8247;
 }
 
 :root {
@@ -272,7 +273,7 @@
   }
 
   ::selection {
-    background: #ffc53d;
+    background: #ff8247;
     color: #1a1420;
   }
 }
@@ -298,7 +299,7 @@
 }
 
 .leader-pulse-glow {
-  box-shadow: 0 0 0 0.2rem #ffc53d;
+  box-shadow: 0 0 0 0.2rem var(--color-gold);
 }
 
 @keyframes scorePopIn {
@@ -321,7 +322,7 @@
 }
 
 .winner-golden-aura {
-  box-shadow: 0 0 0 0.2rem #ffc53d;
+  box-shadow: 0 0 0 0.2rem var(--color-gold);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -339,7 +340,7 @@
  * TV remote highlight. On the host screen the D-pad moves focus from button to
  * button, so the focused one must be obvious from across a room: a thick blue ring
  * with a white edge, which stands out on every mood, on glass and
- * around yellow buttons alike. "data-tv-editing" marks a field that is being typed in.
+ * around orange buttons alike. "data-tv-editing" marks a field that is being typed in.
  */
 .tv-root :is(button, select, input, textarea, a, [tabindex]):focus-visible {
   outline: 0.3rem solid #ffffff;
@@ -353,18 +354,18 @@
   box-shadow: 0 0 0 0.3rem #1f5fc4;
 }
 .tv-root :is(input, textarea, select)[data-tv-editing="true"] {
-  background-color: rgb(255 197 61 / 0.35);
+  background-color: rgb(255 130 71 / 0.35);
 }
 .tv-root :is(button, select, input, textarea, a, [tabindex]):focus:not(:focus-visible) {
   outline: none;
 }
 
-/* Kenyan rear number plate, used for the room code. All sizes follow the font size. */
+/* Kenyan front number plate (black on white), used for the room code. All sizes follow the font size. */
 .number-plate {
   display: inline-block;
   padding: 0.07em;
   border-radius: 0.13em;
-  background: #ffc53d;
+  background: #ffffff;
   color: #1a1420;
   line-height: 1;
   box-shadow: 0 0.05em 0 rgb(0 0 0 / 0.4);
@@ -382,10 +383,10 @@
   white-space: nowrap;
 }
 input.number-plate-input {
-  background: #ffc53d;
+  background: #ffffff;
   color: #1a1420;
   border: 0.18rem solid #1a1420;
-  outline: 0.28rem solid #ffc53d;
+  outline: 0.28rem solid #ffffff;
   outline-offset: 0;
   border-radius: 0.3rem;
   font-weight: 700;

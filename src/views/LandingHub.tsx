@@ -1,3 +1,4 @@
+import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Tv, Smartphone, UserCircle2 } from '../components/icons';
@@ -309,7 +310,7 @@ export function LandingHub({
         <a
           href="/"
           className="whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
-          aria-label="Touch Grass home"
+          aria-label={`${BRAND_NAME} home`}
         >
           <BrandLogo size="md" />
         </a>
@@ -824,7 +825,7 @@ export function LandingHub({
                     placeholder="+254712345678 or you@email.com"
                     className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
-                  <span className="text-[11px] text-muted mt-1 block">
+                  <span className="text-xs text-muted mt-1 block">
                     Private verification only, never shown publicly.
                   </span>
                 </div>
@@ -918,7 +919,7 @@ export function LandingHub({
         <div className="flex items-center gap-3">
           <BrandLogo size="sm" />
           <span aria-hidden="true">·</span>
-          <span>The Kenyan party quiz</span>
+          <span>{BRAND_TAGLINE}</span>
         </div>
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
           <button

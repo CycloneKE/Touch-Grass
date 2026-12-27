@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { normalizeLanguageMix, type LanguageMix, type PlayMode, type PlayerPublic } from '../shared/types';
 import { championHeadline, computeAwards } from '../components/RecapCardModal';
 
@@ -168,7 +169,7 @@ export function formatWhatsAppSummaryText({
   const ptsUnit = lang === 'swahili' ? 'alama' : 'pts';
 
   const lines: string[] = [
-    `*TOUCH GRASS · ${modeLabel.toUpperCase()}*`,
+    `*${BRAND_NAME.toUpperCase()} · ${modeLabel.toUpperCase()}*`,
     `${lang === 'swahili' ? 'Chumba' : 'Room'} ${roomCode} · ${players.length} ${
       lang === 'swahili' ? 'wachezaji' : 'players'
     }`,

@@ -66,7 +66,7 @@ export function ModeratorPhoneDialog({
               value={link.url}
               size={320}
               bgColor="#ffffff"
-              fgColor="#13110f"
+              fgColor="#1a1420"
               className="w-[20rem] h-[20rem] max-w-full"
             />
           </div>

@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>%BRAND_NAME% — East African TV & Browser Party Game</title>
+    <title>%BRAND_NAME% · %BRAND_TAGLINE%</title>
     <meta
       name="description"
-      content="An East African shared-screen TV and browser party game for couples, friends, and big rooms featuring English & Kiswahili trivia, Pub Nostalgia, Vitendawili riddles, Sheng Dictionary bluffs, and interactive icebreakers."
+      content="%BRAND_DESCRIPTION%"
     />
     <!-- The server replaces this block for each page: see src/server/linkPreview.ts. -->
     <!-- link-preview -->
-    <meta property="og:title" content="The Kenyan quiz and party game" />
+    <meta property="og:title" content="%BRAND_TAGLINE%" />
     <!-- /link-preview -->
-    <meta name="theme-color" content="#0b1a2e" />
+    <meta name="theme-color" content="#0a1c30" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -43,9 +43,9 @@
         color: #fff;
         font-family: Archivo, system-ui, sans-serif;
         background:
-          radial-gradient(70vmax 55vmax at 100% 0%, rgb(28 110 164 / 0.62), rgb(28 110 164 / 0) 72%),
-          radial-gradient(75vmax 55vmax at 0% 100%, rgb(240 102 63 / 0.58), rgb(240 102 63 / 0) 70%),
-          #0b1a2e;
+          radial-gradient(70vmax 55vmax at 100% 0%, rgb(28 95 164 / 0.62), rgb(28 95 164 / 0) 72%),
+          radial-gradient(75vmax 55vmax at 0% 100%, rgb(23 128 138 / 0.58), rgb(23 128 138 / 0) 70%),
+          #0a1c30;
         transition: opacity 220ms ease 300ms;
       }
       #boot.boot-done {
@@ -94,7 +94,7 @@
         position: absolute;
         left: 0;
         top: 0;
-        color: #ffce5c;
+        color: #ffd0b6;
         opacity: 0;
         animation: boot-light 260ms calc(var(--at) + 120ms) ease-out forwards;
       }
@@ -155,8 +155,8 @@
         padding: 0.1em 0.3em 0.08em 0.42em;
         border: 0.07em solid #1a1420;
         border-radius: 0.16em;
-        box-shadow: 0 0 0 0.09em #ffc53d;
-        background: #ffc53d;
+        box-shadow: 0 0 0 0.09em #ffffff;
+        background: #ffffff;
         color: #1a1420;
         font-weight: 700;
         letter-spacing: 0.12em;
@@ -178,7 +178,7 @@
         padding: 0.7em 1.5em;
         border: 0;
         border-radius: 0.8em;
-        background: #ffc53d;
+        background: #ff8247;
         color: #1a1420;
         font: inherit;
         font-weight: 700;

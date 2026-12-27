@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -15,7 +16,6 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
-import { LetterTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
@@ -267,12 +267,12 @@ export function ReferenceRoundView({
     if (playStyle === 'hotseat') {
       const winner = rankedPlayers[0];
       return isSw
-        ? `Touch Grass · Dokezo la Picha\nMshindi: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nCheza sasa: ${window.location.origin}/reference`
-        : `Touch Grass · Guess the Reference\nWinner: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nPlay now: ${window.location.origin}/reference`;
+        ? `${BRAND_NAME} · Dokezo la Picha\nMshindi: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nCheza sasa: ${window.location.origin}/reference`
+        : `${BRAND_NAME} · Guess the Reference\nWinner: ${winner.name} (${winner.score} pts)\n${tileEmojis}\nPlay now: ${window.location.origin}/reference`;
     }
     return isSw
-      ? `Touch Grass · Dokezo la Picha\nAlama: ${seats[0].score} pts (${correctCount}/${history.length} sahihi)\n${tileEmojis}\nShindana nami: ${window.location.origin}/reference`
-      : `Touch Grass · Guess the Reference\nScore: ${seats[0].score} pts (${correctCount}/${history.length} right)\n${tileEmojis}\nBeat my score: ${window.location.origin}/reference`;
+      ? `${BRAND_NAME} · Dokezo la Picha\nAlama: ${seats[0].score} pts (${correctCount}/${history.length} sahihi)\n${tileEmojis}\nShindana nami: ${window.location.origin}/reference`
+      : `${BRAND_NAME} · Guess the Reference\nScore: ${seats[0].score} pts (${correctCount}/${history.length} right)\n${tileEmojis}\nBeat my score: ${window.location.origin}/reference`;
   }, [history, isSw, playStyle, rankedPlayers, seats]);
 
   const handleCopyShare = async () => {
@@ -521,13 +521,13 @@ export function ReferenceRoundView({
                       <button
                         key={`${currentPrompt.id}-${idx}`}
                         type="button"
+                        data-answer
                         disabled={isAnswered}
                         onClick={() => handlePickOption(idx)}
-                        className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-3 text-left flex items-center gap-3 transition-colors ${
+                        className={`min-h-[64px] py-2.5 px-5 rounded-xl border-3 text-left flex items-center gap-3 transition-colors ${
                           isAnswered ? 'cursor-default' : 'cursor-pointer active:scale-[0.98]'
                         } ${cardClass}`}
                       >
-                        <LetterTop index={idx} size={42} />
                         <span className="text-sm sm:text-base font-semibold text-fg leading-snug flex-1">
                           {optText}
                         </span>
@@ -700,7 +700,7 @@ export function ReferenceRoundView({
                 href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[48px] px-5 rounded-xl bg-leaf hover:bg-leaf-hi text-paper font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="min-h-[48px] px-5 rounded-xl bg-leaf hover:bg-leaf-deep text-paper font-bold text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 <span>{isSw ? 'Shiriki WhatsApp' : 'Share WhatsApp'}</span>

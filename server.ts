@@ -1,3 +1,4 @@
+import { BRAND_NAME } from './src/shared/brand.ts';
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
@@ -1188,7 +1189,7 @@ async function bootstrap() {
 
   const PORT = Number(process.env.PORT || 3000);
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Touch Grass server listening on http://0.0.0.0:${PORT}`);
+    console.log(`${BRAND_NAME} server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

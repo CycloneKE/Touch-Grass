@@ -81,7 +81,7 @@ export function CountyLandmarkMedia({
 
       {showCaption && photo && (
         <p
-          className={`mt-1 text-[0.7rem] leading-tight text-muted ${
+          className={`mt-1 text-xs leading-tight text-muted ${
             status === 'loaded' ? '' : 'invisible'
           }`}
           aria-hidden={status !== 'loaded'}

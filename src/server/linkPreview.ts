@@ -1,3 +1,4 @@
+import { BRAND_TAGLINE } from '../shared/brand.ts';
 import { decodeDuelPayload, duelResultHeadline } from '../lib/duelChallenge.ts';
 import { containsProfanity } from './moderation.ts';
 
@@ -59,7 +60,7 @@ function previewFor(url: URL): LinkPreview {
     };
   }
   return {
-    title: 'The Kenyan quiz and party game',
+    title: BRAND_TAGLINE,
     description: 'Slang, music, counties and old TV. Play alone or with friends.',
     image: 'home',
   };

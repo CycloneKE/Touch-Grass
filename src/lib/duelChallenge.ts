@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { CURATED_DECK } from '../shared/decks';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
 import { SPORTS_CLASSICS_DECK } from '../shared/sportsDeck';
@@ -318,8 +319,8 @@ export function formatDuelShareText(params: {
     const theirGrid = opponent.answers.map((ok) => (ok ? '🟩' : '🟥')).join('');
     return [
       languageMix === 'swahili'
-        ? `⚔️ *TOUCH GRASS · MATOKEO YA PAMBANO*`
-        : `⚔️ *TOUCH GRASS · DUEL RESULT*`,
+        ? `⚔️ *${BRAND_NAME.toUpperCase()} · MATOKEO YA PAMBANO*`
+        : `⚔️ *${BRAND_NAME.toUpperCase()} · DUEL RESULT*`,
       duelResultHeadline(payload, languageMix),
       `${payload.creatorName}: *${payload.creatorScore} pts* ${grid}`,
       `${opponent.name}: *${opponent.score} pts* ${theirGrid}`,
@@ -331,7 +332,7 @@ export function formatDuelShareText(params: {
 
   if (languageMix === 'swahili') {
     return [
-      `⚔️ *TOUCH GRASS · PAMBANO LA MARAFIKI*`,
+      `⚔️ *${BRAND_NAME.toUpperCase()} · PAMBANO LA MARAFIKI*`,
       `${payload.creatorName} alipata *${payload.creatorScore} pts* (${correct}/${payload.answers.length}) — ${deckTitle}`,
       grid,
       ``,
@@ -341,7 +342,7 @@ export function formatDuelShareText(params: {
   }
 
   return [
-    `⚔️ *TOUCH GRASS · FRIEND DUEL*`,
+    `⚔️ *${BRAND_NAME.toUpperCase()} · FRIEND DUEL*`,
     `${payload.creatorName} scored *${payload.creatorScore} pts* (${correct}/${payload.answers.length}) — ${deckTitle}`,
     grid,
     ``,

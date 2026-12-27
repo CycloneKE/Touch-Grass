@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand.ts';
 import crypto from 'node:crypto';
 
 export type SocialProviderId = 'discord' | 'twitch' | 'github';
@@ -323,8 +324,8 @@ export function renderOAuthCallbackHtml(success: boolean, errorMessage?: string)
 
   return `<!doctype html>
 <html>
-  <head><meta charset="utf-8" /><title>Touch Grass Sign-In</title></head>
-  <body style="background:#13110f;color:#f6f2ea;font-family:system-ui,sans-serif;padding:2rem;text-align:center;">
+  <head><meta charset="utf-8" /><title>${BRAND_NAME} sign-in</title></head>
+  <body style="background:#0a1c30;color:#ffffff;font-family:Archivo,system-ui,sans-serif;padding:2rem;text-align:center;">
     <script>
       (function () {
         var msg = ${safeJson};

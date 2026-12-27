@@ -1,3 +1,4 @@
+import { BRAND_NAME } from './brand';
 import type { PackId } from './curatedPacks';
 
 export type BracketSize = 4 | 6 | 8 | 16;
@@ -572,7 +573,7 @@ export function formatBracketShareText(
   const podium = getBracketPodium(tournament);
   const progress = getBracketProgress(tournament);
   const lines = [
-    `TOUCH GRASS · ${tournament.title.toUpperCase()}`,
+    `${BRAND_NAME.toUpperCase()} · ${tournament.title.toUpperCase()}`,
     `Format: ${tournament.teamCount}-Team ${tournament.seedingMode === 'seeded' ? 'Seeded' : tournament.seedingMode === 'random' ? 'Random Draw' : 'Manual'} Knockout`,
   ];
 

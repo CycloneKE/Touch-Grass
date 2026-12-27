@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { useEffect, useState } from 'react';
 import { Check, LogOut, ShieldCheck, UserCheck, X } from './icons';
 import { useAuth, type SocialProviderKind } from '../lib/authContext';
@@ -102,7 +103,7 @@ export function AuthModal() {
             <div className="space-y-1">
               <p className="text-xs font-semibold text-accent">Player Account</p>
               <h2 id="auth-modal-title" className="text-2xl font-display text-fg">
-                {activeUser ? 'Your Touch Grass Profile' : 'Sign in or Sign up'}
+                {activeUser ? `Your ${BRAND_NAME} Profile` : 'Sign in or Sign up'}
               </h2>
             </div>
             <button
@@ -150,7 +151,7 @@ export function AuthModal() {
                 </span>
               </button>
 
-              <div className="flex items-center gap-3 text-[11px] text-muted">
+              <div className="flex items-center gap-3 text-xs text-muted">
                 <div className="h-px flex-1 bg-fg/10" />
                 <span>Or sign up with social media</span>
                 <div className="h-px flex-1 bg-fg/10" />
@@ -176,7 +177,7 @@ export function AuthModal() {
                             : `Continue with ${prov.label}`}
                         </span>
                       </span>
-                      <span className="text-[11px] text-muted">
+                      <span className="text-xs text-muted">
                         {prov.configured ? 'Ready' : 'Setup needed'}
                       </span>
                     </button>
@@ -187,7 +188,7 @@ export function AuthModal() {
               <div className="p-3.5 rounded-xl bg-well border border-fg/10 flex items-start gap-2.5 text-xs text-muted">
                 <ShieldCheck className="w-4 h-4 text-good shrink-0 mt-0.5" />
                 <span>
-                  OAuth sign-ins open in a secure popup window and never share passwords with Touch Grass.
+                  OAuth sign-ins open in a secure popup window and never share passwords with {BRAND_NAME}.
                 </span>
               </div>
             </div>
@@ -254,7 +255,7 @@ export function AuthModal() {
                         }`}
                       >
                         <AvatarMark avatarId={av.id} size={26} />
-                        <span className="text-[10px] text-muted">{av.label}</span>
+                        <span className="text-xs text-muted">{av.label}</span>
                       </button>
                     ))}
                   </div>

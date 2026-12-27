@@ -450,18 +450,17 @@ export interface PublicRoomState {
 export interface AvatarOption {
   id: string;
   label: string;
-  accent: string;
 }
 
 export const AVATAR_OPTIONS: AvatarOption[] = [
-  { id: 'simba', label: 'Simba', accent: '#E09F3E' },
-  { id: 'nyati', label: 'Nyati', accent: '#2D936C' },
-  { id: 'tai', label: 'Tai', accent: '#D97757' },
-  { id: 'twiga', label: 'Twiga', accent: '#C89B3C' },
-  { id: 'kifaru', label: 'Kifaru', accent: '#8E9AAF' },
-  { id: 'chui', label: 'Chui', accent: '#C83E37' },
-  { id: 'kobe', label: 'Kobe', accent: '#4EA8DE' },
-  { id: 'punda', label: 'Punda', accent: '#B5838D' },
+  { id: 'simba', label: 'Simba' },
+  { id: 'nyati', label: 'Nyati' },
+  { id: 'tai', label: 'Tai' },
+  { id: 'twiga', label: 'Twiga' },
+  { id: 'kifaru', label: 'Kifaru' },
+  { id: 'chui', label: 'Chui' },
+  { id: 'kobe', label: 'Kobe' },
+  { id: 'punda', label: 'Punda' },
 ];
 
 /** Rounds where players write a fake answer first, then hunt for the real one. */
