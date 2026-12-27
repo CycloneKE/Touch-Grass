@@ -45,7 +45,6 @@ export function PartnerGuessChoices({
       {(guessing ? partnerOptions : options).map((text, idx) => (
         <AnswerOptionTile
           key={`${guessing ? 'guess' : 'own'}-${idx}`}
-          index={idx}
           text={text}
           onClick={() => choose(idx)}
         />

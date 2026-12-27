@@ -499,7 +499,6 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
                       }`}
                     >
                       <AnswerOptionTile
-                        index={idx}
                         text={opt}
                         disabled={selectedIdx !== null}
                         badgeText={badge}

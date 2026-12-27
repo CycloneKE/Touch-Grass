@@ -1588,7 +1588,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 return (
                   <AnswerOptionTile
                     key={b.id}
-                    index={idx}
                     text={b.text}
                     disabled={isOwn}
                     badgeText={isOwn ? copy.bluffYourOwnBadge : undefined}
@@ -1639,7 +1638,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 (isDare ? verdictLabels(languageMix === 'swahili') : questionFor(turnPlayerIdx).options).map((opt, idx) => (
                   <AnswerOptionTile
                     key={idx}
-                    index={idx}
                     text={opt}
                     onClick={() => submitCurrentPlayerPick({ optionIndex: idx })}
                   />

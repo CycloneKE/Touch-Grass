@@ -40,7 +40,6 @@ import {
   type DailyQuestionItem,
 } from '../lib/dailyChallenge';
 import { renderDailyCard } from '../lib/dailyCard';
-import { AnswerTop } from '../components/kit/BottleTop';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import {
@@ -807,11 +806,11 @@ export function DailyChallengeView({
                           <button
                             key={idx}
                             type="button"
+                            data-answer
                             disabled={answered}
                             onClick={() => handleSelectOption(idx)}
-                            className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
+                            className={`min-h-[64px] py-2.5 px-5 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
                           >
-                            <AnswerTop index={idx} size={42} />
                             <span className="text-sm sm:text-base font-medium text-fg flex-1">
                               {optionText}
                             </span>
