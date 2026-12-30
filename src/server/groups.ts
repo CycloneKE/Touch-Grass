@@ -2,17 +2,23 @@ import crypto from 'node:crypto';
 import {
   GROUP_ID,
   GROUP_NAME_MIN,
+  monthBefore,
   monthPoints,
   nightOf,
   nightPoints,
   NIGHTS_KEPT_DAYS,
   normalizeGroupName,
   QUIET_GROUP_DAYS,
+  RANKED_FORMATS,
   RANKED_MIN_PLAYERS,
+  yearRecap,
+  type CategoryTallies,
   type GroupBoardRow,
   type GroupListing,
   type GroupNight,
   type GroupView,
+  type HallOfFameMonth,
+  type NightResult,
   type RankedOutcome,
 } from '../shared/groups.ts';
 import { containsProfanity } from './moderation.ts';
@@ -30,12 +36,20 @@ export interface GroupRecord {
   nights: GroupNight[];
 }
 
+/** A finished month. The winners' names stay in their own records, so that deleting a group deletes its name. */
+export interface SeasonRecord {
+  month: string;
+  winners: Array<{ id: string; points: number; nights: number }>;
+}
+
 export interface GroupsDatabase {
   /** Null when the database cannot be read. */
   loadGroups(): Promise<unknown[] | null>;
   /** False when nothing was saved. */
   saveGroup(group: GroupRecord): Promise<boolean>;
   deleteGroup(id: string): Promise<boolean>;
+  loadSeasons(): Promise<unknown[] | null>;
+  saveSeason(season: SeasonRecord): Promise<boolean>;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -46,6 +60,24 @@ const LISTINGS: GroupListing[] = ['private', 'asked', 'listed', 'refused'];
 
 const hash = (key: string) => crypto.createHash('sha256').update(key).digest('hex');
 const count = (raw: unknown) => (Number.isInteger(raw) && (raw as number) >= 0 ? (raw as number) : 0);
+
+function readCategories(raw: unknown): CategoryTallies {
+  const saved = (raw ?? {}) as CategoryTallies;
+  return Object.fromEntries(
+    RANKED_FORMATS.filter((f) => count(saved[f]?.asked) > 0).map((f) => [f, { right: count(saved[f]!.right), asked: saved[f]!.asked }])
+  );
+}
+
+function readSeason(raw: unknown): SeasonRecord | null {
+  const s = raw as Partial<SeasonRecord> | null;
+  if (!s || typeof s.month !== 'string' || !/^\d{4}-\d{2}$/.test(s.month) || !Array.isArray(s.winners)) return null;
+  return {
+    month: s.month,
+    winners: s.winners
+      .filter((w) => typeof w?.id === 'string')
+      .map((w) => ({ id: w.id, points: count(w.points), nights: count(w.nights) })),
+  };
+}
 
 function readGroup(raw: unknown): GroupRecord | null {
   const g = raw as Partial<GroupRecord> | null;
@@ -60,20 +92,22 @@ function readGroup(raw: unknown): GroupRecord | null {
     reports: count(g.reports),
     nights: (Array.isArray(g.nights) ? g.nights : [])
       .filter((n) => typeof n?.day === 'string')
-      .map((n) => ({ day: n.day, players: count(n.players), right: count(n.right), asked: count(n.asked) })),
+      .map((n) => ({ day: n.day, players: count(n.players), right: count(n.right), asked: count(n.asked), categories: readCategories(n.categories) })),
   };
 }
 
 export class Groups {
   private groups = new Map<string, GroupRecord>();
-  /** Changed or deleted here, and not yet in the database. */
+  /** Finished months, by month. */
+  private seasons = new Map<string, SeasonRecord>();
+  /** Groups and months changed or deleted here, and not yet in the database. */
   private unsaved = new Set<string>();
   private loaded = false;
   private busy: Promise<void> | null = null;
 
   constructor(private readonly db: GroupsDatabase, private readonly now: () => number = Date.now) {}
 
-  /** Reads the saved groups the first time, clears out old ones, then saves anything new. */
+  /** Reads the saved groups the first time, closes a month that has ended, clears out old groups, then saves anything new. */
   public sync(): Promise<void> {
     this.busy ??= this.run().finally(() => { this.busy = null; });
     return this.busy;
@@ -81,14 +115,19 @@ export class Groups {
 
   private async run(): Promise<void> {
     if (!this.loaded) {
-      const rows = await this.db.loadGroups();
-      if (!rows) return;
+      const [rows, months] = await Promise.all([this.db.loadGroups(), this.db.loadSeasons()]);
+      if (!rows || !months) return;
+      for (const raw of months) {
+        const season = readSeason(raw);
+        if (season) this.seasons.set(season.month, season);
+      }
       for (const raw of rows) {
         const group = readGroup(raw);
         if (group && !this.groups.has(group.id)) this.groups.set(group.id, group);
       }
       this.loaded = true;
     }
+    this.closeMonths();
     this.clearOld();
     while (this.unsaved.size > 0) {
       const ids = [...this.unsaved];
@@ -96,7 +135,12 @@ export class Groups {
       let failed = false;
       for (const id of ids) {
         const group = this.groups.get(id);
-        const done = group ? await this.db.saveGroup({ ...group, nights: [...group.nights] }) : await this.db.deleteGroup(id);
+        const season = this.seasons.get(id);
+        const done = season
+          ? await this.db.saveSeason({ ...season, winners: [...season.winners] })
+          : group
+            ? await this.db.saveGroup({ ...group, nights: [...group.nights] })
+            : await this.db.deleteGroup(id);
         if (!done) {
           this.unsaved.add(id);
           failed = true;
@@ -111,14 +155,45 @@ export class Groups {
     void this.sync().catch(() => undefined);
   }
 
-  /** Nights go after a year, and a group goes when nobody has played for three months. */
+  /**
+   * Fixes the champions of every month that has ended since the last time. Later changes to the
+   * board cannot make a new one. The first time ever, only the month before this one is closed.
+   */
+  private closeMonths(): void {
+    const ended = monthBefore(this.month());
+    const last = [...this.seasons.keys()].sort().at(-1) ?? monthBefore(ended);
+    for (let month = ended; month > last; month = monthBefore(month)) {
+      const winners = this.ranked(month).filter((r) => r.place === 1 && r.points > 0);
+      this.seasons.set(month, { month, winners: winners.map(({ id, points, nights }) => ({ id, points, nights })) });
+      this.unsaved.add(month);
+    }
+  }
+
+  private wonBy(id: string): string[] {
+    return [...this.seasons.values()].filter((s) => s.winners.some((w) => w.id === id)).map((s) => s.month);
+  }
+
+  private forget(id: string): void {
+    this.groups.delete(id);
+    this.unsaved.add(id);
+    for (const month of this.wonBy(id)) {
+      const season = this.seasons.get(month)!;
+      season.winners = season.winners.filter((w) => w.id !== id);
+      this.unsaved.add(month);
+    }
+  }
+
+  /**
+   * Nights go after 400 days, and a group goes when nobody has played for three months. A group
+   * that is in the Hall of Fame stays, or its name would vanish from there.
+   */
   private clearOld(): void {
     const now = this.now();
     const oldest = nightOf(now - NIGHTS_KEPT_DAYS * DAY);
     for (const group of this.groups.values()) {
-      if (Math.max(group.createdAt, group.lastPlayedAt) < now - QUIET_GROUP_DAYS * DAY) {
-        this.groups.delete(group.id);
-        this.unsaved.add(group.id);
+      const quiet = Math.max(group.createdAt, group.lastPlayedAt) < now - QUIET_GROUP_DAYS * DAY;
+      if (quiet && !(group.listing === 'listed' && this.wonBy(group.id).length > 0)) {
+        this.forget(group.id);
         continue;
       }
       const kept = group.nights.filter((n) => n.day >= oldest);
@@ -156,7 +231,10 @@ export class Groups {
     const group = this.groups.get(id);
     if (!group) return null;
     const month = this.month();
-    const place = group.listing === 'listed' ? this.ranked().find((r) => r.id === id)?.place : undefined;
+    const place = group.listing === 'listed' ? this.ranked(month).find((r) => r.id === id)?.place : undefined;
+    const won = this.wonBy(id);
+    // A month that was won is remembered for longer than its nights.
+    const past = [...new Set([...group.nights.map((n) => n.day.slice(0, 7)), ...won])].filter((m) => m < month).sort().reverse();
     return {
       id: group.id,
       name: group.name,
@@ -165,16 +243,41 @@ export class Groups {
       place: place ?? null,
       nights: [...group.nights].reverse().slice(0, 12).map((n) => ({ day: n.day, players: n.players, points: nightPoints(n) })),
       listed: group.listing === 'listed',
+      past: past.map((m) => {
+        const win = this.seasons.get(m)?.winners.find((w) => w.id === id);
+        return {
+          month: m,
+          points: win?.points ?? monthPoints(group.nights, m),
+          nights: win?.nights ?? group.nights.filter((n) => n.day.startsWith(m)).length,
+          won: win !== undefined,
+        };
+      }),
+      year: yearRecap(group.nights, nightOf(this.now()), won),
       ...(this.kept(id, key) ? { listing: group.listing } : {}),
     };
   }
 
-  public board(): { month: string; rows: GroupBoardRow[] } {
-    return { month: this.month(), rows: this.ranked().slice(0, BOARD_SIZE) };
+  public board(): { month: string; rows: GroupBoardRow[]; hall: HallOfFameMonth[] } {
+    const month = this.month();
+    return { month, rows: this.ranked(month).slice(0, BOARD_SIZE), hall: this.hall() };
+  }
+
+  /** Newest first. A group that left the board, or whose name was refused, is not shown. */
+  private hall(): HallOfFameMonth[] {
+    return [...this.seasons.values()]
+      .sort((a, b) => b.month.localeCompare(a.month))
+      .map(({ month, winners }) => ({
+        month,
+        winners: winners.flatMap((w) => {
+          const group = this.groups.get(w.id);
+          return group?.listing === 'listed' ? [{ ...w, name: group.name }] : [];
+        }),
+      }))
+      .filter((s) => s.winners.length > 0);
   }
 
   /** Adds a finished Ranked night. Only the first one of an evening counts. */
-  public addNight(id: string, result: { players: number; right: number; asked: number }): RankedOutcome {
+  public addNight(id: string, result: NightResult): RankedOutcome {
     const group = this.groups.get(id);
     const night = { day: nightOf(this.now()), ...result };
     const outcome = { points: nightPoints(night), players: result.players };
@@ -206,7 +309,8 @@ export class Groups {
   }
 
   public remove(id: string): boolean {
-    if (!this.groups.delete(id)) return false;
+    if (!this.groups.has(id)) return false;
+    this.forget(id);
     this.changed(id);
     return true;
   }
@@ -235,8 +339,7 @@ export class Groups {
     return nightOf(this.now()).slice(0, 7);
   }
 
-  private ranked(): GroupBoardRow[] {
-    const month = this.month();
+  private ranked(month: string): GroupBoardRow[] {
     const rows = [...this.groups.values()]
       .filter((g) => g.listing === 'listed')
       .map((g) => ({

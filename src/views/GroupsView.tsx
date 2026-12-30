@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { BrandLogo } from '../components/BrandMark';
-import { ArrowLeft, Copy, MessageCircle, Smartphone, Trophy, Tv } from '../components/icons';
+import { ArrowLeft, Copy, Crown, MessageCircle, Share2, Smartphone, Trophy, Tv } from '../components/icons';
 import {
   createGroup,
   deleteGroup,
@@ -15,8 +15,10 @@ import {
   readGroup,
   reportGroup,
   setGroupPublic,
+  type GroupBoard,
   type KeptGroup,
 } from '../lib/groupBoards';
+import { championLine, shareGroupYear, yearFacts, yearTitle } from '../lib/groupYearCard';
 import { createRoomRequest } from '../lib/roomApi';
 import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 import { BRAND_NAME } from '../shared/brand';
@@ -26,9 +28,11 @@ import {
   QUIET_GROUP_DAYS,
   RANKED_MIN_PLAYERS,
   RANKED_ROUNDS,
-  type GroupBoardRow,
   type GroupListing,
   type GroupView,
+  type GroupYear,
+  type HallOfFameMonth,
+  type PastSeason,
 } from '../shared/groups';
 
 const PRIMARY =
@@ -39,6 +43,11 @@ const QUIET = 'min-h-[44px] text-sm font-semibold text-muted hover:text-fg under
 
 const monthName = (month: string) =>
   new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-KE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const lastDay = (month: string) => {
+  const [year, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, m, 0)).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+};
+const nightsText = (n: number) => (n === 1 ? '1 night' : `${n} nights`);
 const dayName = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong. Try again.');
@@ -99,6 +108,10 @@ function HowItCounts() {
           At least {RANKED_MIN_PLAYERS} people must play, each on their own phone. Only the first Ranked night of a day counts.
         </li>
         <li>Your best {BEST_NIGHTS} nights of the month are added up, so the most a group can have is {BEST_NIGHTS * 100}.</li>
+        <li>
+          Every month is a season. The group at the top of the public board when the month ends is its champion and enters the
+          Hall of Fame. Groups with the same points and nights share it.
+        </li>
         <li>It is for fun. There are no prizes.</li>
       </ul>
     </Section>
@@ -107,7 +120,7 @@ function HowItCounts() {
 
 function BoardPage({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
   const [mine] = useState(keptGroups);
-  const [board, setBoard] = useState<{ month: string; rows: GroupBoardRow[] } | null>(null);
+  const [board, setBoard] = useState<GroupBoard | null>(null);
   const [boardError, setBoardError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -187,6 +200,7 @@ function BoardPage({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
       <Section title={board ? `Public board, ${monthName(board.month)}` : 'Public board'}>
         {boardError && <p className="text-base text-bad">{boardError}</p>}
         {!board && !boardError && <p className="text-base text-muted">Loading the board...</p>}
+        {board && <p className="text-base text-soft">The season ends on {lastDay(board.month)}. Then the points start again from nothing.</p>}
         {board?.rows.length === 0 && (
           <p className="p-5 rounded-xl bg-panel text-base text-soft">No public group has played this month. Yours could be first.</p>
         )}
@@ -202,7 +216,7 @@ function BoardPage({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
                   <span className="w-7 text-right tabular-nums text-lg font-bold text-muted">{g.place}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-lg font-semibold break-words">{g.name}</span>
-                    <span className="block text-sm text-muted">{g.nights === 1 ? '1 night' : `${g.nights} nights`}</span>
+                    <span className="block text-sm text-muted">{nightsText(g.nights)}</span>
                   </span>
                   <span className="tabular-nums text-xl font-bold">{g.points}</span>
                 </button>
@@ -212,8 +226,45 @@ function BoardPage({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
         )}
       </Section>
 
+      {board && board.hall.length > 0 && <HallOfFame hall={board.hall} onOpenGroup={onOpenGroup} />}
+
       <HowItCounts />
     </>
+  );
+}
+
+const HALL_SHOWN = 12;
+
+function HallOfFame({ hall, onOpenGroup }: { hall: HallOfFameMonth[]; onOpenGroup: (id: string) => void }) {
+  const [all, setAll] = useState(false);
+  return (
+    <Section title="Hall of Fame">
+      <ol className="rounded-xl bg-panel divide-y divide-fg/10 overflow-hidden">
+        {(all ? hall : hall.slice(0, HALL_SHOWN)).flatMap(({ month, winners }) =>
+          winners.map((g) => (
+            <li key={month + g.id}>
+              <button
+                type="button"
+                onClick={() => onOpenGroup(g.id)}
+                className="w-full px-4 py-3 flex items-center gap-4 text-left cursor-pointer hover:brightness-110"
+              >
+                <Crown className="w-6 h-6 shrink-0 text-accent" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm text-muted">
+                    {winners.length > 1 ? 'Joint champions' : 'Champions'} of {monthName(month)}
+                  </span>
+                  <span className="block text-lg font-semibold break-words">{g.name}</span>
+                </span>
+                <span className="tabular-nums text-xl font-bold">{g.points}</span>
+              </button>
+            </li>
+          ))
+        )}
+      </ol>
+      {!all && hall.length > HALL_SHOWN && (
+        <button type="button" className={QUIET} onClick={() => setAll(true)}>Show earlier champions</button>
+      )}
+    </Section>
   );
 }
 
@@ -290,6 +341,8 @@ function GroupPage({ id, onOpenBoard, onRoom }: { id: string; onOpenBoard: () =>
         </a>
       </div>
 
+      {group.year && <YearRecap name={group.name} year={group.year} />}
+
       {key && group.listing && <KeeperTools group={group} keptKey={key} onChange={setGroup} onDeleted={onOpenBoard} onRoom={onRoom} />}
 
       <Section title="Latest nights">
@@ -310,9 +363,84 @@ function GroupPage({ id, onOpenBoard, onRoom }: { id: string; onOpenBoard: () =>
         )}
       </Section>
 
+      {group.past.length > 0 && <PastSeasons past={group.past} />}
+
       <HowItCounts />
       {group.listed && !group.listing && <ReportName id={id} />}
     </>
+  );
+}
+
+function YearRecap({ name, year }: { name: string; year: GroupYear }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const champions = championLine(year);
+
+  const share = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      if ((await shareGroupYear(name, year)) === 'saved') setNote('The picture is saved on this device. You can post it from there.');
+    } catch (err) {
+      setNote(messageOf(err));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Section title={yearTitle(year)}>
+      <div className="p-5 rounded-2xl bg-panel space-y-5">
+        <div>
+          <p className="text-4xl font-display">{year.nights} quiz nights</p>
+          {champions && (
+            <p className="mt-1 text-lg font-semibold flex items-center gap-2">
+              <Crown className="w-5 h-5 shrink-0 text-accent" />
+              {champions}
+            </p>
+          )}
+        </div>
+        <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+          {yearFacts(year).map((f) => (
+            <div key={f.label}>
+              <dt className="text-sm text-muted">{f.label}</dt>
+              <dd className="text-xl font-bold">{f.value}</dd>
+              <dd className="text-base text-soft">{f.detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" disabled={busy} onClick={() => void share()} className={`${SECOND} w-full`}>
+          <Share2 className="w-5 h-5" />
+          {busy ? 'Making the picture...' : 'Share as a picture'}
+        </button>
+        {note && <p role="status" className="text-base text-soft">{note}</p>}
+      </div>
+    </Section>
+  );
+}
+
+function PastSeasons({ past }: { past: PastSeason[] }) {
+  return (
+    <Section title="Past seasons">
+      <ul className="rounded-xl bg-panel divide-y divide-fg/10">
+        {past.map((s) => (
+          <li key={s.month} className="px-4 py-3 flex items-center justify-between gap-4">
+            <span>
+              <span className="block text-lg font-semibold">{monthName(s.month)}</span>
+              <span className="block text-sm text-muted">{nightsText(s.nights)}</span>
+            </span>
+            <span className="flex items-center gap-4">
+              {s.won && (
+                <span className="flex items-center gap-1.5 text-base font-semibold">
+                  <Crown className="w-5 h-5 text-accent" />
+                  Champions
+                </span>
+              )}
+              <span className="tabular-nums text-xl font-bold">{s.points}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -448,7 +576,7 @@ function KeeperTools({
             ) : (
               <button type="button" className={QUIET} onClick={() => setDeleting(true)}>Delete this group</button>
             )}
-            <p className="mt-2 text-sm text-muted">A group is deleted by itself after {QUIET_GROUP_DAYS} days without a Ranked night.</p>
+            <p className="mt-2 text-sm text-muted">A group is deleted by itself after {QUIET_GROUP_DAYS} days without a Ranked night. A champion on the public board is kept.</p>
           </div>
         </div>
       </Section>

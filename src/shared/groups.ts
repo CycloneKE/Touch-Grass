@@ -28,16 +28,66 @@ export const RANKED_ROUNDS = RANKED_FORMATS.length;
 export const RANKED_MIN_PLAYERS = 3;
 /** The best nights that make up a month's points, so playing more often is not enough to win. */
 export const BEST_NIGHTS = 3;
-export const NIGHTS_KEPT_DAYS = 365;
+/** A little over a year, so that a year's recap is still whole in the January after it. */
+export const NIGHTS_KEPT_DAYS = 400;
 export const QUIET_GROUP_DAYS = 90;
+/** Fewer nights than this do not make a year worth telling. */
+export const RECAP_MIN_NIGHTS = 3;
 
-export interface GroupNight {
-  /** The evening it was played, in Kenya: "2026-12-30". */
-  day: string;
-  players: number;
+export interface Tally {
   right: number;
   /** Every question, once for each player who was there. Passing counts as a miss. */
   asked: number;
+}
+
+export type CategoryTallies = Partial<Record<RoundFormat, Tally>>;
+
+export interface NightResult extends Tally {
+  players: number;
+  /** For the whole room together, never for one player. */
+  categories: CategoryTallies;
+}
+
+export interface GroupNight extends NightResult {
+  /** The evening it was played, in Kenya: "2026-12-30". */
+  day: string;
+}
+
+/** A month that is over. */
+export interface PastSeason {
+  month: string;
+  points: number;
+  nights: number;
+  /** Top of the public board when the month ended. */
+  won: boolean;
+}
+
+/** The champions of one month: more than one when they were equal. */
+export interface HallOfFameMonth {
+  month: string;
+  winners: Array<{ id: string; name: string; points: number; nights: number }>;
+}
+
+/** A group's year, for the page and the picture it shares. */
+export interface GroupYear {
+  year: string;
+  /** True until December, while there is still a lot of the year to play. */
+  soFar: boolean;
+  nights: number;
+  right: number;
+  /** The share of right answers, out of 100. */
+  percent: number;
+  bestNight: { day: string; points: number };
+  /** Null when there is nothing to tell apart. */
+  best: CategoryScore | null;
+  worst: CategoryScore | null;
+  /** Months won on the public board. */
+  won: string[];
+}
+
+export interface CategoryScore {
+  format: RoundFormat;
+  percent: number;
 }
 
 export type GroupListing = 'private' | 'asked' | 'listed' | 'refused';
@@ -52,6 +102,9 @@ export interface GroupView {
   place: number | null;
   nights: Array<{ day: string; players: number; points: number }>;
   listed: boolean;
+  /** Newest first. */
+  past: PastSeason[];
+  year: GroupYear | null;
   /** Only sent to whoever keeps the group. */
   listing?: GroupListing;
 }
@@ -86,8 +139,54 @@ export function nightOf(at: number): string {
   return kenyaDay.format(new Date(at - 5 * HOUR));
 }
 
-export function nightPoints(night: Pick<GroupNight, 'right' | 'asked'>): number {
-  return night.asked > 0 ? Math.round((night.right / night.asked) * 100) : 0;
+export function nightPoints({ right, asked }: Tally): number {
+  return asked > 0 ? Math.round((right / asked) * 100) : 0;
+}
+
+/** "2027-01" to "2026-12". */
+export function monthBefore(month: string): string {
+  const [year, m] = month.split('-').map(Number);
+  return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, '0')}`;
+}
+
+/** The year to look back on: in January the one that just ended, otherwise this one. */
+export function yearRecap(nights: readonly GroupNight[], today: string, wonMonths: readonly string[]): GroupYear | null {
+  const thisYear = today.slice(0, 4);
+  const month = today.slice(5, 7);
+  const inYear = (y: string) => nights.filter((n) => n.day.startsWith(y));
+  const lastYear = String(Number(thisYear) - 1);
+  const year = month === '01' && inYear(lastYear).length >= RECAP_MIN_NIGHTS ? lastYear : thisYear;
+  const played = inYear(year);
+  if (played.length < RECAP_MIN_NIGHTS) return null;
+
+  const total: Tally = { right: 0, asked: 0 };
+  const byFormat = new Map<RoundFormat, Tally>();
+  for (const night of played) {
+    total.right += night.right;
+    total.asked += night.asked;
+    for (const [format, t] of Object.entries(night.categories) as Array<[RoundFormat, Tally]>) {
+      const sum = byFormat.get(format) ?? { right: 0, asked: 0 };
+      byFormat.set(format, { right: sum.right + t.right, asked: sum.asked + t.asked });
+    }
+  }
+  const scores = [...byFormat]
+    .map(([format, t]) => ({ format, percent: nightPoints(t) }))
+    .sort((a, b) => b.percent - a.percent);
+  const best = scores[0];
+  const worst = scores.at(-1);
+  const differ = best && worst && best.percent > worst.percent;
+  const top = played.reduce((a, b) => (nightPoints(b) > nightPoints(a) ? b : a));
+  return {
+    year,
+    soFar: year === thisYear && month !== '12',
+    nights: played.length,
+    right: total.right,
+    percent: nightPoints(total),
+    bestNight: { day: top.day, points: nightPoints(top) },
+    best: differ ? best : null,
+    worst: differ ? worst : null,
+    won: wonMonths.filter((m) => m.startsWith(year)).sort(),
+  };
 }
 
 /** The best nights of a month, added up. `month` is "2026-12". */

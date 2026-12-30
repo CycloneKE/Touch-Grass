@@ -3,20 +3,20 @@ import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
 import { drawLogo } from './drawLogo';
 import { getDailyQuip, type DailyAttemptResult } from './dailyChallenge';
 
-const WIDTH = 1080;
-const HEIGHT = 1350;
-const MARGIN = 76;
-const INNER = WIDTH - MARGIN * 2;
+export const WIDTH = 1080;
+export const HEIGHT = 1350;
+export const MARGIN = 76;
+export const INNER = WIDTH - MARGIN * 2;
 
 const GOLD = '#ff8247';
 const INK = '#1a1420';
-const TEXT = '#ffffff';
-const SOFT = 'rgba(255, 255, 255, 0.93)';
+export const TEXT = '#ffffff';
+export const SOFT = 'rgba(255, 255, 255, 0.93)';
 
 /** The same cuts of Archivo as the screens: wide for titles, narrow for sentences. */
-const title = (size: number) => `800 semi-expanded ${size}px "Archivo", sans-serif`;
+export const title = (size: number) => `800 semi-expanded ${size}px "Archivo", sans-serif`;
 const sentence = (size: number) => `800 semi-condensed ${size}px "Archivo", sans-serif`;
-const label = (size: number) => `600 ${size}px "Archivo", sans-serif`;
+export const label = (size: number) => `600 ${size}px "Archivo", sans-serif`;
 
 /** "#1c6ea4" at 60% becomes "rgba(28, 110, 164, 0.6)". */
 function withAlpha(hex: string, alpha: number): string {
@@ -24,7 +24,7 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, hex: string, alpha: number) {
+export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, hex: string, alpha: number) {
   const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
   light.addColorStop(0, withAlpha(hex, alpha));
   light.addColorStop(1, withAlpha(hex, 0));
@@ -32,7 +32,7 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, hex: string, alpha: number) {
+export function disc(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, hex: string, alpha: number) {
   ctx.fillStyle = withAlpha(hex, alpha);
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -49,7 +49,7 @@ function roundedBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.closePath();
 }
 
-function glass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function glass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   roundedBox(ctx, x, y, w, h, r);
   ctx.fillStyle = withAlpha(MOODS.dusk.base, 0.6);
   ctx.fill();
@@ -100,7 +100,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
 }
 
 /** Shrinks the text until it fits, so a long name or date never runs off the picture. */
-function fitted(
+export function fitted(
   ctx: CanvasRenderingContext2D,
   text: string,
   font: (size: number) => string,
