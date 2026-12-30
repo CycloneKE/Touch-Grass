@@ -35,6 +35,7 @@ import { GameEngine, validateContributorContact } from './src/server/gameEngine.
 import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { Groups } from './src/server/groups.ts';
+import { WeeklyPlayers } from './src/server/weeklyPlayers.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
@@ -93,6 +94,14 @@ async function bootstrap() {
   ]);
   setInterval(() => void groups.sync().catch(() => undefined), 5 * 60 * 1000);
 
+  // The weekly board for single players. Checked every minute, so that a closed week goes at once.
+  const weekly = new WeeklyPlayers(engine.getStore());
+  await Promise.race([
+    weekly.sync().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+  ]);
+  setInterval(() => void weekly.sync().catch(() => undefined), 60 * 1000);
+
   // Question ratings: read once, then save every five minutes and when the server stops.
   await Promise.race([
     engine.syncRatings().catch(() => undefined),
@@ -101,7 +110,7 @@ async function bootstrap() {
   setInterval(() => void engine.syncRatings().catch(() => undefined), 5 * 60 * 1000);
   const stop = async () => {
     await Promise.race([
-      Promise.all([engine.saveRatingsNow(), groups.sync()]).catch(() => undefined),
+      Promise.all([engine.saveRatingsNow(), groups.sync(), weekly.sync()]).catch(() => undefined),
       new Promise<void>((resolve) => setTimeout(resolve, 5000)),
     ]);
     process.exit(0);
@@ -129,10 +138,12 @@ async function bootstrap() {
   const riddleRateLimiter = new DailyDeviceRateLimiter(3, 15);
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
-  const dailyLeaderboardLimiter = new DailyDeviceRateLimiter(30, 40);
   // Phones on one mobile network often share an address, so these are generous.
   const groupIpRateLimiter = new DailyDeviceRateLimiter(40, 40);
   const groupReportRateLimiter = new DailyDeviceRateLimiter(10, 10);
+  const weeklyJoinLimiter = new DailyDeviceRateLimiter(60, 60);
+  const nicknameReportLimiter = new DailyDeviceRateLimiter(10, 10);
+  const dayTotalsLimiter = new DailyDeviceRateLimiter(40, 40);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
@@ -651,89 +662,57 @@ async function bootstrap() {
     res.json({ riddles: engine.listCommunityRiddles() });
   });
 
-  app.get('/api/daily-leaderboard', (req, res) => {
-    const todayParam = typeof req.query['today'] === 'string' ? req.query['today'] : undefined;
-    const persistence = engine.getPersistenceStatus();
-    res.json({
-      entries: engine.listDailyLeaderboard(todayParam),
-      persistence: {
-        connected: persistence.connected,
-        mode: persistence.mode,
-      },
-    });
+  // The weekly board for single players. As with groups, the key travels in a header.
+  const playerKey = (req: Request) => req.get('x-player-key');
+  const weeklyFor = (req: Request, id: unknown = req.query['id'], key: unknown = playerKey(req)) => ({
+    ...weekly.board(req.query['league'], id, key),
+    today: weekly.countsFor(req.query['day']),
+  });
+  const noPlayer = (res: Response) => res.status(404).json({ error: 'That entry is not on this week\u2019s board.' });
+
+  app.get('/api/weekly', (req, res) => {
+    res.json(weeklyFor(req));
   });
 
-  app.post('/api/daily-leaderboard', (req, res) => {
+  app.post('/api/weekly', (req, res) => {
+    if (req.body?.adult !== true) {
+      return void res.status(400).json({ error: 'The board is for people aged 18 or over.' });
+    }
+    if (!weeklyJoinLimiter.checkAndRecord(undefined, getClientIp(req)).allowed) {
+      return void res.status(429).json({ error: 'Too many nicknames were tried today. Try again tomorrow.' });
+    }
+    const made = weekly.join(req.body.name, req.body.results);
+    if ('error' in made) return void res.status(400).json(made);
+    res.status(201).json({ ...made, board: weeklyFor(req, made.id, made.key) });
+  });
+
+  app.post('/api/weekly/:id/results', (req, res) => {
+    const player = weekly.owned(req.params.id, playerKey(req));
+    if (!player) return void noPlayer(res);
+    weekly.addResults(player, req.body?.results);
+    res.json(weeklyFor(req, player.id));
+  });
+
+  app.delete('/api/weekly/:id', (req, res) => {
+    const player = weekly.owned(req.params.id, playerKey(req));
+    if (!player) return void noPlayer(res);
+    weekly.remove(player.id);
+    res.json(weeklyFor(req, null));
+  });
+
+  app.post('/api/weekly/:id/report', (req, res) => {
     const ip = getClientIp(req);
-    const {
-      clientToken,
-      displayName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-    } = req.body ?? {};
-
-    const cleanClientToken =
-      typeof clientToken === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(clientToken.trim())
-        ? clientToken.trim()
-        : '';
-
-    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
-    const socialProfile = getSocialSession(sid);
-
-    if (!socialProfile && !cleanClientToken) {
-      res.status(400).json({ error: 'Valid client leaderboard token is required.' });
-      return;
+    if (!nicknameReportLimiter.checkAndRecord(undefined, ip).allowed) {
+      return void res.status(429).json({ error: 'Too many reports today. Try again tomorrow.' });
     }
+    if (!weekly.report(req.params.id, ip)) return void noPlayer(res);
+    res.json({ ok: true });
+  });
 
-    const rate = dailyLeaderboardLimiter.checkAndRecord(cleanClientToken || ip, ip);
-    if (!rate.allowed) {
-      res.status(429).json({
-        error: 'Daily leaderboard update limit reached for today. Try again tomorrow.',
-      });
-      return;
-    }
-
-    const ownerKey = socialProfile
-      ? `social:${socialProfile.provider}:${socialProfile.id}`
-      : `client:${cleanClientToken}`;
-
-    const result = engine.upsertDailyLeaderboardEntry({
-      ownerKey,
-      displayName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-    });
-
-    if (result.error || !result.entry) {
-      res.status(400).json({ error: result.error || 'Could not update leaderboard entry.' });
-      return;
-    }
-
-    const persistence = engine.getPersistenceStatus();
-    res.json({
-      entry: result.entry,
-      entries: engine.listDailyLeaderboard(result.entry.lastCompletedDate),
-      persistence: {
-        connected: persistence.connected,
-        mode: persistence.mode,
-      },
-    });
+  // Every finished daily quiz, on the board or not: one more in the day's totals, and nothing about who.
+  app.post('/api/daily-totals', (req, res) => {
+    const ok = dayTotalsLimiter.checkAndRecord(undefined, getClientIp(req)).allowed && weekly.countDay(req.body);
+    res.json({ ok, today: weekly.countsFor(req.body?.day) });
   });
 
   app.post('/api/community-riddles', (req, res) => {
@@ -1073,6 +1052,18 @@ async function bootstrap() {
       return;
     }
     res.json(engine.getRatingsReport());
+  });
+
+  // Nicknames on this week's board. They appear straight away, so this is where a bad one is taken down.
+  app.get('/api/admin/weekly', requireAdmin, (_req, res) => {
+    res.json({ players: weekly.forAdmin() });
+  });
+
+  app.post('/api/admin/weekly/:id/:action', requireAdmin, (req, res) => {
+    const { id, action } = req.params;
+    const done = (action === 'fine' || action === 'remove') && weekly.decide(id, action === 'fine');
+    if (!done) return void res.status(404).json({ error: 'Player not found.' });
+    res.json({ players: weekly.forAdmin() });
   });
 
   // Names that groups want on the public board. Nothing is public until somebody approves it here.

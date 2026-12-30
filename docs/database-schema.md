@@ -52,6 +52,8 @@ erDiagram
 | `/content_submissions/{submissionId}` | PII-free intake queue (new items & translations) | Verified owner (`submitterUid`) or Admin | Verified create (`pending`); Admin moderate |
 | `/content_metrics/{itemId}` | Decoupled play/correct/skip/report counters | Admin only | Server only (`false`) |
 
+The server alone also reads and writes `/weekly_players` (this week's nicknames and points, deleted when the week closes) and `/daily_totals` (how many people got each number right on a day, deleted after a week). `/daily_leaderboard` belonged to the board these replaced and is emptied when the server starts.
+
 All legacy server-managed collections (`/community_riddles`, `/contributors`, `/question_reports`, `/songs`, `/county_facts`, `/daily_leaderboard`, `/system_meta`, `/admins`) remain untouched and locked down, and `/users/{userId}` remains strictly owner-only.
 
 ---

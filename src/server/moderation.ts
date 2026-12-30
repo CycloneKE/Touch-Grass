@@ -72,13 +72,12 @@ const RUDE_IN_NAMES = ['kutomba', 'kahaba', 'madoadoa', 'kihii', 'hitler', 'peni
 /** Rude only on their own: they are inside too many ordinary words. */
 const RUDE_ALONE = ['cock', 'rape', 'anus', 'mavi', 'sex', 'sexy', 'shoga'];
 /** Real names and words that happen to contain a blocked one. */
-const INNOCENT = ['nakumatt', 'dickson', 'dickens', 'kumar', 'kumari', 'falafel', 'shitanda', 'shitaka'];
+const INNOCENT = ['nakumatt', 'dickson', 'dickens', 'kumari', 'kumar', 'falafel', 'shitanda', 'shitaka'];
 
 /** For short public names. Sees through spaces, digits and repeated letters, but lets "Dickson" pass. */
 export function isRudeName(name: string): boolean {
-  const words = normalizeForModeration(name.normalize('NFKD').replace(/\p{M}/gu, ''))
-    .split(' ')
-    .filter((w) => !INNOCENT.includes(w));
+  const plain = normalizeForModeration(name.normalize('NFKD').replace(/[\p{M}.'_-]/gu, ''));
+  const words = plain.replace(new RegExp(INNOCENT.join('|'), 'g'), ' ').split(' ').filter(Boolean);
   if (words.some((w) => BLOCKED_TERMS.includes(w) || RUDE_ALONE.includes(w))) return true;
   // "M a l a y a" is read as one word, but "Chiku Mama" is two.
   const spelledOut = words.map((w) => (w.length <= 2 ? w : ` ${w} `)).join('').split(' ');

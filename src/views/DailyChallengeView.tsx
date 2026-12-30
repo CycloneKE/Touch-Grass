@@ -17,7 +17,7 @@ import {
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
-import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
+import { DayCompared, WeeklyBoardPanel } from '../components/WeeklyBoardPanel';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import {
@@ -32,6 +32,7 @@ import {
   getLocalDateKey,
   getLocalizedDailyQuestion,
   loadDailyStorage,
+  pointsForAnswer,
   pointsForEasiness,
   saveDailyStorage,
   type DailyAnswerRecord,
@@ -42,6 +43,7 @@ import {
 import { renderDailyCard } from '../lib/dailyCard';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
+import { useWeeklyBoard } from '../lib/weeklyBoard';
 import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import {
   CURATED_DECK,
@@ -59,7 +61,6 @@ interface DailyChallengeViewProps {
   onExitHome: () => void;
   initialLang?: LanguageMix;
   initialTab?: 'daily' | 'leaderboard' | 'kamusi';
-  initialFriendCode?: string;
 }
 
 
@@ -144,7 +145,6 @@ export function DailyChallengeView({
   onExitHome,
   initialLang = 'english',
   initialTab = 'daily',
-  initialFriendCode,
 }: DailyChallengeViewProps) {
   useMood('think');
   const { activeUser, recordCompletedMatch } = useAuth();
@@ -157,6 +157,7 @@ export function DailyChallengeView({
 
   const [storage, setStorage] = useState<DailyChallengeStorage>(() => loadDailyStorage());
   const savedToday = storage.history[todayKey] ?? null;
+  const weekly = useWeeklyBoard(storage.history, todayKey);
 
   // Gameplay state for today's run (or bonus practice run)
   const [isBonusPractice, setIsBonusPractice] = useState(false);
@@ -213,8 +214,7 @@ export function DailyChallengeView({
 
     const isCorrect = idx === currentQ.correctDisplayIndex;
     const nextCombo = isCorrect ? runCombo + 1 : 0;
-    const streakBonus = isCorrect && nextCombo >= 2 ? (nextCombo - 1) * 25 : 0;
-    const earned = isCorrect ? currentQ.pointsWorth + streakBonus : 0;
+    const earned = isCorrect ? pointsForAnswer(currentQ.pointsWorth, nextCombo) : 0;
 
     if (isCorrect) {
       soundFx.playCorrect();
@@ -425,7 +425,7 @@ export function DailyChallengeView({
                 : 'text-muted hover:text-fg'
             }`}
           >
-            {isSwahili ? 'Orodha' : 'Leaderboard'}
+            {isSwahili ? 'Orodha ya wiki' : 'Weekly board'}
           </button>
           <button
             type="button"
@@ -465,8 +465,8 @@ export function DailyChallengeView({
             <h1 className="text-2xl sm:text-3xl font-display text-fg">
               {activeTab === 'leaderboard'
                 ? isSwahili
-                  ? 'Orodha ya Kila Siku · Kenya na Diaspora'
-                  : 'Global Daily Streak Leaderboard'
+                  ? 'Orodha ya wiki hii'
+                  : 'This week’s board'
                 : activeTab === 'kamusi'
                 ? isSwahili
                   ? 'Maneno ya mtaani na yanavyojulikana'
@@ -644,7 +644,7 @@ export function DailyChallengeView({
                     className="min-h-[46px] px-4 py-2.5 rounded-xl bg-well border border-accent/50 text-sm font-semibold text-accent hover:bg-pick transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
                     <Trophy className="w-4 h-4" />
-                    {isSwahili ? 'Tuma Kwenye Orodha' : 'Post to Global Leaderboard'}
+                    {isSwahili ? 'Orodha ya wiki' : 'Weekly board'}
                   </button>
 
                   {isBonusPractice && savedToday && (
@@ -657,6 +657,8 @@ export function DailyChallengeView({
                     </button>
                   )}
                 </div>
+
+                {!isBonusPractice && <DayCompared counts={weekly.board?.today} right={activeAttempt.correctCount} isSwahili={isSwahili} />}
 
                 {shareNote && <p className="text-xs text-accent">{shareNote}</p>}
               </div>
@@ -879,17 +881,11 @@ export function DailyChallengeView({
             </section>
           ) : null
         ) : activeTab === 'leaderboard' ? (
-          <DailyLeaderboardPanel
-            lang={lang}
-            todayKey={todayKey}
-            currentStreak={effectiveStreak}
-            bestStreak={storage.bestStreak}
-            totalDaysPlayed={storage.totalDaysPlayed}
-            savedToday={savedToday}
-            defaultDisplayName={activeUser?.displayName || ''}
-            defaultAvatarId={activeUser?.avatarId || 'simba'}
-            initialFriendCode={initialFriendCode}
-            onPlayTodayDaily={() => {
+          <WeeklyBoardPanel
+            weekly={weekly}
+            isSwahili={isSwahili}
+            playedToday={Boolean(savedToday)}
+            onPlay={() => {
               handleExitBonusToDaily();
               setActiveTab('daily');
             }}
