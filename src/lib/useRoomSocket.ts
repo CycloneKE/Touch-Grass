@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicRoomState } from '../shared/types';
-import { SILENT_TOO_LONG_MS } from '../shared/connection';
 import { LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
-import { deliveryStatus, type DeliveryStatus, type SentAnswer } from './answerDelivery';
 import { clearSeat, loadSeat, saveSeat } from './roomSeat';
+import { deliveryStatus, type DeliveryStatus, type SentAnswer } from './answerDelivery';
+import { SILENT_TOO_LONG_MS } from '../shared/connection';
 
 /** Away longer than this, a phone may hold a connection that only looks open. */
 const STALE_AFTER_HIDDEN_MS = 5_000;
