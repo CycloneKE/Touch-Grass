@@ -11,6 +11,8 @@ import {
 } from './icons';
 import { AvatarMark, preloadAvatars, renderAvatarOnCanvas } from './AvatarMark';
 import { BRAND_NAME } from '../shared/brand';
+import { drawLogo } from '../lib/drawLogo';
+import { BrandLogo } from './BrandMark';
 import { PodiumIllustration } from './art/PodiumIllustration';
 import {
   buildWhatsAppChatHref,
@@ -191,9 +193,7 @@ function renderRecapCanvas({
   ctx.fillRect(0, 0, 1080, 1920);
 
   // Header
-  ctx.fillStyle = '#ff8247';
-  ctx.font = '800 38px "Archivo", sans-serif';
-  ctx.fillText(BRAND_NAME, 64, 150);
+  drawLogo(ctx, 64, 120, 64, 952);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 72px "Archivo", sans-serif';
@@ -322,8 +322,14 @@ function renderRecapCanvas({
   });
 
   ctx.fillStyle = '#b9c3d3';
-  ctx.font = '500 25px "Archivo", sans-serif';
-  ctx.fillText(`Play it on any TV and phone: ${BRAND_NAME}`, 64, 1775);
+  ctx.font = '500 28px "Archivo", sans-serif';
+  ctx.fillText(isSwahili ? 'Cheza kwenye TV na simu yoyote' : 'Play it on any TV and phone', 64, 1782);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 44px "Archivo", sans-serif';
+  while (ctx.measureText(window.location.host).width > 952) {
+    ctx.font = `800 ${parseInt(ctx.font.match(/(\d+)px/)![1], 10) - 2}px "Archivo", sans-serif`;
+  }
+  ctx.fillText(window.location.host, 64, 1840);
 
   return canvas;
 }
@@ -500,7 +506,7 @@ export function RecapCardModal({
           {/* Score Summary Card Preview */}
           <div className="bg-well border border-accent/30 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between text-xs text-muted">
-              <span>{BRAND_NAME}</span>
+              <BrandLogo size="sm" />
               <span className="font-mono-tabular">
                 {isSwahili ? `Chumba ${roomCode}` : `Room ${roomCode}`} · {players.length}{' '}
                 {isSwahili ? 'wachezaji' : 'players'}

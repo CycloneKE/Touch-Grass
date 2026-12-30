@@ -3,6 +3,8 @@ import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
 export interface UiCopy {
   lang: LanguageMix;
   reconnecting: string;
+  reconnectingSafe: string;
+  reconnectingSaved: string;
   syncing: string;
   ptsUnit: string;
   secondsSuffix: string;
@@ -110,6 +112,8 @@ export interface UiCopy {
 const ENGLISH_COPY: UiCopy = {
   lang: 'english',
   reconnecting: 'Reconnecting...',
+  reconnectingSafe: 'Reconnecting. Your answer is safe.',
+  reconnectingSaved: 'Reconnecting. Your answer is saved.',
   syncing: 'Syncing room state...',
   ptsUnit: 'pts',
   secondsSuffix: 's',
@@ -216,6 +220,8 @@ const ENGLISH_COPY: UiCopy = {
 const SWAHILI_COPY: UiCopy = {
   lang: 'swahili',
   reconnecting: 'Inaunganisha tena...',
+  reconnectingSafe: 'Inaunganisha tena. Jibu lako liko salama.',
+  reconnectingSaved: 'Inaunganisha tena. Jibu lako limehifadhiwa.',
   syncing: 'Inasawazisha chumba...',
   ptsUnit: 'alama',
   secondsSuffix: 's',

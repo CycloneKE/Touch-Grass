@@ -13,6 +13,9 @@ interface LinkPreview {
   image: 'daily' | 'duel' | 'reference' | 'home';
 }
 
+/** WhatsApp and others keep a picture by its address. Raise this whenever the pictures change. */
+const PICTURE_VERSION = 2;
+
 /** Finds who is waiting in a live duel. Null when there is no such duel. */
 type FindDuelHost = (code: string) => string | null;
 
@@ -101,7 +104,7 @@ export function withLinkPreview(
     ['og:description', description],
     ['og:type', 'website'],
     ['og:url', `${origin}${url.pathname}`],
-    ['og:image', `${origin}/share/${image}.jpg`],
+    ['og:image', `${origin}/share/${image}.jpg?v=${PICTURE_VERSION}`],
     ['og:image:width', '1200'],
     ['og:image:height', '630'],
   ].map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`);
