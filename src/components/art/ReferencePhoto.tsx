@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
-import { REFERENCE_PHOTOS } from '../../shared/referenceDeck';
+import { REFERENCE_PHOTOS } from '../../shared/referencePhotos';
 import type { LanguageMix } from '../../shared/types';
 
 interface ReferencePhotoProps {

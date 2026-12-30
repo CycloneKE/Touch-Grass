@@ -13,7 +13,6 @@ import {
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-  getShengDictionaryWords,
   getPromptEasiness,
   isEverydaySlang,
 } from '../src/shared/decks.ts';
@@ -21,7 +20,11 @@ import { FORMAT_META, formatLabel, tierLabel } from '../src/shared/types.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songToPromptItem } from '../src/shared/musicCatalog.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
-import { REFERENCE_DECK, REFERENCE_PHOTOS } from '../src/shared/referenceDeck.ts';
+import { REFERENCE_DECK } from '../src/shared/referenceDeck.ts';
+import { REFERENCE_PHOTOS } from '../src/shared/referencePhotos.ts';
+import { toDailyQuestion } from '../src/shared/daily.ts';
+import { getShengWordLabel } from '../src/shared/promptText.ts';
+import { buildDailyChallenge } from '../src/server/dailyQuiz.ts';
 import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
@@ -34,14 +37,12 @@ import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
 import {
   applyCompletedDailyAttempt,
-  buildDailyChallenge,
   buildDailyEmojiGrid,
   buildDailyWhatsAppHref,
   formatDailyShareText,
   getChallengeNumber,
   getEffectiveStreak,
   isStreakForgiven,
-  getLocalizedDailyQuestion,
 } from '../src/lib/dailyChallenge.ts';
 import {
   buildWhatsAppChatHref,
@@ -330,24 +331,21 @@ section('WhatsApp group chat sharing and winner quotes');
 
 section('Daily solo Sheng & Trivia challenge + easiness ratings');
 {
-  const words = getShengDictionaryWords();
-  ok(words.length >= 45, `Sheng Kamusi includes ${words.length} rated words (target >= 45)`);
-  const scoreSet = new Set(words.map((w) => w.easiness.score));
+  const words = CURATED_DECK.filter((p) => p.format === 'sheng_bluff');
+  ok(words.length >= 45, `there are ${words.length} rated slang words (target >= 45)`);
+  const scoreSet = new Set(words.map((w) => getPromptEasiness(w).score));
   ok(
-    [1, 2, 3, 4, 5].every((s) => scoreSet.has(s as 1 | 2 | 3 | 4 | 5)),
-    'Sheng words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
+    ([1, 2, 3, 4, 5] as const).every((s) => scoreSet.has(s)),
+    'slang words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
   );
-  ok(
-    words.every((w) => w.word.length > 0 && w.meaningEn.length > 0 && w.meaningSw.length > 0),
-    'every Sheng dictionary word has clean English and Kiswahili meanings'
-  );
+  ok(words.every((w) => getShengWordLabel(w).length > 0), 'every slang question is labelled with its word');
 
   const dayA1 = buildDailyChallenge('2026-12-17');
   const dayA2 = buildDailyChallenge('2026-12-17');
   const dayB = buildDailyChallenge('2026-12-18');
   ok(
     dayA1.length === 6 &&
-      dayA1.filter((q) => q.kind === 'sheng').length === 1 &&
+      dayA1.filter((q) => q.sourcePrompt.format === 'sheng_bluff').length === 1 &&
       dayA1.filter((q) => q.sourcePrompt.format === 'county_clash').length === 1,
     'daily challenge deals six questions, with one slang word and one county'
   );
@@ -378,9 +376,8 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   );
   ok(
     dayA1.every((q) => {
-      const en = getLocalizedDailyQuestion(q, 'english');
-      const sw = getLocalizedDailyQuestion(q, 'swahili');
-      return en.options.length >= 2 && sw.options.length === en.options.length;
+      const { en, sw } = toDailyQuestion(q.sourcePrompt, q.optionOrder, true).options;
+      return en.length >= 2 && sw.length === en.length;
     }),
     'every daily question supports aligned English and Kiswahili options'
   );
@@ -399,9 +396,8 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
     triviaTotal: 3,
     answers: dayA1.map((q, idx) => ({
       questionId: q.id,
-      kind: q.kind,
-      wordTag: q.wordTag,
-      easinessScore: q.easiness.score,
+      kind: q.sourcePrompt.format === 'sheng_bluff' ? ('sheng' as const) : ('trivia' as const),
+      easinessScore: getPromptEasiness(q.sourcePrompt).score,
       selectedIndex: idx < correct ? q.correctDisplayIndex : (q.correctDisplayIndex + 1) % 2,
       correctIndex: q.correctDisplayIndex,
       isCorrect: idx < correct,

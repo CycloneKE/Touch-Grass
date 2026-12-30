@@ -1,5 +1,5 @@
 import { BRAND_NAME } from '../shared/brand';
-import type { PackId } from '../shared/curatedPacks';
+import type { PackId } from '../shared/packList';
 
 export type MatchMode =
   | 'tv_room'

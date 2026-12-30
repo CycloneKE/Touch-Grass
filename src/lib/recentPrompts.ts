@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { RECENT_PROMPT_MEMORY } from '../shared/decks';
+import { RECENT_PROMPT_MEMORY } from '../shared/dealing';
 
 /**
  * The questions this device has shown lately, oldest first, so the same people do not meet

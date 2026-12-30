@@ -1028,8 +1028,8 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               setAuthError('Session expired. Please sign in again.');
             }}
           />
-        ) : activeTab === 'multilingual' ? (
-          <MultilingualCatalogPanel />
+        ) : activeTab === 'multilingual' && token ? (
+          <MultilingualCatalogPanel token={token} />
         ) : (
           /* CONTENT REVIEW TAB */
           <div className="space-y-6">

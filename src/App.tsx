@@ -28,7 +28,7 @@ import { ProfileView } from './views/ProfileView';
 import { GROUP_ID } from './shared/groups';
 import { DUEL_HOUR_PATH } from './shared/duelHour';
 import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
-import type { PackId } from './shared/curatedPacks';
+import type { PackId } from './shared/packList';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -57,7 +57,7 @@ type RouteState =
   | {
       view: 'daily';
       initialLang?: LanguageMix;
-      initialTab?: 'daily' | 'leaderboard' | 'kamusi';
+      initialTab?: 'daily' | 'leaderboard';
     }
   | {
       view: 'reference';
@@ -111,9 +111,7 @@ function resolveInitialRoute(): RouteState {
   if (joinParam && joinParam.length >= 4) {
     return { view: 'play', roomCode: joinParam };
   }
-  const rawTab = params.get('tab');
-  const initialTab: 'daily' | 'leaderboard' | 'kamusi' | undefined =
-    rawTab === 'leaderboard' || rawTab === 'kamusi' || rawTab === 'daily' ? rawTab : undefined;
+  const initialTab = params.get('tab') === 'leaderboard' ? 'leaderboard' : undefined;
 
   if (params.get('daily') === '1') {
     return { view: 'daily', initialTab };

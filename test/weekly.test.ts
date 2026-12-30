@@ -3,7 +3,7 @@
  *   npm test
  */
 import assert from 'node:assert/strict';
-import { buildDailyChallenge } from '../src/lib/dailyChallenge.ts';
+import { buildDailyChallenge } from '../src/server/dailyQuiz.ts';
 import { ALL_EAST_AFRICAN_NICKNAMES } from '../src/lib/nicknameGenerator.ts';
 import { isRudeName } from '../src/server/moderation.ts';
 import { markDay, WeeklyPlayers, type DayTotals, type WeeklyPlayer } from '../src/server/weeklyPlayers.ts';

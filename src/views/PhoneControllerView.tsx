@@ -1465,7 +1465,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               required
               value={newRiddle}
               onChange={(e) => setNewRiddle(e.target.value)}
-              placeholder='Riddle e.g. "Nikitembea ananifuata..."'
+              placeholder="Write the riddle in any language"
               className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
             />
             <input
@@ -1473,7 +1473,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               required
               value={newAnswer}
               onChange={(e) => setNewAnswer(e.target.value)}
-              placeholder="Answer (e.g. Kivuli / Shadow)"
+              placeholder="Its answer"
               className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm"
             />
             <div className="grid grid-cols-2 gap-2.5">
