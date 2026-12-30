@@ -17,6 +17,7 @@ import {
   ArrowsClockwiseIcon,
   BeerBottleIcon,
   BookOpenIcon,
+  CalendarPlusIcon,
   CameraIcon,
   CaretDoubleRightIcon,
   CaretDownIcon,
@@ -129,6 +130,7 @@ export const Globe = withWeight(GlobeIcon, 'fill');
 export const Globe2 = withWeight(GlobeHemisphereEastIcon, 'fill');
 export const HardDrive = withWeight(HardDriveIcon, 'fill');
 export const Heart = withWeight(HeartIcon, 'fill');
+export const CalendarPlus = withWeight(CalendarPlusIcon, 'fill');
 export const History = withWeight(ClockCounterClockwiseIcon, 'bold');
 export const Languages = withWeight(TranslateIcon, 'bold');
 export const Layers = withWeight(StackIcon, 'fill');

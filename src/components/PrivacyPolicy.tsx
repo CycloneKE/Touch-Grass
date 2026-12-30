@@ -175,12 +175,14 @@ export function PrivacyPolicy() {
           <p>
             If you start a group, we save its name in our database, with the dates it was started and
             last played and whether it asked to be on the public board. For each Ranked night we save
-            the date, the number of players and how many answers were right. We do not save who is in
-            the group, who played or how any one person did.
+            the date, the number of players and how many answers were right, in total and in each
+            category. We do not save who is in the group, who played or how any one person did.
           </p>
           <p>
             <Term>Anyone with the group&rsquo;s link can see its name and results.</Term> It appears on
-            the public board only if the group asks and we approve the name. Please do not use a
+            the public board only if the group asks and we approve the name. The group at the top of that
+            board when a month ends is also shown in our Hall of Fame, with its points, for as long as
+            it is on the public board. Please do not use a
             person&rsquo;s full name. If somebody reports a group, we count the report and do not save
             who sent it.
           </p>
@@ -194,7 +196,8 @@ export function PrivacyPolicy() {
         <Section title="10. What stays on your device">
           <p>
             Your browser remembers things such as your nickname and animal, your place in a
-            room for up to 12 hours, daily streak, recent
+            room for up to 12 hours, daily streak, which
+            questions you got right in each topic and the titles that earned you, recent
             results, saved friend codes, friends you have played in a duel (you can remove each one),
             saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that
@@ -246,8 +249,11 @@ export function PrivacyPolicy() {
             event yourself. For anything else, ask us.
           </p>
           <p>
-            Groups are different. Each Ranked night is deleted after a year, and a group is deleted
-            after 90 days without a Ranked night, or sooner if its keeper deletes it.
+            Groups are different. Each Ranked night is deleted after 400 days, about 13 months, so that
+            a group can look back on its whole year in January. A group is deleted after 90 days
+            without a Ranked night, or sooner if its keeper deletes it. A group in the Hall of Fame has
+            no end date while it is on the public board. It stays until its keeper deletes it, asks us
+            to, or takes it off that board, when the 90 days apply again.
           </p>
         </Section>
 

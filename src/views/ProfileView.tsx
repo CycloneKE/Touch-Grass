@@ -8,6 +8,7 @@ import {
   HardDrive,
   History,
   LogIn,
+  Share2,
   Trash2,
   Trophy,
   WifiOff,
@@ -29,6 +30,8 @@ import {
   removeCachedPack,
   type CachedPackSummary,
 } from '../lib/offlinePackCache';
+import { titleShareText, titleText, topicProgress } from '../lib/topicTitles';
+import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 import { getCuratedPackMeta } from '../shared/curatedPacks';
 
 interface ProfileViewProps {
@@ -92,6 +95,8 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
       ),
     [matches, activeUser, dailyStreak]
   );
+
+  const [topics] = useState(() => topicProgress());
 
   const totalCachedBytes = useMemo(
     () => cachedPacks.reduce((sum, entry) => sum + entry.byteSize, 0),
@@ -225,6 +230,53 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
             </p>
             <p className="text-xs text-muted">Best {dailyStreak.best}d</p>
           </div>
+        </section>
+
+        {/* Titles by topic */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-accent" />
+              <h2 className="text-xl font-display">Your titles</h2>
+            </div>
+            <p className="text-base text-muted">
+              {topics.length === 0
+                ? 'Answer questions on your own phone to become a fan, then an expert, then a legend of a topic.'
+                : 'Titles are for keeps. They stay on this phone, and nobody else sees one unless you share it.'}{' '}
+              Games where one phone goes round do not count.
+            </p>
+          </div>
+          {topics.length > 0 && (
+            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {topics.map((t) => (
+                <li key={t.topic} className="p-4 rounded-2xl bg-panel space-y-3">
+                  <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                    <div className="min-w-0">
+                      <p className={`text-lg leading-tight ${t.level > 0 ? 'font-display text-fg' : 'font-semibold text-muted'}`}>
+                        {t.level > 0 ? titleText(t, 'english') : t.name}
+                      </p>
+                      {t.level > 0 && <p className="text-sm text-accent">{titleText(t, 'swahili')}</p>}
+                    </div>
+                    {t.level > 0 && (
+                      <a
+                        href={buildWhatsAppChatHref(titleShareText(t, window.location.origin, 'english'))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Share ${titleText(t, 'english')} on WhatsApp`}
+                        className="min-h-[44px] min-w-[44px] rounded-xl bg-raised text-fg flex items-center justify-center shrink-0"
+                      >
+                        <Share2 className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                  <div className="h-2 rounded-full bg-well overflow-hidden" aria-hidden="true">
+                    <div className="h-full rounded-full bg-gold" style={{ width: `${Math.max(4, t.progress * 100)}%` }} />
+                  </div>
+                  <p className="text-sm text-muted">{t.next}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Badges */}

@@ -5,7 +5,9 @@ import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
+import { DuelHourCard } from '../components/DuelHourCard';
 import { FriendCalls } from '../components/FriendCalls';
+import { NewTitles } from '../components/NewTitles';
 import { useAuth } from '../lib/authContext';
 import {
   buildDuelResultUrl,
@@ -22,6 +24,7 @@ import { soundFx } from '../lib/soundFx';
 import { useDuel, type DuelClosed, type DuelMe, type LiveDuel } from '../lib/useDuel';
 import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { useScreenAwake } from '../lib/useScreenAwake';
+import { recordTopicAnswer } from '../lib/topicTitles';
 import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 import {
   DEFAULT_DUEL_LENGTH,
@@ -61,14 +64,16 @@ type Say = (en: string, sw: string) => string;
 interface FriendDuelViewProps {
   /** From a duel link. Without one, the person here is starting a duel. */
   initialCode?: string;
+  /** Start on "Anyone online" instead of "A friend". */
+  anyone?: boolean;
   onBack: () => void;
 }
 
-export function FriendDuelView({ initialCode, onBack }: FriendDuelViewProps) {
+export function FriendDuelView({ initialCode, anyone = false, onBack }: FriendDuelViewProps) {
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
   const [code, setCode] = useState<string | null>(initialCode ?? null);
   const [visit, setVisit] = useState(0);
-  const [way, setWay] = useState<Way>('friend');
+  const [way, setWay] = useState<Way>(anyone ? 'online' : 'friend');
   const showCode = (next: string | null) => {
     window.history.replaceState(window.history.state, '', next ? `/duel/${next}` : '/duel');
     setCode(next);
@@ -147,6 +152,7 @@ function DuelVisit({
   useDuelSounds(state);
   useSaveResult(state, languageMix);
   useRememberFriend(state);
+  useCountForTitles(state);
 
   if (closed) return <Closed reason={closed} say={say} onNew={onNew} />;
   if (state) {
@@ -274,6 +280,7 @@ function OnlineSetup({ duel, say, onWay }: { duel: LiveDuel; say: Say; onWay: (w
           `Tunatafuta mtu mwingine anayetaka kucheza sasa. Maswali ${ONLINE_DUEL_LENGTH}, mchanganyiko wa kila kitu.`
         )}
       </p>
+      <DuelHourCard say={say} />
       <section className="p-5 rounded-2xl bg-panel space-y-5">
         <div className="space-y-2">
           <h2 className="text-base font-bold">{say('What they will see', 'Watakachoona')}</h2>
@@ -306,7 +313,7 @@ function OnlineSetup({ duel, say, onWay }: { duel: LiveDuel; say: Say; onWay: (w
           soundFx.playTap();
           duel.find({ name, avatar });
         }}
-        className={`${PRIMARY} min-h-[60px] text-lg`}
+        className={`${PRIMARY} min-h-[60px] text-lg sticky bottom-4 z-10`}
       >
         <Search className="w-5 h-5" />
         {!online
@@ -358,6 +365,7 @@ function Waiting({
           {say('Call a friend instead', 'Mwite rafiki badala yake')}
         </button>
       </div>
+      <DuelHourCard say={say} />
     </div>
   );
 }
@@ -1144,6 +1152,8 @@ function Final(props: StageProps) {
         </p>
       )}
 
+      <NewTitles lang={languageMix} />
+
       <div className="space-y-3">
         {other.wantsRematch && !me.wantsRematch && state.kind !== 'computer' && (
           <p role="status" className="text-center text-lg font-bold text-accent">
@@ -1332,6 +1342,19 @@ function useRememberFriend(state: DuelState | null) {
   useEffect(() => {
     if (pair && name && avatar) rememberDuelFriend({ pair, name, avatar });
   }, [pair, name, avatar]);
+}
+
+/** Every answer given counts towards this phone's titles, whoever the opponent is. */
+function useCountForTitles(state: DuelState | null) {
+  const question = state?.phase === 'reveal' ? state.question : null;
+  const choice = state ? sides(state).me.choice : null;
+  const correct = state?.reveal?.correct;
+  const id = question?.id;
+  const topic = question?.category;
+  useEffect(() => {
+    if (!id || !topic || choice === null || correct === undefined) return;
+    recordTopicAnswer({ topic, questionId: id, right: choice === correct });
+  }, [id, topic, choice, correct]);
 }
 
 const SAVED_KEY = 'tg_duel_saved_v1';
