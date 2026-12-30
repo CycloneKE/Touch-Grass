@@ -1119,7 +1119,7 @@ export class GameEngine {
     const code = typeof msg.roomCode === 'string' ? msg.roomCode.toUpperCase().trim() : '';
     const room = this.rooms.get(code);
     if (!room) {
-      ws.send(JSON.stringify({ type: 'error', message: 'Room not found. Check the 4-letter code.' }));
+      ws.send(JSON.stringify({ type: 'error', message: 'Room not found. Check the 4-letter code.', roomGone: true }));
       return;
     }
 

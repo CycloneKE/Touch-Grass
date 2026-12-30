@@ -154,5 +154,12 @@ section('6. what the buttons say');
   ok(carryingOnLine(1, false).includes('last game') && carryingOnLine(2, true).includes('michezo 2'), 'and so does the lobby');
 }
 
+section('7. a room the server no longer has');
+{
+  const ws = socket();
+  engine.handleSocketMessage(ws, JSON.stringify({ type: 'host:attach', roomCode: 'ZZZZ', hostSecret: 'x' }));
+  ok(ws.sent[0].type === 'error' && ws.sent[0].roomGone === true, 'the screen is told that it is gone');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

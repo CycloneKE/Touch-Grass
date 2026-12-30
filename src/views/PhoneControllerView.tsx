@@ -23,6 +23,7 @@ import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { RoomEnded } from '../components/RoomEnded';
 import { RecapCardModal } from '../components/RecapCardModal';
 import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
@@ -465,6 +466,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       setRiddleStatus(err instanceof Error ? err.message : 'Could not save riddle.');
     }
   };
+
+  if (connectionStatus === 'ended') {
+    return <RoomEnded players={roomState?.players ?? []} sw={copy.lang === 'swahili'} onExitHome={onExitHome} />;
+  }
 
   if (connectionStatus === 'moved') {
     return (
