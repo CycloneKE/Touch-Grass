@@ -46,6 +46,7 @@ import {
 } from '../lib/phoneHelpers';
 import { loadChosenEmblem, saveChosenEmblem } from '../lib/emblem';
 import { loadSeat } from '../lib/roomSeat';
+import { useRememberShown } from '../lib/recentPrompts';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { gameMood, useMood } from '../lib/mood';
 import { canVoteForSelf, coupleRoundName, guessesPartner, icebreakerPoints, verdictLabels } from '../shared/icebreakerRules';
@@ -217,6 +218,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   });
 
   const me = roomState?.players.find((p) => p.id === playerId) ?? null;
+
+  // This player should not meet the same question again in another room.
+  const shown = me ? roomState?.currentPrompt : null;
+  useRememberShown(shown && !shown.ownCategory && !shown.isAiGenerated ? shown.id : null, roomState?.partnerPrompt?.id);
 
   // The room turned this join down, so the next press of the button must try again.
   useEffect(() => {
