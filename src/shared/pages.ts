@@ -48,7 +48,7 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/duel',
     name: 'Quiz duel',
     title: 'Quiz duel: Kenyan trivia against a friend or anyone online',
-    description: 'Answer the same questions at the same time on two phones. Call a friend with a short code, or be matched with somebody online.',
+    description: 'Answer the same questions at the same time on two phones. Call a friend with a short code, or be matched with somebody online. Duel hour is every night at 9 PM.',
   },
   {
     path: '/reference',

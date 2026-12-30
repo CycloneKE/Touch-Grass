@@ -8,6 +8,7 @@ import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
 import { FriendCalls } from '../components/FriendCalls';
 import { useDuelFriends } from '../lib/duelFriends';
+import { useDuelHour } from '../lib/useDuelHour';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
@@ -18,6 +19,7 @@ const RoundFormatIllustration = lazy(() =>
   }))
 );
 import { CATEGORY_GROUPS } from '../shared/categoryGroups';
+import { describeWait } from '../shared/duelHour';
 import { ABOUT_PATH } from '../shared/pages';
 import {
   FORMAT_META,
@@ -35,6 +37,7 @@ interface LandingHubProps {
   onOpenReference: () => void;
   /** With a code, joins the friend who is waiting there. */
   onOpenDuel: (code?: string) => void;
+  onOpenDuelHour: () => void;
   onOpenBrackets: () => void;
   onOpenGroups: () => void;
   onOpenProfile: () => void;
@@ -50,6 +53,7 @@ export function LandingHub({
   onOpenDailyChallenge,
   onOpenReference,
   onOpenDuel,
+  onOpenDuelHour,
   onOpenBrackets,
   onOpenGroups,
   onOpenProfile,
@@ -74,6 +78,7 @@ export function LandingHub({
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
   const { calls } = useDuelFriends();
+  const duelHour = useDuelHour();
   const { activeUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
@@ -245,6 +250,16 @@ export function LandingHub({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
           <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
             <FriendCalls calls={calls} onJoin={onOpenDuel} />
+            {duelHour.on && (
+              <button
+                type="button"
+                onClick={onOpenDuelHour}
+                className="w-full max-w-xl min-h-[48px] py-1.5 pl-4 pr-1.5 rounded-xl bg-pick ring-3 ring-gold flex items-center justify-between gap-3 text-left text-base font-bold cursor-pointer"
+              >
+                Duel hour is on: {describeWait(duelHour.msLeft, false)} left
+                <span className="px-4 py-1.5 rounded-lg bg-gold text-ink">Play</span>
+              </button>
+            )}
             <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
               Game night, on a TV or just your phones.
             </h1>
@@ -329,8 +344,10 @@ export function LandingHub({
               },
               {
                 title: 'Quiz duel',
-                text: 'A friend or anyone online. The same questions at the same time.',
-                open: () => onOpenDuel(),
+                text: duelHour.on
+                  ? 'Duel hour is on. Find somebody to play now.'
+                  : 'A friend or anyone online. Duel hour is every night at 9.',
+                open: () => (duelHour.on ? onOpenDuelHour() : onOpenDuel()),
               },
               { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
               { title: 'Group boards', text: 'Your chama, office or WhatsApp group against the others.', open: onOpenGroups },
