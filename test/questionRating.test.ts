@@ -139,7 +139,8 @@ for (const t of EVENT_TEMPLATES) {
   // A big category cannot show more questions than it had turns, and draws at random.
   const possible = t.formats.reduce((n, f) => n + Math.min(dealt[f] ?? 0, suits.filter((q) => q.format === f).length), 0);
   ok(seen.size >= possible * 0.75, `${t.name}: ${seen.size} different questions in ${games} games, of ${possible} possible`);
-  ok(soonest >= 10, `${t.name}: no question comes back within ${soonest} games on one screen`);
+  // A marathon uses four times as many questions a game, so its games are counted as fewer.
+  ok(soonest >= (t.totalRounds >= 50 ? 5 : 10), `${t.name}: no question comes back within ${soonest} games on one screen`);
 }
 
 console.log('\n# In a room');

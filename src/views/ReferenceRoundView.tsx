@@ -18,6 +18,8 @@ import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
+import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
+import { pickFresh } from '../shared/repeats';
 import { REFERENCE_DECK } from '../shared/referenceDeck';
 import {
   formatPromptAnswer,
@@ -135,9 +137,11 @@ export function ReferenceRoundView({
 
   const isSw = lang === 'swahili';
 
-  const deck = useMemo(() => seededShuffle(REFERENCE_DECK, sessionSeed).slice(0, QUESTIONS_PER_GAME), [sessionSeed]);
+  const [deck, setDeck] = useState<PromptItem[]>([]);
 
   const currentPrompt = deck[roundIdx] ?? null;
+
+  useRememberShown(stage === 'playing' ? currentPrompt?.id : null);
 
   const activeSeatIdx = playStyle === 'hotseat' ? roundIdx % seatCount : 0;
   const activePlayers = seats.slice(0, playStyle === 'hotseat' ? seatCount : 1);
@@ -157,6 +161,7 @@ export function ReferenceRoundView({
 
   const handleStartGame = () => {
     soundFx.playTap();
+    setDeck(pickFresh(REFERENCE_DECK, QUESTIONS_PER_GAME, loadRecentPromptIds()));
     setSessionSeed(`tr-${Date.now()}-${Math.floor(Math.random() * 10000)}`);
     setSeats((prev) =>
       prev.map((p) => ({ ...p, score: 0, correct: 0, streak: 0 }))
@@ -445,7 +450,7 @@ export function ReferenceRoundView({
               className="w-full min-h-[54px] px-6 rounded-xl bg-gold hover:bg-gold-hi text-ink font-extrabold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play className="w-5 h-5" />
-              <span>{isSw ? `Anza, maswali ${deck.length}` : `Start, ${deck.length} questions`}</span>
+              <span>{isSw ? `Anza, maswali ${QUESTIONS_PER_GAME}` : `Start, ${QUESTIONS_PER_GAME} questions`}</span>
             </button>
           </div>
         )}

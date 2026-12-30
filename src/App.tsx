@@ -23,7 +23,6 @@ import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
-import { DEFAULT_MUSIC_THEME } from './shared/types';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -32,6 +31,7 @@ import type {
   MusicThemeFilter,
   OccasionType,
   PlayMode,
+  RoundFormat,
 } from './shared/types';
 
 type RouteState =
@@ -57,11 +57,10 @@ type RouteState =
     }
   | {
       view: 'events';
-      languageMix?: LanguageMix;
-      musicTheme?: MusicThemeFilter;
-      musicEra?: MusicEraFilter;
+      /** Start with only this category chosen. */
+      only?: RoundFormat;
     }
-  | { view: 'duel' }
+  | { view: 'duel'; code?: string }
   | { view: 'brackets' }
   | { view: 'profile' }
   | {
@@ -77,6 +76,16 @@ type RouteState =
         musicEra?: MusicEraFilter;
       };
     };
+
+/** Where pass-the-phone starts. Its own first screen changes all of this. */
+const LOCAL_GAME: Extract<RouteState, { view: 'local' }>['config'] = {
+  mode: 'squad',
+  occasion: 'squad',
+  energy: 'lit',
+  languageMix: 'english',
+  musicTheme: 'kenya',
+  musicEra: 'all',
+};
 
 function resolveInitialRoute(): RouteState {
   if (typeof window === 'undefined') return { view: 'landing' };
@@ -103,6 +112,9 @@ function resolveInitialRoute(): RouteState {
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
   if (path === '/events') return { view: 'events' };
   if (path === '/duel') return { view: 'duel' };
+  if (path.startsWith('/duel/')) {
+    return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
+  }
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
   if (path === '/admin') return { view: 'admin' };
@@ -120,7 +132,7 @@ function resolveInitialRoute(): RouteState {
       view: 'not_found',
       title: 'Host link not available here',
       message:
-        'A host link only works in the browser that created the room. Open the home page and choose Host Shared Screen to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
+        'A host link only works in the browser that created the room. Open the home page and choose Host a game to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
     };
   }
   if (path.startsWith('/write/')) {
@@ -138,14 +150,7 @@ function resolveInitialRoute(): RouteState {
   if (path === '/local') {
     return {
       view: 'local',
-      config: {
-        mode: 'squad',
-        occasion: 'squad',
-        energy: 'lit',
-        languageMix: 'english',
-        musicTheme: 'kenya',
-        musicEra: 'all',
-      },
+      config: LOCAL_GAME,
     };
   }
 
@@ -157,7 +162,7 @@ function resolveInitialRoute(): RouteState {
 }
 
 /** Live games, which say so themselves when the connection drops. */
-const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate'];
+const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate', 'duel'];
 
 /** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
 const BOOT_WAIT_MS = 2500;
@@ -255,9 +260,7 @@ export default function App() {
     if (route.view === 'events') {
       return (
         <EventSetupView
-          languageMix={route.languageMix ?? 'english'}
-          musicTheme={route.musicTheme ?? DEFAULT_MUSIC_THEME}
-          musicEra={route.musicEra ?? 'all'}
+          only={route.only}
           onHostCreated={openHostRoom}
           onExitHome={navigateHome}
         />
@@ -297,7 +300,7 @@ export default function App() {
     }
 
     if (route.view === 'duel') {
-      return <FriendDuelView onBack={navigateHome} />;
+      return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
     }
 
     if (route.view === 'brackets') {
@@ -320,21 +323,20 @@ export default function App() {
     return (
       <LandingHub
         initialJoinCode={route.initialJoinCode}
-        onHostCreated={openHostRoom}
-        onOpenEvents={(settings) => {
-          navigatePath('/events', { view: 'events', ...settings });
+        onOpenEvents={(only) => {
+          navigatePath('/events', { view: 'events', only });
         }}
         onJoinRoom={(code) => {
           navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
         }}
-        onOpenLocalPlay={(config) => {
-          navigatePath('/local', { view: 'local', config });
+        onOpenLocalPlay={() => {
+          navigatePath('/local', { view: 'local', config: LOCAL_GAME });
         }}
-        onOpenDailyChallenge={(initialLang) => {
-          navigatePath('/daily', { view: 'daily', initialLang });
+        onOpenDailyChallenge={() => {
+          navigatePath('/daily', { view: 'daily' });
         }}
-        onOpenReference={(initialLang) => {
-          navigatePath('/reference', { view: 'reference', initialLang });
+        onOpenReference={() => {
+          navigatePath('/reference', { view: 'reference' });
         }}
         onOpenDuel={() => {
           navigatePath('/duel', { view: 'duel' });

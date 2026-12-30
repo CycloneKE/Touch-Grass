@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicRoomState } from '../shared/types';
 import { LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
+import { loadRecentPromptIds } from './recentPrompts';
 import { clearSeat, loadSeat, saveSeat } from './roomSeat';
 import { deliveryStatus, type DeliveryStatus, type SentAnswer } from './answerDelivery';
 import { SILENT_TOO_LONG_MS } from '../shared/connection';
@@ -200,6 +201,9 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
               reconnectTokenRef.current = msg.reconnectToken;
               saveSeat(upperCode, { playerId: msg.playerId, token: msg.reconnectToken });
             }
+            // So the next game skips what this phone has shown before, whoever is hosting.
+            const recentIds = loadRecentPromptIds();
+            if (recentIds.length > 0) ws.send(JSON.stringify({ type: 'player:remember', roomCode: upperCode, recentIds }));
           } else if (msg.type === 'error') {
             const text = typeof msg.message === 'string' ? msg.message : 'Connection error';
             setErrorMsg(text);

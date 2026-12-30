@@ -44,6 +44,7 @@ import {
   formatPromptText,
 } from '../shared/decks';
 import { coupleRoundEnding, coupleRoundProgress } from '../lib/phoneHelpers';
+import { DEFAULT_ROUNDS, MAX_ROUNDS } from '../shared/events';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions';
 import {
   COUPLE_ROUND_CHOICES,
@@ -108,9 +109,10 @@ import {
 
 import { getCachedPackItems } from '../lib/offlinePackCache';
 import { useMood } from '../lib/mood';
-import { loadRecentPromptIds, rememberPromptIds } from '../lib/recentPrompts';
+import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
 import {
+  CURATED_PACKS,
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
   getPackPrompts,
@@ -144,6 +146,8 @@ type LocalStage =
 type BluffSubPhase = 'write' | 'vote' | null;
 
 const MIN_PLAYERS: Record<PlayMode, number> = { couples: 2, squad: 3, big_room: 3 };
+/** The last one is the marathon. */
+const QUESTION_CHOICES = [7, DEFAULT_ROUNDS, 20, MAX_ROUNDS];
 const DEFAULT_SQUAD_NAMES = ['Wanjiku', 'Otieno', 'Amina'];
 const SAVED_GAME_KEY = 'tg_lite_game_v1';
 const SAVED_GAME_MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -265,7 +269,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
-  const [packId] = useState<PackId>(
+  const [packId, setPackId] = useState<PackId>(
     isValidPackId(initialConfig.packId) ? initialConfig.packId : DEFAULT_PACK_ID
   );
   const activePackMeta = getCuratedPackMeta(packId);
@@ -307,6 +311,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   /** Couples only: how many questions the next game has. */
   const [coupleQuestions, setCoupleQuestions] = useState(DEFAULT_COUPLE_QUESTIONS);
+  /** Friends: how many questions the next game has. */
+  const [questionCount, setQuestionCount] = useState(DEFAULT_ROUNDS);
   const [twinChoices, setTwinChoices] = useState<{ options: string[]; correctIndex: number } | null>(saved?.twinChoices ?? null);
   const [scoreBeforeRound, setScoreBeforeRound] = useState<Record<string, number>>(saved?.scoreBeforeRound ?? {});
 
@@ -339,6 +345,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   const copy = getUiCopy(languageMix);
   const currentPrompt = deck[roundIdx] ?? null;
+  useRememberShown(stage !== 'SETUP' ? currentPrompt?.id : null, currentPrompt?.twin?.id);
   useMood(
     stage === 'GAME_OVER' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
   );
@@ -638,7 +645,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
       energy,
       difficulty,
-      totalRounds: mode === 'couples' ? coupleQuestions : 7,
+      totalRounds: mode === 'couples' ? coupleQuestions : questionCount,
       spiceEnabled: spiceConsent,
       extraPrompts: aiCustomPrompts,
       musicTheme,
@@ -648,7 +655,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       packItems: offlinePackItems,
       recentIds: loadRecentPromptIds(),
     });
-    rememberPromptIds(generatedDeck.flatMap((d) => (d.twin ? [d.id, d.twin.id] : [d.id])));
 
     soundFx.playJoin();
     soundFx.startPartyBeat();
@@ -991,6 +997,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => {
                       setMode(m.id);
+                      setPackId((id) => packForMode(id, m.id));
                       setSetupError(null);
                       if (m.id === 'couples') {
                         setPlayerNames(['Partner 1', 'Partner 2']);
@@ -1024,6 +1031,26 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                         onClick={() => setCoupleQuestions(n * COUPLE_ROUND_SIZE)}
                         className={`min-h-[42px] rounded-xl text-xs font-semibold ${
                           coupleQuestions === n * COUPLE_ROUND_SIZE ? 'bg-gold text-ink' : 'bg-well text-muted'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {mode !== 'couples' && (
+                <>
+                  <span className="text-xs text-muted block">Questions (50 is the marathon)</span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {QUESTION_CHOICES.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={questionCount === n}
+                        onClick={() => setQuestionCount(n)}
+                        className={`min-h-[42px] rounded-xl text-xs font-semibold ${
+                          questionCount === n ? 'bg-gold text-ink' : 'bg-well text-muted'
                         }`}
                       >
                         {n}
@@ -1067,6 +1094,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 ))}
               </div>
             </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+            <label htmlFor="local-categories" className="text-xs text-muted block">Categories</label>
+            <select
+              id="local-categories"
+              value={packId}
+              onChange={(e) => setPackId(e.target.value as PackId)}
+              className="w-full min-h-[44px] px-2.5 rounded-xl bg-well border border-fg/15 text-sm font-semibold text-fg"
+            >
+              {CURATED_PACKS.filter((p) => packForMode(p.id, mode) === p.id).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.titleEn}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="p-4 rounded-2xl bg-panel space-y-2.5">
@@ -1375,7 +1418,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             >
               {mode === 'couples'
                 ? `Start ${coupleQuestions / COUPLE_ROUND_SIZE}-Round Pass & Play`
-                : 'Start 7-Round Pass & Play'}
+                : `Start ${questionCount}-Question Pass & Play`}
             </button>
             <PWAInstallButton className="min-h-[54px] px-5" />
           </div>

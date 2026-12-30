@@ -16,6 +16,7 @@ import {
 import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type PackId } from '../shared/curatedPacks.ts';
 import { coupleRoundAt, coupleRoundsOf, isDoubleQuestion, roundLeaders, type CoupleRoundState } from '../shared/coupleRounds.ts';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions.ts';
+import { mergeSeen, noteSeen, withSameQuestions } from '../shared/repeats.ts';
 import { normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
@@ -215,6 +216,8 @@ interface InternalRoom {
   pool: PromptItem[];
   /** Shown lately on this host's screen, oldest first. Sent by the screen itself. */
   recentIds: string[];
+  /** What the players' phones have shown before: question id, and how many questions ago. */
+  phoneSeen: Map<string, number>;
   /** How well the room is doing. Never saved. */
   level: number;
   /** Rounds waiting to be added to the question totals when the game ends. */
@@ -508,6 +511,7 @@ export class GameEngine {
       phaseTimeout: null,
       pool: [],
       recentIds: [],
+      phoneSeen: new Map(),
       level: 0,
       results: [],
       aiGenerationCount: 0,
@@ -1165,6 +1169,13 @@ export class GameEngine {
         // game started from a phone avoids repeats as well.
         if (msg.hostSecret !== room.hostSecret) return;
         this.setRecentIds(room, msg.recentIds);
+        break;
+      }
+
+      case 'player:remember': {
+        // Each phone knows what it has shown in earlier games, wherever those were hosted.
+        const player = this.findVerifiedPlayer(room, ws, undefined, undefined);
+        if (player) noteSeen(room.phoneSeen, this.cleanIds(msg.recentIds) ?? []);
         break;
       }
 
@@ -1852,8 +1863,12 @@ export class GameEngine {
   }
 
   private setRecentIds(room: InternalRoom, raw: unknown) {
-    if (!Array.isArray(raw)) return;
-    room.recentIds = raw
+    room.recentIds = this.cleanIds(raw) ?? room.recentIds;
+  }
+
+  private cleanIds(raw: unknown): string[] | null {
+    if (!Array.isArray(raw)) return null;
+    return raw
       .filter((id): id is string => typeof id === 'string' && id.length <= 80)
       .slice(-RECENT_PROMPT_MEMORY);
   }
@@ -1927,6 +1942,7 @@ export class GameEngine {
     }
     room.roundIndex = 0;
     this.settleRatings(room);
+    room.recentIds = mergeSeen(room.recentIds, room.phoneSeen).slice(-RECENT_PROMPT_MEMORY);
     room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
@@ -2027,7 +2043,7 @@ export class GameEngine {
         pool: room.pool,
         others: room.deck.filter((_, i) => i !== next),
         // A new question is only swapped for another new one.
-        avoid: new Set([...(room.recentIds.includes(planned.id) ? room.recentIds.slice(-HELD_BACK) : room.recentIds), ...room.deck.flatMap((d) => (d.twin ? [d.id, d.twin.id] : [d.id]))]),
+        avoid: new Set(withSameQuestions([...(room.recentIds.includes(planned.id) ? room.recentIds.slice(-HELD_BACK) : room.recentIds), ...room.deck.flatMap((d) => (d.twin ? [d.id, d.twin.id] : [d.id]))])),
         level: room.level,
         target: targetShare(room.difficulty, next / Math.max(1, room.deck.length - 1), stuck),
         difficulty: room.difficulty,
