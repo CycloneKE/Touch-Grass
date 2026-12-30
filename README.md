@@ -125,7 +125,8 @@ no shared screen: the host joins as the first player and has the controls. Two p
 choose Couples or Quiz in the waiting room; with a third the chosen game is played. A
 quiz for two leaves out "most likely to" and dares, which need a group. The host's place
 is kept while they send the link, and they can take the controls back after a dropout.
-The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
+After each question every phone shows who wrote which fake answer, who chose it and who
+scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
 `test/onPhones.test.ts` checks them.
 
 ## Run locally

@@ -29,6 +29,13 @@ export interface UiCopy {
   bluffKicker: string;
   bluffSubmittedTitle: string;
   bluffWaiting: string;
+  bluffAudienceTitle: string;
+  bluffAudienceLine: string;
+  pausedTitle: string;
+  pausedYou: string;
+  pausedOther: (name?: string) => string;
+  reportLabel: string;
+  reportedLabel: string;
   bluffPlaceholder: string;
   bluffSendBtn: string;
   bluffYourOwnBadge: string;
@@ -138,6 +145,13 @@ const ENGLISH_COPY: UiCopy = {
   bluffKicker: 'Write a fake answer',
   bluffSubmittedTitle: 'Sent!',
   bluffWaiting: 'Waiting for the rest of the room...',
+  bluffAudienceTitle: 'The players are writing fake answers',
+  bluffAudienceLine: 'You are in the audience. Get ready to spot the real answer.',
+  pausedTitle: 'The game is paused',
+  pausedYou: 'Tap Resume when everyone is ready.',
+  pausedOther: (name) => (name ? `${name} will start it again.` : 'It will start again soon.'),
+  reportLabel: 'Something wrong with this question?',
+  reportedLabel: 'Reported. Thank you.',
   bluffPlaceholder: 'Write a fake answer that sounds real',
   bluffSendBtn: 'Send',
   bluffYourOwnBadge: 'Yours',
@@ -246,6 +260,13 @@ const SWAHILI_COPY: UiCopy = {
   bluffKicker: 'Andika jibu la uongo',
   bluffSubmittedTitle: 'Uongo umetumwa!',
   bluffWaiting: 'Tunasubiri wachezaji wengine...',
+  bluffAudienceTitle: 'Wachezaji wanaandika majibu ya uongo',
+  bluffAudienceLine: 'Wewe ni mtazamaji. Jiandae kutambua jibu la kweli.',
+  pausedTitle: 'Mchezo umesimamishwa',
+  pausedYou: 'Gusa Endelea kila mtu akiwa tayari.',
+  pausedOther: (name) => (name ? `${name} ataendeleza mchezo.` : 'Mchezo utaendelea hivi karibuni.'),
+  reportLabel: 'Kuna tatizo kwenye swali hili?',
+  reportedLabel: 'Imeripotiwa. Asante.',
   bluffPlaceholder: 'Andika jibu la uongo linaloaminika (herufi 80 mwisho)...',
   bluffSendBtn: 'Tuma Jibu la Uongo',
   bluffYourOwnBadge: 'Uongo wako',

@@ -281,7 +281,7 @@ export interface QuestionReportRecord {
   format: string;
   promptText: string;
   reason: string;
-  source: 'tv_host' | 'pass_and_play';
+  source: 'tv_host' | 'pass_and_play' | 'phone';
   roomCode?: string;
   status: 'open' | 'resolved';
   createdAt: number;
