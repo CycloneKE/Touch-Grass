@@ -14,6 +14,7 @@ import {
   Share2,
   ArrowLeft,
   CheckCircle2,
+  WifiOff,
   Flag,
   Heart,
   Trash2,
@@ -173,7 +174,7 @@ function PlayerStatusChip({
   waitLabel = 'Thinking',
   compact = false,
 }: {
-  player: Pick<PlayerPublic, 'id' | 'name' | 'avatarId' | 'hasResponded'>;
+  player: Pick<PlayerPublic, 'id' | 'name' | 'avatarId' | 'hasResponded' | 'connected'>;
   doneLabel?: string;
   waitLabel?: string;
   /** Tighter chip, used when many players share one row. */
@@ -194,6 +195,8 @@ function PlayerStatusChip({
       <span className={`${compact ? 'max-w-[6.5rem]' : 'max-w-[10rem]'} truncate`}>{player.name}</span>
       {done ? (
         <CheckCircle2 className="w-4 h-4 text-good" aria-label={doneLabel} />
+      ) : !player.connected ? (
+        <WifiOff className="w-4 h-4 text-muted" aria-label="Phone not connected" />
       ) : (
         <span className="w-2 h-2 rounded-full bg-gold animate-pulse" aria-label={waitLabel} />
       )}

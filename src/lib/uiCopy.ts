@@ -32,6 +32,9 @@ export interface UiCopy {
   bluffYourOwnBadge: string;
   aiGeneratedTag: string;
   phaseBLabel: string;
+  sendingTitle: string;
+  sendingOffline: string;
+  answerMissed: string;
   lockedTitle: string;
   lockedChosePrefix: string;
   lockedLookUp: string;
@@ -136,6 +139,9 @@ const ENGLISH_COPY: UiCopy = {
   bluffYourOwnBadge: 'Yours',
   aiGeneratedTag: 'AI generated',
   phaseBLabel: 'Which one is the real answer?',
+  sendingTitle: 'Sending your answer...',
+  sendingOffline: 'Your connection dropped. Keep this page open and your answer will go by itself.',
+  answerMissed: 'This did not reach the game before time ran out, so it was not counted.',
   lockedTitle: 'Answer sent',
   lockedChosePrefix: 'You chose',
   lockedLookUp: 'Watch the TV for the answer.',
@@ -239,6 +245,9 @@ const SWAHILI_COPY: UiCopy = {
   bluffYourOwnBadge: 'Uongo wako',
   aiGeneratedTag: 'Imeundwa na AI',
   phaseBLabel: 'Jibu la kweli ni lipi?',
+  sendingTitle: 'Jibu lako linatumwa...',
+  sendingOffline: 'Mtandao umekatika. Usifunge ukurasa huu, jibu litaenda lenyewe.',
+  answerMissed: 'Jibu hili halikufika kabla ya muda kuisha, kwa hivyo halikuhesabiwa.',
   lockedTitle: 'Jibu limefungwa!',
   lockedChosePrefix: 'Umechagua',
   lockedLookUp: 'Tazama skrini kuu kuona jibu sahihi.',
