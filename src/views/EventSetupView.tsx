@@ -30,6 +30,8 @@ import { DIFFICULTY_LABELS, formatLabel, type DifficultyPreference, type Languag
 interface EventSetupViewProps {
   /** Start with only this category chosen. */
   only?: RoundFormat;
+  /** Everyone plays on their own phone, with no shared screen. */
+  onPhones?: boolean;
   onHostCreated: (code: string, hostSecret: string) => void;
   onExitHome: () => void;
 }
@@ -98,7 +100,7 @@ function gameCard({ key, title, line, length, pictures, primary, onOpen }: GameC
 }
 
 /** Host setup: pick an event, change its categories if wanted, open the room. */
-export function EventSetupView({ only, onHostCreated, onExitHome }: EventSetupViewProps) {
+export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHome }: EventSetupViewProps) {
   useTvTextSize();
   const { events: saved, save, remove } = useSavedEvents();
   /** The event being set up, or null on the first screen. */
@@ -272,6 +274,7 @@ export function EventSetupView({ only, onHostCreated, onExitHome }: EventSetupVi
         name: undefined,
         eventName: name,
         languageMix,
+        onPhones,
       });
       onHostCreated(room.code, room.hostSecret);
     } catch (err) {

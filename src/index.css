@@ -225,6 +225,11 @@
     overflow-x: hidden;
   }
 
+  /* Hidden would make the body its own scroller, and then nothing inside could stay in view. */
+  body {
+    overflow-x: clip;
+  }
+
   /* Only the page itself is painted, so the backdrop can sit between it and the screen. */
   html {
     background-color: var(--mood-base);

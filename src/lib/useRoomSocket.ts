@@ -53,6 +53,10 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
   const autoJoinRef = useRef(autoJoin);
   autoJoinRef.current = autoJoin;
 
+  // A player who made the room on this phone proves it when joining, and so gets the controls.
+  const hostSecretRef = useRef(hostSecret);
+  hostSecretRef.current = hostSecret;
+
   const sendPlayerJoin = useCallback(
     (ws: WebSocket, upperCode: string) => {
       const seat = loadSeat(upperCode);
@@ -68,6 +72,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
           claimSeat: claimSeatRef.current || undefined,
           name: playerNameRef.current ?? 'Guest',
           avatarId: avatarIdRef.current,
+          hostSecret: hostSecretRef.current || undefined,
         })
       );
     },

@@ -1,6 +1,6 @@
 # Touch Grass
 
-The Kenyan quiz and party game, played on a shared screen. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
+The Kenyan quiz and party game, played on a shared screen or only on phones. One TV or laptop hosts, or the host plays along on their own phone; everyone joins with a 4-letter room code, a QR code or a link. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
 ### How icebreakers are won
 
@@ -117,6 +117,16 @@ join gets the buttons to start, pause, show answers and go on. Under **Run by
 phone** on the TV the host can choose another player, or nobody. At a pub quiz
 nobody gets the buttons until the host chooses, because strangers may join first.
 If that phone drops out, the other players are offered the controls.
+
+### Playing without a TV
+
+"Host a game" first asks where people are playing. **On our phones** makes a room with
+no shared screen: the host joins as the first player and has the controls. Two people
+choose Couples or Quiz in the waiting room; with a third the chosen game is played. A
+quiz for two leaves out "most likely to" and dares, which need a group. The host's place
+is kept while they send the link, and they can take the controls back after a dropout.
+The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
+`test/onPhones.test.ts` checks them.
 
 ## Run locally
 

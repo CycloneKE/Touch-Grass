@@ -34,14 +34,22 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
   }, [armedStep]);
 
   const holder = room.players.find((p) => p.id === room.controllerId);
+  const takeControl = () => sendMessage({ type: 'player:take_control', playerId: me.id });
 
   if (room.controllerId !== me.id) {
     // Mirrors the server's rule: only when the phone in control has gone.
-    if (!holder || holder.connected || room.occasion === 'pub' || me.isAudience) return null;
+    if (room.ownerId === me.id) {
+      return (
+        <button type="button" onClick={takeControl} className="w-full min-h-[52px] px-4 rounded-xl bg-panel text-sm font-semibold text-accent">
+          {sw ? 'Ongoza mchezo tena kwa simu hii' : 'Run the game from this phone again'}
+        </button>
+      );
+    }
+    if (!holder || holder.connected || (room.occasion === 'pub' && !room.onPhones) || me.isAudience) return null;
     return (
       <button
         type="button"
-        onClick={() => sendMessage({ type: 'player:take_control', playerId: me.id })}
+        onClick={takeControl}
         className="w-full min-h-[52px] px-4 rounded-xl bg-panel text-sm font-semibold text-accent"
       >
         {sw
@@ -64,6 +72,8 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
   const main = phoneMainAction(room, sw);
   const timed = room.phase === 'QUESTION_ACTIVE' || room.phase === 'BLUFF_WRITE';
   const others = room.players.filter((p) => p.connected && p.id !== me.id);
+  /** Without a TV somebody else has to be here before the game can start. */
+  const alone = room.onPhones && room.phase === 'LOBBY' && others.length === 0;
 
   if (timed) {
     // The answers are on this screen too, so ending the question takes two taps.
@@ -100,40 +110,65 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
     >
       {room.phase === 'LOBBY' && (
         <>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label={sw ? 'Ugumu' : 'Difficulty'}>
-            {(['easy', 'mixed', 'hard'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={room.difficulty === d}
-                onClick={() => send('update_config', { difficulty: d })}
-                className={room.difficulty === d ? `${SMALL} !bg-fg !text-ground` : SMALL}
-              >
-                {DIFFICULTY_LABELS[d]}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Lugha' : 'Language'}>
-            {([['english', 'English'], ['swahili', 'Kiswahili']] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={normalizeLanguageMix(room.languageMix) === id}
-                onClick={() => send('update_config', { languageMix: id })}
-                className={normalizeLanguageMix(room.languageMix) === id ? `${SMALL} !bg-fg !text-ground` : SMALL}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {room.onPhones && others.length <= 1 && (
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Mchezo wa wawili' : 'Game for two'}>
+              {([
+                ['couples', sw ? 'Wapenzi' : 'Couples', sw ? 'Mnajuana kiasi gani?' : 'How well do you know each other?'],
+                ['quiz', sw ? 'Maswali' : 'Quiz', sw ? 'Shindaneni kwa maswali' : 'Play against each other'],
+              ] as const).map(([id, label, line]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={room.pairGame === id}
+                  onClick={() => send('update_config', { pairGame: id })}
+                  className={`${SMALL} py-2 text-left ${room.pairGame === id ? '!bg-fg !text-ground' : ''}`}
+                >
+                  <span className="block text-base font-bold">{label}</span>
+                  <span className="block text-xs font-medium leading-snug">{line}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {/* On phones the host chose these a moment ago, and the names need the room. */}
+          {!room.onPhones && (
+            <>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label={sw ? 'Ugumu' : 'Difficulty'}>
+                {(['easy', 'mixed', 'hard'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={room.difficulty === d}
+                    onClick={() => send('update_config', { difficulty: d })}
+                    className={room.difficulty === d ? `${SMALL} !bg-fg !text-ground` : SMALL}
+                  >
+                    {DIFFICULTY_LABELS[d]}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Lugha' : 'Language'}>
+                {([['english', 'English'], ['swahili', 'Kiswahili']] as const).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={normalizeLanguageMix(room.languageMix) === id}
+                    onClick={() => send('update_config', { languageMix: id })}
+                    className={normalizeLanguageMix(room.languageMix) === id ? `${SMALL} !bg-fg !text-ground` : SMALL}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
       <button
         type="button"
+        disabled={alone}
         onClick={() => send(main.action)}
-        className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform"
+        className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform disabled:opacity-60"
       >
-        {main.label}
+        {alone ? (sw ? 'Subiri mtu mmoja zaidi' : 'Waiting for one more person') : main.label}
       </button>
       {room.phase === 'LOBBY' && others.length > 0 && !handingOver && (
         <button

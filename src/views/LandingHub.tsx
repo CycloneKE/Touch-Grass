@@ -1,7 +1,7 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { checkRoom, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Tv, Smartphone, UserCircle2 } from '../components/icons';
+import { UserCircle2 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
@@ -28,7 +28,6 @@ interface LandingHubProps {
   /** Where hosting starts. With a category, the game is set up with only that one chosen. */
   onOpenEvents: (only?: RoundFormat) => void;
   onJoinRoom: (code: string) => void;
-  onOpenLocalPlay: () => void;
   onOpenDailyChallenge: () => void;
   onOpenReference: () => void;
   onOpenDuel: () => void;
@@ -43,7 +42,6 @@ export function LandingHub({
   initialJoinCode = '',
   onOpenEvents,
   onJoinRoom,
-  onOpenLocalPlay,
   onOpenDailyChallenge,
   onOpenReference,
   onOpenDuel,
@@ -102,7 +100,7 @@ export function LandingHub({
     e.preventDefault();
     const cleaned = joinCode.trim().toUpperCase();
     if (cleaned.length < 4) {
-      setJoinError('Enter the 4-letter room code shown on the TV.');
+      setJoinError('Enter the 4-letter room code the host gave you.');
       return;
     }
     setCheckingJoin(true);
@@ -234,69 +232,38 @@ export function LandingHub({
         </div>
       </header>
 
-      {/* Hero: what it is, the game on a TV and phones, and the glass panel where you type a room code */}
+      {/* Hero: host a game, or type a code to join one. Both fit a small phone without scrolling. */}
       <section className="overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 pt-10 lg:pt-14 grid lg:grid-cols-12 gap-x-6 items-end">
-          <div className="lg:col-span-7 lg:pb-14 space-y-6 relative z-10">
-            <h1 className="text-[2.6rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.02]">
-              One TV or laptop. Every phone joins in seconds.
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
+          <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
+            <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
+              Game night, on a TV or just your phones.
             </h1>
-            <p className="text-lg text-soft max-w-xl leading-relaxed">
-              A quiz and party game for friends, couples and family nights. Riddles, slang, old TV,
-              music and the 47 counties: questions every Kenyan has an opinion on.
+            <p className="text-base sm:text-lg text-soft max-w-xl leading-snug sm:leading-relaxed">
+              Riddles, slang, old TV, music and the 47 counties. Questions every Kenyan has an opinion on.
             </p>
-            <div className="grid sm:grid-cols-2 gap-3 max-w-xl">
+            <div className="max-w-xl space-y-3 sm:space-y-4">
               <button
                 data-tv-primary
                 onClick={() => onOpenEvents()}
-                className="px-5 py-4 rounded-xl bg-gold text-ink text-left hover:bg-gold-hi transition-colors cursor-pointer"
+                className="w-full min-h-[4rem] px-5 rounded-2xl bg-gold text-ink text-2xl font-bold hover:bg-gold-hi transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2.5 text-xl font-bold">
-                  <Tv className="w-6 h-6" />
-                  Host a game
-                </span>
-                <span className="block mt-1 text-base leading-snug">
-                  This screen shows the questions. Friends answer on their phones.
-                </span>
+                Host a game
               </button>
-              <button
-                onClick={() => onOpenLocalPlay()}
-                className="px-5 py-4 rounded-xl bg-raised text-fg text-left hover:brightness-110 transition cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 text-xl font-bold">
-                  <Smartphone className="w-6 h-6" />
-                  Pass one phone
-                </span>
-                <span className="block mt-1 text-base text-soft leading-snug">
-                  No TV needed. Take turns on this phone.
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 relative mt-8 lg:mt-0">
-            <HeroScreens className="w-full lg:w-[118%] mb-5 lg:mb-8" />
-          </div>
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-          <form
-            onSubmit={handleJoinSubmit}
-            className="bg-panel rounded-3xl px-6 sm:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-8"
-          >
-            <div className="md:mr-auto">
-              <label htmlFor="room-code-input" className="block text-2xl sm:text-3xl font-display leading-tight">
-                Got a room code?
-              </label>
-              <p className="text-base mt-1">Type the 4 letters or numbers shown on the TV.</p>
-              {joinError && (
-                <p className="mt-2 text-base font-bold text-bad" role="alert">
-                  {joinError}
-                </p>
-              )}
-            </div>
-            <div className="flex items-stretch gap-3">
-              <input
+              <form onSubmit={handleJoinSubmit} className="bg-panel rounded-2xl p-4 sm:p-6 space-y-3">
+                <div>
+                  <label htmlFor="room-code-input" className="block text-xl sm:text-2xl font-display leading-tight">
+                    Got a room code?
+                  </label>
+                  <p className="text-base mt-0.5">Type the 4 letters your host sees.</p>
+                  {joinError && (
+                    <p className="mt-2 text-base font-bold text-bad" role="alert">
+                      {joinError}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-stretch gap-3">
+                  <input
                 id="room-code-input"
                 type="text"
                 maxLength={6}
@@ -308,17 +275,23 @@ export function LandingHub({
                   setJoinError(null);
                 }}
                 placeholder="NBO4"
-                className="number-plate-input min-w-0 flex-1 md:w-60 md:flex-none h-[4.25rem] text-4xl"
+                className="number-plate-input min-w-0 flex-1 h-14 sm:h-16 text-3xl sm:text-4xl"
               />
               <button
                 type="submit"
                 disabled={checkingJoin}
-                className="h-[4.25rem] px-7 rounded-xl bg-gold text-ink font-bold text-lg whitespace-nowrap cursor-pointer hover:bg-gold-hi transition disabled:opacity-60"
+                className="px-6 rounded-xl bg-gold text-ink font-bold text-lg whitespace-nowrap cursor-pointer hover:bg-gold-hi transition disabled:opacity-60"
               >
                 {checkingJoin ? 'Checking...' : 'Join'}
               </button>
+                </div>
+              </form>
             </div>
-          </form>
+          </div>
+
+          <div className="lg:col-span-5 relative mt-8 lg:mt-0">
+            <HeroScreens className="w-full lg:w-[118%] mb-5 lg:mb-8" />
+          </div>
         </div>
       </section>
 
@@ -326,7 +299,7 @@ export function LandingHub({
         {/* Other ways to play */}
         <section className="space-y-5" aria-labelledby="quick-modes">
           <h2 id="quick-modes" className="text-3xl font-display">
-            No TV? Play these
+            More ways to play
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[

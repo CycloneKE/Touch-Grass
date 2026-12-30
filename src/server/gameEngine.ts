@@ -17,7 +17,7 @@ import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type Pa
 import { coupleRoundAt, coupleRoundsOf, isDoubleQuestion, roundLeaders, type CoupleRoundState } from '../shared/coupleRounds.ts';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions.ts';
 import { mergeSeen, noteSeen, withSameQuestions } from '../shared/repeats.ts';
-import { normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
+import { DEFAULT_ROUNDS, EVENT_TEMPLATES, normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
   fitNextQuestion,
@@ -82,6 +82,7 @@ import {
   type MusicEraFilter,
   type MusicThemeFilter,
   type OccasionType,
+  type PairGame,
   type PlayMode,
   type PartnerReveal,
   type PlayerPublic,
@@ -167,6 +168,14 @@ interface InternalRoom {
   controllerId: string | null;
   /** 'auto': the first player in. 'picked': chosen by the host. 'off': shared screen only. */
   controlMode: 'auto' | 'picked' | 'off';
+  /** Everyone plays on their own phone and there is no shared screen. */
+  onPhones: boolean;
+  /** Phones only: the player who made the room. They keep their place and can always take control back. */
+  ownerId: string | null;
+  /** Phones only: what two players play. With more, it is always the group game. */
+  pairGame: PairGame;
+  /** Phones only: the two games on offer. The one that suits the players is copied into the room. */
+  phoneGames: Record<PairGame, PhoneGame> | null;
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
@@ -230,6 +239,14 @@ interface InternalRoom {
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
 }
 
+type PhoneGame = Pick<InternalRoom, 'mode' | 'occasion' | 'formats' | 'totalRounds'>;
+
+/** Fewer than this and a game on phones has nobody to play against. */
+const MIN_PHONE_PLAYERS = 2;
+
+/** Rounds that need a group: with two players there is no majority and no audience. */
+const GROUP_ONLY: Array<IcebreakerSubType | undefined> = ['most_likely', 'dare_story'];
+
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function generateRoomCode(existing: Map<string, InternalRoom>): string {
@@ -288,6 +305,11 @@ function riddleDecoys(id: string, answer: string): string[] {
   const pool = RIDDLE_ANSWERS.filter((a) => !a.toLowerCase().split(/[^\p{L}]+/u).some((w) => words.has(w)));
   const start = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
   return [0, 4, 8].map((step) => pool[(start + step) % pool.length]);
+}
+
+/** Strangers may be first into a pub quiz. On phones there is no shared screen to pick anybody on. */
+function needsHostToPick(room: InternalRoom): boolean {
+  return room.occasion === 'pub' && !room.onPhones;
 }
 
 export class GameEngine {
@@ -445,6 +467,7 @@ export class GameEngine {
     own?: unknown;
     eventName?: unknown;
     totalRounds?: number;
+    onPhones?: unknown;
   }): { code: string; hostSecret: string } {
     const code = generateRoomCode(this.rooms);
     const hostSecret = crypto.randomBytes(8).toString('hex');
@@ -515,7 +538,27 @@ export class GameEngine {
       hypeEvent: null,
       controllerId: null,
       controlMode: 'auto',
+      onPhones: params?.onPhones === true,
+      ownerId: null,
+      pairGame: mode === 'couples' ? 'couples' : 'quiz',
+      phoneGames: null,
     };
+    if (room.onPhones) {
+      const chosen: PhoneGame = { mode, occasion, formats: room.formats, totalRounds };
+      const date = EVENT_TEMPLATES.find((t) => t.mode === 'couples')!;
+      room.phoneGames = {
+        couples:
+          mode === 'couples'
+            ? chosen
+            : { mode: 'couples', occasion: 'couples', formats: date.formats, totalRounds: date.totalRounds },
+        // "big_room", so nobody who has the link is turned away.
+        quiz:
+          mode === 'couples'
+            ? { mode: 'big_room', occasion: 'squad', formats: room.formats, totalRounds: DEFAULT_ROUNDS }
+            : { ...chosen, mode: 'big_room' },
+      };
+      this.settlePhoneGame(room);
+    }
 
     this.rooms.set(code, room);
     return { code, hostSecret };
@@ -1195,6 +1238,9 @@ export class GameEngine {
         if (msg.phase !== room.phase || msg.roundIndex !== room.roundIndex) return;
         const action = PHONE_ACTIONS.find((a) => a === msg.action);
         if (!action) return;
+        if (action === 'update_config' && room.phoneGames && (msg.pairGame === 'couples' || msg.pairGame === 'quiz')) {
+          room.pairGame = msg.pairGame;
+        }
         this.handleSocketMessage(
           ws,
           JSON.stringify({
@@ -1323,7 +1369,12 @@ export class GameEngine {
         // guests out of squads and couples. A verified reconnect (above)
         // never reaches this check, so a dropped player can always return.
         const connectedCount = Array.from(room.players.values()).filter((p) => p.connected).length;
-        if (room.mode === 'couples' && connectedCount >= 2) {
+        // On phones, a third person only changes which game it will be, until it starts. After
+        // that both places are kept, because a locked phone must find its partner still there.
+        const couplesFull = !room.onPhones
+          ? connectedCount >= 2
+          : room.phase !== 'LOBBY' && room.players.size >= 2;
+        if (room.mode === 'couples' && couplesFull) {
           ws.send(
             JSON.stringify({
               type: 'error',
@@ -1374,6 +1425,10 @@ export class GameEngine {
           socket: ws,
         };
         room.players.set(playerId, newPlayer);
+        if (room.onPhones && !room.ownerId && msg.hostSecret === room.hostSecret) {
+          room.ownerId = playerId;
+          room.controllerId = playerId;
+        }
         if (!room.teamAssignments.has(playerId)) {
           let countA = 0;
           let countB = 0;
@@ -1411,6 +1466,10 @@ export class GameEngine {
           ws.send(JSON.stringify({ type: 'error', message: 'Need at least 1 connected player in the room.' }));
           return;
         }
+        if (room.onPhones && connectedPlayers.length < MIN_PHONE_PLAYERS) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Wait for one more person to join.' }));
+          return;
+        }
         // Leave dropped guests behind. Without this a guest who left during the
         // lobby grace period would sit in the game's roster and scoreboard.
         // Lobby only: once a game is under way nobody is removed, so scores
@@ -1418,13 +1477,14 @@ export class GameEngine {
         // rejoin mid-game, as a new player.
         if (room.phase === 'LOBBY') {
           for (const [id, p] of Array.from(room.players.entries())) {
-            if (!p.connected) {
+            if (!p.connected && id !== room.ownerId) {
               room.players.delete(id);
               room.tegaReadyIds.delete(id);
             }
           }
         }
         this.setRecentIds(room, msg.recentIds);
+        this.settlePhoneGame(room);
         this.startNewGame(room);
         break;
       }
@@ -1810,6 +1870,8 @@ export class GameEngine {
   private pruneLobbyGhost(roomCode: string, playerId: string) {
     const room = this.rooms.get(roomCode);
     if (!room || room.phase !== 'LOBBY') return;
+    // Whoever made the room leaves this page to send the link, so their place is kept.
+    if (playerId === room.ownerId) return;
     const player = room.players.get(playerId);
     if (!player || player.connected || player.disconnectedAt === undefined) return;
     if (Date.now() - player.disconnectedAt < this.lobbyGhostGraceMs) return;
@@ -1859,7 +1921,8 @@ export class GameEngine {
 
   /** The phone in control has gone, so another player in the room may carry on. */
   private canTakeControl(room: InternalRoom, player: InternalPlayer): boolean {
-    if (room.occasion === 'pub' || room.controlMode === 'off' || player.isAudience) return false;
+    if (player.id === room.ownerId) return true;
+    if (needsHostToPick(room) || room.controlMode === 'off' || player.isAudience) return false;
     const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
     return !holder?.connected;
   }
@@ -1871,15 +1934,22 @@ export class GameEngine {
    */
   private settleController(room: InternalRoom) {
     const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
-    const allowed = room.occasion !== 'pub' || room.controlMode === 'picked';
+    const allowed = !needsHostToPick(room) || room.controlMode === 'picked';
     if (holder && allowed) return;
     room.controllerId = null;
-    if (room.occasion === 'pub' || room.controlMode === 'off') return;
+    if (needsHostToPick(room) || room.controlMode === 'off') return;
     const first = Array.from(room.players.values()).find((p) => p.connected && !p.isAudience);
     if (first) {
       room.controllerId = first.id;
       room.controlMode = 'auto';
     }
+  }
+
+  /** On phones, the number of players decides the game, until it starts. */
+  private settlePhoneGame(room: InternalRoom) {
+    if (!room.phoneGames || room.phase !== 'LOBBY') return;
+    const two = this.getActivePlayers(room).length <= MIN_PHONE_PLAYERS;
+    Object.assign(room, room.phoneGames[two ? room.pairGame : 'quiz']);
   }
 
   private getActivePlayers(room: InternalRoom): InternalPlayer[] {
@@ -1930,7 +2000,10 @@ export class GameEngine {
       reviewed: true,
     }));
 
+    const quizForTwo =
+      room.onPhones && room.mode !== 'couples' && this.getActivePlayers(room).length <= MIN_PHONE_PLAYERS;
     const deal = {
+      accept: quizForTwo ? (item: PromptItem) => !GROUP_ONLY.includes(icebreakerKind(item)) : undefined,
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
@@ -2718,6 +2791,9 @@ export class GameEngine {
       })(),
       hypeEvent: room.hypeEvent,
       controllerId: room.controllerId,
+      onPhones: room.onPhones,
+      ownerId: room.ownerId,
+      pairGame: room.pairGame,
     };
   }
 
@@ -2728,6 +2804,7 @@ export class GameEngine {
   }
 
   private broadcastRoomState(room: InternalRoom) {
+    this.settlePhoneGame(room);
     this.settleController(room);
     if (room.hostSocket && room.hostSocket.readyState === room.hostSocket.OPEN) {
       this.sendStateToSocket(room, room.hostSocket);
