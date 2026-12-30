@@ -1,210 +1,81 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  Crown,
-  Dices,
-  RotateCcw,
-  Share2,
-  Swords,
-} from '../components/icons';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { ArrowLeft, Award, Check, Copy, Dices, RotateCcw, Share2, Swords, WifiOff } from '../components/icons';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
-import {
-  DUEL_DECK_META,
-  DUEL_QUESTION_COUNT,
-  buildDuelQuestions,
-  buildDuelShareUrl,
-  createDuelSeed,
-  createFreshDuelSeed,
-  decodeDuelPayload,
-  duelResultHeadline,
-  formatDuelShareText,
-  getLocalizedDuelQuestion,
-  type DuelChallengePayload,
-  type DuelDeckId,
-} from '../lib/duelChallenge';
 import { useAuth } from '../lib/authContext';
+import {
+  buildDuelResultUrl,
+  decodeDuelResult,
+  duelResultHeadline,
+  formatDuelInvite,
+  formatDuelResultText,
+  type DuelResultPayload,
+} from '../lib/duelResult';
+import { moodVars, useMood } from '../lib/mood';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
-import { useMood } from '../lib/mood';
+import { useDuel, type DuelClosed, type DuelMe, type LiveDuel } from '../lib/useDuel';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
+import { useScreenAwake } from '../lib/useScreenAwake';
+import { buildWhatsAppChatHref } from '../lib/whatsappShare';
+import {
+  DEFAULT_DUEL_LENGTH,
+  describeDuelMix,
+  DUEL_CATEGORIES,
+  DUEL_LENGTHS,
+  DUEL_NAME_MAX,
+  duelCategoryLabel,
+  type DuelCategory,
+  type DuelPlayer,
+  type DuelState,
+} from '../shared/duel';
+import { ROUND_PHOTOS } from '../shared/gamePhotos';
+import { ROUND_MOOD, type Mood } from '../shared/moods';
 import { AVATAR_OPTIONS, type LanguageMix } from '../shared/types';
 
 const ReferencePhoto = lazy(() =>
   import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
 );
 
+const PRIMARY =
+  'w-full min-h-[54px] px-5 rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-default';
+const SECOND =
+  'w-full min-h-[50px] px-5 rounded-xl bg-raised text-fg font-bold text-base flex items-center justify-center gap-2 cursor-pointer';
+const WHATSAPP =
+  'min-h-[54px] px-5 rounded-xl bg-[#25D366] text-[#0b1f13] font-bold flex items-center justify-center gap-2 hover:brightness-105';
+
+const roundOf = (category: DuelCategory) => (category === 'sports' ? 'football' : category);
+const right = (marks: number[]) => marks.filter(Boolean).length;
+const squares = (marks: number[]) => marks.map((ok) => (ok ? '🟩' : '🟥')).join('');
+
+/** The words for this phone's language. */
+type Say = (en: string, sw: string) => string;
+
 interface FriendDuelViewProps {
+  /** From a duel link. Without one, the person here is starting a duel. */
+  initialCode?: string;
   onBack: () => void;
 }
 
-type DuelStage = 'result' | 'setup' | 'playing' | 'summary';
-
-export function FriendDuelView({ onBack }: FriendDuelViewProps) {
-  useMood('rush');
-  const { recordCompletedMatch } = useAuth();
-  const incoming = useMemo(() => {
-    const params = new URLSearchParams(window.location.search);
-    return decodeDuelPayload(params.get('d'));
-  }, []);
-  // A link is either a finished duel to look at, or a challenge to answer.
-  const finishedDuel = incoming?.opponent ? incoming : null;
-  const incomingDuel = finishedDuel ? null : incoming;
-
+export function FriendDuelView({ initialCode, onBack }: FriendDuelViewProps) {
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
-  const [deckId, setDeckId] = useState<DuelDeckId>(incoming?.deckId ?? 'mixed');
-  const [playerName, setPlayerName] = useState('');
-  const [avatarId, setAvatarId] = useState(AVATAR_OPTIONS[0].id);
-
-  const [stage, setStage] = useState<DuelStage>(finishedDuel ? 'result' : 'setup');
-  const [activeSeed, setActiveSeed] = useState<string>(incoming?.seed ?? createDuelSeed());
-  const [activeDeckId, setActiveDeckId] = useState<DuelDeckId>(incoming?.deckId ?? 'mixed');
-  const [activeOpponent, setActiveOpponent] = useState<DuelChallengePayload | null>(incomingDuel);
-
-  const questions = useMemo(
-    () => buildDuelQuestions(activeSeed, activeDeckId),
-    [activeSeed, activeDeckId]
-  );
-
-  const [qIndex, setQIndex] = useState(0);
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [questionStartedAt, setQuestionStartedAt] = useState<number>(Date.now());
-  const [copied, setCopied] = useState(false);
-
-  const currentQuestion = questions[qIndex] ?? null;
-
-  const handleStartDuel = (opts?: { isRematch?: boolean }) => {
-    const cleanName = playerName.trim() || generateEastAfricanNickname();
-    setPlayerName(cleanName);
-    const lastQuestionIds = questions.map((q) => q.prompt.id);
-    if (opts?.isRematch) {
-      setActiveSeed(createFreshDuelSeed(activeDeckId, lastQuestionIds));
-      setActiveOpponent(null);
-    } else if (incomingDuel && activeOpponent) {
-      setActiveSeed(incomingDuel.seed);
-      setActiveDeckId(incomingDuel.deckId);
-    } else {
-      setActiveSeed(createFreshDuelSeed(deckId, finishedDuel ? lastQuestionIds : []));
-      setActiveDeckId(deckId);
-      setActiveOpponent(null);
-    }
-    setQIndex(0);
-    setSelectedIdx(null);
-    setScore(0);
-    setAnswers([]);
-    setQuestionStartedAt(Date.now());
-    soundFx.playTransition();
-    setStage('playing');
+  const [code, setCode] = useState<string | null>(initialCode ?? null);
+  const [visit, setVisit] = useState(0);
+  const showCode = (next: string | null) => {
+    window.history.replaceState(window.history.state, '', next ? `/duel/${next}` : '/duel');
+    setCode(next);
   };
-
-  const handlePickOption = (idx: number) => {
-    if (!currentQuestion || selectedIdx !== null) return;
-    setSelectedIdx(idx);
-    const isCorrect = idx === currentQuestion.correctDisplayIndex;
-    const elapsedSec = (Date.now() - questionStartedAt) / 1000;
-    const speedBonus = Math.max(0, Math.round((15 - elapsedSec) * 8));
-    const earned = isCorrect ? 150 + speedBonus : 0;
-
-    if (isCorrect) {
-      soundFx.playCorrect();
-      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        navigator.vibrate([20, 35, 20]);
-      }
-    } else {
-      soundFx.playWrong();
-    }
-
-    setScore((prev) => prev + earned);
-    setAnswers((prev) => [...prev, isCorrect ? 1 : 0]);
-  };
-
-  const handleNextQuestion = () => {
-    if (qIndex + 1 >= questions.length) {
-      setStage('summary');
-      const wonOrCreated = !activeOpponent || score >= activeOpponent.creatorScore;
-      if (wonOrCreated) soundFx.playCrowdCheer();
-      else soundFx.playScoreboardFanfare();
-
-      const correctCount = answers.reduce((sum, v) => sum + v, 0);
-      const packMap: Record<DuelDeckId, { id: string; title: string }> = {
-        mixed: { id: 'all_star', title: 'Friend Duel Mix' },
-        sports: { id: 'sports_classics', title: 'Kenyan Sports Classics' },
-        nostalgia_reveal: { id: 'guess_reference', title: 'Guess the Reference' },
-        sheng: { id: 'sheng_street', title: 'Sheng & Street Talk' },
-      };
-      const duelPack = packMap[activeDeckId] ?? packMap.mixed;
-      void recordCompletedMatch({
-        mode: 'friend_duel',
-        packId: duelPack.id,
-        packTitle: duelPack.title,
-        locale: languageMix === 'swahili' ? 'sw-KE' : 'en',
-        score,
-        rank: wonOrCreated ? 1 : 2,
-        playerCount: activeOpponent ? 2 : 1,
-        correctCount,
-        answeredCount: questions.length,
-        isWin: wonOrCreated,
-        durationSeconds: 0,
-      });
-      return;
-    }
-    setQIndex((prev) => prev + 1);
-    setSelectedIdx(null);
-    setQuestionStartedAt(Date.now());
-    soundFx.playTap();
-  };
-
-  const myPayload: DuelChallengePayload = {
-    v: 1,
-    seed: activeSeed,
-    deckId: activeDeckId,
-    creatorName: playerName.trim() || 'Challenger',
-    creatorAvatar: avatarId,
-    creatorScore: score,
-    answers,
-    ...(activeOpponent && {
-      opponent: {
-        name: activeOpponent.creatorName,
-        avatar: activeOpponent.creatorAvatar,
-        score: activeOpponent.creatorScore,
-        answers: activeOpponent.answers,
-      },
-    }),
-  };
-
-  const shareUrl = buildDuelShareUrl(window.location.origin, myPayload);
-  const shareText = formatDuelShareText({ payload: myPayload, url: shareUrl, languageMix });
-  const waHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      soundFx.playTap();
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // ignore clipboard restrictions
-    }
-  };
-
-  const didWin = activeOpponent ? score > activeOpponent.creatorScore : false;
-  const didTie = activeOpponent ? score === activeOpponent.creatorScore : false;
 
   return (
-    <div className="min-h-screen text-fg relative flex flex-col">
-      <div className="fixed inset-0 pointer-events-none z-0">
-        
-      </div>
-
-      <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
+    <div className="min-h-dvh text-fg flex flex-col">
+      <header className="z-10 sticky top-0 bg-bar border-b border-fg/10">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={onBack}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-panel text-muted hover:text-fg"
               aria-label="Back to home"
@@ -213,422 +84,907 @@ export function FriendDuelView({ onBack }: FriendDuelViewProps) {
             </button>
             <BrandLogo size="sm" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLanguageMix((l) => (l === 'english' ? 'swahili' : 'english'))}
-              className="min-h-[40px] px-3 rounded-xl bg-panel text-xs font-semibold text-accent"
-            >
-              {languageMix === 'english' ? 'SW' : 'EN'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setLanguageMix((l) => (l === 'english' ? 'swahili' : 'english'))}
+            className="min-h-[44px] px-3 rounded-xl bg-panel text-sm font-semibold text-accent"
+          >
+            {languageMix === 'english' ? 'Kiswahili' : 'English'}
+          </button>
         </div>
       </header>
-
-      <main className="relative z-10 flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
-        {stage === 'result' && finishedDuel?.opponent && (
-          <div className="space-y-6 my-auto">
-            <div className="p-6 sm:p-8 rounded-3xl bg-panel text-center space-y-5">
-              <h1 className="text-3xl sm:text-5xl font-display text-balance">
-                {duelResultHeadline(finishedDuel, languageMix)}
-              </h1>
-              <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
-                {[
-                  {
-                    name: finishedDuel.creatorName,
-                    avatar: finishedDuel.creatorAvatar,
-                    score: finishedDuel.creatorScore,
-                    answers: finishedDuel.answers,
-                  },
-                  finishedDuel.opponent,
-                ].map((p, i) => (
-                  <div key={i} className="p-4 rounded-xl bg-well min-w-0 flex flex-col items-center gap-1.5">
-                    <AvatarMark avatarId={p.avatar} size={52} />
-                    <p className="text-sm font-bold text-fg truncate max-w-full">{p.name}</p>
-                    <p className="font-mono-tabular text-2xl font-extrabold text-accent">{p.score}</p>
-                    <p className="text-sm" aria-label={`${p.answers.filter(Boolean).length} / ${DUEL_QUESTION_COUNT}`}>
-                      {p.answers.map((ok) => (ok ? '🟩' : '🟥')).join('')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                soundFx.playTap();
-                setStage('setup');
-              }}
-              className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi flex items-center justify-center gap-2 transition-colors"
-            >
-              <Swords className="w-5 h-5" />
-              {languageMix === 'swahili' ? 'Rudiana kwa maswali mapya' : 'Rematch on new questions'}
-            </button>
-          </div>
-        )}
-
-        {stage === 'setup' && (
-          <div className="space-y-6 my-auto">
-            
-
-            <div className="space-y-2 text-center">
-              <h1 className="text-3xl sm:text-5xl font-display">
-                {activeOpponent
-                  ? languageMix === 'swahili'
-                    ? `Mshinde ${activeOpponent.creatorName}!`
-                    : `Beat ${activeOpponent.creatorName}!`
-                  : languageMix === 'swahili'
-                    ? 'Tuma Changamoto'
-                    : 'Challenge a Friend'}
-              </h1>
-              <p className="text-sm sm:text-base text-muted max-w-md mx-auto">
-                {activeOpponent
-                  ? languageMix === 'swahili'
-                    ? `${activeOpponent.creatorName} alipata ${activeOpponent.creatorScore} pts kwenye maswali 6 ya ${DUEL_DECK_META[activeOpponent.deckId].swLabel}. Cheza sasa!`
-                    : `${activeOpponent.creatorName} scored ${activeOpponent.creatorScore} pts on 6 ${DUEL_DECK_META[activeOpponent.deckId].label} questions. Exact same deck!`
-                  : languageMix === 'swahili'
-                    ? 'Cheza maswali 6 ya haraka, kisha tuma link ya WhatsApp marafiki wajaribu kukushinda.'
-                    : 'Play 6 fast rounds, then share a WhatsApp link so friends play the exact same questions.'}
-              </p>
-            </div>
-
-            {activeOpponent && (
-              <div className="p-4 rounded-2xl bg-panel flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <AvatarMark avatarId={activeOpponent.creatorAvatar} size={44} />
-                  <div className="min-w-0">
-                    <p className="font-bold text-fg truncate">{activeOpponent.creatorName}</p>
-                    <p className="text-xs text-muted">
-                      {DUEL_DECK_META[activeOpponent.deckId].label} · {activeOpponent.answers.filter(Boolean).length}/
-                      {DUEL_QUESTION_COUNT}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="font-mono-tabular text-2xl font-extrabold text-accent">
-                    {activeOpponent.creatorScore}
-                  </p>
-                  <p className="text-xs text-muted">to beat</p>
-                </div>
-              </div>
-            )}
-
-            <div className="p-5 sm:p-6 rounded-2xl bg-panel space-y-5">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-muted">
-                  {languageMix === 'swahili' ? 'Jina Lako' : 'Your Name'}
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    maxLength={18}
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value)}
-                    placeholder={languageMix === 'swahili' ? 'Mfano: Wazito wa Rongai' : 'e.g. Wazito wa Rongai'}
-                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg placeholder:text-muted/60 focus:outline-none focus:border-accent"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFx.playTap();
-                      setPlayerName(generateEastAfricanNickname({ exclude: [playerName] }));
-                    }}
-                    className="min-h-[48px] px-3.5 rounded-xl bg-well border border-accent/45 text-accent text-xs font-semibold flex items-center gap-1.5 hover:bg-pick"
-                    title="Random East African nickname"
-                  >
-                    <Dices className="w-4 h-4" />
-                    <span className="hidden sm:inline">Random</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted">
-                  {languageMix === 'swahili' ? 'Chagua Mnyama' : 'Pick Avatar'}
-                </p>
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                  {AVATAR_OPTIONS.map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => {
-                        soundFx.playTap();
-                        setAvatarId(av.id);
-                      }}
-                      className={`min-h-[48px] p-1.5 rounded-xl border flex flex-col items-center justify-center transition-all ${
-                        avatarId === av.id
-                          ? 'bg-pick border-accent'
-                          : 'bg-well border-fg/10 hover:border-fg/30'
-                      }`}
-                    >
-                      <AvatarMark avatarId={av.id} size={52} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {!activeOpponent && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-muted">
-                    {languageMix === 'swahili' ? 'Chagua Mada' : 'Choose Duel Deck'}
-                  </p>
-                  <div className="grid sm:grid-cols-2 gap-2.5">
-                    {(Object.keys(DUEL_DECK_META) as DuelDeckId[]).map((id) => {
-                      const meta = DUEL_DECK_META[id];
-                      const active = deckId === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => {
-                            soundFx.playTap();
-                            setDeckId(id);
-                          }}
-                          className={`p-3.5 rounded-xl border text-left transition-colors ${
-                            active
-                              ? 'bg-pick border-accent text-fg'
-                              : 'bg-well border-fg/10 text-muted hover:text-fg'
-                          }`}
-                        >
-                          <p className="font-bold text-sm text-fg">
-                            {languageMix === 'swahili' ? meta.swLabel : meta.label}
-                          </p>
-                          <p className="text-xs text-muted mt-0.5">
-                            {languageMix === 'swahili' ? meta.swDescription : meta.description}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleStartDuel()}
-                className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi flex items-center justify-center gap-2 transition-colors"
-              >
-                <Swords className="w-5 h-5" />
-                {activeOpponent
-                  ? languageMix === 'swahili'
-                    ? 'Kubali Pambano'
-                    : 'Accept Duel'
-                  : languageMix === 'swahili'
-                    ? 'Anza Maswali 6'
-                    : 'Start 6-Question Duel'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {stage === 'playing' && currentQuestion && (() => {
-          const loc = getLocalizedDuelQuestion(currentQuestion, languageMix);
-          const oppResult = activeOpponent?.answers[qIndex];
-          return (
-            <div className="space-y-5 flex-1 flex flex-col">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-accent">
-                    {qIndex + 1}/{questions.length} · {currentQuestion.prompt.category || 'Duel'}
-                  </p>
-                  <p className="font-mono-tabular text-lg font-extrabold text-fg">{score} pts</p>
-                </div>
-                {activeOpponent && (
-                  <div className="text-right text-xs text-muted">
-                    <p className="font-semibold text-fg">{activeOpponent.creatorName}</p>
-                    <p>
-                      {oppResult === 1 ? '✓ Got it right' : oppResult === 0 ? '✗ Missed' : 'Ghost target'}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-1.5">
-                {questions.map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`h-1.5 flex-1 rounded-full ${
-                      idx < answers.length
-                        ? answers[idx]
-                          ? 'bg-leaf'
-                          : 'bg-tomato'
-                        : idx === qIndex
-                          ? 'bg-gold'
-                          : 'bg-fg/12'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              {currentQuestion.prompt.pictureId && (
-                <div className="max-w-md mx-auto w-full">
-                  <Suspense fallback={null}>
-                    <ReferencePhoto photoId={currentQuestion.prompt.pictureId} languageMix={languageMix} />
-                  </Suspense>
-                </div>
-              )}
-
-              <h2 className="text-xl sm:text-3xl font-question leading-snug text-fg">
-                {loc.text}
-              </h2>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                {loc.options.map((opt, idx) => {
-                  const isPicked = selectedIdx === idx;
-                  const isCorrect = idx === currentQuestion.correctDisplayIndex;
-                  const badge =
-                    selectedIdx === null
-                      ? undefined
-                      : isCorrect
-                        ? '✓'
-                        : isPicked
-                          ? '✗'
-                          : undefined;
-                  return (
-                    <div
-                      key={`${currentQuestion.prompt.id}-${idx}`}
-                      className={`rounded-xl transition-all ${
-                        selectedIdx === null
-                          ? ''
-                          : isCorrect
-                            ? 'ring-2 ring-good'
-                            : isPicked
-                              ? 'ring-2 ring-bad'
-                              : 'opacity-55'
-                      }`}
-                    >
-                      <AnswerOptionTile
-                        text={opt}
-                        disabled={selectedIdx !== null}
-                        badgeText={badge}
-                        onClick={() => handlePickOption(idx)}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-
-              {selectedIdx !== null && (
-                <div className="mt-auto p-4 sm:p-5 rounded-2xl bg-panel space-y-3">
-                  <p className="text-sm font-bold text-accent">
-                    {selectedIdx === currentQuestion.correctDisplayIndex
-                      ? languageMix === 'swahili'
-                        ? 'Sawa kabisa!'
-                        : 'Spot on!'
-                      : `${languageMix === 'swahili' ? 'Jibu' : 'Answer'}: ${loc.answer}`}
-                  </p>
-                  <p className="text-sm text-muted leading-relaxed">{loc.note}</p>
-                  <button
-                    type="button"
-                    onClick={handleNextQuestion}
-                    className="w-full min-h-[50px] rounded-xl bg-gold text-ink font-bold hover:bg-gold-hi"
-                  >
-                    {qIndex + 1 >= questions.length
-                      ? languageMix === 'swahili'
-                        ? 'Tazama Matokeo'
-                        : 'See Duel Result'
-                      : languageMix === 'swahili'
-                        ? 'Swali Linalofuata'
-                        : 'Next Question'}
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })()}
-
-        {stage === 'summary' && (
-          <div className="space-y-6 my-auto">
-            {(didWin || !activeOpponent) && (
-              <CelebrationConfetti variant="victory" triggerKey={`duel-${activeSeed}-${score}`} />
-            )}
-
-            <div className="p-6 sm:p-8 rounded-3xl bg-panel text-center space-y-3 winner-golden-aura">
-              <Crown className="w-10 h-10 text-accent mx-auto" aria-hidden="true" />
-              <h1 className="text-3xl sm:text-5xl font-display">
-                {activeOpponent
-                  ? didWin
-                    ? languageMix === 'swahili'
-                      ? 'Umeshinda Pambano!'
-                      : 'You Won the Duel!'
-                    : didTie
-                      ? languageMix === 'swahili'
-                        ? 'Mmetoka Sare!'
-                        : 'Dead Heat Tie!'
-                      : `${activeOpponent.creatorName} Wins!`
-                  : languageMix === 'swahili'
-                    ? 'Changamoto Iko Tayari!'
-                    : 'Challenge Ready!'}
-              </h1>
-              <p className="text-lg font-mono-tabular text-accent font-bold">
-                {score} pts · {answers.filter(Boolean).length}/{DUEL_QUESTION_COUNT} correct
-              </p>
-
-              {activeOpponent && (
-                <div className="grid grid-cols-2 gap-3 pt-2 max-w-sm mx-auto">
-                  <div className="p-3 rounded-xl bg-well border border-fg/15">
-                    <p className="text-xs text-muted truncate">{playerName}</p>
-                    <p className="font-mono-tabular text-2xl font-extrabold text-fg">{score}</p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-well border border-fg/15">
-                    <p className="text-xs text-muted truncate">{activeOpponent.creatorName}</p>
-                    <p className="font-mono-tabular text-2xl font-extrabold text-accent">
-                      {activeOpponent.creatorScore}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <p className="text-2xl tracking-widest pt-1" aria-label="Round results">
-                {answers.map((ok) => (ok ? '🟩' : '🟥')).join('')}
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[54px] px-5 rounded-xl bg-[#25D366] text-[#0b1f13] font-bold flex items-center justify-center gap-2 hover:brightness-105"
-              >
-                <Share2 className="w-4 h-4" />
-                {activeOpponent
-                  ? languageMix === 'swahili'
-                    ? 'Tuma matokeo WhatsApp'
-                    : 'Send the result on WhatsApp'
-                  : languageMix === 'swahili'
-                    ? 'Tuma Link WhatsApp'
-                    : 'Challenge Friends on WhatsApp'}
-              </a>
-
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="min-h-[54px] px-5 rounded-xl bg-panel text-fg font-semibold flex items-center justify-center gap-2 hover:border-accent"
-              >
-                {copied ? <Check className="w-4 h-4 text-good" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Link Copied!' : activeOpponent ? 'Copy Result Link' : 'Copy Challenge Link'}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleStartDuel({ isRematch: true })}
-              className="w-full min-h-[48px] rounded-xl bg-well border border-fg/15 text-sm font-semibold text-muted hover:text-fg flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {activeOpponent
-                ? languageMix === 'swahili'
-                  ? 'Rudiana kwa maswali mapya'
-                  : 'Rematch on new questions'
-                : languageMix === 'swahili'
-                  ? 'Pambano Jipya'
-                  : 'Start Fresh Duel'}
-            </button>
-          </div>
-        )}
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
+        <DuelVisit
+          key={visit}
+          code={code}
+          onCode={showCode}
+          languageMix={languageMix}
+          onNew={() => {
+            showCode(null);
+            setVisit((v) => v + 1);
+          }}
+        />
       </main>
     </div>
   );
+}
+
+function moodOf(state: DuelState | null): Mood {
+  if (state?.phase === 'final') return 'win';
+  return state?.question ? ROUND_MOOD[roundOf(state.question.category)] : 'rush';
+}
+
+function DuelVisit({
+  code,
+  onCode,
+  onNew,
+  languageMix,
+}: {
+  code: string | null;
+  onCode: (code: string) => void;
+  onNew: () => void;
+  languageMix: LanguageMix;
+}) {
+  const say: Say = (en, sw) => (languageMix === 'swahili' ? sw : en);
+  const duel = useDuel(code, onCode);
+  const { state, invite, closed } = duel;
+  useMood(moodOf(state));
+  useScreenAwake(state !== null && !closed);
+  useDuelSounds(state);
+  useSaveResult(state, languageMix);
+
+  if (closed) return <Closed reason={closed} say={say} onNew={onNew} />;
+  if (state) {
+    const shared = { duel, state, say, languageMix };
+    return (
+      <>
+        {!duel.connected && (
+          <p role="status" className="mb-4 p-3 rounded-xl bg-raised font-bold flex items-center gap-2">
+            <WifiOff className="w-5 h-5 text-accent" />
+            {say('Connection lost. Trying again...', 'Mtandao umekatika. Tunajaribu tena...')}
+          </p>
+        )}
+        {state.phase === 'lobby' && <Lobby {...shared} />}
+        {state.phase === 'countdown' && <Countdown {...shared} />}
+        {(state.phase === 'question' || state.phase === 'reveal') && <Question {...shared} />}
+        {state.phase === 'paused' && <Paused {...shared} />}
+        {state.phase === 'final' && <Final {...shared} />}
+      </>
+    );
+  }
+  if (code && !invite) {
+    return <p className="my-auto text-center text-xl font-bold">{say('Finding the duel...', 'Tunatafuta pambano...')}</p>;
+  }
+  return <Setup duel={duel} say={say} languageMix={languageMix} />;
+}
+
+/** The name this phone last played under, shared with the party game. */
+const NAME_STORE = 'tg_nickname';
+
+function savedName(): string {
+  try {
+    return (window.localStorage.getItem(NAME_STORE) ?? '').slice(0, DUEL_NAME_MAX);
+  } catch {
+    return '';
+  }
+}
+
+function saveName(name: string): void {
+  try {
+    window.localStorage.setItem(NAME_STORE, name);
+  } catch {
+    // Storage is blocked: they type it again next time.
+  }
+}
+
+// ---- Before the duel ----------------------------------------------------------
+
+function Setup({ duel, say, languageMix }: { duel: LiveDuel; say: Say; languageMix: LanguageMix }) {
+  const { invite } = duel;
+  const [earlier, setEarlier] = useState<DuelResultPayload | null>(() =>
+    invite ? null : decodeDuelResult(new URLSearchParams(window.location.search).get('d'))
+  );
+  const [name, setName] = useState(savedName);
+  const online = useOnlineStatus();
+  const [avatar, setAvatar] = useState(() => {
+    const free = AVATAR_OPTIONS.filter((a) => a.id !== invite?.hostAvatar);
+    return free[Math.floor(Math.random() * free.length)].id;
+  });
+  const [categories, setCategories] = useState<DuelCategory[]>([]);
+  const [length, setLength] = useState<number>(DEFAULT_DUEL_LENGTH);
+  const [sent, setSent] = useState(false);
+
+  // The connection dropped before the friend was let in: the button must work again. A host's
+  // request is sent again by itself.
+  useEffect(() => {
+    if (!duel.connected && invite) setSent(false);
+  }, [duel.connected, invite]);
+
+  if (earlier?.opponent) {
+    return <EarlierResult result={earlier} say={say} languageMix={languageMix} onNew={() => setEarlier(null)} />;
+  }
+
+  const go = () => {
+    const me: DuelMe = { name: name.trim() || generateEastAfricanNickname(), avatar };
+    if (name.trim()) saveName(name.trim());
+    setSent(true);
+    soundFx.playTap();
+    if (invite) duel.join(me);
+    else duel.create(me, categories, length);
+  };
+
+  return (
+    <div className="space-y-6 my-auto">
+      <div className="space-y-2 text-center">
+        {invite && <AvatarMark avatarId={invite.hostAvatar} size={72} className="mx-auto" />}
+        <h1 className="text-3xl sm:text-5xl font-display text-balance">
+          {invite
+            ? say(`${invite.hostName} challenges you`, `${invite.hostName} anakupa changamoto`)
+            : say('Challenge a friend', 'Mpe rafiki changamoto')}
+        </h1>
+        <p className="text-base text-muted max-w-md mx-auto">
+          {invite
+            ? say(
+                `${invite.length} questions: ${describeDuelMix(invite.categories, 'english')}. You both answer at the same time.`,
+                `Maswali ${invite.length}: ${describeDuelMix(invite.categories, 'swahili')}. Mnajibu kwa wakati mmoja.`
+              )
+            : say(
+                'Send a link. When your friend joins, you both get the same questions at the same time.',
+                'Tuma link. Rafiki yako akiingia, mnapata maswali yale yale kwa wakati mmoja.'
+              )}
+        </p>
+        {earlier && !invite && (
+          <p className="text-base font-bold max-w-md mx-auto">
+            {say(
+              `${earlier.creatorName} scored ${earlier.creatorScore} in an earlier duel. Duels are now live, so send them a link and play together.`,
+              `${earlier.creatorName} alipata ${earlier.creatorScore} kwenye pambano la awali. Sasa mnacheza pamoja, kwa hivyo mtumie link.`
+            )}
+          </p>
+        )}
+      </div>
+
+      <section className="p-5 rounded-2xl bg-panel space-y-5">
+        <div className="space-y-2">
+          <label htmlFor="duel-name" className="block text-base font-bold">
+            {say('Your name', 'Jina lako')}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="duel-name"
+              type="text"
+              maxLength={DUEL_NAME_MAX}
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={say('e.g. Wanjiku', 'Mfano: Wanjiku')}
+              className="flex-1 min-w-0 min-h-[48px] px-4 rounded-xl bg-well border border-fg/15 text-fg placeholder:text-muted/60 focus:outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={() => setName(generateEastAfricanNickname({ exclude: [name] }))}
+              className="min-h-[48px] px-4 rounded-xl bg-raised font-bold flex items-center gap-2"
+            >
+              <Dices className="w-5 h-5" />
+              {say('Pick one', 'Nichagulie')}
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2" role="group" aria-label={say('Your animal', 'Mnyama wako')}>
+          {AVATAR_OPTIONS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={avatar === a.id}
+              onClick={() => setAvatar(a.id)}
+              className={`p-1.5 rounded-xl flex justify-center ${avatar === a.id ? 'bg-pick ring-3 ring-gold' : 'bg-well'}`}
+            >
+              <AvatarMark avatarId={a.id} size={48} />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {!invite && (
+        <MixPicker
+          categories={categories}
+          length={length}
+          onCategories={setCategories}
+          onLength={setLength}
+          say={say}
+          languageMix={languageMix}
+        />
+      )}
+
+      <div className="sticky bottom-4 z-10">
+        <button type="button" disabled={sent || !online || (invite !== null && !duel.connected)} onClick={go} className={`${PRIMARY} min-h-[60px] text-lg`}>
+          <Swords className="w-5 h-5" />
+          {!online
+            ? say('A duel needs the internet', 'Pambano linahitaji mtandao')
+            : sent
+            ? say('One moment...', 'Subiri kidogo...')
+            : invite
+              ? say('Join the duel', 'Ingia kwenye pambano')
+              : say('Get the link for your friend', 'Pata link ya rafiki yako')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** What to play and how many questions. An empty choice is everything. */
+function MixPicker({
+  categories,
+  length,
+  onCategories,
+  onLength,
+  say,
+  languageMix,
+}: {
+  categories: DuelCategory[];
+  length: number;
+  onCategories: (next: DuelCategory[]) => void;
+  onLength: (next: number) => void;
+  say: Say;
+  languageMix: LanguageMix;
+}) {
+  const tile = (on: boolean) =>
+    `relative p-1.5 rounded-xl flex flex-col items-stretch cursor-pointer ${on ? 'bg-pick ring-3 ring-gold' : 'bg-well'}`;
+  return (
+    <section className="p-5 rounded-2xl bg-panel space-y-5">
+      <fieldset>
+        <legend className="text-base font-bold mb-2">{say('How many questions', 'Maswali mangapi')}</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {DUEL_LENGTHS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={length === n}
+              onClick={() => onLength(n)}
+              className={`min-h-[48px] rounded-lg text-lg font-bold cursor-pointer ${length === n ? 'bg-fg text-ground' : 'bg-well text-soft'}`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-base font-bold mb-2">
+          {say('Categories: pick one or several', 'Mada: chagua moja au zaidi')}
+        </legend>
+        <button
+          type="button"
+          aria-pressed={categories.length === 0}
+          onClick={() => onCategories([])}
+          className={`w-full min-h-[52px] mb-3 px-4 rounded-xl text-lg font-bold cursor-pointer ${
+            categories.length === 0 ? 'bg-pick ring-3 ring-gold' : 'bg-well'
+          }`}
+        >
+          {describeDuelMix([], languageMix)}
+        </button>
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+          {DUEL_CATEGORIES.map((c) => {
+            const on = categories.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onCategories(on ? categories.filter((x) => x !== c) : [...categories, c])}
+                className={tile(on)}
+              >
+                <span
+                  className="mood-card block w-full h-14 rounded-lg overflow-hidden"
+                  style={moodVars(ROUND_MOOD[roundOf(c)])}
+                >
+                  {c === 'sports' ? (
+                    // It has no photograph of its own, because it is not a round of the party game.
+                    <Award className="w-full h-full p-2" />
+                  ) : (
+                    <img
+                      src={ROUND_PHOTOS[c].src}
+                      alt=""
+                      decoding="async"
+                      loading="lazy"
+                      className="cutout w-full h-full object-contain p-1"
+                    />
+                  )}
+                </span>
+                <span className="flex-1 min-h-[2.6rem] flex items-center justify-center text-center text-sm font-bold leading-tight">
+                  {duelCategoryLabel(c, languageMix)}
+                </span>
+                {on && (
+                  <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-ink text-paper flex items-center justify-center">
+                    <Check className="w-3.5 h-3.5" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
+interface StageProps {
+  duel: LiveDuel;
+  state: DuelState;
+  say: Say;
+  languageMix: LanguageMix;
+}
+
+function sides(state: DuelState): { me: DuelPlayer; other: DuelPlayer | null } {
+  return { me: state.players[state.you]!, other: state.players[state.you === 0 ? 1 : 0] };
+}
+
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1800);
+        } catch {
+          // The browser does not allow it. The WhatsApp button and the QR code still work.
+        }
+      }}
+      className="min-h-[54px] px-5 rounded-xl bg-raised font-bold flex items-center justify-center gap-2 cursor-pointer"
+    >
+      {copied ? <Check className="w-5 h-5 text-good" /> : <Copy className="w-5 h-5" />}
+      {copied ? done : label}
+    </button>
+  );
+}
+
+/** The host can change what is played before the start and between duels. */
+function ChangeMix({ duel, state, say, languageMix }: StageProps) {
+  const [open, setOpen] = useState(false);
+  const change = (categories: DuelCategory[], length: number) => duel.send({ type: 'settings', categories, length });
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={SECOND}>
+        {open ? say('Done', 'Tayari') : say('Change the questions', 'Badilisha maswali')}
+      </button>
+      {open && (
+        <MixPicker
+          categories={state.categories}
+          length={state.length}
+          onCategories={(c) => change(c, state.length)}
+          onLength={(n) => change(state.categories, n)}
+          say={say}
+          languageMix={languageMix}
+        />
+      )}
+    </>
+  );
+}
+
+function Lobby(props: StageProps) {
+  const { duel, state, say, languageMix } = props;
+  const { me, other } = sides(state);
+  const hosting = state.you === 0;
+  const url = `${window.location.origin}/duel/${state.code}`;
+  const mix = describeDuelMix(state.categories, languageMix);
+  const ready = Boolean(other?.online);
+
+  return (
+    <div className="space-y-5 my-auto">
+      <h1 aria-live="polite" className="text-3xl sm:text-5xl font-display text-center text-balance">
+        {hosting
+          ? ready
+            ? say(`${other!.name} is here`, `${other!.name} amefika`)
+            : say('Send this link to your friend', 'Mtumie rafiki yako link hii')
+          : say(`${other?.name} starts the duel`, `${other?.name} ataanzisha pambano`)}
+      </h1>
+      <div className="grid grid-cols-2 gap-3">
+        <SeatCard player={me} say={say} />
+        <SeatCard player={other} say={say} />
+      </div>
+      <p className="text-center text-lg">
+        {say(`${state.length} questions: ${mix}`, `Maswali ${state.length}: ${mix}`)}
+      </p>
+
+      {hosting ? (
+        <>
+          {ready ? (
+            <button type="button" onClick={() => duel.send({ type: 'start' })} className={`${PRIMARY} min-h-[60px] text-lg`}>
+              <Swords className="w-5 h-5" />
+              {say('Start the duel', 'Anzisha pambano')}
+            </button>
+          ) : (
+            <section className="p-5 rounded-2xl bg-panel space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <a
+                  href={buildWhatsAppChatHref(formatDuelInvite(url, mix, state.length, languageMix))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={WHATSAPP}
+                >
+                  <Share2 className="w-5 h-5" />
+                  {say('Send on WhatsApp', 'Tuma kwa WhatsApp')}
+                </a>
+                <CopyButton text={url} label={say('Copy the link', 'Nakili link')} done={say('Copied', 'Imenakiliwa')} />
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="p-2.5 bg-paper rounded-xl shrink-0">
+                  <QRCodeSVG value={url} size={112} bgColor="#ffffff" fgColor="#1a1420" />
+                </span>
+                <p className="text-base">
+                  {say(
+                    'If your friend is next to you, they can scan this. After sending the link, come back here to start.',
+                    'Rafiki yako akiwa karibu, anaweza kuscan hii. Ukishatuma link, rudi hapa kuanzisha.'
+                  )}
+                </p>
+              </div>
+            </section>
+          )}
+          <ChangeMix {...props} />
+        </>
+      ) : (
+        !ready && (
+          <p role="status" className="p-4 rounded-xl bg-panel text-center font-bold">
+            {say(
+              `${other?.name} has left the page. Tell them you are waiting here.`,
+              `${other?.name} ametoka kwenye ukurasa. Mwambie unamsubiri hapa.`
+            )}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+function SeatCard({ player, say, children }: { player: DuelPlayer | null; say: Say; children?: ReactNode }) {
+  return (
+    <div className="p-4 rounded-2xl bg-panel min-w-0 flex flex-col items-center gap-2 text-center">
+      {player ? (
+        <>
+          <AvatarMark avatarId={player.avatar} size={64} className={player.online ? '' : 'opacity-50'} />
+          <p className="text-lg font-bold truncate max-w-full">{player.name}</p>
+        </>
+      ) : (
+        <>
+          <span className="w-16 h-16 rounded-2xl border-2 border-dashed border-muted" />
+          <p className="text-lg font-bold">{say('Your friend', 'Rafiki yako')}</p>
+        </>
+      )}
+      {children ?? (
+        <p className="text-base text-soft">
+          {!player ? say('Not here yet', 'Hajafika') : player.online ? say('Ready', 'Tayari') : say('Away', 'Ametoka')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---- Playing --------------------------------------------------------------------
+
+/** Time left in milliseconds, updated a few times a second while something is counting. */
+function useTimeLeft(endsAt: number | null): number {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    if (endsAt === null) return;
+    setNow(performance.now());
+    const id = window.setInterval(() => setNow(performance.now()), 100);
+    return () => window.clearInterval(id);
+  }, [endsAt]);
+  return endsAt === null ? 0 : Math.max(0, endsAt - now);
+}
+
+function Countdown({ duel, state, say, languageMix }: StageProps) {
+  const seconds = Math.min(3, Math.max(1, Math.ceil(useTimeLeft(duel.endsAt) / 1000)));
+  const { me, other } = sides(state);
+  useEffect(() => soundFx.playTick(), [seconds]);
+  return (
+    <div className="my-auto text-center space-y-6">
+      <p className="text-2xl font-bold">
+        {state.index > 0
+          ? say('Both back. Carrying on', 'Mmerudi wote. Tunaendelea')
+          : describeDuelMix(state.categories, languageMix)}
+      </p>
+      <p className="text-[9rem] leading-none font-display" aria-live="assertive">
+        {seconds}
+      </p>
+      <p className="text-xl font-bold flex items-center justify-center gap-3">
+        <AvatarMark avatarId={me.avatar} size={48} />
+        vs
+        <AvatarMark avatarId={other?.avatar ?? ''} size={48} />
+      </p>
+    </div>
+  );
+}
+
+function ScoreSide({ player, note }: { player: DuelPlayer; note: string }) {
+  return (
+    <div className="p-2.5 rounded-xl bg-panel flex items-center gap-2.5 min-w-0">
+      <AvatarMark avatarId={player.avatar} size={42} className={player.online ? '' : 'opacity-50'} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold truncate">{player.name}</p>
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="font-mono-tabular text-xl font-extrabold leading-tight">{player.score}</span>
+          <span className="text-sm font-bold text-accent truncate">{note}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Question({ duel, state, say, languageMix }: StageProps) {
+  const left = useTimeLeft(duel.endsAt);
+  const { me, other } = sides(state);
+  const { question, reveal } = state;
+  const lang = languageMix === 'swahili' ? 'sw' : 'en';
+  // Shown at once, before the server has answered.
+  const [tapped, setTapped] = useState<{ index: number; choice: number } | null>(null);
+  const picked = state.yourChoice ?? (tapped?.index === state.index && duel.connected ? tapped.choice : null);
+  const hurry = !reveal && picked === null && left > 0 && left <= 5000;
+  const second = Math.ceil(left / 1000);
+  useEffect(() => {
+    if (hurry) soundFx.playTick();
+  }, [hurry, second]);
+
+  if (!question || !other) return null;
+
+  const status = (p: DuelPlayer) => {
+    if (reveal) return p.earned > 0 ? `+${p.earned}` : p.choice === null ? say('No answer', 'Hakujibu') : '0';
+    if (!p.online) return say('Offline', 'Hayupo');
+    const answered = p === me ? picked !== null : p.done;
+    return answered ? say('Answered', 'Amejibu') : say('Thinking', 'Anawaza');
+  };
+
+  const answer = (choice: number) => {
+    if (reveal || picked !== null || !duel.connected) return;
+    setTapped({ index: state.index, choice });
+    soundFx.playTap();
+    duel.send({ type: 'answer', index: state.index, choice });
+  };
+
+  const badge = (choice: number) => {
+    const who = [me, other].filter((p) => p.choice === choice).map((p) => (p === me ? say('You', 'Wewe') : p.name));
+    return reveal && who.length > 0 ? who.join(' + ') : undefined;
+  };
+  const tone = (choice: number) => {
+    if (reveal) return choice === reveal.correct ? 'right' : choice === me.choice ? 'wrong' : undefined;
+    return picked === choice ? 'picked' : undefined;
+  };
+
+  return (
+    <div className="flex-1 flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-2.5">
+        <ScoreSide player={me} note={status(me)} />
+        <ScoreSide player={other} note={status(other)} />
+      </div>
+      <div className="flex items-center gap-3">
+        <p className="text-sm font-bold flex-1 min-w-0 truncate">
+          {state.index + 1}/{state.total} · {duelCategoryLabel(question.category, languageMix)}
+        </p>
+        <p className={`font-mono-tabular text-lg font-extrabold ${hurry ? 'text-accent' : ''}`} aria-hidden="true">
+          {reveal ? '' : `${second}s`}
+        </p>
+      </div>
+      <div className="h-2 rounded-full bg-fg/15 overflow-hidden -mt-2" aria-hidden="true">
+        <div
+          className={`h-full rounded-full ${reveal ? 'bg-fg/40' : 'bg-gold'}`}
+          style={{ width: `${state.phaseMs ? (left / state.phaseMs) * 100 : 0}%` }}
+        />
+      </div>
+
+      {question.pictureId && (
+        <div className="max-w-xs mx-auto w-full">
+          <Suspense fallback={<div className="aspect-[4/3]" />}>
+            <ReferencePhoto photoId={question.pictureId} languageMix={languageMix} />
+          </Suspense>
+        </div>
+      )}
+      <h1 className="text-xl sm:text-3xl font-question leading-snug">{question.text[lang]}</h1>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        {question.options[lang].map((option, i) => (
+          <AnswerOptionTile
+            key={`${question.id}-${i}`}
+            text={option}
+            disabled={reveal !== null || picked !== null || !duel.connected}
+            tone={tone(i)}
+            badgeText={badge(i)}
+            onClick={() => answer(i)}
+          />
+        ))}
+      </div>
+
+      <div aria-live="polite">
+        {!reveal && picked !== null && (
+          <p className="text-center text-lg font-bold">
+            {other.online
+              ? say(`Waiting for ${other.name}`, `Tunamsubiri ${other.name}`)
+              : say(`${other.name} is offline`, `${other.name} hana mtandao`)}
+          </p>
+        )}
+        {reveal && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-panel space-y-3">
+            <p className="text-lg font-bold text-accent">
+              {me.choice === reveal.correct
+                ? say('You got it', 'Umepata')
+                : say(
+                    `The answer is ${question.options.en[reveal.correct]}`,
+                    `Jibu ni ${question.options.sw[reveal.correct]}`
+                  )}
+            </p>
+            <p className="text-base text-soft leading-relaxed">{reveal.note[lang]}</p>
+            <button
+              type="button"
+              disabled={me.done || !duel.connected}
+              onClick={() => duel.send({ type: 'next', index: state.index })}
+              className={PRIMARY}
+            >
+              {me.done
+                ? say(`Waiting for ${other.name}`, `Tunamsubiri ${other.name}`)
+                : state.index + 1 === state.total
+                  ? say('See who won', 'Ona nani ameshinda')
+                  : say('Next question', 'Swali linalofuata')}
+              <span className="font-mono-tabular">{second}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Paused({ duel, state, say }: StageProps) {
+  const { me, other } = sides(state);
+  if (!other) return null;
+  return (
+    <div className="my-auto space-y-6 text-center">
+      <h1 className="text-3xl sm:text-5xl font-display text-balance">
+        {say(`Waiting for ${other.name}`, `Tunamsubiri ${other.name}`)}
+      </h1>
+      <p className="text-lg max-w-md mx-auto">
+        {say(
+          'Their phone lost connection. The duel carries on from here as soon as they are back.',
+          'Simu yake imepoteza mtandao. Pambano litaendelea kutoka hapa akirudi.'
+        )}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        {[me, other].map((p, i) => (
+          <SeatCard key={i} player={p} say={say}>
+            <p className="font-mono-tabular text-3xl font-extrabold">{p.score}</p>
+          </SeatCard>
+        ))}
+      </div>
+      <button type="button" onClick={() => duel.send({ type: 'finish' })} className={SECOND}>
+        {say('End the duel here', 'Maliza pambano hapa')}
+      </button>
+    </div>
+  );
+}
+
+// ---- After ----------------------------------------------------------------------
+
+function Final(props: StageProps) {
+  const { duel, state, say, languageMix } = props;
+  const { me, other } = sides(state);
+  if (!other) return null;
+  const won = me.score > other.score;
+  const result: DuelResultPayload = {
+    creatorName: me.name,
+    creatorAvatar: me.avatar,
+    creatorScore: me.score,
+    answers: me.marks,
+    opponent: { name: other.name, avatar: other.avatar, score: other.score, answers: other.marks },
+  };
+  const url = buildDuelResultUrl(window.location.origin, result);
+
+  return (
+    <div className="space-y-5 my-auto">
+      {won && <CelebrationConfetti variant="victory" triggerKey={`duel-${state.code}-${state.game}`} />}
+      <h1 className="text-4xl sm:text-6xl font-display text-center text-balance">
+        {won
+          ? say('You win!', 'Umeshinda!')
+          : me.score === other.score
+            ? say('A tie!', 'Sare!')
+            : say(`${other.name} wins`, `${other.name} ameshinda`)}
+      </h1>
+      <div className="grid grid-cols-2 gap-3">
+        {[me, other].map((p, i) => (
+          <SeatCard key={i} player={p} say={say}>
+            <p className="font-mono-tabular text-4xl font-extrabold">{p.score}</p>
+            <p className="text-base">
+              {say(`${right(p.marks)} of ${p.marks.length} right`, `Sahihi ${right(p.marks)} kati ya ${p.marks.length}`)}
+            </p>
+          </SeatCard>
+        ))}
+      </div>
+      {me.wins + other.wins > 1 && (
+        <p className="text-center text-xl font-bold">
+          {say('Duels won', 'Mapambano mliyoshinda')}: {me.name} {me.wins}, {other.name} {other.wins}
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {other.wantsRematch && !me.wantsRematch && (
+          <p role="status" className="text-center text-lg font-bold text-accent">
+            {say(`${other.name} wants a rematch`, `${other.name} anataka mrudiane`)}
+          </p>
+        )}
+        <button
+          type="button"
+          disabled={me.wantsRematch || !other.online}
+          onClick={() => duel.send({ type: 'rematch' })}
+          className={`${PRIMARY} min-h-[60px] text-lg`}
+        >
+          <RotateCcw className="w-5 h-5" />
+          {!other.online
+            ? say(`${other.name} has left`, `${other.name} ameondoka`)
+            : me.wantsRematch
+              ? say(`Waiting for ${other.name}`, `Tunamsubiri ${other.name}`)
+              : say('Rematch on new questions', 'Rudianeni kwa maswali mapya')}
+        </button>
+        <p className="text-center text-base text-soft">
+          {say(
+            `Next: ${state.length} questions, ${describeDuelMix(state.categories, languageMix)}`,
+            `Yanayofuata: maswali ${state.length}, ${describeDuelMix(state.categories, languageMix)}`
+          )}
+        </p>
+        {state.you === 0 && <ChangeMix {...props} />}
+        <div className="grid sm:grid-cols-2 gap-3">
+          <a
+            href={buildWhatsAppChatHref(formatDuelResultText(result, url, languageMix))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={WHATSAPP}
+          >
+            <Share2 className="w-5 h-5" />
+            {say('Share the result', 'Tuma matokeo')}
+          </a>
+          <CopyButton
+            text={url}
+            label={say('Copy the result link', 'Nakili link ya matokeo')}
+            done={say('Copied', 'Imenakiliwa')}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A result somebody shared, opened from a link. */
+function EarlierResult({
+  result,
+  say,
+  languageMix,
+  onNew,
+}: {
+  result: DuelResultPayload;
+  say: Say;
+  languageMix: LanguageMix;
+  onNew: () => void;
+}) {
+  const players = [
+    { name: result.creatorName, avatar: result.creatorAvatar, score: result.creatorScore, answers: result.answers },
+    result.opponent!,
+  ];
+  return (
+    <div className="space-y-6 my-auto">
+      <h1 className="text-3xl sm:text-5xl font-display text-center text-balance">
+        {duelResultHeadline(result, languageMix)}
+      </h1>
+      <div className="grid grid-cols-2 gap-3">
+        {players.map((p, i) => (
+          <div key={i} className="p-4 rounded-2xl bg-panel min-w-0 flex flex-col items-center gap-2 text-center">
+            <AvatarMark avatarId={p.avatar} size={64} />
+            <p className="text-lg font-bold truncate max-w-full">{p.name}</p>
+            <p className="font-mono-tabular text-3xl font-extrabold">{p.score}</p>
+            <p className="text-sm break-all" aria-label={`${right(p.answers)} / ${p.answers.length}`}>
+              {squares(p.answers)}
+            </p>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={onNew} className={PRIMARY}>
+        <Swords className="w-5 h-5" />
+        {say('Challenge a friend of your own', 'Mpe rafiki yako changamoto')}
+      </button>
+    </div>
+  );
+}
+
+function Closed({ reason, say, onNew }: { reason: DuelClosed; say: Say; onNew: () => void }) {
+  const [title, text] = {
+    gone: [
+      say('This duel is over', 'Pambano hili limekwisha'),
+      say('Ask your friend for a new link, or start a duel yourself.', 'Mwombe rafiki yako link mpya, au anzisha pambano lako.'),
+    ],
+    full: [
+      say('Two people are already in this duel', 'Watu wawili tayari wako kwenye pambano hili'),
+      say('Start one of your own and send the link.', 'Anzisha lako na utume link.'),
+    ],
+    moved: [
+      say('The duel is open on another page', 'Pambano limefunguliwa kwenye ukurasa mwingine'),
+      say('Carry on there. This page can be closed.', 'Endelea huko. Unaweza kufunga ukurasa huu.'),
+    ],
+    busy: [
+      say('Too many duels are running', 'Mapambano ni mengi sana kwa sasa'),
+      say('Try again in a few minutes.', 'Jaribu tena baada ya dakika chache.'),
+    ],
+  }[reason];
+  return (
+    <div className="my-auto space-y-5 text-center">
+      <h1 className="text-3xl sm:text-5xl font-display text-balance">{title}</h1>
+      <p className="text-lg max-w-md mx-auto">{text}</p>
+      {reason !== 'moved' && (
+        <button type="button" onClick={onNew} className={PRIMARY}>
+          <Swords className="w-5 h-5" />
+          {say('Start a new duel', 'Anzisha pambano jipya')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---- Sounds and history -----------------------------------------------------------
+
+function useDuelSounds(state: DuelState | null) {
+  const friendHere = Boolean(state?.players[1]?.online);
+  const moment = state ? `${state.game}:${state.index}:${state.phase}` : '';
+  const latest = useRef(state);
+  latest.current = state;
+  useEffect(() => {
+    if (friendHere && latest.current?.phase === 'lobby') {
+      soundFx.playJoin();
+      navigator.vibrate?.([60, 60, 60]);
+    }
+  }, [friendHere]);
+  useEffect(() => {
+    const now = latest.current;
+    if (!now) return;
+    const { me, other } = sides(now);
+    if (now.phase === 'question') soundFx.playTransition();
+    else if (now.phase === 'reveal') {
+      if (me.choice === now.reveal?.correct) soundFx.playCorrect();
+      else soundFx.playWrong();
+    } else if (now.phase === 'final' && other) {
+      if (me.score >= other.score) soundFx.playCrowdCheer();
+      else soundFx.playScoreboardFanfare();
+    }
+  }, [moment]);
+}
+
+const SAVED_KEY = 'tg_duel_saved_v1';
+
+/** Adds each finished duel to this person's history once, even if the page is opened again. */
+function useSaveResult(state: DuelState | null, languageMix: LanguageMix) {
+  const { recordCompletedMatch } = useAuth();
+  const id = useMemo(() => (state?.phase === 'final' ? `${state.code}:${state.game}` : null), [state]);
+  const latest = useRef({ state, languageMix });
+  latest.current = { state, languageMix };
+  useEffect(() => {
+    const { state: done, languageMix: mix } = latest.current;
+    if (!id || !done) return;
+    try {
+      if (window.localStorage.getItem(SAVED_KEY) === id) return;
+      window.localStorage.setItem(SAVED_KEY, id);
+    } catch {
+      // Storage is blocked: at worst a refresh saves it twice.
+    }
+    const { me, other } = sides(done);
+    const only = done.categories.length === 1 ? done.categories[0] : null;
+    void recordCompletedMatch({
+      mode: 'friend_duel',
+      packId: only === null ? 'all_star' : only === 'sports' ? 'sports_classics' : only,
+      packTitle: only === null ? 'Friend Duel Mix' : duelCategoryLabel(only, 'english'),
+      locale: mix === 'swahili' ? 'sw-KE' : 'en',
+      score: me.score,
+      rank: me.score >= (other?.score ?? 0) ? 1 : 2,
+      playerCount: 2,
+      correctCount: right(me.marks),
+      answeredCount: me.marks.length,
+      isWin: me.score > (other?.score ?? 0),
+      durationSeconds: 0,
+    });
+    // recordCompletedMatch changes when somebody signs in, which must not save it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 }

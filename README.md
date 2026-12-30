@@ -29,6 +29,10 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
+### Friend duel
+
+One friend picks categories and a length (7, 12 or 20 questions) and sends a link. When the other joins, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
+
 ### How the game learns
 
 It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.

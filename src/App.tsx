@@ -61,7 +61,7 @@ type RouteState =
       musicTheme?: MusicThemeFilter;
       musicEra?: MusicEraFilter;
     }
-  | { view: 'duel' }
+  | { view: 'duel'; code?: string }
   | { view: 'brackets' }
   | { view: 'profile' }
   | {
@@ -103,6 +103,9 @@ function resolveInitialRoute(): RouteState {
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
   if (path === '/events') return { view: 'events' };
   if (path === '/duel') return { view: 'duel' };
+  if (path.startsWith('/duel/')) {
+    return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
+  }
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
   if (path === '/admin') return { view: 'admin' };
@@ -157,7 +160,7 @@ function resolveInitialRoute(): RouteState {
 }
 
 /** Live games, which say so themselves when the connection drops. */
-const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate'];
+const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate', 'duel'];
 
 /** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
 const BOOT_WAIT_MS = 2500;
@@ -297,7 +300,7 @@ export default function App() {
     }
 
     if (route.view === 'duel') {
-      return <FriendDuelView onBack={navigateHome} />;
+      return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
     }
 
     if (route.view === 'brackets') {

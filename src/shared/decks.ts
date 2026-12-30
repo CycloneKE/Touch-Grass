@@ -2617,6 +2617,8 @@ export interface DeckParams {
   recentIds?: Iterable<string>;
   /** How hard players have found a question. Defaults to the mark its writer gave it. */
   tierOf?: (item: PromptItem) => PromptItem['tier'];
+  /** A last check on each question, for games that cannot use every kind. */
+  accept?: (item: PromptItem) => boolean;
 }
 
 /** Every question that suits this game, before any are chosen. */
@@ -2652,7 +2654,7 @@ export function suitablePrompts(params: DeckParams): PromptItem[] {
     ...countyPrompts,
   ];
 
-  return mix || hasCustomPack
+  const suitable = mix || hasCustomPack
     ? (mix ? everything() : [...allExtras, ...params.packItems!]).filter((item) => {
         if (mix && !item.isAiGenerated && !mix.has(item.format)) return false;
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
@@ -2669,6 +2671,7 @@ export function suitablePrompts(params: DeckParams): PromptItem[] {
         if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
         return true;
       });
+  return params.accept ? suitable.filter(params.accept) : suitable;
 }
 
 export function buildCuratedDeck(params: DeckParams): PromptItem[] {
