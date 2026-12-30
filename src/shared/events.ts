@@ -46,9 +46,9 @@ export const MAX_SAVED_EVENTS = 20;
 /** A round is one question. Twelve gives most categories two each. */
 export const DEFAULT_ROUNDS = 12;
 export const MIN_ROUNDS = 3;
-/** Eight couples rounds of four questions. Other games are offered at most twenty. */
-export const MAX_ROUNDS = 32;
-const EVENT_ROUND_CHOICES = [7, 12, 15, 20];
+/** The marathon, the longest game there is. */
+export const MAX_ROUNDS = 50;
+const EVENT_ROUND_CHOICES = [7, 12, 15, 20, 30, MAX_ROUNDS];
 
 /** The lengths a host can pick, with the event's own length added when it is another one. */
 export function roundChoices(own: number, inRounds = false): number[] {
@@ -182,6 +182,18 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     mode: 'big_room',
     occasion: 'family',
     energy: 'chill',
+  },
+  {
+    id: 'marathon',
+    name: 'Marathon',
+    line: 'Every category in one long game',
+    picture: 'matatu_madness',
+    formats: EVENT_CATEGORIES,
+    totalRounds: MAX_ROUNDS,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
   },
 ];
 

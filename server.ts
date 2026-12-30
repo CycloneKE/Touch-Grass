@@ -1091,7 +1091,8 @@ async function bootstrap() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  // A device that has shown every question sends a list of about 16 KB.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 48 * 1024 });
   const cupWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
   const cupLinks = new CupLinks();
   // A phone sends the ids of the questions it has shown lately, which can be a long list.

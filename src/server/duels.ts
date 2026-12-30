@@ -24,6 +24,7 @@ import {
   type DuelToServer,
 } from '../shared/duel.ts';
 import { nameKey } from '../shared/playerNames.ts';
+import { mergeSeen, noteSeen } from '../shared/repeats.ts';
 import { AVATAR_OPTIONS, type PromptItem, type RoundFormat } from '../shared/types.ts';
 import { containsProfanity } from './moderation.ts';
 
@@ -97,14 +98,9 @@ function shuffled(count: number): number[] {
 
 /** Both phones' shown questions in one list, oldest first, so that neither friend gets a repeat. */
 export function joinRecent(a: readonly string[], b: readonly string[]): string[] {
-  const age = new Map<string, number>();
-  for (const list of [a, b]) {
-    list.forEach((id, i) => {
-      const steps = list.length - i;
-      age.set(id, Math.min(age.get(id) ?? Infinity, steps));
-    });
-  }
-  return [...age].sort((x, y) => y[1] - x[1]).map(([id]) => id);
+  const seen = new Map<string, number>();
+  noteSeen(seen, a);
+  return mergeSeen(b, seen);
 }
 
 export function dealDuel(categories: readonly DuelCategory[], length: number, recentIds: readonly string[]): PromptItem[] {
