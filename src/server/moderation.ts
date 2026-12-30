@@ -67,6 +67,29 @@ export function findBlockedWord(...fields: string[]): string | null {
   return null;
 }
 
+/** Rude wherever they appear in a name, on top of the list above. */
+const RUDE_IN_NAMES = ['kutomba', 'kahaba', 'madoadoa', 'kihii', 'hitler', 'penis', 'vagina', 'dildo', 'porn', 'rapist'];
+/** Rude only on their own: they are inside too many ordinary words. */
+const RUDE_ALONE = ['cock', 'rape', 'anus', 'mavi', 'sex', 'sexy', 'shoga'];
+/** Real names and words that happen to contain a blocked one. */
+const INNOCENT = ['nakumatt', 'dickson', 'dickens', 'kumar', 'kumari', 'falafel', 'shitanda', 'shitaka'];
+
+/** For short public names. Sees through spaces, digits and repeated letters, but lets "Dickson" pass. */
+export function isRudeName(name: string): boolean {
+  const words = normalizeForModeration(name.normalize('NFKD').replace(/\p{M}/gu, ''))
+    .split(' ')
+    .filter((w) => !INNOCENT.includes(w));
+  if (words.some((w) => BLOCKED_TERMS.includes(w) || RUDE_ALONE.includes(w))) return true;
+  // "M a l a y a" is read as one word, but "Chiku Mama" is two.
+  const spelledOut = words.map((w) => (w.length <= 2 ? w : ` ${w} `)).join('').split(' ');
+  return spelledOut.some((w) => {
+    const single = w.replace(/(.)\1+/g, '$1');
+    return [...BLOCKED_TERMS, ...RUDE_IN_NAMES].some(
+      (term) => w.includes(term) || single.includes(term.replace(/(.)\1+/g, '$1'))
+    );
+  });
+}
+
 export class DailyDeviceRateLimiter {
   private deviceCounts = new Map<string, number>();
   private ipCounts = new Map<string, number>();
