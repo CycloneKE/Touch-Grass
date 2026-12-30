@@ -186,7 +186,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'marathon',
     name: 'Marathon',
-    line: 'Every category, 50 questions',
+    line: 'Every category in one long game',
     picture: 'matatu_madness',
     formats: EVENT_CATEGORIES,
     totalRounds: MAX_ROUNDS,
