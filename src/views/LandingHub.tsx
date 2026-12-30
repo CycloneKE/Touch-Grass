@@ -6,8 +6,8 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
-import { FriendCalls } from '../components/FriendCalls';
-import { useDuelFriends } from '../lib/duelFriends';
+import { FriendsHere } from '../components/FriendsHere';
+import type { DuelFriend } from '../lib/duelFriends';
 import { useDuelHour } from '../lib/useDuelHour';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getQuizDay, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
@@ -35,8 +35,8 @@ interface LandingHubProps {
   onJoinRoom: (code: string) => void;
   onOpenDailyChallenge: () => void;
   onOpenReference: () => void;
-  /** With a code, joins the friend who is waiting there. */
-  onOpenDuel: (code?: string) => void;
+  /** With a friend, invites them at once. */
+  onOpenDuel: (invite?: DuelFriend) => void;
   onOpenDuelHour: () => void;
   onOpenBrackets: () => void;
   onOpenGroups: () => void;
@@ -77,7 +77,6 @@ export function LandingHub({
   const [riddleNotice, setRiddleNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
-  const { calls } = useDuelFriends();
   const duelHour = useDuelHour();
   const { activeUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
@@ -250,7 +249,7 @@ export function LandingHub({
       <section className="overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
           <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
-            <FriendCalls calls={calls} onJoin={onOpenDuel} />
+            <FriendsHere onInvite={onOpenDuel} />
             {duelHour.on && (
               <button
                 type="button"

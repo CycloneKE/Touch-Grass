@@ -168,9 +168,12 @@ export function PrivacyPolicy() {
           </p>
           <p>
             After a duel with a friend, each phone remembers the other&rsquo;s nickname and animal so
-            that you can call each other again. That list is kept on your phone. While the home page or
-            duel page is open, your phone sends random codes from the list, without names, so that we
-            can show you a friend who is calling. We do not save them in our database.
+            that you can invite each other again. That list is kept on your phone. While the game is open
+            and you are not in a room or a duel, your phone sends random codes from the list, without
+            names, so that a friend on the list can see that you are here and invite you. A friend sees
+            this only if you are on each other&rsquo;s lists. You can turn it off or remove a friend on
+            the duel page. We do not save the codes or when you were here: they are gone from the
+            server&rsquo;s memory when you leave.
           </p>
           <p>
             The result link contains both players&rsquo; names, animals, scores and right or wrong
@@ -206,7 +209,8 @@ export function PrivacyPolicy() {
             Your browser remembers things such as your nickname and animal, your place in a
             room for up to 12 hours, daily streak, which
             questions you got right in each topic and the titles that earned you, recent
-            results, your weekly board nickname and its private key, friends you have played in a duel (you can remove each one),
+            results, your weekly board nickname and its private key, friends you have played in a duel (you can remove each one) and
+            whether they can see that you are here,
             saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that
             everyone is 18 or over, and random numbers that recognise your device. Signing in also
