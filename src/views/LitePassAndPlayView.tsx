@@ -934,7 +934,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           <ArrowLeft className="w-3.5 h-3.5" />
           Exit
         </button>
-        <BrandLogo size="sm" />
+        <BrandLogo size="sm" nameMayHide />
         <div className="flex items-center gap-2 shrink-0">
           <span className={`text-sm font-bold tabular-nums text-accent whitespace-nowrap mr-1 ${stage === 'SETUP' ? 'hidden sm:inline' : ''}`}>
             {stage === 'SETUP' ? copy.singleDeviceLabel : coupleRound ? `${languageMix === 'swahili' ? 'Raundi' : 'Round'} ${coupleRound.number}/${coupleRound.total}` : `${roundIdx + 1}/${deck.length}`}

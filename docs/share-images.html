@@ -3,13 +3,15 @@
   The four pictures shown when a game link is shared. To make them again, serve the project
   folder, open this page with ?card=daily (or duel, reference, home) in a window of 1200 by 630,
   and save a screenshot as public/share/<card>.jpg, under 300 KB.
-  The game name is still being decided. It shows only in the TV screenshot on "home"; replace that picture when the name changes.
+  Then raise PICTURE_VERSION in src/server/linkPreview.ts, or WhatsApp keeps showing the old picture.
+  The game name is still being decided. Change it once in the script below when it changes.
 -->
 <html lang="en">
 <meta charset="utf-8" />
 <title>Share pictures</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=block" rel="stylesheet" />
 <style>
+  @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%;
+    src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2"); }
   body { margin: 0; }
   .card { display: none; position: relative; width: 1200px; height: 630px; overflow: hidden; color: #fff;
     font-family: Archivo, sans-serif; background:
@@ -19,30 +21,41 @@
   h1 { position: absolute; left: 72px; top: 50%; transform: translateY(-50%); margin: 0; width: 600px;
     font-size: 84px; line-height: 1; font-weight: 800; font-stretch: 122%; letter-spacing: -0.02em; }
   h1 em { font-style: normal; color: #ff9b69; }
-  img { position: absolute; }
+  .card > img { position: absolute; }
+  .logo { position: absolute; left: 72px; top: 52px; display: flex; align-items: center; gap: 14px; color: #ffd0b6;
+    font-size: 46px; line-height: 1; font-weight: 800; font-stretch: 116%; letter-spacing: -0.025em; }
+  .logo svg { width: 66px; height: 66px; }
+  .logo + h1 { top: 56%; }
   #daily { --base: #04263a; --a: #14988f; --b: #1f74bd; }
   #duel { --base: #35090f; --a: #a81645; --b: #e0352c; }
   #reference { --base: #1c2718; --a: #73904f; --b: #3f7f78; }
   #home { --base: #0a1c30; --a: #17808a; --b: #1c5fa4; }
 </style>
 <div class="card" id="daily">
+  <div class="logo"></div>
   <h1>Six new questions <em>every day</em></h1>
   <img src="../public/game/rounds/kitendawili.webp" style="right: 60px; top: 0; height: 590px" />
 </div>
 <div class="card" id="duel">
-  <h1>Same question, same second. <em>Who knows more?</em></h1>
+  <div class="logo"></div>
+  <h1 style="font-size: 66px">Same question, same second. <em>Who knows more?</em></h1>
   <img src="../public/game/animals/simba.svg" style="right: 250px; top: 90px; width: 250px; border-radius: 56px; transform: rotate(-6deg)" />
   <img src="../public/game/animals/chui.svg" style="right: 70px; top: 290px; width: 250px; border-radius: 56px; transform: rotate(6deg)" />
 </div>
 <div class="card" id="reference">
+  <div class="logo"></div>
   <h1 style="width: 480px; font-size: 76px">One clue. One photo. <em>Name it.</em></h1>
   <img src="../public/game/rounds/guess_reference.webp" style="right: -110px; top: 85px; height: 460px" />
 </div>
 <div class="card" id="home">
+  <div class="logo"></div>
   <h1 style="width: 500px; font-size: 72px">The Kenyan quiz night <em>for your TV and phones</em></h1>
   <img src="../public/game/hero/tv.webp" style="left: 620px; top: 120px; width: 700px; border-radius: 16px; box-shadow: 0 0 0 10px #111, 0 30px 60px #0008" />
 </div>
 <script>
+  // The same shapes and colours as src/shared/brandSymbol.ts.
+  const LOGO = `<svg viewBox="11 9 44 44"><path fill="#2fb07f" d="M29 52C20 46 15 36 14 24C22 31 27 41 29 52Z"/><path fill="#2fb07f" d="M35 52C44 46 49 36 50 24C42 31 37 41 35 52Z"/><path fill="#7be3b0" d="M32 52C26 40 27 24 32 10C37 24 38 40 32 52Z"/><circle cx="47" cy="15" r="5.5" fill="#ff8247"/></svg>Touch Grass`;
+  for (const place of document.querySelectorAll('.logo')) place.innerHTML = LOGO;
   document.getElementById(new URLSearchParams(location.search).get('card') || 'daily').classList.add('on');
 </script>
 </html>

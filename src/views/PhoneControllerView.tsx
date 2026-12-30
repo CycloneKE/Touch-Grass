@@ -1,11 +1,13 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { ENERGY_LABELS, MODE_LABELS, isBluffFormat, tierLabel } from '../shared/types';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2 } from '../components/icons';
+import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2, WifiOff } from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
-import { BrandLogo } from '../components/BrandMark';
+import { BrandLogo, BrandSymbol } from '../components/BrandMark';
+import { ScoreMoments } from '../components/ScoreMoments';
+import { scoreMoments, scoreMomentText } from '../lib/scoreMoments';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
 import { PartnerReveals } from '../components/PartnerReveals';
@@ -501,7 +503,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <BrandLogo size="sm" />
+          <BrandSymbol className="size-9" label={BRAND_NAME} />
           <NumberPlate code={roomCode} className="text-base" />
         </header>
 
@@ -628,6 +630,12 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const isClosestGuess = prompt?.format === 'una_uhakika' && prompt.twistKind === 'closest_guess';
   const myRank = rankByScore(roomState?.players ?? []).find((r) => r.player.id === me.id)?.rank ?? 1;
   const outcome = myRoundOutcome(roomState?.reveal, me.id, me.lastPointsDelta);
+  const myMoment = scoreMoments(roomState?.reveal, roomState?.players ?? []).find((m) => m.playerId === me.id);
+  /** The game has this player's answer to the question on screen, so a lost connection cannot cost it. */
+  const answerReceived = Boolean(
+    (roomState?.phase === 'QUESTION_ACTIVE' && roomState.received?.answer) ||
+      (roomState?.phase === 'BLUFF_WRITE' && roomState.received?.bluff)
+  );
   const performer = roomState?.players.find((p) => p.id === roomState.currentPrompt?.performerId);
   const iAmPerforming = performer?.id === me.id;
   const twoSteps = guessesPartner(prompt?.icebreakerSubType, roomState?.mode === 'couples');
@@ -644,7 +652,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     <div className="min-h-dvh text-fg flex flex-col justify-between max-w-md mx-auto">
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
       <header className="sticky top-0 z-30 h-14 px-4 bg-bar border-b border-fg/10 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-1 items-center gap-2 min-w-0">
           <button
             onClick={onExitHome}
             className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-muted"
@@ -656,15 +664,34 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           <span className="text-sm font-semibold truncate">{me.name}</span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="text-xs text-muted">
-            {connectionStatus === 'connected' ? roomCode : copy.reconnecting}
-          </span>
+        <BrandSymbol className="size-7" label={BRAND_NAME} />
+
+        <div className="flex flex-1 items-center justify-end gap-3">
+          <span className="text-xs text-muted">{roomCode}</span>
           <span className="font-mono-tabular text-sm font-bold text-accent">
             {me.score} {copy.ptsUnit}
           </span>
         </div>
       </header>
+
+      {connectionStatus === 'reconnecting' && (
+        <div
+          role="status"
+          className="reconnect-note fixed inset-x-0 top-[6.75rem] z-40 px-4 pointer-events-none flex justify-center"
+        >
+          <p className="px-4 py-2.5 rounded-xl bg-fg text-ground text-base font-bold text-center flex items-center gap-2">
+            <WifiOff className="w-5 h-5 shrink-0" aria-hidden="true" />
+            {answerReceived ? copy.reconnectingSafe : sending ? copy.reconnectingSaved : copy.reconnecting}
+          </p>
+        </div>
+      )}
+      {roomState?.phase === 'ROUND_REVEAL' && myMoment && (
+        <ScoreMoments key={roomState.roundIndex}>
+          <p className="px-6 py-2.5 rounded-2xl bg-gold text-ink font-display text-2xl score-pop-anim">
+            {scoreMomentText(myMoment, copy.lang === 'swahili')}
+          </p>
+        </ScoreMoments>
+      )}
 
       {/* Main Controller Body + Bottom Thumb Zone */}
       <main className="flex-1 flex flex-col justify-between p-4 pb-6 gap-5">
@@ -1265,6 +1292,12 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <Share2 className="w-4 h-4" />
               {copy.saveRecapBtn}
             </button>
+
+            {/* People keep screenshots of this screen, so it says what the game is and where to find it. */}
+            <div className="flex flex-col items-center gap-1.5 pb-1">
+              <BrandLogo size="md" />
+              <p className="text-sm font-semibold text-soft">{window.location.host}</p>
+            </div>
 
             <RecapCardModal
               open={recapOpen}
