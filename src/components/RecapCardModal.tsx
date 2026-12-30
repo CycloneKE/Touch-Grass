@@ -14,6 +14,7 @@ import { BRAND_NAME } from '../shared/brand';
 import { drawLogo } from '../lib/drawLogo';
 import { BrandLogo } from './BrandMark';
 import { PodiumIllustration } from './art/PodiumIllustration';
+import { podiumPlaces } from '../shared/podium';
 import {
   buildWhatsAppChatHref,
   buildWinnerQuotes,
@@ -501,7 +502,7 @@ export function RecapCardModal({
         </div>
 
         <div className="min-h-0 overflow-y-auto p-5 space-y-5">
-          <PodiumIllustration players={players} />
+          <PodiumIllustration places={podiumPlaces(players)} sw={isSwahili} />
 
           {/* Score Summary Card Preview */}
           <div className="bg-well border border-accent/30 rounded-xl p-5 space-y-4">

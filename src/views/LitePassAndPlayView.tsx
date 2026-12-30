@@ -1,4 +1,6 @@
 import { isBluffFormat } from '../shared/types';
+import { podiumBuildUp, podiumPlaces } from '../shared/podium';
+import { joinNames, placeName, showPlaceLabel } from '../lib/podiumText';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -142,6 +144,7 @@ type LocalStage =
   | 'PASS_CURTAIN'
   | 'PLAYER_TURN'
   | 'ROUND_REVEAL'
+  | 'PODIUM'
   | 'GAME_OVER';
 
 type BluffSubPhase = 'write' | 'vote' | null;
@@ -324,6 +327,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [localBluffChoices, setLocalBluffChoices] = useState<BluffOptionPublic[]>(saved?.localBluffChoices ?? []);
   const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(saved?.localBluffReveal ?? null);
 
+  /** How many places of the podium are out. The winner comes with the last screen. */
+  const [podiumShown, setPodiumShown] = useState(1);
+  const podiumPressedAt = useRef(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundFx.isMuted());
   const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
@@ -348,7 +354,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const currentPrompt = deck[roundIdx] ?? null;
   useRememberShown(stage !== 'SETUP' ? currentPrompt?.id : null, currentPrompt?.twin?.id);
   useMood(
-    stage === 'GAME_OVER' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
+    stage === 'GAME_OVER' || stage === 'PODIUM' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
   );
 
   const coupleGame = coupleRoundsOf(deck, mode);
@@ -404,6 +410,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     roundIdx, turnPlayerIdx, shuffledOpts, shuffledCorrect, turnPicks, bluffSubPhase, localBluffTexts,
     localBluffChoices, localBluffReveal, scoreBeforeRound, twinChoices,
   ]);
+
+  const podiumSteps = stage === 'ROUND_REVEAL' || stage === 'PODIUM' ? podiumBuildUp(players, mode) : [];
+  /** After the last question the scores would give the winner away. */
+  const totalsHidden = roundIdx + 1 >= deck.length && podiumSteps.length > 0;
+  const showNextPlace = () => {
+    // A double tap must not skip a place.
+    if (Date.now() - podiumPressedAt.current < 1000) return;
+    podiumPressedAt.current = Date.now();
+    if (podiumShown < podiumSteps.length) {
+      soundFx.playScoreboardFanfare();
+      setPodiumShown(podiumShown + 1);
+    } else {
+      soundFx.playVictory();
+      setStage('GAME_OVER');
+    }
+  };
 
   const handleExit = () => {
     soundFx.stopPartyBeat();
@@ -550,8 +572,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   ) => {
     const item = nextDeck[idx];
     if (!item) {
-      soundFx.playVictory();
-      setStage('GAME_OVER');
+      if (podiumBuildUp(currentPlayers, mode).length > 0) {
+        soundFx.playScoreboardFanfare();
+        podiumPressedAt.current = Date.now();
+        setPodiumShown(1);
+        setStage('PODIUM');
+      } else {
+        soundFx.playVictory();
+        setStage('GAME_OVER');
+      }
       const ranked = [...currentPlayers].sort((a, b) => b.score - a.score);
       const top = ranked[0];
       void recordCompletedMatch({
@@ -1823,8 +1852,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           )}
 
           <div className="space-y-2">
-            {[...players]
-              .sort((a, b) => b.score - a.score)
+            {(totalsHidden ? players : [...players].sort((a, b) => b.score - a.score))
               .map((p) => (
                 <div
                   key={p.id}
@@ -1835,9 +1863,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <span className="text-sm font-semibold">{p.name}</span>
                   </div>
                   <div className="font-mono-tabular text-sm">
-                    <span className="font-bold">{p.score} {copy.ptsUnit}</span>
-                    {p.lastPointsDelta > 0 && (
-                      <span className="text-good ml-2">+{p.lastPointsDelta}</span>
+                    {!totalsHidden && <span className="font-bold">{p.score} {copy.ptsUnit}</span>}
+                    {(p.lastPointsDelta > 0 || totalsHidden) && (
+                      <span className={`ml-2 ${p.lastPointsDelta > 0 ? 'text-good' : 'text-muted'}`}>+{p.lastPointsDelta}</span>
                     )}
                   </div>
                 </div>
@@ -1884,6 +1912,32 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         </main>
       )}
 
+      {/* PODIUM: third, then second. The next press shows the winner. */}
+      {stage === 'PODIUM' && podiumSteps.length > 0 && (() => {
+        const shown = podiumSteps.slice(0, podiumShown);
+        const latest = shown[shown.length - 1];
+        const sw = languageMix === 'swahili';
+        return (
+          <main className="my-auto space-y-6">
+            <div key={latest.place} role="status" className="text-center space-y-1">
+              <p className="text-lg font-semibold text-muted">{placeName(latest.place, sw)}</p>
+              <h1 className="text-4xl font-display score-pop-anim">{joinNames(latest.players.map((p) => p.name), sw)}</h1>
+            </div>
+            <Suspense fallback={null}>
+              <PodiumIllustration places={shown} revealing sw={languageMix === 'swahili'} />
+            </Suspense>
+            <button
+              type="button"
+              data-tv-primary={`podium-${podiumShown}`}
+              onClick={showNextPlace}
+              className="w-full min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
+            >
+              {showPlaceLabel(podiumSteps[podiumShown]?.place ?? 1, sw)}
+            </button>
+          </main>
+        );
+      })()}
+
       {/* GAME OVER */}
       {stage === 'GAME_OVER' && (() => {
         const { champions, sorted, ranks, awards } = computeAwards(players);
@@ -1899,7 +1953,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </div>
 
             <Suspense fallback={null}>
-              <PodiumIllustration players={players} />
+              <PodiumIllustration places={podiumPlaces(players)} sw={languageMix === 'swahili'} />
             </Suspense>
 
             {awards.length > 0 && (

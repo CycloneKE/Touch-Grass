@@ -95,6 +95,7 @@ import {
   type SongCatalogItem,
   type RoundFormat,
 } from '../shared/types.ts';
+import { podiumBuildUp, type PodiumStep } from '../shared/podium.ts';
 import { nameKey, LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 
 export function validateContributorContact(raw: string): {
@@ -196,6 +197,9 @@ interface InternalRoom {
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
+  /** The places to reveal before the winner, lowest first, and how many are out. Fixed when the game ends. */
+  podiumSteps: PodiumStep[];
+  podiumShown: number;
   deck: PromptItem[];
   customDeck: PromptItem[];
   shuffledOptions: string[];
@@ -549,6 +553,8 @@ export class GameEngine {
       totalRounds,
       roundIndex: 0,
       phase: 'LOBBY',
+      podiumSteps: [],
+      podiumShown: 0,
       deck: [],
       customDeck: [],
       shuffledOptions: [],
@@ -1303,6 +1309,7 @@ export class GameEngine {
             type: `host:${action}`,
             roomCode: room.code,
             hostSecret: room.hostSecret,
+            podiumShown: msg.podiumShown,
             // Only these settings can be changed from a phone.
             ...(action === 'update_config'
               ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
@@ -1706,6 +1713,8 @@ export class GameEngine {
 
       case 'host:next_step': {
         if (msg.hostSecret !== room.hostSecret) return;
+        // The TV and a phone pressed together: the second press must not skip a place.
+        if (room.phase === 'PODIUM' && typeof msg.podiumShown === 'number' && msg.podiumShown !== room.podiumShown) return;
         if (room.phase === 'ROUND_REVEAL') {
           const round = this.coupleRound(room);
           if (round && round.question < round.questions) {
@@ -1715,7 +1724,9 @@ export class GameEngine {
           } else if (room.roundIndex + 1 >= room.deck.length) {
             this.clearRoomTimer(room);
             this.settleRatings(room);
-            room.phase = 'GAME_OVER';
+            room.podiumSteps = podiumBuildUp(Array.from(room.players.values()), room.mode);
+            room.podiumShown = Math.min(1, room.podiumSteps.length);
+            room.phase = room.podiumShown > 0 ? 'PODIUM' : 'GAME_OVER';
             this.broadcastRoomState(room);
           } else {
             this.clearRoomTimer(room);
@@ -1725,6 +1736,10 @@ export class GameEngine {
         } else if (room.phase === 'SCOREBOARD') {
           room.roundIndex += 1;
           this.startRound(room);
+        } else if (room.phase === 'PODIUM') {
+          if (room.podiumShown < room.podiumSteps.length) room.podiumShown += 1;
+          else room.phase = 'GAME_OVER';
+          this.broadcastRoomState(room);
         }
         break;
       }
@@ -2843,6 +2858,13 @@ export class GameEngine {
       totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
+      podium:
+        room.phase === 'PODIUM'
+          ? {
+              shown: room.podiumSteps.slice(0, room.podiumShown),
+              next: room.podiumSteps[room.podiumShown]?.place ?? 1,
+            }
+          : null,
       isDoublePoints: room.phase !== 'LOBBY' && this.isDouble(room),
       coupleRound: room.phase === 'LOBBY' ? null : this.coupleRound(room),
       roundWinners:
