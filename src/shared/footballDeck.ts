@@ -38,7 +38,7 @@ const HOME: QuestionRow[] = [
   ['fb-ke-5', 'kati', 'funny',
     'Why do Kenyan fans call Michael Olunga “The Engineer”?',
     'Kwa nini mashabiki wa Kenya humwita Michael Olunga “The Engineer”?',
-    ['He studied engineering', 'He repairs his own cars', 'His father built stadiums', 'He sets up every goal'],
+    ['It was his university course', 'He repairs his own cars', 'His father built stadiums', 'He sets up every goal'],
     ['Alisomea uhandisi', 'Hutengeneza magari yake', 'Baba yake alijenga viwanja', 'Hupanga kila bao'],
     'He studied geospatial engineering at the Technical University of Kenya.',
     'Alisomea uhandisi wa kijiografia katika Technical University of Kenya.',
