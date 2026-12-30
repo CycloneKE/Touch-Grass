@@ -122,6 +122,7 @@ import {
   isValidPackId,
   type PackId,
 } from '../shared/packList';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 interface LitePassAndPlayViewProps {
   initialConfig: {
@@ -170,6 +171,7 @@ function normalizeText(text: string): string {
 /** Returns a message if the list of names cannot start a game, otherwise null. */
 function validatePlayerNames(names: string[], minPlayers: number): string | null {
   if (names.some((n) => !n.trim())) return 'Every player needs a name. Fill in or remove the empty one.';
+  if (names.some(isRudeName)) return RUDE_NAME_MESSAGE;
   const seen = new Set<string>();
   for (const name of names) {
     const key = normalizeText(name);
@@ -446,6 +448,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     if (playerNames.length >= maxAllowed) return;
     if (!clean) {
       setSetupError('Type a name before pressing Add.');
+      return;
+    }
+    if (isRudeName(clean)) {
+      setSetupError(RUDE_NAME_MESSAGE);
       return;
     }
     if (playerNames.some((n) => normalizeText(n) === normalizeText(clean))) {

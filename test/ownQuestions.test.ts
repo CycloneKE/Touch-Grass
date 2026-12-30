@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { GameEngine } from '../src/server/gameEngine.ts';
-import { findBlockedWord } from '../src/server/moderation.ts';
+import { findRudeWord } from '../src/shared/rudeWords.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from '../src/server/ownDrafts.ts';
 import { buildCuratedDeck } from '../src/shared/decks.ts';
 import { describeMix, normalizeSavedEvent } from '../src/shared/events.ts';
@@ -40,8 +40,8 @@ ok(normalizeOwnCategory(family(40))?.questions.length === OWN_QUESTIONS_MAX, 'no
 ok(ownQuestionProblem({ prompt: 'Q', answer: 'Nakuru', wrong: ['nakuru'] })?.includes('same'), 'two equal answers are refused, whatever the capitals');
 ok(ownQuestionProblem({ prompt: 'Q', answer: 'A', wrong: [] }) !== null && ownQuestionProblem({ prompt: 'Q', answer: 'A', wrong: ['B'] }) === null, 'one wrong answer is enough');
 ok(normalizeOwnCategory({ name: 'x', questions: [{ prompt: 'Q', answer: 'A', wrong: ['A'] }, null, 7, ...family(1).questions] })?.questions.length === 1, 'broken questions are left out');
-ok(findBlockedWord('Who said SHIT first?') === 'shit', 'a rude word is found');
-ok(findBlockedWord('What did we buy at Nakumatt?', 'Falafel', 'Kumaliza') === null, 'ordinary words that contain one are allowed');
+ok(findRudeWord('Who said SHIT first?') === 'shit', 'a rude word is found');
+ok(findRudeWord('What did we buy at Nakumatt?', 'Falafel', 'Kumaliza') === null, 'ordinary words that contain one are allowed');
 
 console.log('\n# How they are played');
 for (const [n, total, want] of [[4, 7, 7], [9, 5, 9], [12, 12, 12]] as const) {

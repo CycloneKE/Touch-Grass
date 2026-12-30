@@ -4,6 +4,7 @@ import { Check, LogOut, ShieldCheck, UserCheck, X } from './icons';
 import { useAuth, type SocialProviderKind } from '../lib/authContext';
 import { AVATAR_OPTIONS } from '../shared/types';
 import { AvatarMark } from './AvatarMark';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 function GoogleGlyph() {
   return (
@@ -80,6 +81,7 @@ export function AuthModal() {
 
   const handleSavePrefs = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isRudeName(editName)) return;
     setSavingPrefs(true);
     try {
       await savePreferences(editName, editAvatar);
@@ -236,6 +238,7 @@ export function AuthModal() {
                     placeholder="e.g. Wanjiku"
                     className="w-full min-h-[46px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
+                  {isRudeName(editName) && <p role="alert" className="mt-1.5 text-sm text-bad">{RUDE_NAME_MESSAGE}</p>}
                 </div>
 
                 <div className="space-y-2">

@@ -130,7 +130,8 @@ Somebody new starts at zero. A player whose phone drops out between games keeps
 their points; one who presses Leave does not. A Ranked night always starts from
 zero, and the server enforces it. A pub cup is a knockout, so a rematch is a new
 cup. Rooms and scores are held in memory, so restarting or redeploying the
-server ends every room. `test/playAgain.test.ts` covers this.
+server ends every room. The TV and the phones then say **This room has ended** and
+show the last scores. `test/playAgain.test.ts` covers this.
 
 ### Running the game from a phone
 

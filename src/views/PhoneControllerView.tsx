@@ -23,6 +23,7 @@ import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { RoomEnded } from '../components/RoomEnded';
 import { RecapCardModal } from '../components/RecapCardModal';
 import { useAuth } from '../lib/authContext';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
@@ -69,6 +70,7 @@ import {
   RIDDLE_ORIGIN_OPTIONS,
   TIER_POINTS,
 } from '../shared/types';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 /** A tap sound plus a short buzz on phones that support it, so a press always feels registered. */
 function tap() {
@@ -191,6 +193,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const [avatarId, setAvatarId] = useState<string | null>(loadChosenEmblem);
   /** Set when this phone made the room, for a game without a TV. */
   const [madeHere] = useState(() => window.sessionStorage.getItem(`tg_host_secret_${roomCode.toUpperCase()}`));
+  const [nameRefused, setNameRefused] = useState(false);
   const [hasSubmittedJoin, setHasSubmittedJoin] = useState(() => {
     return Boolean(loadSeat(roomCode));
   });
@@ -400,6 +403,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     e.preventDefault();
     const clean = nickname.trim();
     if (!clean) return;
+    if (isRudeName(clean)) {
+      setNameRefused(true);
+      return;
+    }
     window.localStorage.setItem('tg_nickname', clean);
     if (avatarId) saveChosenEmblem(avatarId);
     tap();
@@ -459,6 +466,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       setRiddleStatus(err instanceof Error ? err.message : 'Could not save riddle.');
     }
   };
+
+  if (connectionStatus === 'ended') {
+    return <RoomEnded players={roomState?.players ?? []} sw={copy.lang === 'swahili'} onExitHome={onExitHome} />;
+  }
 
   if (connectionStatus === 'moved') {
     return (
@@ -599,7 +610,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 required
                 maxLength={18}
                 value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
+                onChange={(e) => {
+                  setNickname(e.target.value);
+                  setNameRefused(false);
+                }}
                 placeholder="Your name"
                 className="flex-1 min-w-0 min-h-[52px] px-4 rounded-xl bg-panel text-base text-fg focus:outline-none focus:border-accent"
               />
@@ -608,6 +622,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 onClick={() => {
                   tap();
                   setNickname((prev) => generateEastAfricanNickname({ exclude: [prev] }));
+                  setNameRefused(false);
                 }}
                 title="Pick a random name"
                 aria-label="Pick a random name"
@@ -648,12 +663,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             </p>
           )}
 
-          {errorMsg && (
+          {(nameRefused || errorMsg) && (
             <p
               role="alert"
               className="p-3 rounded-xl bg-tomato/15 border border-bad/50 text-sm text-fg font-medium"
             >
-              {nameMatch
+              {nameRefused
+                ? RUDE_NAME_MESSAGE
+                : nameMatch
                   ? `${nameMatch.name} is already playing. Add a letter or two so everyone can tell you apart. If that is you on another page, close that page and try again in a few seconds.`
                 : errorMsg}
             </p>

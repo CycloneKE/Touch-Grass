@@ -32,7 +32,7 @@ import {
 import { nameKey } from '../shared/playerNames.ts';
 import { mergeSeen, noteSeen } from '../shared/repeats.ts';
 import { AVATAR_OPTIONS, type PromptItem, type RoundFormat } from '../shared/types.ts';
-import { containsProfanity } from './moderation.ts';
+import { isRudeName } from '../shared/rudeWords.ts';
 
 const MAX_DUELS = 1000;
 const IDLE_MS = 12 * 60 * 60 * 1000;
@@ -268,7 +268,8 @@ export class Duels {
 
   private newPlayer(msg: { key: string; name: unknown; avatar: unknown; recent: unknown }, other?: Player): Player {
     const typed = typeof msg.name === 'string' ? msg.name.replace(/\s+/g, ' ').trim().slice(0, DUEL_NAME_MAX) : '';
-    let name = !typed || containsProfanity(typed) ? 'Sunny Guest' : typed;
+    // The phone refuses a rude name first. This is for whoever gets round the phone.
+    let name = !typed || isRudeName(typed) ? 'Sunny Guest' : typed;
     if (other && nameKey(other.name) === nameKey(name)) name = `${name.slice(0, DUEL_NAME_MAX - 2)} 2`;
     const avatar = AVATAR_OPTIONS.some((a) => a.id === msg.avatar) ? (msg.avatar as string) : AVATAR_OPTIONS[0].id;
     const recent = Array.isArray(msg.recent)
