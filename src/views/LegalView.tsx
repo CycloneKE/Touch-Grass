@@ -80,6 +80,12 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 come back to it, an optional 18+ confirmation flag, and a
                 random device identifier locally to prevent spam submissions.
               </p>
+              <p>
+                In a quiz duel, your browser also keeps a random key and the nicknames and animals of
+                friends you have duelled, so you can call them again. That list stays on your phone, you
+                can remove anybody from it, and we do not keep a copy. When you play somebody you do not
+                know, they see only an animal and a made-up name from our own list, never what you typed.
+              </p>
 
               <h2 className="text-base font-bold text-fg">3. Community Riddle Submissions &amp; Contributor Verification</h2>
               <p>

@@ -1203,12 +1203,14 @@ async function bootstrap() {
     ws.on('close', () => cupLinks.handleClose(ws));
   });
 
-  // The two phones of a friend duel.
-  duelWss.on('connection', (ws) => {
+  // The two phones of a duel, and phones waiting to hear from a friend.
+  duelWss.on('connection', (ws, request) => {
+    // Behind the hosting proxy, the last address in the list is the one it saw.
+    const address = String(request.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || request.socket.remoteAddress || '';
     alive.add(ws);
     ws.on('pong', () => alive.add(ws));
     ws.on('error', () => ws.terminate());
-    ws.on('message', (data) => duels.handleMessage(ws, data.toString()));
+    ws.on('message', (data) => duels.handleMessage(ws, data.toString(), address));
     ws.on('close', () => duels.handleClose(ws));
   });
   setInterval(() => {

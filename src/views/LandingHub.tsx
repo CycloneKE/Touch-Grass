@@ -6,6 +6,8 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
+import { FriendCalls } from '../components/FriendCalls';
+import { useDuelFriends } from '../lib/duelFriends';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
@@ -31,7 +33,8 @@ interface LandingHubProps {
   onJoinRoom: (code: string) => void;
   onOpenDailyChallenge: () => void;
   onOpenReference: () => void;
-  onOpenDuel: () => void;
+  /** With a code, joins the friend who is waiting there. */
+  onOpenDuel: (code?: string) => void;
   onOpenBrackets: () => void;
   onOpenProfile: () => void;
   onOpenLegal: (doc: 'privacy' | 'terms') => void;
@@ -68,6 +71,7 @@ export function LandingHub({
   const [riddleNotice, setRiddleNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
+  const { calls } = useDuelFriends();
   const { activeUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
@@ -238,6 +242,7 @@ export function LandingHub({
       <section className="overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
           <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
+            <FriendCalls calls={calls} onJoin={onOpenDuel} />
             <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
               Game night, on a TV or just your phones.
             </h1>
@@ -320,7 +325,11 @@ export function LandingHub({
                 text: 'Cartoons and adverts, from a clue and a photo.',
                 open: () => onOpenReference(),
               },
-              { title: 'Friend duel', text: 'Send a link. You both get the same questions at the same time.', open: onOpenDuel },
+              {
+                title: 'Quiz duel',
+                text: 'A friend or anyone online. The same questions at the same time.',
+                open: () => onOpenDuel(),
+              },
               { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
             ].map((m) => (
               <button

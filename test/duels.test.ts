@@ -1,5 +1,6 @@
 /** The live friend duel: both phones together, fair marking, lost connections and fresh questions. */
-import { dealDuel, Duels, joinRecent } from '../src/server/duels.ts';
+import { ALL_EAST_AFRICAN_NICKNAMES } from '../src/lib/nicknameGenerator.ts';
+import { dealDuel, Duels, joinRecent, pairOf } from '../src/server/duels.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
 import { DUEL_CATEGORIES, DUEL_LENGTHS, duelPoints, normalizeDuelCategories, normalizeDuelLength } from '../src/shared/duel.ts';
 import { FORMAT_META } from '../src/shared/types.ts';
@@ -172,6 +173,129 @@ section('Losing the connection');
   ok(second.state.players[0].online, 'and the closed page changes nothing');
   ok(visit(hub, 'zzzzzzzz').last('closed').reason === 'gone', 'an old link says the duel is over');
   for (const raw of ['', 'null', '7', '{"type":"hello"}', '{"type":"create"}', '{"type":"join","code":{}}']) hub.handleMessage(fakeSocket(), raw);
+  ok(true, 'broken messages do no harm');
+}
+
+section('A short code instead of a link');
+{
+  const hub = new Duels({ countdown: 5 });
+  const { host, code } = open(hub);
+  const { pin } = host.state;
+  ok(/^\d{6}$/.test(pin), 'the host gets six numbers to read out');
+  const friend = visit(hub, pin);
+  ok(friend.last('invite').invite.hostName === 'Otieno', 'typing them shows who is asking');
+  say(hub, friend, { type: 'join', code: pin, key: FRIEND, name: 'Wanjiku', avatar: 'chui', recent: [] });
+  ok(friend.state.you === 1 && friend.state.code === code && friend.state.pin === null, 'and leads into the same duel');
+  say(hub, host, { type: 'start' });
+  ok(visit(hub, pin, 'c'.repeat(32)).last('closed').reason === 'nocode', 'the numbers stop working once it starts');
+
+  const guesser = fakeSocket();
+  const real = open(hub, { key: 'e'.repeat(32) }).host.state.pin;
+  const wrong = real === '000000' ? '000001' : '000000';
+  for (let i = 0; i < 25; i++) hub.handleMessage(guesser, JSON.stringify({ type: 'hello', code: wrong, key: FRIEND }), '1.1.1.1');
+  hub.handleMessage(guesser, JSON.stringify({ type: 'hello', code: real, key: FRIEND }), '1.1.1.1');
+  ok(guesser.last('closed').reason === 'slow' && !guesser.last('invite'), 'somebody guessing codes is stopped, even on a right one');
+  const honest = fakeSocket();
+  hub.handleMessage(honest, JSON.stringify({ type: 'hello', code: real, key: FRIEND }), '2.2.2.2');
+  ok(Boolean(honest.last('invite')), 'and nobody else is affected');
+}
+
+section('Calling a friend from an earlier duel');
+{
+  const hub = new Duels({ countdown: 5 });
+  const { host, code } = open(hub);
+  const friend = join(hub, code);
+  const { pair } = host.state;
+  ok(pair === pairOf(FRIEND, HOST) && friend.state.pair === pair, 'both phones get the same name for the two of them');
+  ok(!JSON.stringify([host.sent, friend.sent]).includes(HOST) && !JSON.stringify(host.sent).includes(FRIEND), 'without either phone\'s secret key');
+  hub.handleClose(host);
+  hub.handleClose(friend);
+
+  const page = fakeSocket();
+  say(hub, page, { type: 'watch', key: FRIEND, pairs: [pair] });
+  const spy = fakeSocket();
+  say(hub, spy, { type: 'watch', key: 'c'.repeat(32), pairs: [pair] });
+  ok(page.last('calls').calls.length === 0, 'nobody is calling at first');
+  const { host: caller, code: next } = open(hub, { pair });
+  ok(page.last('calls').calls[0]?.code === next, 'a call shows on the friend\'s open page, with no link sent');
+  ok(spy.last('calls').calls.length === 0, 'and on nobody else\'s');
+  const late = fakeSocket();
+  say(hub, late, { type: 'watch', key: FRIEND, pairs: [pair] });
+  ok(late.last('calls').calls[0]?.code === next, 'a friend who opens the page later sees it too');
+  hub.handleClose(caller);
+  ok(page.last('calls').calls.length === 0, 'it goes away when the caller leaves');
+
+  const { host: first } = open(hub, { pair });
+  const second = fakeSocket();
+  say(hub, second, { type: 'create', key: FRIEND, name: 'Wanjiku', avatar: 'chui', recent: [], categories: [], length: 7, pair });
+  ok(second.state.code === first.state.code && second.state.you === 1, 'two friends calling each other land in one duel');
+  ok(page.last('calls').calls.length === 0, 'and the call ends when it is answered');
+}
+
+const seek = (hub: Duels, key: string, extra = {}, type = 'find') => {
+  const ws = fakeSocket();
+  say(hub, ws, { type, key, name: ALL_EAST_AFRICAN_NICKNAMES[0], avatar: 'simba', recent: [], ...extra });
+  return ws;
+};
+
+section('Playing a stranger');
+{
+  const hub = new Duels({ countdown: 5, question: 30, reveal: 30, stranger: 40 });
+  const a = seek(hub, HOST, { name: 'Call me 0712345678' });
+  ok(Boolean(a.last('waiting')) && !a.state, 'the first one is told that nobody else is waiting');
+  const again = seek(hub, HOST);
+  ok(!again.state && a.last('closed').reason === 'moved', 'a phone is never matched with itself');
+  hub.handleClose(a);
+  say(hub, again, { type: 'leave' });
+  const b = seek(hub, FRIEND, { name: 'Call me 0712345678' });
+  ok(!b.state, 'nor is anybody matched with a phone whose page is hidden');
+  say(hub, again, { type: 'find', key: HOST, name: 'Call me 0712345678', avatar: 'simba', recent: [] });
+  ok(again.state?.phase === 'countdown' && b.state?.phase === 'countdown', 'two people looking are matched and the duel starts by itself');
+  const names = again.state.players.map((p: any) => p.name);
+  ok(names.every((n: string) => ALL_EAST_AFRICAN_NICKNAMES.includes(n)) && names[0] !== names[1], 'they see two different names from our own list, never what was typed');
+  ok(!JSON.stringify([again.sent, b.sent]).includes('0712345678'), 'nothing typed reaches the other phone');
+  ok(again.state.pair === null && again.state.pin === null && again.state.total === 7, 'strangers are not remembered, and play seven questions');
+  await wait(15);
+  hub.handleClose(b);
+  await wait(75);
+  ok(again.state.phase === 'paused' && again.state.msLeft > 0, 'a stranger who leaves is waited for, but not for ever');
+  await wait(60);
+  ok(again.state.phase === 'final' && again.state.winner === again.state.you, 'then the one who stayed wins');
+
+  const same = new Duels();
+  const x = seek(same, HOST);
+  const y = seek(same, FRIEND);
+  ok(x.state.players[0].name !== y.state.players[1].name, 'two strangers who picked the same name get different ones');
+  ok(DUEL_CATEGORIES.every((c) => dealDuel([c], 20, []).every((p) => !p.isSpicy)), 'no 18+ question can be dealt');
+}
+
+section('Playing the computer while nobody is there');
+{
+  const hub = new Duels({ countdown: 5, question: 60, reveal: 400 });
+  const me = seek(hub, HOST, {}, 'computer');
+  ok(me.state.kind === 'computer' && me.state.players[1].name === 'Computer', 'the computer is named as the computer');
+  await wait(15);
+  say(hub, me, { type: 'answer', index: 0, choice: 0 });
+  await wait(60);
+  ok(me.state.phase === 'reveal' && me.state.players[1].choice !== null, 'it answers in time');
+  say(hub, me, { type: 'next', index: 0 });
+  ok(me.state.index === 1, 'and never keeps the player waiting');
+  const person = seek(hub, FRIEND);
+  ok(me.state.personWaiting, 'the player is told when a real person comes');
+  say(hub, person, { type: 'leave' });
+  ok(!me.state.personWaiting, 'and when they have gone');
+  say(hub, person, { type: 'find', key: FRIEND, name: '', avatar: 'chui', recent: [] });
+  hub.handleClose(me);
+  const switched = seek(hub, HOST);
+  ok(switched.state?.kind === 'online' && person.state?.kind === 'online', 'they can switch to that person at once');
+
+  let right = 0;
+  const quick = new Duels({ countdown: 0, question: 10, reveal: 1000 });
+  const many = Array.from({ length: 300 }, (_, i) => seek(quick, i.toString(16).padStart(32, '0'), {}, 'computer'));
+  await wait(150);
+  for (const ws of many) right += ws.state.players[1].marks[0] ?? 0;
+  ok(right > 130 && right < 230, `it is beatable: right ${right} times in 300`);
+  for (const msg of [{ type: 'find' }, { type: 'computer' }, { type: 'watch' }, { type: 'watch', key: HOST, pairs: [1, {}, 'x'] }]) say(hub, fakeSocket(), msg);
   ok(true, 'broken messages do no harm');
 }
 
