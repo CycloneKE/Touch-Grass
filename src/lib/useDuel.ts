@@ -9,7 +9,7 @@ import {
   type DuelToServer,
 } from '../shared/duel';
 import { openLiveSocket, randomKey, type LiveSocket } from './liveSocket';
-import { loadRecentPromptIds, rememberPromptIds } from './recentPrompts';
+import { loadRecentPromptIds, useRememberShown } from './recentPrompts';
 
 const KEY_STORE = 'tg_duel_key_v1';
 
@@ -110,10 +110,7 @@ export function useDuel(code: string | null, onCode: (code: string) => void): Li
   }, [active, starting]);
 
   // Shown means used, on this phone and in every other game played on it.
-  const shownId = state?.question?.id;
-  useEffect(() => {
-    if (shownId) rememberPromptIds([shownId]);
-  }, [shownId]);
+  useRememberShown(state?.question?.id);
 
   const send = useCallback((msg: DuelToServer) => {
     socket.current?.send(msg);
