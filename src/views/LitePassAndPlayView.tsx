@@ -40,12 +40,12 @@ import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
 import { getUiCopy } from '../lib/uiCopy';
 import {
-  buildCuratedDeck,
+  countyInQuestion,
   formatPromptAnswer,
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-} from '../shared/decks';
+} from '../shared/promptText';
 import { coupleRoundEnding, coupleRoundProgress } from '../lib/phoneHelpers';
 import { DEFAULT_ROUNDS, MAX_ROUNDS } from '../shared/events';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions';
@@ -93,7 +93,6 @@ import {
   TIER_POINTS,
   normalizeLanguageMix,
   type BluffOptionPublic,
-  type CountyFactItem,
   DIFFICULTY_LABELS,
   ENERGY_LABELS,
   tierLabel,
@@ -107,23 +106,22 @@ import {
   type PartnerReveal,
   type PlayerPublic,
   type PromptItem,
-  type SongCatalogItem,
 } from '../shared/types';
 
-import { getCachedPackItems } from '../lib/offlinePackCache';
+import { getQuestions, noQuestionsMessage } from '../lib/questions';
+import { seal, unseal } from '../shared/sealed';
 import { sameAnswer } from '../shared/answerMatch';
 import { useMood } from '../lib/mood';
-import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
+import { useRememberShown } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
 import {
   CURATED_PACKS,
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
-  getPackPrompts,
   packForMode,
   isValidPackId,
   type PackId,
-} from '../shared/curatedPacks';
+} from '../shared/packList';
 import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 interface LitePassAndPlayViewProps {
@@ -225,7 +223,7 @@ function loadSavedGame(): SavedLiteGame | null {
   try {
     const raw = window.sessionStorage.getItem(SAVED_GAME_KEY);
     if (!raw) return null;
-    const g = JSON.parse(raw) as SavedLiteGame;
+    const g = unseal<SavedLiteGame>(raw);
     if (!g || typeof g.savedAt !== 'number' || Date.now() - g.savedAt > SAVED_GAME_MAX_AGE_MS) return null;
     if ((g.stage === 'SETUP' && !g.carried) || g.stage === 'GAME_OVER') return null;
     if (!Array.isArray(g.players) || !Array.isArray(g.deck) || g.deck.length === 0) return null;
@@ -279,8 +277,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   );
   const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? DEFAULT_MUSIC_THEME);
   const [musicEra, setMusicEra] = useState<MusicEraFilter>(saved?.musicEra ?? initialConfig.musicEra ?? 'all');
-  const [liveSongs, setLiveSongs] = useState<SongCatalogItem[] | undefined>(undefined);
-  const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
   const [packId, setPackId] = useState<PackId>(
@@ -294,6 +290,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   );
   const [newName, setNewName] = useState('');
   const [setupError, setSetupError] = useState<string | null>(null);
+  const [dealing, setDealing] = useState(false);
   const [bluffError, setBluffError] = useState<string | null>(null);
 
   // Optional AI custom round (preview + host approval required)
@@ -350,13 +347,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const localRoomCredsRef = useRef<{ roomCode: string; hostSecret: string } | null>(null);
 
   useEffect(() => {
-    fetch('/api/content/catalog')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.songs) setLiveSongs(data.songs);
-        if (data?.countyFacts) setLiveCountyFacts(data.countyFacts);
-      })
-      .catch(() => {});
     return () => {
       aiAbortRef.current?.abort();
       soundFx.stopPartyBeat();
@@ -415,7 +405,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         twinChoices,
         carried,
       };
-      window.sessionStorage.setItem(SAVED_GAME_KEY, JSON.stringify(snapshot));
+      window.sessionStorage.setItem(SAVED_GAME_KEY, seal(snapshot));
     } catch {
       // Storage full or blocked: the game still works, it just cannot resume after a refresh.
     }
@@ -666,7 +656,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     setStage('SETUP');
   };
 
-  const handleStartLocalGame = () => {
+  const handleStartLocalGame = async () => {
+    if (dealing) return;
     const problem = validatePlayerNames(playerNames, MIN_PLAYERS[mode]);
     if (problem) {
       setSetupError(problem);
@@ -693,26 +684,28 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       },
     }));
 
-    const offlinePackItems =
-      packId !== 'all_star'
-        ? (packForMode(packId, mode) === packId ? getCachedPackItems(packId) : null) ?? getPackPrompts(packForMode(packId, mode))
-        : getCachedPackItems('all_star') ?? undefined;
-
-    const generatedDeck = buildCuratedDeck({
-      mode,
-      occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
-      energy,
-      difficulty,
-      totalRounds: mode === 'couples' ? coupleQuestions : questionCount,
-      spiceEnabled: spiceConsent,
-      extraPrompts: aiCustomPrompts,
-      musicTheme,
-      musicEra,
-      songCatalog: liveSongs,
-      countyFacts: liveCountyFacts,
-      packItems: offlinePackItems,
-      recentIds: loadRecentPromptIds(),
-    });
+    setDealing(true);
+    let generatedDeck: PromptItem[];
+    try {
+      generatedDeck = await getQuestions({
+        game: 'party',
+        packId,
+        mode,
+        occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
+        energy,
+        difficulty,
+        totalRounds: mode === 'couples' ? coupleQuestions : questionCount,
+        spiceEnabled: spiceConsent,
+        extraPrompts: aiCustomPrompts,
+        musicTheme,
+        musicEra,
+      });
+    } catch {
+      setSetupError(noQuestionsMessage(languageMix === 'swahili'));
+      return;
+    } finally {
+      setDealing(false);
+    }
 
     soundFx.playJoin();
     soundFx.startPartyBeat();
@@ -1492,7 +1485,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
-              onClick={handleStartLocalGame}
+              disabled={dealing}
+              onClick={() => void handleStartLocalGame()}
               className="flex-1 min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base"
             >
               {mode === 'couples'
@@ -1616,7 +1610,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             {(currentPrompt.format === 'county_clash' || currentPrompt.format === 'name_the_jam') && (() => {
               const landmark =
                 currentPrompt.format === 'county_clash'
-                  ? matchCountyLandmark(turnPrompt.countyName, turnPrompt.id)
+                  ? matchCountyLandmark(countyInQuestion(turnPrompt), turnPrompt.id)
                   : null;
               return (
                 <Suspense fallback={null}>

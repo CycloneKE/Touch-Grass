@@ -63,6 +63,10 @@ import {
   saveSocialSession,
   type SocialProviderId,
 } from './src/server/oauthHelpers.ts';
+import { dailyTurn } from './src/server/dailyQuiz.ts';
+import { dealOnePhone, offlineSet, questionCounts } from './src/server/onePhoneGames.ts';
+import { CURATED_PACKS, getPackPrompts } from './src/shared/curatedPacks.ts';
+import { seal } from './src/shared/sealed.ts';
 import { normalizeLanguageMix, RIDDLE_ORIGIN_OPTIONS } from './src/shared/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -145,6 +149,8 @@ async function bootstrap() {
   const weeklyJoinLimiter = new DailyDeviceRateLimiter(300, 300);
   const nicknameReportLimiter = new DailyDeviceRateLimiter(10, 10);
   const dayTotalsLimiter = new DailyDeviceRateLimiter(500, 500);
+  const dealLimiter = new DailyDeviceRateLimiter(3000, 3000);
+  const offlineSetLimiter = new DailyDeviceRateLimiter(200, 200);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
@@ -659,12 +665,36 @@ async function bootstrap() {
     res.json({ ok: true });
   });
 
-  app.get('/api/content/catalog', (_req, res) => {
-    res.json(engine.getPublicCatalogs());
+  // Games that run on one device. Each answer holds one game's questions, scrambled.
+  app.post('/api/deal', (req, res) => {
+    const questions = dealLimiter.checkAndRecord(undefined, getClientIp(req)).allowed
+      ? dealOnePhone(req.body, engine.liveContent())
+      : [];
+    if (!questions) return void res.status(400).json({ error: 'Unknown game.' });
+    if (questions.length === 0) return void res.status(429).json({ error: 'Too many games today. Try again tomorrow.' });
+    res.json({ sealed: seal(questions) });
+  });
+
+  // For installed games, so that they can be played without internet.
+  app.get('/api/offline-set', (req, res) => {
+    if (!offlineSetLimiter.checkAndRecord(undefined, getClientIp(req)).allowed) {
+      return void res.status(429).json({ error: 'Try again tomorrow.' });
+    }
+    res.set('Cache-Control', 'no-store').json({ sealed: seal(offlineSet()) });
+  });
+
+  app.post('/api/daily', (req, res) => {
+    const turn = dailyTurn(req.body?.day, req.body?.picks);
+    if (!turn) return void res.status(400).json({ error: 'That quiz is not open.' });
+    res.json(turn);
+  });
+
+  app.get('/api/question-counts', (_req, res) => {
+    res.json(questionCounts());
   });
 
   app.get('/api/community-riddles', (_req, res) => {
-    res.json({ riddles: engine.listCommunityRiddles() });
+    res.json({ riddles: engine.listRiddleCredits() });
   });
 
   // The weekly board for single players. As with groups, the key travels in a header.
@@ -1136,6 +1166,13 @@ async function bootstrap() {
         label: PASS_LABELS[p.kind],
         hostName: hostAccounts.get(p.accountId)?.displayName ?? null,
       })),
+    });
+  });
+
+  app.get('/api/admin/question-bank', requireAdmin, (_req, res) => {
+    res.json({
+      sample: getPackPrompts('all_star').slice(0, 24),
+      packSizes: Object.fromEntries(CURATED_PACKS.map((p) => [p.id, getPackPrompts(p.id).length])),
     });
   });
 

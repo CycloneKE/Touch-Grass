@@ -2,7 +2,7 @@
  * Couples: in Guess my answer, This or that and Head to head each partner has a question of
  * their own (PromptItem.twin). This is what both screens say once those questions are over.
  */
-import { formatPromptAnswer, formatPromptCulturalNote, formatPromptText } from './decks.ts';
+import { formatPromptAnswer, formatPromptCulturalNote, formatPromptText } from './promptText.ts';
 import { normalizeLanguageMix, type LanguageMix, type PartnerReveal, type PromptItem, type RoundRevealSummary } from './types.ts';
 
 export function describePartner(input: {

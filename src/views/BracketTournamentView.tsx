@@ -1,4 +1,3 @@
-import { MUSIC_CATALOG } from '../shared/musicCatalog';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -24,7 +23,8 @@ import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { useAuth } from '../lib/authContext';
 import { useCupTv } from '../lib/cupSocket';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
-import { getCachedPackItems, isPackCached } from '../lib/offlinePackCache';
+import { getQuestions, noQuestionsMessage } from '../lib/questions';
+import { useRememberShown } from '../lib/recentPrompts';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import {
@@ -50,11 +50,10 @@ import {
   CURATED_PACKS,
   getCuratedPackMeta,
   getPackLocalizedTitle,
-  getPackPrompts,
   resolvePromptForLocale,
   type DisplayLocaleMode,
   type PackId,
-} from '../shared/curatedPacks';
+} from '../shared/packList';
 import { buildCupSnapshot, type CupCommand, type CupTvScreen } from '../shared/cupLink';
 import type { PromptItem } from '../shared/types';
 import { isRudeName, RUDE_NAME_MESSAGE, RUDE_NAME_MESSAGE_SW } from '../shared/rudeWords';
@@ -102,26 +101,6 @@ function loadSavedTournament(): SavedBracketTournament | null {
   } catch {
     return null;
   }
-}
-
-const WORLD_SONG_IDS = new Set(MUSIC_CATALOG.filter((s) => s.regionGroup !== 'kenya').map((s) => s.id));
-
-function drawMatchQuestions(packId: PackId, count: number): PromptItem[] {
-  const cached = getCachedPackItems(packId);
-  const packPool = cached && cached.length > 0 ? cached : getPackPrompts(packId);
-  // Tournaments have no music setting, so they use Kenyan songs like every other game does by default.
-  const kenyanPool = packPool.filter((item) => !WORLD_SONG_IDS.has(item.id));
-  const rawPool = kenyanPool.length > 0 ? kenyanPool : packPool;
-  const answerable = rawPool.filter(
-    (item) => item.format !== 'icebreaker' && (item.answer?.trim() || item.options?.length)
-  );
-  const pool = answerable.length >= count ? answerable : rawPool;
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, Math.max(1, Math.min(count, copy.length)));
 }
 
 export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
@@ -182,6 +161,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   );
 
   const currentPrompt = faceOffQuestions[qIdx] ?? null;
+  useRememberShown(currentPrompt?.id);
 
   const localizedPrompt = useMemo(() => {
     if (!currentPrompt) return null;
@@ -321,14 +301,32 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     soundFx.playTap();
   };
 
-  const openMatch = (match: BracketMatch) => {
+  const drawingRef = useRef(false);
+  /** Null when there are none to be had, or when an earlier press is still being served. */
+  const drawQuestions = async (count: number): Promise<PromptItem[] | null> => {
+    if (!saved || drawingRef.current) return null;
+    drawingRef.current = true;
+    try {
+      const drawn = await getQuestions({ game: 'cup', packId: saved.packId, count });
+      setBracketFeedback(null);
+      return drawn;
+    } catch {
+      setBracketFeedback(noQuestionsMessage(localeMode === 'swahili'));
+      return null;
+    } finally {
+      drawingRef.current = false;
+    }
+  };
+
+  const openMatch = async (match: BracketMatch) => {
     if (!saved || !match.teamA || !match.teamB) return;
     if (match.status === 'completed' || match.status === 'bye') return;
     setMatchHidden(false);
     // Already being played: show it again instead of drawing new questions.
     if (match.id === activeMatchId) return;
 
-    const questions = drawMatchQuestions(saved.packId, saved.questionsPerMatch);
+    const questions = await drawQuestions(saved.questionsPerMatch);
+    if (!questions) return;
     const resumeIdx = Math.min(
       match.currentQuestionIdx ?? 0,
       Math.max(0, questions.length - 1)
@@ -387,9 +385,8 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     soundFx.playTap();
   };
 
-  const handleDrawTiebreaker = () => {
-    if (!saved) return;
-    const [extra] = drawMatchQuestions(saved.packId, 1);
+  const handleDrawTiebreaker = async () => {
+    const extra = (await drawQuestions(1))?.[0];
     if (!extra) return;
     setFaceOffQuestions((prev) => [...prev, extra]);
     setQIdx((prev) => prev + 1);
@@ -510,7 +507,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     }
     if (command.kind === 'open_match') {
       const match = saved.matches.find((m) => m.id === command.matchId);
-      if (match && !activeMatch) openMatch(match);
+      if (match && !activeMatch) void openMatch(match);
       return;
     }
     if (command.kind === 'reopen_match') {
@@ -532,7 +529,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     if (command.questionNumber !== qIdx + 1) return;
     setMatchHidden(false);
     if (command.kind === 'next') handleNextQuestion();
-    else if (command.kind === 'tiebreaker' && onLastQuestion && isTied) handleDrawTiebreaker();
+    else if (command.kind === 'tiebreaker' && onLastQuestion && isTied) void handleDrawTiebreaker();
     else if (command.kind === 'reveal' && !answerShown) {
       soundFx.playReveal();
       setAnswerShown(true);
@@ -775,7 +772,6 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       {CURATED_PACKS.map((p) => (
                         <option key={p.id} value={p.id}>
                           {getPackLocalizedTitle(p, localeMode)}
-                          {isPackCached(p.id) ? ' (Offline)' : ''}
                         </option>
                       ))}
                     </select>
@@ -1425,6 +1421,9 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                         <Flag className="w-4 h-4" />
                         Tied {scoreA}–{scoreB} — Draw Sudden-Death Question
                       </button>
+                    )}
+                    {bracketFeedback === noQuestionsMessage(localeMode === 'swahili') && (
+                      <p role="alert" className="text-sm font-semibold text-bad text-center">{bracketFeedback}</p>
                     )}
 
                     <p className="text-xs text-muted text-center">

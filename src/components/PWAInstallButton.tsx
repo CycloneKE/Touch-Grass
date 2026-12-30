@@ -77,8 +77,8 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
               <li className="flex items-start gap-2.5">
                 <span className="font-mono-tabular font-bold text-accent">3.</span>
                 <span>
-                  Open it from its new icon once while you have internet. After that, the games you
-                  play on one phone also work without internet.
+                  Open it from its new icon once while you have internet. After that, Pass one phone
+                  and Guess the Reference also work without internet.
                 </span>
               </li>
             </ol>
@@ -112,8 +112,8 @@ export function InstallCard({ lang = 'english' }: { lang?: LanguageMix }) {
         </h3>
         <p className="text-sm text-muted">
           {isSwahili
-            ? 'Weka mchezo kwenye kifaa chako. Picha (takriban MB 3) hupakuliwa mara moja tu.'
-            : 'Install the game on this device. It downloads its pictures once, about 3 MB.'}
+            ? 'Weka mchezo kwenye kifaa chako kwa michezo ya simu moja. Hupakua picha (takriban MB 3) mara moja tu. Maswali ya kila siku bado yanahitaji intaneti.'
+            : 'Install the game to play on one phone anywhere. It downloads its pictures once, about 3 MB. The daily quiz still needs internet.'}
         </p>
       </div>
       <PWAInstallButton />

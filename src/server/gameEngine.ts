@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
 import {
   buildCuratedDeck,
+  countyInQuestion,
   HELD_BACK,
   CURATED_DECK,
   formatPromptAnswer,
@@ -66,6 +67,7 @@ import {
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
   type CommunityRiddlePublic,
+  type RiddleCredit,
   type CommunityRiddleRecord,
   type ContributorProfile,
   type CountyFactItem,
@@ -774,17 +776,15 @@ export class GameEngine {
     contributor.updatedAt = Date.now();
   }
 
-  public listCommunityRiddles(): CommunityRiddlePublic[] {
+  /** Who sent in the riddles that are played. The riddles themselves are for the game. */
+  public listRiddleCredits(): RiddleCredit[] {
     return this.communityRiddles
       .filter((r) => r.status === 'approved')
       .map((r) => ({
         id: r.id,
-        riddle: r.riddle,
-        culturalNote: r.culturalNote,
         authorName: r.authorName,
         county: r.county,
         originCommunity: r.originCommunity,
-        createdAt: r.createdAt,
       }));
   }
 
@@ -1015,13 +1015,9 @@ export class GameEngine {
     };
   }
 
-  public getPublicCatalogs() {
-    return {
-      songs: this.songs.map(({ reviewerNote: _rn, source: _src, reviewed: _rev, ...gameplay }) => gameplay),
-      countyFacts: this.countyFacts.map(
-        ({ reviewerNote: _rn, source: _src, confidence: _conf, reviewed: _rev, ...gameplay }) => gameplay
-      ),
-    };
+  /** The songs and county facts as last corrected on the admin page. For dealing, never to be sent whole. */
+  public liveContent() {
+    return { songs: this.songs, countyFacts: this.countyFacts };
   }
 
   public updateSongAdmin(
@@ -2796,7 +2792,8 @@ export class GameEngine {
             credit: prompt.credit,
             isAiGenerated: prompt.isAiGenerated,
             category: prompt.category,
-            countyName: prompt.countyName,
+            // In "Which county is this?" the county is the answer.
+            countyName: room.phase === 'ROUND_REVEAL' ? prompt.countyName : countyInQuestion(prompt),
             pictureId: prompt.pictureId,
             ownCategory: prompt.ownCategory,
             musicTheme: prompt.musicTheme,

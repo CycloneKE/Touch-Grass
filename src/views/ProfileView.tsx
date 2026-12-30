@@ -5,18 +5,16 @@ import {
   CheckCircle2,
   Cloud,
   Flame,
-  HardDrive,
   History,
   LogIn,
   Share2,
-  Trash2,
   Trophy,
   WifiOff,
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { useAuth } from '../lib/authContext';
-import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
+import { getEffectiveStreak, getQuizDay, loadDailyStorage } from '../lib/dailyChallenge';
 import { loadUserMatchHistory } from '../lib/firebase';
 import {
   computeProfileStats,
@@ -24,15 +22,8 @@ import {
   loadLocalMatchHistory,
   type MatchRecordView,
 } from '../lib/matchHistory';
-import {
-  formatBytesCompact,
-  getAllCachedPackSummaries,
-  removeCachedPack,
-  type CachedPackSummary,
-} from '../lib/offlinePackCache';
 import { titleShareText, titleText, topicProgress } from '../lib/topicTitles';
 import { buildWhatsAppChatHref } from '../lib/whatsappShare';
-import { getCuratedPackMeta } from '../shared/curatedPacks';
 
 interface ProfileViewProps {
   onExitHome: () => void;
@@ -44,14 +35,10 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
   const [matches, setMatches] = useState<MatchRecordView[]>(() => loadLocalMatchHistory());
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
-  const [cachedPacks, setCachedPacks] = useState<CachedPackSummary[]>(() =>
-    getAllCachedPackSummaries()
-  );
-
   const dailyStreak = useMemo(() => {
     const s = loadDailyStorage();
     return {
-      current: getEffectiveStreak(s, getLocalDateKey()),
+      current: getEffectiveStreak(s, getQuizDay()),
       best: s.bestStreak,
     };
   }, []);
@@ -98,11 +85,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
 
   const [topics] = useState(() => topicProgress());
 
-  const totalCachedBytes = useMemo(
-    () => cachedPacks.reduce((sum, entry) => sum + entry.byteSize, 0),
-    [cachedPacks]
-  );
-
   const unlockedBadgeCount = stats.badges.filter((b) => b.unlocked).length;
 
   const displayName =
@@ -113,11 +95,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
     activeUser?.avatarId ||
     (typeof window !== 'undefined' ? window.localStorage.getItem('tg_avatar') : null) ||
     'simba';
-
-  const handleRemoveCachedPack = (packId: CachedPackSummary['packId']) => {
-    removeCachedPack(packId);
-    setCachedPacks(getAllCachedPackSummaries());
-  };
 
   return (
     <div className="min-h-screen text-fg flex flex-col">
@@ -316,9 +293,9 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
           </div>
         </section>
 
-        {/* Pack Breakdown + Offline Packs */}
-        <section className="grid lg:grid-cols-12 gap-6 items-start">
-          <div className={`${cachedPacks.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} bg-panel rounded-2xl p-6 space-y-4`}>
+        {/* Pack Breakdown */}
+        <section>
+          <div className="bg-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-accent" />
               <h2 className="text-lg font-display">Pack Performance</h2>
@@ -351,49 +328,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
             )}
           </div>
 
-          {/* Packs saved before the whole game worked offline. Nothing saves new ones. */}
-          {cachedPacks.length > 0 && (
-          <div className="lg:col-span-5 bg-panel rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-good" />
-                <h2 className="text-lg font-display">Offline Packs</h2>
-              </div>
-              <span className="text-xs font-mono-tabular text-muted">
-                {formatBytesCompact(totalCachedBytes)}
-              </span>
-            </div>
-
-              <div className="space-y-2.5">
-                {cachedPacks.map((entry) => {
-                  const meta = getCuratedPackMeta(entry.packId);
-                  return (
-                    <div
-                      key={entry.packId}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-well border border-fg/10"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-fg truncate">
-                          {meta.titleEn}
-                        </p>
-                        <p className="text-xs text-muted font-mono-tabular">
-                          {entry.itemCount} cards · {formatBytesCompact(entry.byteSize)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCachedPack(entry.packId)}
-                        className="min-h-[38px] min-w-[38px] rounded-lg bg-panel text-muted hover:text-bad flex items-center justify-center cursor-pointer"
-                        aria-label={`Remove ${meta.titleEn} from offline storage`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-          </div>
-          )}
         </section>
 
         {/* Recent Match History */}

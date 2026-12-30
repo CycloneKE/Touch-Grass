@@ -23,8 +23,8 @@ export function OfflineIndicator() {
       <WifiOff className="w-5 h-5 text-accent shrink-0" />
       <span className="flex-1">
         {isRunningInstalled()
-          ? 'No internet. You can still play the daily quiz, Guess the Reference or Pass one phone.'
-          : 'No internet. You can still play the daily quiz or Pass one phone, but some pictures will be missing.'}
+          ? 'No internet. You can still play Guess the Reference or Pass one phone.'
+          : 'No internet. Games need it to get their questions, unless you install the game while you are connected.'}
       </span>
       <button
         type="button"
