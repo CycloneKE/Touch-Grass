@@ -110,7 +110,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
     >
       {room.phase === 'LOBBY' && (
         <>
-          {room.onPhones && others.length <= 1 && (
+          {room.onPhones && !room.ranked && others.length <= 1 && (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Mchezo wa wawili' : 'Game for two'}>
               {([
                 ['couples', sw ? 'Wapenzi' : 'Couples', sw ? 'Mnajuana kiasi gani?' : 'How well do you know each other?'],
@@ -132,7 +132,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
           {/* On phones the host chose these a moment ago, and the names need the room. */}
           {!room.onPhones && (
             <>
-              <div className="grid grid-cols-3 gap-2" role="group" aria-label={sw ? 'Ugumu' : 'Difficulty'}>
+              {!room.ranked && <div className="grid grid-cols-3 gap-2" role="group" aria-label={sw ? 'Ugumu' : 'Difficulty'}>
                 {(['easy', 'mixed', 'hard'] as const).map((d) => (
                   <button
                     key={d}
@@ -144,7 +144,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
                     {DIFFICULTY_LABELS[d]}
                   </button>
                 ))}
-              </div>
+              </div>}
               <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Lugha' : 'Language'}>
                 {([['english', 'English'], ['swahili', 'Kiswahili']] as const).map(([id, label]) => (
                   <button

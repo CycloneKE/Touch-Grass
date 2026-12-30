@@ -50,6 +50,7 @@ import {
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { sameAnswer } from '../shared/answerMatch.ts';
+import { RANKED_FORMATS, RANKED_ROUNDS, type RankedOutcome, type RankedRoom } from '../shared/groups.ts';
 import { containsProfanity } from './moderation.ts';
 import {
   normalizeOwnCategory,
@@ -244,6 +245,14 @@ interface InternalRoom {
   teamNames: { A: string; B: string };
   teamAssignments: Map<string, 'A' | 'B'>;
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
+  ranked: RankedGame | null;
+}
+
+/** A Ranked night as it is played. Forgotten with the room; only the totals reach the group. */
+interface RankedGame extends RankedRoom {
+  right: number;
+  asked: number;
+  answersBy: Map<string, number>;
 }
 
 type PhoneGame = Pick<InternalRoom, 'mode' | 'occasion' | 'formats' | 'totalRounds'>;
@@ -268,6 +277,26 @@ function generateRoomCode(existing: Map<string, InternalRoom>): string {
     if (!existing.has(code)) return code;
   }
   return `EA${Math.floor(10 + Math.random() * 89)}`;
+}
+
+/** What every Ranked night is played with, whatever the host's screen asked for. */
+const RANKED_SETTINGS = {
+  mode: 'big_room',
+  occasion: 'squad',
+  energy: 'lit',
+  difficulty: 'mixed',
+  musicTheme: DEFAULT_MUSIC_THEME,
+  musicEra: 'all',
+  packId: 'all_star',
+  formats: RANKED_FORMATS,
+  own: null,
+  totalRounds: RANKED_ROUNDS,
+  pairGame: 'quiz',
+} satisfies Partial<InternalRoom>;
+
+/** Only questions with one right answer to pick. */
+function isRankedPrompt(prompt: PromptItem): boolean {
+  return (prompt.options?.length ?? 0) >= 3 && typeof prompt.correctIndex === 'number' && !prompt.isAiGenerated;
 }
 
 /** A typed-number question from the Una Uhakika? twist round. */
@@ -332,6 +361,9 @@ export class GameEngine {
    * nobody is removed: their score must survive a reconnect.
    */
   public lobbyGhostGraceMs = 45_000;
+  /** Adds a finished Ranked night to its group. Set by the server. */
+  public onRankedNight: (groupId: string, result: { players: number; right: number; asked: number }) => RankedOutcome | null =
+    () => null;
   private contributors = new Map<string, ContributorProfile>();
   private songs: SongCatalogItem[] = MUSIC_CATALOG.map((s) => ({
     ...s,
@@ -478,6 +510,8 @@ export class GameEngine {
     eventName?: unknown;
     totalRounds?: number;
     onPhones?: unknown;
+    /** Makes this a Ranked night: the settings are then fixed. */
+    group?: { id: string; name: string } | null;
   }): { code: string; hostSecret: string } {
     const code = generateRoomCode(this.rooms);
     const hostSecret = crypto.randomBytes(8).toString('hex');
@@ -554,8 +588,14 @@ export class GameEngine {
       ownerId: null,
       pairGame: mode === 'couples' ? 'couples' : 'quiz',
       phoneGames: null,
+      ranked: null,
     };
-    if (room.onPhones) {
+    if (params?.group) {
+      Object.assign(room, RANKED_SETTINGS, {
+        eventName: params.group.name,
+        ranked: { groupId: params.group.id, name: params.group.name, outcome: null, right: 0, asked: 0, answersBy: new Map() },
+      });
+    } else if (room.onPhones) {
       const chosen: PhoneGame = { mode, occasion, formats: room.formats, totalRounds };
       const date = EVENT_TEMPLATES.find((t) => t.mode === 'couples')!;
       room.phoneGames = {
@@ -586,6 +626,9 @@ export class GameEngine {
     }
     if (!hostSecret || hostSecret !== room.hostSecret) {
       return { ok: false, status: 403, error: 'Valid room hostSecret is required for AI round generation.' };
+    }
+    if (room.ranked) {
+      return { ok: false, status: 400, error: 'A Ranked night has the same questions for everybody, so none can be added.' };
     }
     if (room.aiGenerationCount >= 5) {
       return {
@@ -622,6 +665,7 @@ export class GameEngine {
     if (!hostSecret || hostSecret !== room.hostSecret) {
       return { ok: false, error: 'Invalid host credentials.' };
     }
+    if (room.ranked) return { ok: false, error: 'Questions cannot be added to a Ranked night.' };
     const sanitized: PromptItem[] = prompts.slice(0, 6).map((p, idx) => ({
       id: typeof p.id === 'string' && p.id ? p.id : `ai-${Date.now()}-${idx}`,
       format: p.format,
@@ -1286,6 +1330,12 @@ export class GameEngine {
 
       case 'host:update_config': {
         if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
+        if (room.ranked) {
+          // Every group plays the same game. Only the language is theirs to choose.
+          if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
+          this.broadcastRoomState(room);
+          break;
+        }
         if (msg.mode) room.mode = msg.mode as PlayMode;
         if (msg.occasion) room.occasion = msg.occasion as OccasionType;
         if (msg.energy) room.energy = msg.energy as EnergyLevel;
@@ -2016,12 +2066,13 @@ export class GameEngine {
       p.hasResponded = false;
     }
     room.roundIndex = 0;
+    if (room.ranked) Object.assign(room.ranked, { outcome: null, right: 0, asked: 0, answersBy: new Map() });
     this.settleRatings(room);
     room.recentIds = mergeSeen(room.recentIds, room.phoneSeen).slice(-RECENT_PROMPT_MEMORY);
     room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
-    const packTakesRiddles = (room.formats ?? getCuratedPackMeta(room.packId).formats).includes('kitendawili');
+    const packTakesRiddles = !room.ranked && (room.formats ?? getCuratedPackMeta(room.packId).formats).includes('kitendawili');
     const approvedRiddles = packTakesRiddles
       ? this.communityRiddles.filter((cr) => cr.status === 'approved')
       : [];
@@ -2045,7 +2096,7 @@ export class GameEngine {
     const quizForTwo =
       room.onPhones && room.mode !== 'couples' && this.getActivePlayers(room).length <= MIN_PHONE_PLAYERS;
     const deal = {
-      accept: quizForTwo ? (item: PromptItem) => !GROUP_ONLY.includes(icebreakerKind(item)) : undefined,
+      accept: room.ranked ? isRankedPrompt : quizForTwo ? (item: PromptItem) => !GROUP_ONLY.includes(icebreakerKind(item)) : undefined,
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
@@ -2114,7 +2165,8 @@ export class GameEngine {
     if (!planned) return;
     // Keep some surprise, but never straight after a round that went badly. Partners' questions
     // are dealt as an equal pair, so those stay as they are.
-    if (!planned.twin && (struggled || Math.random() >= WILDCARD_CHANCE)) {
+    // A Ranked night is not fitted to the room, or strong groups would get harder questions.
+    if (!room.ranked && !planned.twin && (struggled || Math.random() >= WILDCARD_CHANCE)) {
       const stuck = this.getActivePlayers(room).some((p) => !p.isAudience && (p.missesInARow ?? 0) >= 3);
       room.deck[next] = fitNextQuestion({
         planned,
@@ -2657,6 +2709,7 @@ export class GameEngine {
       if (best.length === 1) best[0].stats.roundsWon = (best[0].stats.roundsWon ?? 0) + 1;
     }
 
+    if (room.ranked) this.countRankedRound(room, room.ranked, correctResponders);
     this.learnFromRound(room, prompt, correctResponders);
 
     room.phase = 'ROUND_REVEAL';
@@ -2675,6 +2728,19 @@ export class GameEngine {
     };
 
     this.broadcastRoomState(room);
+  }
+
+  /** Everybody in the room counts, so passing or saying nothing cannot raise a group's score. */
+  private countRankedRound(room: InternalRoom, ranked: RankedGame, right: number) {
+    ranked.right += right;
+    for (const p of room.players.values()) {
+      const sub = room.submissions.get(p.id);
+      if (sub || p.connected) ranked.asked += 1;
+      if (sub && !sub.skipped) ranked.answersBy.set(p.id, (ranked.answersBy.get(p.id) ?? 0) + 1);
+    }
+    if (room.roundIndex + 1 < room.deck.length) return;
+    const players = [...ranked.answersBy.values()].filter((n) => n >= room.deck.length / 2).length;
+    ranked.outcome = this.onRankedNight(ranked.groupId, { players, right: ranked.right, asked: ranked.asked });
   }
 
   /** A pause belongs to the question it was pressed on. */
@@ -2854,6 +2920,7 @@ export class GameEngine {
       hypeEvent: room.hypeEvent,
       controllerId: room.controllerId,
       onPhones: room.onPhones,
+      ranked: room.ranked && { groupId: room.ranked.groupId, name: room.ranked.name, outcome: room.ranked.outcome },
       ownerId: room.ownerId,
       pairGame: room.pairGame,
     };
