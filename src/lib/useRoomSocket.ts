@@ -26,6 +26,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
   const { roomCode, role, hostSecret, playerName, avatarId, autoJoin = true } = options;
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
   const stepRef = useRef('');
+  const wasInRoomRef = useRef(false);
   const [playerId, setPlayerId] = useState<string | null>(() => {
     if (role !== 'player' || !roomCode) return null;
     return loadSeat(roomCode)?.playerId ?? null;
@@ -34,7 +35,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     if (role !== 'player' || !roomCode) return null;
     return loadSeat(roomCode)?.token ?? null;
   });
-  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'reconnecting' | 'moved'>('connecting');
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'reconnecting' | 'moved' | 'ended'>('connecting');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   /** Somebody in the room already has the name this player asked for. */
   const [nameMatch, setNameMatch] = useState<NameMatch | null>(null);
@@ -143,6 +144,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     let lastHeard = Date.now();
     let lastOpened = 0;
     let moved = false;
+    let ended = false;
 
     const connect = () => {
       if (unmountedRef.current) return;
@@ -188,6 +190,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
               stepRef.current = step;
               setErrorMsg(null);
             }
+            wasInRoomRef.current = true;
             setRoomState(next);
             const sent = sentRef.current;
             if (sent) {
@@ -209,6 +212,14 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
             // So the next game skips what this phone has shown before, whoever is hosting.
             const recentIds = loadRecentPromptIds();
             if (recentIds.length > 0) ws.send(JSON.stringify({ type: 'player:remember', roomCode: upperCode, recentIds }));
+          } else if (msg.roomGone && (role === 'host' || wasInRoomRef.current)) {
+            // The server restarted or cleared the room away. It never comes back, so stop trying.
+            // A phone that was never in it has mistyped the code, and is told so before joining.
+            ended = true;
+            settleAnswer(null);
+            clearSeat(upperCode);
+            setConnectionStatus('ended');
+            ws.close();
           } else if (msg.type === 'error') {
             const text = typeof msg.message === 'string' ? msg.message : 'Connection error';
             setErrorMsg(text);
@@ -232,7 +243,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
 
       ws.onclose = (event) => {
         clearTimeout(giveUp);
-        if (unmountedRef.current) return;
+        if (unmountedRef.current || ended) return;
         if (event.code === SEAT_MOVED_CLOSE_CODE) {
           // Taking the seat straight back would make the two pages fight over it.
           moved = true;
@@ -280,13 +291,13 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       hiddenAt = 0;
       const state = wsRef.current?.readyState;
       const justOpened = Date.now() - lastOpened < 1000;
-      if (!moved && (state === WebSocket.CLOSED || state === WebSocket.CLOSING || (wasAway && !justOpened))) reopen();
+      if (!moved && !ended && (state === WebSocket.CLOSED || state === WebSocket.CLOSING || (wasAway && !justOpened))) reopen();
     };
     if (role === 'player') document.addEventListener('visibilitychange', onVisibility);
 
     // The network is back: do not sit out the wait before the next try.
     const onOnline = () => {
-      if (!moved && wsRef.current?.readyState !== WebSocket.OPEN) reopen();
+      if (!moved && !ended && wsRef.current?.readyState !== WebSocket.OPEN) reopen();
     };
     window.addEventListener('online', onOnline);
 

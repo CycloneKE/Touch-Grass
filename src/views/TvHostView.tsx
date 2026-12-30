@@ -44,6 +44,7 @@ import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { RankedNightNote, RankedNightSettings } from '../components/RankedNight';
+import { RoomEnded } from '../components/RoomEnded';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
@@ -717,6 +718,17 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     }
     sendMessage({ type: 'host:update_config', hostSecret, energy: nextEnergy });
   };
+
+  if (connectionStatus === 'ended') {
+    return (
+      <RoomEnded
+        large
+        players={roomState?.players ?? []}
+        sw={normalizeLanguageMix(roomState?.languageMix) === 'swahili'}
+        onExitHome={onExitHome}
+      />
+    );
+  }
 
   if (!roomState) {
     return (
