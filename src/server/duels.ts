@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
+import { ALL_EAST_AFRICAN_NICKNAMES, generateEastAfricanNickname } from '../lib/nicknameGenerator.ts';
 import { getPackPrompts } from '../shared/curatedPacks.ts';
 import {
   buildCuratedDeck,
@@ -13,10 +14,15 @@ import {
   DUEL_CODE,
   DUEL_KEY,
   DUEL_NAME_MAX,
+  DUEL_PIN,
   duelPoints,
+  MAX_DUEL_FRIENDS,
   normalizeDuelCategories,
   normalizeDuelLength,
+  ONLINE_DUEL_LENGTH,
+  type DuelCall,
   type DuelCategory,
+  type DuelKind,
   type DuelPhase,
   type DuelQuestion,
   type DuelState,
@@ -36,10 +42,16 @@ export interface DuelTimes {
   countdown: number;
   question: number;
   reveal: number;
+  /** How long a stranger who lost connection is waited for. A friend is waited for without end. */
+  stranger: number;
 }
 
 /** Twenty seconds is enough to read the longest question. The reveal ends sooner when both tap "next". */
-const TIMES: DuelTimes = { countdown: 3_500, question: 20_000, reveal: 9_000 };
+const TIMES: DuelTimes = { countdown: 3_500, question: 20_000, reveal: 9_000, stranger: 20_000 };
+
+/** How often the computer is right: beatable, but not a walkover. */
+const COMPUTER_SKILL = 0.6;
+const WRONG_PINS_A_MINUTE = 20;
 
 interface Player {
   key: string;
@@ -54,6 +66,13 @@ interface Player {
   earned: number;
   ready: boolean;
   wantsRematch: boolean;
+  computer: boolean;
+}
+
+/** Somebody looking for a stranger to play. */
+interface Seeker {
+  ws: WebSocket;
+  player: Player;
 }
 
 /** A question as dealt: `order` maps each button to the choice it stands for. */
@@ -65,6 +84,11 @@ interface Dealt {
 
 interface Duel {
   code: string;
+  kind: DuelKind;
+  pin: string | null;
+  /** The earlier friend this duel was started for. */
+  forPair: string | null;
+  winner: 0 | 1 | null;
   players: [Player, Player | null];
   categories: DuelCategory[];
   length: number;
@@ -139,6 +163,14 @@ function categoryOf(prompt: PromptItem): DuelCategory {
 export class Duels {
   private duels = new Map<string, Duel>();
   private seats = new Map<WebSocket, { duel: Duel; seat: 0 | 1 }>();
+  private pins = new Map<string, Duel>();
+  /** People looking for a stranger. Two are matched at once, so more than one never waits for long. */
+  private seekers: Seeker[] = [];
+  /** Phones that want to know when an earlier friend calls. */
+  private watchers = new Map<WebSocket, { key: string; pairs: Set<string> }>();
+  /** Duels whose host is waiting for one particular earlier friend. */
+  private calling = new Map<string, Duel>();
+  private wrongPins = { minute: 0, byAddress: new Map<string, number>() };
   private times: DuelTimes;
 
   constructor(times: Partial<DuelTimes> = {}) {
@@ -150,7 +182,8 @@ export class Duels {
     return this.duels.get(code)?.players[0].name ?? null;
   }
 
-  handleMessage(ws: WebSocket, raw: string): void {
+  /** `address` is only used to slow down somebody guessing codes, and is forgotten within a minute or so. */
+  handleMessage(ws: WebSocket, raw: string, address = ''): void {
     let msg: DuelToServer;
     try {
       msg = JSON.parse(raw);
@@ -159,8 +192,12 @@ export class Duels {
     }
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'create') return this.create(ws, msg);
-    if (msg.type === 'hello') return this.hello(ws, msg);
-    if (msg.type === 'join') return this.join(ws, msg);
+    if (msg.type === 'hello') return this.hello(ws, msg, address);
+    if (msg.type === 'join') return this.join(ws, msg, address);
+    if (msg.type === 'find') return this.find(ws, msg);
+    if (msg.type === 'computer') return this.playComputer(ws, msg);
+    if (msg.type === 'leave') return this.stopSeeking(ws);
+    if (msg.type === 'watch') return this.watch(ws, msg);
 
     const at = this.seats.get(ws);
     if (!at) return;
@@ -169,7 +206,7 @@ export class Duels {
     duel.lastUsed = Date.now();
 
     if (msg.type === 'settings') {
-      if (seat !== 0 || (duel.phase !== 'lobby' && duel.phase !== 'final')) return;
+      if (seat !== 0 || duel.kind !== 'friend' || (duel.phase !== 'lobby' && duel.phase !== 'final')) return;
       duel.categories = normalizeDuelCategories(msg.categories);
       duel.length = normalizeDuelLength(msg.length);
       // The friend agreed to a rematch on the old categories, so they are asked again.
@@ -181,11 +218,7 @@ export class Duels {
       const choices = duel.deck[duel.index]?.order.length ?? 0;
       if (duel.phase !== 'question' || msg.index !== duel.index || me.choice !== null) return;
       if (!Number.isInteger(msg.choice) || msg.choice < 0 || msg.choice >= choices) return;
-      me.choice = msg.choice;
-      const left = ((duel.endsAt ?? 0) - Date.now()) / this.times.question;
-      me.earned = duelPoints(msg.choice === duel.deck[duel.index].correct, left);
-      if (duel.players.every((p) => p?.choice != null)) this.reveal(duel);
-      else this.tell(duel);
+      this.lockIn(duel, me, msg.choice);
     } else if (msg.type === 'next') {
       if (duel.phase !== 'reveal' || msg.index !== duel.index || me.ready) return;
       me.ready = true;
@@ -197,11 +230,21 @@ export class Duels {
       if (this.bothOnline(duel) && duel.players.every((p) => p?.wantsRematch)) this.begin(duel);
       else this.tell(duel);
     } else if (msg.type === 'finish') {
-      if (duel.phase === 'paused') this.finish(duel);
+      if (duel.phase === 'paused' && duel.kind === 'friend') this.finish(duel);
     }
   }
 
+  private lockIn(duel: Duel, player: Player, choice: number): void {
+    player.choice = choice;
+    const left = ((duel.endsAt ?? 0) - Date.now()) / this.times.question;
+    player.earned = duelPoints(choice === duel.deck[duel.index].correct, left);
+    if (duel.players.every((p) => p?.choice != null)) this.reveal(duel);
+    else this.tell(duel);
+  }
+
   handleClose(ws: WebSocket): void {
+    this.watchers.delete(ws);
+    this.stopSeeking(ws);
     const at = this.seats.get(ws);
     this.seats.delete(ws);
     if (!at) return;
@@ -223,30 +266,154 @@ export class Duels {
       : [];
     return {
       key: msg.key, socket: null, name, avatar, recent,
-      score: 0, wins: 0, marks: [], choice: null, earned: 0, ready: false, wantsRematch: false,
+      score: 0, wins: 0, marks: [], choice: null, earned: 0, ready: false, wantsRematch: false, computer: false,
     };
   }
 
-  private create(ws: WebSocket, msg: Extract<DuelToServer, { type: 'create' }>): void {
-    if (this.seats.has(ws) || !isKey(msg.key)) return;
-    if (!this.makeRoom()) return this.send(ws, { type: 'closed', reason: 'busy' });
+  /** What a stranger sees: an animal and a name from our own list. Nothing anybody typed gets through. */
+  private newStranger(msg: { key: string; name: unknown; avatar: unknown; recent: unknown }): Player {
+    const name = ALL_EAST_AFRICAN_NICKNAMES.find((n) => n === msg.name) ?? generateEastAfricanNickname();
+    return { ...this.newPlayer(msg), name };
+  }
+
+  private newDuel(kind: DuelKind, players: Duel['players'], categories: DuelCategory[], length: number): Duel {
     let code: string;
     do code = Array.from({ length: 8 }, () => CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)]).join('');
     while (this.duels.has(code));
     const duel: Duel = {
-      code,
-      players: [this.newPlayer(msg), null],
-      categories: normalizeDuelCategories(msg.categories),
-      length: normalizeDuelLength(msg.length),
+      code, kind, players, categories, length,
+      pin: null, forPair: null, winner: null,
       phase: 'lobby', game: 0, index: 0, deck: [], endsAt: null, phaseMs: null, timer: null, lastUsed: Date.now(),
     };
     this.duels.set(code, duel);
+    return duel;
+  }
+
+  private create(ws: WebSocket, msg: Extract<DuelToServer, { type: 'create' }>): void {
+    if (this.seats.has(ws) || !isKey(msg.key)) return;
+    const pair = isKey(msg.pair) ? msg.pair : null;
+    // Two friends who call each other at the same moment meet in one duel.
+    const theirs = pair ? this.calling.get(pair) : undefined;
+    if (theirs && pairOf(theirs.players[0].key, msg.key) === pair) {
+      theirs.players[1] = this.newPlayer(msg, theirs.players[0]);
+      return this.sit(ws, theirs, 1);
+    }
+    if (!this.makeRoom()) return this.send(ws, { type: 'closed', reason: 'busy' });
+    const duel = this.newDuel(
+      'friend', [this.newPlayer(msg), null], normalizeDuelCategories(msg.categories), normalizeDuelLength(msg.length)
+    );
+    duel.forPair = pair;
+    do duel.pin = String(crypto.randomInt(1_000_000)).padStart(6, '0');
+    while (this.pins.has(duel.pin));
+    this.pins.set(duel.pin, duel);
     this.sit(ws, duel, 0);
   }
 
-  private hello(ws: WebSocket, msg: Extract<DuelToServer, { type: 'hello' }>): void {
-    const duel = typeof msg.code === 'string' && DUEL_CODE.test(msg.code) ? this.duels.get(msg.code) : undefined;
-    if (!duel) return this.send(ws, { type: 'closed', reason: 'gone' });
+  private find(ws: WebSocket, msg: Extract<DuelToServer, { type: 'find' }>): void {
+    if (this.seats.has(ws) || !isKey(msg.key)) return;
+    if (this.seekers.some((s) => s.ws === ws)) return this.send(ws, { type: 'waiting' });
+    // The same phone on a second page takes the place of the first, and is never matched with itself.
+    const twin = this.seekers.find((s) => s.player.key === msg.key);
+    if (twin) {
+      this.stopSeeking(twin.ws);
+      this.send(twin.ws, { type: 'closed', reason: 'moved' });
+    }
+    const player = this.newStranger(msg);
+    const other = this.seekers.find((s) => s.ws.readyState === s.ws.OPEN);
+    if (!other) {
+      this.seekers.push({ ws, player });
+      this.send(ws, { type: 'waiting' });
+      return this.tellComputerDuels();
+    }
+    if (!this.makeRoom()) return this.send(ws, { type: 'closed', reason: 'busy' });
+    this.stopSeeking(other.ws);
+    if (player.name === other.player.name) player.name = generateEastAfricanNickname({ exclude: [player.name] });
+    const duel = this.newDuel('online', [other.player, player], [], ONLINE_DUEL_LENGTH);
+    this.takeSeat(other.ws, duel, 0);
+    this.takeSeat(ws, duel, 1);
+    this.begin(duel);
+  }
+
+  private stopSeeking(ws: WebSocket): void {
+    const before = this.seekers.length;
+    this.seekers = this.seekers.filter((s) => s.ws !== ws);
+    if (this.seekers.length !== before) this.tellComputerDuels();
+  }
+
+  /** For when nobody else is looking. The computer is always shown as the computer. */
+  private playComputer(ws: WebSocket, msg: Extract<DuelToServer, { type: 'computer' }>): void {
+    if (this.seats.has(ws) || !isKey(msg.key)) return;
+    if (!this.makeRoom()) return this.send(ws, { type: 'closed', reason: 'busy' });
+    this.stopSeeking(ws);
+    const player = this.newStranger(msg);
+    const animals = AVATAR_OPTIONS.filter((a) => a.id !== player.avatar);
+    const computer: Player = {
+      ...this.newPlayer({ key: '', name: 'Computer', avatar: animals[crypto.randomInt(animals.length)].id, recent: [] }),
+      computer: true,
+    };
+    const duel = this.newDuel('computer', [player, computer], [], ONLINE_DUEL_LENGTH);
+    this.takeSeat(ws, duel, 0);
+    this.begin(duel);
+  }
+
+  /** Lets people who are playing the computer know that a real opponent has turned up, or gone. */
+  private tellComputerDuels(): void {
+    for (const duel of this.duels.values()) {
+      if (duel.kind === 'computer') this.tell(duel);
+    }
+  }
+
+  private watch(ws: WebSocket, msg: Extract<DuelToServer, { type: 'watch' }>): void {
+    if (!isKey(msg.key) || !Array.isArray(msg.pairs)) return;
+    this.watchers.set(ws, { key: msg.key, pairs: new Set(msg.pairs.slice(0, MAX_DUEL_FRIENDS).filter(isKey)) });
+    this.tellCalls(ws);
+  }
+
+  private tellCalls(ws: WebSocket): void {
+    const { key, pairs } = this.watchers.get(ws)!;
+    const calls: DuelCall[] = [];
+    for (const pair of pairs) {
+      const duel = this.calling.get(pair);
+      // Only the two phones that make up the pair can produce it, so nobody else can listen in.
+      if (duel && duel.players[0].key !== key && pairOf(duel.players[0].key, key) === pair) calls.push({ pair, code: duel.code });
+    }
+    this.send(ws, { type: 'calls', calls });
+  }
+
+  /** Starts or stops ringing the friend this duel is for. */
+  private updateCall(duel: Duel): void {
+    const pair = duel.forPair;
+    if (!pair) return;
+    const [host, friend] = duel.players;
+    const rings = duel.phase === 'lobby' && host.socket !== null && !friend?.socket;
+    if (rings === (this.calling.get(pair) === duel)) return;
+    if (rings) this.calling.set(pair, duel);
+    else this.calling.delete(pair);
+    for (const [ws, { pairs }] of this.watchers) {
+      if (pairs.has(pair)) this.tellCalls(ws);
+    }
+  }
+
+  /** Finds a duel by the code in its link or by its short code. Says why and returns null if there is none. */
+  private lookUp(ws: WebSocket, code: unknown, address: string): Duel | null {
+    if (typeof code !== 'string' || !DUEL_PIN.test(code)) {
+      const duel = typeof code === 'string' && DUEL_CODE.test(code) ? this.duels.get(code) : undefined;
+      if (!duel) this.send(ws, { type: 'closed', reason: 'gone' });
+      return duel ?? null;
+    }
+    const minute = Math.floor(Date.now() / 60_000);
+    if (this.wrongPins.minute !== minute) this.wrongPins = { minute, byAddress: new Map() };
+    const wrong = this.wrongPins.byAddress.get(address) ?? 0;
+    const duel = wrong < WRONG_PINS_A_MINUTE ? this.pins.get(code) : undefined;
+    if (duel) return duel;
+    this.wrongPins.byAddress.set(address, wrong + 1);
+    this.send(ws, { type: 'closed', reason: wrong < WRONG_PINS_A_MINUTE ? 'nocode' : 'slow' });
+    return null;
+  }
+
+  private hello(ws: WebSocket, msg: Extract<DuelToServer, { type: 'hello' }>, address: string): void {
+    const duel = this.lookUp(ws, msg.code, address);
+    if (!duel) return;
     const seat = isKey(msg.key) ? duel.players.findIndex((p) => p?.key === msg.key) : -1;
     if (seat === 0 || seat === 1) return this.sit(ws, duel, seat);
     if (!this.friendMayJoin(duel)) return this.send(ws, { type: 'closed', reason: 'full' });
@@ -263,11 +430,11 @@ export class Duels {
     });
   }
 
-  private join(ws: WebSocket, msg: Extract<DuelToServer, { type: 'join' }>): void {
+  private join(ws: WebSocket, msg: Extract<DuelToServer, { type: 'join' }>, address: string): void {
     if (this.seats.has(ws) || !isKey(msg.key)) return;
-    const duel = typeof msg.code === 'string' ? this.duels.get(msg.code) : undefined;
-    if (!duel) return this.send(ws, { type: 'closed', reason: 'gone' });
-    if (duel.players.some((p) => p?.key === msg.key)) return this.hello(ws, { type: 'hello', code: duel.code, key: msg.key });
+    const duel = this.lookUp(ws, msg.code, address);
+    if (!duel) return;
+    if (duel.players.some((p) => p?.key === msg.key)) return this.hello(ws, { type: 'hello', code: duel.code, key: msg.key }, address);
     if (!this.friendMayJoin(duel)) return this.send(ws, { type: 'closed', reason: 'full' });
     duel.players[1] = this.newPlayer(msg, duel.players[0]);
     this.sit(ws, duel, 1);
@@ -280,12 +447,18 @@ export class Duels {
    */
   private friendMayJoin(duel: Duel): boolean {
     const friend = duel.players[1];
-    return !friend || (duel.phase === 'lobby' && !friend.socket);
+    return !friend || (duel.phase === 'lobby' && !here(friend));
   }
 
   private sit(ws: WebSocket, duel: Duel, seat: 0 | 1): void {
+    if (!this.takeSeat(ws, duel, seat)) return;
+    if (duel.phase === 'paused' && this.bothOnline(duel)) this.countDown(duel);
+    else this.tell(duel);
+  }
+
+  private takeSeat(ws: WebSocket, duel: Duel, seat: 0 | 1): boolean {
     const before = this.seats.get(ws);
-    if (before && (before.duel !== duel || before.seat !== seat)) return;
+    if (before && (before.duel !== duel || before.seat !== seat)) return false;
     const player = duel.players[seat]!;
     const previous = player.socket;
     if (previous && previous !== ws) {
@@ -295,17 +468,19 @@ export class Duels {
     player.socket = ws;
     duel.lastUsed = Date.now();
     this.seats.set(ws, { duel, seat });
-    if (duel.phase === 'paused' && this.bothOnline(duel)) this.countDown(duel);
-    else this.tell(duel);
+    return true;
   }
 
   private bothOnline(duel: Duel): boolean {
-    return duel.players.every((p) => p?.socket);
+    return duel.players.every((p) => p && here(p));
   }
 
   private begin(duel: Duel): void {
     const [host, friend] = duel.players;
     if (!friend) return;
+    if (duel.pin) this.pins.delete(duel.pin);
+    duel.pin = null;
+    duel.winner = null;
     duel.deck = dealDuel(duel.categories, duel.length, joinRecent(host.recent, friend.recent)).map((prompt) => {
       const order = shuffled(prompt.options!.length);
       return { prompt, order, correct: order.indexOf(prompt.correctIndex!) };
@@ -333,6 +508,19 @@ export class Duels {
       p.recent = [...p.recent.filter((r) => r !== id), id].slice(-RECENT_PROMPT_MEMORY);
     }
     this.enter(duel, 'question', this.times.question, () => this.reveal(duel));
+    if (duel.kind === 'computer') this.letComputerThink(duel);
+  }
+
+  private letComputerThink(duel: Duel): void {
+    const { game, index } = duel;
+    const computer = duel.players[1]!;
+    const { order, correct } = duel.deck[index];
+    const wrong = shuffled(order.length).find((i) => i !== correct)!;
+    const choice = Math.random() < COMPUTER_SKILL ? correct : wrong;
+    // Between a fifth and three fifths of the time: about 4 to 12 seconds.
+    setTimeout(() => {
+      if (duel.game === game && duel.index === index && duel.phase === 'question') this.lockIn(duel, computer, choice);
+    }, this.times.question * (0.2 + Math.random() * 0.4));
   }
 
   private reveal(duel: Duel): void {
@@ -350,12 +538,17 @@ export class Duels {
     if (duel.index + 1 >= duel.deck.length) return this.finish(duel);
     duel.index += 1;
     if (this.bothOnline(duel)) this.ask(duel);
+    else if (duel.kind === 'online') this.enter(duel, 'paused', this.times.stranger, () => this.finish(duel));
     else this.enter(duel, 'paused');
   }
 
   private finish(duel: Duel): void {
     const [host, friend] = duel.players;
-    if (friend && host.score !== friend.score) (host.score > friend.score ? host : friend).wins += 1;
+    if (!friend) return;
+    if (duel.kind === 'online' && duel.phase === 'paused' && here(host) !== here(friend)) duel.winner = here(host) ? 0 : 1;
+    else duel.winner = host.score === friend.score ? null : host.score > friend.score ? 0 : 1;
+    if (duel.winner !== null) duel.players[duel.winner]!.wins += 1;
+    if (friend.computer) friend.wantsRematch = true;
     this.enter(duel, 'final');
   }
 
@@ -378,6 +571,7 @@ export class Duels {
       if (this.duels.size < MAX_DUELS && now - duel.lastUsed < IDLE_MS) break;
       if (duel.timer) clearTimeout(duel.timer);
       this.duels.delete(duel.code);
+      if (duel.pin) this.pins.delete(duel.pin);
     }
     return this.duels.size < MAX_DUELS;
   }
@@ -400,12 +594,13 @@ export class Duels {
   }
 
   private tell(duel: Duel): void {
+    this.updateCall(duel);
     const question = this.question(duel);
     const revealing = duel.phase === 'reveal';
     const show = (p: Player) => ({
       name: p.name,
       avatar: p.avatar,
-      online: p.socket !== null,
+      online: here(p),
       score: p.score,
       wins: p.wins,
       done: duel.phase === 'question' ? p.choice !== null : revealing && p.ready,
@@ -421,6 +616,11 @@ export class Duels {
       if (!player?.socket) continue;
       const state: DuelState = {
         code: duel.code,
+        kind: duel.kind,
+        pin: seat === 0 ? duel.pin : null,
+        pair: duel.kind !== 'friend' ? null : friend ? pairOf(host.key, friend.key) : duel.forPair,
+        personWaiting: duel.kind === 'computer' && this.seekers.length > 0,
+        winner: duel.winner,
         you: seat,
         players: [show(host), friend && show(friend)],
         categories: duel.categories,
@@ -450,6 +650,18 @@ export class Duels {
   private send(ws: WebSocket, msg: DuelToPhone): void {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   }
+}
+
+function here(player: Player): boolean {
+  return player.computer || player.socket !== null;
+}
+
+/**
+ * The name of two phones together. It is worked out from both phones' secret keys, so it is the same
+ * each time they meet, the server need not keep it, and it gives neither phone the other's key.
+ */
+export function pairOf(a: string, b: string): string {
+  return crypto.createHash('sha256').update([a, b].sort().join(':')).digest('hex').slice(0, 32);
 }
 
 function isKey(value: unknown): value is string {

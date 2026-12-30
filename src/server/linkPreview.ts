@@ -54,7 +54,7 @@ function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
       };
     }
     return {
-      title: 'Challenge a friend to a live duel',
+      title: 'Duel a friend, or anyone online',
       description: 'Two phones, the same questions at the same time. No app to install.',
       image: 'duel',
     };

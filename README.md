@@ -29,9 +29,13 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
-### Friend duel
+### Quiz duel
 
-One friend picks categories and a length (7, 12 or 20 questions) and sends a link. When the other joins, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
+One friend picks categories and a length (7, 12 or 20 questions) and gets a six-number code and a link. When the other joins with either, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
+
+- **Playing a friend again:** once two phones have duelled, each remembers the other's name and animal in its own storage, with a shared id worked out from both phones' secret keys. "Call" starts a duel for that friend, who sees it on the home page or the duel page if either is open. There are no notifications, and the server keeps no list of friends.
+- **Strangers:** "Anyone online" matches two waiting phones at once, for seven mixed questions without 18+ ones. They see an animal and a name from our own list (`src/lib/nicknameGenerator.ts`), never anything typed, and there is no chat. Whoever leaves and is not back in 20 seconds loses.
+- **Nobody waiting:** the page says so and offers the computer, which is always named as the computer. While somebody plays it, they are told when a real person starts looking.
 
 ### Group boards and Ranked nights
 

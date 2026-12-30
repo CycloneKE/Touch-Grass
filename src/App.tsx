@@ -391,8 +391,8 @@ export default function App() {
         onOpenReference={() => {
           navigatePath('/reference', { view: 'reference' });
         }}
-        onOpenDuel={() => {
-          navigatePath('/duel', { view: 'duel' });
+        onOpenDuel={(code) => {
+          navigatePath(code ? `/duel/${code}` : '/duel', { view: 'duel', code });
         }}
         onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         onOpenBrackets={() => {

@@ -146,12 +146,23 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="8. Friend duels and links you share">
+        <Section title="8. Duels and links you share">
           <p>
-            In a duel, your friend sees your nickname, animal, score and answers. Anyone with the
-            invitation link can see the name of the person who started it, and can take the free
-            place. We hold a duel in the server&rsquo;s memory, not in our database. An unused duel is
+            In a duel with a friend, your friend sees your nickname, animal, score and answers. Anyone with the
+            invitation link or the six-number code can see the name of the person who started it, and
+            can take the free place until the duel starts. We hold a duel in the server&rsquo;s memory, not in our database. An unused duel is
             cleared after about 12 hours, once somebody else starts one, or when the server restarts.
+          </p>
+          <p>
+            If you play anyone online, the other person sees only an animal, a made-up name from our
+            own list, your score and your answers. They never see a name you typed, and there is no
+            chat.
+          </p>
+          <p>
+            After a duel with a friend, each phone remembers the other&rsquo;s nickname and animal so
+            that you can call each other again. That list is kept on your phone. While the home page or
+            duel page is open, your phone sends random codes from the list, without names, so that we
+            can show you a friend who is calling. We do not save them in our database.
           </p>
           <p>
             The result link contains both players&rsquo; names, animals, scores and right or wrong
@@ -184,7 +195,8 @@ export function PrivacyPolicy() {
           <p>
             Your browser remembers things such as your nickname and animal, your place in a
             room for up to 12 hours, daily streak, recent
-            results, saved friend codes, saved events, the groups you look after and their private keys, the questions shown lately,
+            results, saved friend codes, friends you have played in a duel (you can remove each one),
+            saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that
             everyone is 18 or over, and random numbers that recognise your device. Signing in also
             uses cookies or similar storage to keep you signed in. You can erase all of this by
@@ -214,7 +226,7 @@ export function PrivacyPolicy() {
           </p>
           <p>
             Our own server also uses your internet address to limit how often some features can be
-            used in a day. The game keeps those counts in memory, not in our database.
+            used, for example in a day, or how many wrong duel codes can be tried in a minute. The game keeps those counts in memory, not in our database.
           </p>
         </Section>
 

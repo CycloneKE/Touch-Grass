@@ -1,5 +1,6 @@
 /**
- * The friend duel: two phones, one link, the same question on both at the same moment.
+ * The live duel: two phones, the same question on both at the same moment. The other phone can
+ * belong to a friend, to a stranger who is also looking for a game, or to nobody (the computer).
  * The server deals, keeps the clock and marks the answers; the phones only show it.
  */
 import { formatLabel, normalizeLanguageMix, type LanguageMix, type RoundFormat } from './types.ts';
@@ -69,6 +70,12 @@ export function normalizeDuelLength(raw: unknown): number {
 /** Letters and numbers that cannot be mistaken for each other. */
 export const DUEL_CODE = /^[a-hjkmnp-z2-9]{8}$/;
 export const DUEL_KEY = /^[a-f0-9]{32}$/;
+/** The short code a friend can type instead of opening a link. It works until the duel starts. */
+export const DUEL_PIN = /^[0-9]{6}$/;
+/** How many earlier friends a phone remembers. */
+export const MAX_DUEL_FRIENDS = 20;
+/** Strangers always get this many questions, from every category, so that anybody can be matched with anybody. */
+export const ONLINE_DUEL_LENGTH = 7;
 export const DUEL_NAME_MAX = 18;
 
 const RIGHT_POINTS = 150;
@@ -100,6 +107,8 @@ export interface DuelReveal {
 /** lobby: waiting for the friend, or for the host to start. paused: one of them has lost connection. */
 export type DuelPhase = 'lobby' | 'countdown' | 'question' | 'reveal' | 'paused' | 'final';
 
+export type DuelKind = 'friend' | 'online' | 'computer';
+
 export interface DuelPlayer {
   name: string;
   avatar: string;
@@ -119,6 +128,15 @@ export interface DuelPlayer {
 
 export interface DuelState {
   code: string;
+  kind: DuelKind;
+  /** Only while a friend can still join. */
+  pin: string | null;
+  /** The same for these two phones every time they meet, so each can offer to play the other again. */
+  pair: string | null;
+  /** Only against the computer: a real person is looking for somebody to play. */
+  personWaiting: boolean;
+  /** Set at the end. Null is a tie. Against a stranger, whoever leaves loses, whatever the score. */
+  winner: 0 | 1 | null;
   /** Which of the two players this phone is. The host is 0. */
   you: 0 | 1;
   players: [DuelPlayer, DuelPlayer | null];
@@ -154,8 +172,21 @@ interface DuelSeat {
   recent: string[];
 }
 
+/** An earlier friend who is waiting in a new duel right now. */
+export interface DuelCall {
+  pair: string;
+  code: string;
+}
+
 export type DuelToServer =
-  | ({ type: 'create'; categories: DuelCategory[]; length: number } & DuelSeat)
+  /** `pair` calls an earlier friend. */
+  | ({ type: 'create'; categories: DuelCategory[]; length: number; pair?: string } & DuelSeat)
+  | ({ type: 'find' } & DuelSeat)
+  | ({ type: 'computer' } & DuelSeat)
+  /** The page is hidden, so nobody should be matched with it. */
+  | { type: 'leave' }
+  /** Asks to be told when one of these friends calls. */
+  | { type: 'watch'; key: string; pairs: string[] }
   | { type: 'hello'; code: string; key: string }
   | ({ type: 'join'; code: string } & DuelSeat)
   | { type: 'settings'; categories: DuelCategory[]; length: number }
@@ -168,5 +199,11 @@ export type DuelToServer =
 export type DuelToPhone =
   | { type: 'state'; state: DuelState }
   | { type: 'invite'; invite: DuelInvite }
-  /** gone: no such duel. full: two other people are in it. moved: opened in another tab. busy: no space. */
-  | { type: 'closed'; reason: 'gone' | 'full' | 'moved' | 'busy' };
+  /** Looking for a stranger, and nobody else is. */
+  | { type: 'waiting' }
+  | { type: 'calls'; calls: DuelCall[] }
+  /**
+   * gone: no such duel. full: two other people are in it. moved: opened in another tab. busy: no space.
+   * nocode: no duel has that short code. slow: too many wrong codes.
+   */
+  | { type: 'closed'; reason: 'gone' | 'full' | 'moved' | 'busy' | 'nocode' | 'slow' };
