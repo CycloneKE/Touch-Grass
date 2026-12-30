@@ -49,6 +49,7 @@ import {
 } from '../shared/icebreakerRules.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
+import { sameAnswer } from '../shared/answerMatch.ts';
 import { containsProfanity } from './moderation.ts';
 import {
   normalizeOwnCategory,
@@ -1481,7 +1482,11 @@ export class GameEngine {
           : rawBluff;
         const bluffKey = answerKey(bluffText);
         const bluffPrompt = room.deck[room.roundIndex];
-        if (bluffPrompt && bluffKey === answerKey(formatPromptAnswer(bluffPrompt, room.languageMix))) {
+        // Either language counts: a player may write in the one the question is not in.
+        const realAnswers = bluffPrompt
+          ? [formatPromptAnswer(bluffPrompt, 'english'), formatPromptAnswer(bluffPrompt, 'swahili')]
+          : [];
+        if (realAnswers.some((answer) => sameAnswer(answer, bluffText))) {
           ws.send(JSON.stringify({ type: 'error', message: 'That is too close to the real answer. Write a fake one.' }));
           return;
         }
@@ -2320,7 +2325,7 @@ export class GameEngine {
     const localizedOptions = formatPromptOptions(prompt, room.languageMix);
     if (options.length < 4 && localizedOptions) {
       for (let i = 1; i < localizedOptions.length && options.length < 4; i++) {
-        if (options.some((o) => answerKey(o.text) === answerKey(localizedOptions[i]))) continue;
+        if (options.some((o) => sameAnswer(o.text, localizedOptions[i]))) continue;
         options.push({
           id: `decoy-${i}`,
           text: localizedOptions[i],

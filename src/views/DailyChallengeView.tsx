@@ -63,7 +63,8 @@ interface DailyChallengeViewProps {
 }
 
 
-function EasinessMeter({
+/** Bars and a number that rise with difficulty, like the points do. */
+function DifficultyMeter({
   easiness,
   lang,
 }: {
@@ -89,13 +90,13 @@ function EasinessMeter({
           <span
             key={n}
             className={`inline-block w-2 h-2.5 rounded-sm ${
-              n <= easiness.score ? activeColor : 'bg-fg/15'
+              n <= easiness.difficulty ? activeColor : 'bg-fg/15'
             }`}
           />
         ))}
       </span>
       <span className="font-mono-tabular font-semibold text-fg">
-        {easiness.score}/5
+        {isSwahili ? 'Ugumu' : 'Difficulty'} {easiness.difficulty}/5
       </span>
       <span>{label}</span>
     </div>
@@ -662,12 +663,12 @@ export function DailyChallengeView({
 
               <InstallCard lang={lang} />
 
-              {/* Question-by-question breakdown with Easiness Rating */}
+              {/* Question-by-question breakdown with difficulty */}
               {canReviewAnswers && <div className="space-y-3">
                 <h3 className="text-base font-display text-fg">
                   {isSwahili
-                    ? 'Uhakiki wa Maswali na Viwango vya Urahisi'
-                    : 'Round Breakdown & Easiness Ratings'}
+                    ? 'Uhakiki wa Maswali na Viwango vya Ugumu'
+                    : 'Your answers and how hard each was'}
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4">
                   {activeQuestions.map((q, idx) => {
@@ -715,7 +716,7 @@ export function DailyChallengeView({
                         <p className="text-xs text-muted leading-relaxed">{loc.culturalNote}</p>
 
                         <div className="pt-2 border-t border-fg/10 flex items-center justify-between gap-2">
-                          <EasinessMeter easiness={q.easiness} lang={lang} />
+                          <DifficultyMeter easiness={q.easiness} lang={lang} />
                           {q.credit?.includes(' · ') && (
                             <span className="text-xs text-muted truncate">{q.credit}</span>
                           )}
@@ -772,7 +773,7 @@ export function DailyChallengeView({
                 return (
                   <div className="bg-panel rounded-2xl p-6 sm:p-8 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <EasinessMeter easiness={currentQ.easiness} lang={lang} />
+                      <DifficultyMeter easiness={currentQ.easiness} lang={lang} />
                       <div className="text-xs font-mono-tabular text-muted">
                         {isSwahili ? 'Thamani' : 'Worth'}{' '}
                         <span className="text-fg font-semibold">
@@ -894,7 +895,7 @@ export function DailyChallengeView({
             }}
           />
         ) : (
-          /* TAB 3: SHENG KAMUSI & EASINESS RATINGS BROWSER (ALL RATED WORDS) */
+          /* TAB 3: SHENG KAMUSI & DIFFICULTY BROWSER (ALL RATED WORDS) */
           <section className="space-y-6">
             {/* Search & Easiness Filters */}
             <div className="bg-panel rounded-2xl p-5 space-y-4">
@@ -941,7 +942,7 @@ export function DailyChallengeView({
               {/* Easiness Level Filter Buttons */}
               <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-fg/10">
                 <span className="text-xs text-muted mr-2">
-                  {isSwahili ? 'Urahisi wa Kupata:' : 'Easiness to get right:'}
+                  {isSwahili ? 'Ugumu:' : 'Difficulty:'}
                 </span>
                 <button
                   type="button"
@@ -968,7 +969,7 @@ export function DailyChallengeView({
                           : 'bg-well text-muted hover:text-fg'
                       }`}
                     >
-                      {score}/5 {isSwahili ? meta.labelSw : meta.labelEn} ({count})
+                      {meta.difficulty}/5 {isSwahili ? meta.labelSw : meta.labelEn} ({count})
                     </button>
                   );
                 })}
@@ -996,7 +997,7 @@ export function DailyChallengeView({
                           <h3 className="text-xl font-display text-fg">
                             {entry.word}
                           </h3>
-                          <EasinessMeter easiness={entry.easiness} lang={lang} />
+                          <DifficultyMeter easiness={entry.easiness} lang={lang} />
                         </div>
 
                         {isHidden ? (

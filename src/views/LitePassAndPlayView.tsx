@@ -108,6 +108,7 @@ import {
 } from '../shared/types';
 
 import { getCachedPackItems } from '../lib/offlinePackCache';
+import { sameAnswer } from '../shared/answerMatch';
 import { useMood } from '../lib/mood';
 import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
@@ -826,7 +827,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
     const realAnswer = formatPromptAnswer(currentPrompt, languageMix);
     const cleanKey = normalizeText(clean);
-    if (cleanKey === normalizeText(realAnswer)) {
+    // Either language counts: a player may write in the one the question is not in.
+    if (
+      sameAnswer(realAnswer, clean) ||
+      sameAnswer(formatPromptAnswer(currentPrompt, languageMix === 'swahili' ? 'english' : 'swahili'), clean)
+    ) {
       setBluffError(copy.bluffTooCloseError);
       return;
     }
@@ -872,7 +877,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       });
       // Top up with written decoys so there are always at least four answers to choose from
       (formatPromptOptions(currentPrompt, languageMix) ?? []).slice(1).forEach((text, i) => {
-        if (options.length >= 4 || options.some((o) => normalizeText(o.text) === normalizeText(text))) return;
+        if (options.length >= 4 || options.some((o) => sameAnswer(o.text, text))) return;
         options.push({ id: `decoy-${i}`, text, authorId: 'decoy', authorName: 'The game', isReal: false });
       });
       for (let i = options.length - 1; i > 0; i--) {

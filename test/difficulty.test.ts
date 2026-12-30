@@ -59,7 +59,7 @@ const allIds = getPackPrompts('all_star').map((q) => q.id);
 ok(new Set(allIds).size === allIds.length, 'no two questions share an id');
 
 console.log('\n2. The setting changes what is dealt');
-function deal(difficulty: DifficultyPreference, energy: 'chill' | 'lit' | 'savage', games = 60): PromptItem[][] {
+function deal(difficulty: DifficultyPreference, energy: 'chill' | 'lit' | 'savage', games = 240): PromptItem[][] {
   return Array.from({ length: games }, () =>
     buildCuratedDeck({ mode: 'squad', occasion: 'pub', energy, totalRounds: 7, spiceEnabled: false, difficulty })
   );

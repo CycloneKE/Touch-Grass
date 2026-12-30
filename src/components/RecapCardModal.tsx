@@ -479,8 +479,9 @@ export function RecapCardModal({
       aria-modal="true"
       aria-label="Share Game Recap & Winner Quote"
     >
-      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-panel rounded-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-fg/10">
+      <div className="w-full max-w-md max-h-[92dvh] flex flex-col bg-panel rounded-2xl">
+        {/* Stays put while the rest scrolls, so the way out is always on screen. */}
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-fg/10">
           <h3 className="text-lg font-bold text-fg">
             {isSwahili ? 'Shiriki Matokeo WhatsApp' : 'Share Score Card & Quote'}
           </h3>
@@ -493,7 +494,7 @@ export function RecapCardModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="min-h-0 overflow-y-auto p-5 space-y-5">
           <PodiumIllustration players={players} />
 
           {/* Score Summary Card Preview */}
