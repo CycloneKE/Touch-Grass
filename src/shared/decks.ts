@@ -5,6 +5,7 @@ import { guessesPartner, icebreakerKind } from './icebreakerRules';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { isAllowed } from './questionRating';
+import { sameQuestion, withSameQuestions } from './repeats';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import {
@@ -2690,7 +2691,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   }
 
   // Later positions were dealt more recently.
-  const shown = Array.from(params.recentIds ?? []);
+  const shown = withSameQuestions(params.recentIds ?? []);
   const seenBefore = new Set(shown);
   const recent = new Map(shown.slice(-HELD_BACK).map((id, i) => [id, i]));
   const difficulty = params.difficulty ?? 'mixed';
@@ -2730,6 +2731,8 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const found = scored.find((it) => !usedIds.has(it.id) && predicate(it));
     if (!found) return null;
     usedIds.add(found.id);
+    const partner = sameQuestion(found.id);
+    if (partner) usedIds.add(partner);
     usedFormats.add(found.format);
     selected.push(found);
     return found;
@@ -2955,8 +2958,14 @@ function orderRounds(
     const lastMood = ordered[ordered.length - 1]?.mood;
     const freshIdx = remaining.findIndex((it) => kind(it) !== lastKind && (!lastMood || it.mood !== lastMood));
     const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => kind(it) !== lastKind);
-    const idx = diffIdx >= 0 ? diffIdx : 0;
-    ordered.push(remaining.splice(idx, 1)[0]);
+    const next = remaining.splice(Math.max(diffIdx, 0), 1)[0];
+    // Only this kind is left: put it back at the latest place where it has no neighbour of its kind.
+    let at = ordered.length;
+    if (diffIdx < 0) {
+      while (at > 0 && (kind(ordered[at - 1]) === kind(next) || kind(ordered[at]) === kind(next))) at -= 1;
+      if (at === 0 && kind(ordered[0]) === kind(next)) at = ordered.length;
+    }
+    ordered.splice(at, 0, next);
   }
 
   return ordered;
