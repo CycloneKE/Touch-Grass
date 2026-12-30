@@ -40,6 +40,7 @@ import {
   formatDailyShareText,
   getChallengeNumber,
   getEffectiveStreak,
+  isStreakForgiven,
   getLocalizedDailyQuestion,
 } from '../src/lib/dailyChallenge.ts';
 import {
@@ -428,10 +429,18 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   // Duplicate completion on same date is ignored
   store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-16', 6));
   ok(store.currentStreak === 2 && store.totalDaysPlayed === 2, 'replaying same date does not double-count streak');
-  // Missing 2026-12-17 means effective streak on 2026-12-18 drops to 0 while bestStreak stays 2
-  ok(getEffectiveStreak(store, '2026-12-18') === 0, 'missing a day expires current effective streak');
+  // One missed day (2026-12-17) is forgiven
+  ok(getEffectiveStreak(store, '2026-12-17') === 2 && !isStreakForgiven(store, '2026-12-17'), 'nothing is missed until a day has passed');
+  ok(getEffectiveStreak(store, '2026-12-18') === 2 && isStreakForgiven(store, '2026-12-18'), 'one missed day keeps the streak');
   store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-18', 4));
-  ok(store.currentStreak === 1 && store.bestStreak === 2, 'completing after a gap restarts streak at 1 while preserving bestStreak');
+  ok(store.currentStreak === 3 && store.bestStreak === 3, 'the streak carries on after one missed day, counting only days played');
+  ok(!isStreakForgiven(store, '2026-12-18'), 'having played today, nothing needs forgiving');
+  // Two missed days in a row (19 and 20) end it
+  ok(getEffectiveStreak(store, '2026-12-21') === 0 && !isStreakForgiven(store, '2026-12-21'), 'two missed days in a row end the streak');
+  store = applyCompletedDailyAttempt(store, mkAttempt('2026-12-21', 4));
+  ok(store.currentStreak === 1 && store.bestStreak === 3, 'it starts again at 1 and the best streak is kept');
+  store = applyCompletedDailyAttempt({ ...store, currentStreak: 9, lastCompletedDate: '2026-12-30' }, mkAttempt('2027-01-01', 4));
+  ok(store.currentStreak === 10, 'a missed day at the end of a year is forgiven too');
 
   const sampleAttempt = mkAttempt('2026-12-17', 5);
   const grid = buildDailyEmojiGrid(sampleAttempt.answers);
