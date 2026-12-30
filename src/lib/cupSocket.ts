@@ -10,78 +10,7 @@ import {
   type CupToTv,
   type CupTvMessage,
 } from '../shared/cupLink';
-
-interface CupSocket<Out> {
-  send: (msg: Out) => boolean;
-  close: () => void;
-}
-
-/** A connection that keeps trying until it is closed, and tries at once when the page is looked at. */
-function openCupSocket<In, Out>(handlers: {
-  onOpen: (send: (msg: Out) => boolean) => void;
-  onMessage: (msg: In) => void;
-  onDown: () => void;
-}): CupSocket<Out> {
-  let ws: WebSocket | null = null;
-  let timer = 0;
-  let attempt = 0;
-  let closed = false;
-
-  const send = (msg: Out) => {
-    if (ws?.readyState !== WebSocket.OPEN) return false;
-    ws.send(JSON.stringify(msg));
-    return true;
-  };
-
-  const connect = () => {
-    window.clearTimeout(timer);
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const current = new WebSocket(`${protocol}//${window.location.host}/ws/cup`);
-    ws = current;
-    current.onopen = () => {
-      attempt = 0;
-      handlers.onOpen(send);
-    };
-    current.onmessage = (event) => {
-      let msg: In;
-      try {
-        msg = JSON.parse(event.data as string) as In;
-      } catch {
-        return;
-      }
-      if (!closed) handlers.onMessage(msg);
-    };
-    current.onclose = () => {
-      if (closed || ws !== current) return;
-      handlers.onDown();
-      timer = window.setTimeout(connect, Math.min(1000 * 1.5 ** attempt, 6000));
-      attempt += 1;
-    };
-  };
-
-  const onVisible = () => {
-    if (document.visibilityState === 'visible' && ws?.readyState === WebSocket.CLOSED) connect();
-  };
-  document.addEventListener('visibilitychange', onVisible);
-  window.addEventListener('online', onVisible);
-  connect();
-
-  return {
-    send,
-    close: () => {
-      closed = true;
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onVisible);
-      ws?.close();
-    },
-  };
-}
-
-function randomKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+import { openLiveSocket, randomKey, type LiveSocket } from './liveSocket';
 
 function readStored(key: string): string | null {
   try {
@@ -150,7 +79,7 @@ export function useCupTv(
   const [phoneOnline, setPhoneOnline] = useState(false);
   const [requests, setRequests] = useState<CupPairRequest[]>([]);
   const [replaced, setReplaced] = useState(false);
-  const socket = useRef<CupSocket<CupTvMessage> | null>(null);
+  const socket = useRef<LiveSocket<CupTvMessage> | null>(null);
   const linkRef = useRef(link);
   linkRef.current = link;
   const commandRef = useRef(onCommand);
@@ -159,7 +88,7 @@ export function useCupTv(
   const payload = JSON.stringify(snapshot);
   const payloadRef = useRef(payload);
   payloadRef.current = payload;
-  const sendSnapshot = useCallback((to: CupSocket<CupTvMessage>) => {
+  const sendSnapshot = useCallback((to: LiveSocket<CupTvMessage>) => {
     to.send({ type: 'tv:snapshot', snapshot: JSON.parse(payloadRef.current) as CupSnapshot });
   }, []);
 
@@ -178,7 +107,7 @@ export function useCupTv(
       setPhoneOnline(false);
       setRequests([]);
     };
-    const current = openCupSocket<CupToTv, CupTvMessage>({
+    const current = openLiveSocket<CupToTv, CupTvMessage>('/ws/cup', {
       onOpen: (send) => send({ type: 'tv:open', ...linkRef.current }),
       onDown: down,
       onMessage: (msg) => {
@@ -249,14 +178,14 @@ export type CupPhoneState =
 export function useCupPhone(linkId: string) {
   const [state, setState] = useState<CupPhoneState>({ step: 'connecting' });
   const [snapshot, setSnapshot] = useState<CupSnapshot | null>(null);
-  const socket = useRef<CupSocket<CupPhoneMessage> | null>(null);
+  const socket = useRef<LiveSocket<CupPhoneMessage> | null>(null);
 
   useEffect(() => {
     let retry = 0;
     const storeKey = phoneStoreKey(linkId);
     const hello = (send: (msg: CupPhoneMessage) => boolean) =>
       send({ type: 'phone:hello', linkId, phoneKey: readStored(storeKey) ?? undefined });
-    const current = openCupSocket<CupToPhone, CupPhoneMessage>({
+    const current = openLiveSocket<CupToPhone, CupPhoneMessage>('/ws/cup', {
       onOpen: hello,
       onDown: () => {
         window.clearTimeout(retry);

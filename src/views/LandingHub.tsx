@@ -345,7 +345,7 @@ export function LandingHub({
                 text: 'Cartoons and adverts, from a clue and a photo.',
                 open: () => onOpenReference(),
               },
-              { title: 'Friend duel', text: 'Send a link. You both get the same questions.', open: onOpenDuel },
+              { title: 'Friend duel', text: 'Send a link. You both get the same questions at the same time.', open: onOpenDuel },
               { title: 'Pub bracket', text: 'A knockout for 4 or 8 teams.', open: onOpenBrackets },
             ].map((m) => (
               <button
