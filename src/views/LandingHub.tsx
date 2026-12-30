@@ -1,76 +1,36 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
-import { checkRoom, createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
+import { checkRoom, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Tv, Smartphone, UserCircle2 } from '../components/icons';
-import { AgeGateModal } from '../components/AgeGateModal';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
-import { PackPickerGrid } from '../components/PackPickerGrid';
 import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
-import { DEFAULT_COUPLE_QUESTIONS } from '../shared/coupleRounds';
-import { DEFAULT_ROUNDS } from '../shared/events';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
-import {
-  getOrCreateDeviceId,
-  hasConfirmed18Plus,
-  mark18PlusConfirmed,
-} from '../lib/deviceConsent';
-import {
-  DEFAULT_PACK_ID,
-  getCuratedPackMeta,
-  type CuratedPackMeta,
-  type DisplayLocaleMode,
-  type PackId,
-} from '../shared/curatedPacks';
+import { getOrCreateDeviceId } from '../lib/deviceConsent';
 
 const RoundFormatIllustration = lazy(() =>
   import('../components/art/RoundFormatCards').then((m) => ({
     default: m.RoundFormatIllustration,
   }))
 );
+import { CATEGORY_GROUPS } from '../shared/categoryGroups';
 import {
   FORMAT_META,
-  MUSIC_ERAS,
-  MUSIC_THEMES,
-  DEFAULT_MUSIC_THEME,
   RIDDLE_ORIGIN_OPTIONS,
   type CommunityRiddlePublic,
-  DIFFICULTY_LABELS,
-  ENERGY_LABELS,
-  type DifficultyPreference,
-  type EnergyLevel,
-  type LanguageMix,
-  type MusicEraFilter,
-  type MusicThemeFilter,
-  type OccasionType,
-  type PlayMode,
   type RoundFormat,
 } from '../shared/types';
 
 interface LandingHubProps {
   initialJoinCode?: string;
-  onHostCreated: (code: string, hostSecret: string) => void;
-  /** The event setup screen, where hosting starts. */
-  onOpenEvents: (settings: {
-    languageMix: LanguageMix;
-    musicTheme: MusicThemeFilter;
-    musicEra: MusicEraFilter;
-  }) => void;
+  /** Where hosting starts. With a category, the game is set up with only that one chosen. */
+  onOpenEvents: (only?: RoundFormat) => void;
   onJoinRoom: (code: string) => void;
-  onOpenLocalPlay: (config: {
-    mode: PlayMode;
-    occasion: OccasionType;
-    energy: EnergyLevel;
-    difficulty?: DifficultyPreference;
-    languageMix: LanguageMix;
-    packId?: PackId;
-    musicTheme?: MusicThemeFilter;
-    musicEra?: MusicEraFilter;
-  }) => void;
-  onOpenDailyChallenge: (lang: LanguageMix) => void;
-  onOpenReference: (lang: LanguageMix) => void;
+  onOpenLocalPlay: () => void;
+  onOpenDailyChallenge: () => void;
+  onOpenReference: () => void;
   onOpenDuel: () => void;
   onOpenBrackets: () => void;
   onOpenProfile: () => void;
@@ -81,7 +41,6 @@ interface LandingHubProps {
 
 export function LandingHub({
   initialJoinCode = '',
-  onHostCreated,
   onOpenEvents,
   onJoinRoom,
   onOpenLocalPlay,
@@ -94,24 +53,8 @@ export function LandingHub({
   onOpenCredits,
   onOpenAdmin,
 }: LandingHubProps) {
-  const [mode, setMode] = useState<PlayMode>('squad');
-  const [occasion, setOccasion] = useState<OccasionType>('squad');
-  const [energy, setEnergy] = useState<EnergyLevel>('lit');
-  const [difficulty, setDifficulty] = useState<DifficultyPreference>('mixed');
-  const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
-  const [shengModeEnabled, setShengModeEnabled] = useState(false);
-  const [selectedPackId, setSelectedPackId] = useState<PackId>(DEFAULT_PACK_ID);
-  const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(DEFAULT_MUSIC_THEME);
-  const [musicEra, setMusicEra] = useState<MusicEraFilter>('all');
-  const [ageGateOpen, setAgeGateOpen] = useState(false);
-
-  const localeMode: DisplayLocaleMode = shengModeEnabled ? 'x-sheng' : languageMix;
-  const selectedPackMeta = getCuratedPackMeta(selectedPackId);
-
   const [joinCode, setJoinCode] = useState(initialJoinCode.toUpperCase());
-  const [creatingRoom, setCreatingRoom] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
-  const [hostError, setHostError] = useState<string | null>(null);
   const [checkingJoin, setCheckingJoin] = useState(false);
 
   const [communityRiddles, setCommunityRiddles] = useState<CommunityRiddlePublic[]>([]);
@@ -154,60 +97,6 @@ export function LandingHub({
       })
       .catch(() => {});
   }, []);
-
-  const handleModeChange = (nextMode: PlayMode) => {
-    setMode(nextMode);
-    // The couples pack has nothing for a group.
-    if (nextMode !== 'couples' && selectedPackId === 'just_us_two') setSelectedPackId(DEFAULT_PACK_ID);
-    if (nextMode === 'couples') setOccasion('couples');
-    else if (nextMode === 'squad') setOccasion('squad');
-    else setOccasion('pub');
-  };
-
-  const handleSelectPack = (pack: CuratedPackMeta) => {
-    setSelectedPackId(pack.id);
-    if (pack.primaryLocale === 'x-sheng') {
-      setShengModeEnabled(true);
-    } else if (pack.primaryLocale === 'sw-KE') {
-      setShengModeEnabled(false);
-      setLanguageMix('swahili');
-    } else {
-      setShengModeEnabled(false);
-    }
-    if (pack.id === 'pub_night' || pack.id === 'guess_reference' || pack.id === 'sports_classics' || pack.id === 'music_history') {
-      setOccasion('pub');
-    } else if (pack.id === 'just_us_two') {
-      setMode('couples');
-      setOccasion('couples');
-    } else if (pack.id === 'icebreakers_squad') {
-      setOccasion('icebreaker');
-    }
-  };
-
-  const handleHost = () => onOpenEvents({ languageMix, musicTheme, musicEra });
-
-  const handleCreateRoom = async () => {
-    setCreatingRoom(true);
-    setHostError(null);
-    try {
-      const data = await createRoomRequest({
-        mode,
-        occasion,
-        energy,
-        difficulty,
-        languageMix,
-        packId: selectedPackId,
-        musicTheme,
-        musicEra,
-        totalRounds: mode === 'couples' ? DEFAULT_COUPLE_QUESTIONS : DEFAULT_ROUNDS,
-      });
-      onHostCreated(data.code, data.hostSecret);
-    } catch (err) {
-      setHostError(err instanceof Error ? err.message : SERVER_UNREACHABLE_MESSAGE);
-    } finally {
-      setCreatingRoom(false);
-    }
-  };
 
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -290,19 +179,6 @@ export function LandingHub({
     }
   };
 
-  const handleSelectEnergy = (lvl: EnergyLevel) => {
-    if (lvl === 'savage' && !hasConfirmed18Plus()) {
-      setAgeGateOpen(true);
-      return;
-    }
-    setEnergy(lvl);
-  };
-
-  const formats = Object.entries(FORMAT_META) as [
-    RoundFormat,
-    { label: string; tagline: string; shortTag: string }
-  ][];
-
   return (
     <div className="min-h-screen text-fg flex flex-col">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -318,16 +194,13 @@ export function LandingHub({
         <nav aria-label="Main" className="hidden md:flex items-center gap-7 text-base font-semibold text-soft">
           <button
             type="button"
-            onClick={() => onOpenDailyChallenge(languageMix)}
+            onClick={() => onOpenDailyChallenge()}
             className="hover:text-fg transition-colors whitespace-nowrap shrink-0"
           >
             Daily quiz
           </button>
-          <a href="#vibe-setup" className="hover:text-fg transition-colors whitespace-nowrap shrink-0">
-            Set up a game
-          </a>
           <a href="#formats" className="hover:text-fg transition-colors whitespace-nowrap shrink-0">
-            Rounds
+            Categories
           </a>
           <a href="#riddles" className="hover:text-fg transition-colors whitespace-nowrap shrink-0">
             Send a riddle
@@ -353,10 +226,10 @@ export function LandingHub({
             )}
           </button>
           <button
-            onClick={handleHost}
+            onClick={() => onOpenEvents()}
             className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gold text-ink text-sm font-semibold hover:bg-gold-hi transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
           >
-            Host on TV
+            Host a game
           </button>
         </div>
       </header>
@@ -372,32 +245,31 @@ export function LandingHub({
               A quiz and party game for friends, couples and family nights. Riddles, slang, old TV,
               music and the 47 counties: questions every Kenyan has an opinion on.
             </p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="grid sm:grid-cols-2 gap-3 max-w-xl">
               <button
                 data-tv-primary
-                onClick={handleHost}
-                className="min-h-[56px] px-7 rounded-xl bg-gold text-ink font-bold text-lg flex items-center gap-2.5 hover:bg-gold-hi transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                onClick={() => onOpenEvents()}
+                className="px-5 py-4 rounded-xl bg-gold text-ink text-left hover:bg-gold-hi transition-colors cursor-pointer"
               >
-                <Tv className="w-5 h-5" />
-                Host on this screen
+                <span className="flex items-center gap-2.5 text-xl font-bold">
+                  <Tv className="w-6 h-6" />
+                  Host a game
+                </span>
+                <span className="block mt-1 text-base leading-snug">
+                  This screen shows the questions. Friends answer on their phones.
+                </span>
               </button>
               <button
-                onClick={() =>
-                  onOpenLocalPlay({
-                    mode,
-                    occasion,
-                    energy,
-                    difficulty,
-                    languageMix,
-                    packId: selectedPackId,
-                    musicTheme,
-                    musicEra,
-                  })
-                }
-                className="min-h-[56px] px-6 rounded-xl bg-raised text-fg font-bold text-lg flex items-center gap-2.5 hover:brightness-110 transition whitespace-nowrap cursor-pointer"
+                onClick={() => onOpenLocalPlay()}
+                className="px-5 py-4 rounded-xl bg-raised text-fg text-left hover:brightness-110 transition cursor-pointer"
               >
-                <Smartphone className="w-5 h-5" />
-                Pass one phone
+                <span className="flex items-center gap-2.5 text-xl font-bold">
+                  <Smartphone className="w-6 h-6" />
+                  Pass one phone
+                </span>
+                <span className="block mt-1 text-base text-soft leading-snug">
+                  No TV needed. Take turns on this phone.
+                </span>
               </button>
             </div>
           </div>
@@ -466,14 +338,14 @@ export function LandingHub({
                     : dailyStreak.completedToday
                     ? 'Done for today. New questions tomorrow.'
                     : 'Six new questions every day.',
-                open: () => onOpenDailyChallenge(languageMix),
+                open: () => onOpenDailyChallenge(),
               },
               {
                 title: 'Guess the reference',
                 text: 'Cartoons and adverts, from a clue and a photo.',
-                open: () => onOpenReference(languageMix),
+                open: () => onOpenReference(),
               },
-              { title: 'Friend duel', text: 'You and a friend, two phones, the same questions at the same time.', open: onOpenDuel },
+              { title: 'Friend duel', text: 'Send a link. You both get the same questions at the same time.', open: onOpenDuel },
               { title: 'Pub bracket', text: 'A knockout for 4 or 8 teams.', open: onOpenBrackets },
             ].map((m) => (
               <button
@@ -490,260 +362,43 @@ export function LandingHub({
           <InstallCard />
         </section>
 
-        {/* Game settings */}
-        <section id="vibe-setup" className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <h2 className="text-3xl sm:text-4xl font-display text-fg">
-                Set up your game
-              </h2>
-            </div>
-            <p className="text-sm text-muted max-w-md">
-              Who is playing, how wild the questions get, and which language. These apply to the TV
-              game and to pass the phone.
+        {/* Every category. Each one is also a way into hosting. */}
+        <section id="formats" className="space-y-8">
+          <div className="space-y-2">
+            <h2 className="text-3xl sm:text-4xl font-display text-fg">Host one category</h2>
+            <p className="text-base text-soft max-w-2xl">
+              Press one to host a game with only those questions. You can add more on the next screen.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {/* Play Mode */}
-            <div className="bg-panel rounded-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-display text-fg">1. Who is playing</h3>
-              </div>
-              <div className="space-y-2">
-                {(
-                  [
-                    { id: 'couples', title: 'Couples (2 players)', desc: 'Guess each other’s answers. Spicy questions are optional' },
-                    { id: 'squad', title: 'Friends (3 to 8)', desc: 'Bluffing and bragging rights' },
-                    { id: 'big_room', title: 'Big group (bars, events)', desc: 'Up to 8 players, everyone else answers as the audience' },
-                  ] as const
-                ).map((item) => (
+          {CATEGORY_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-3">
+              <h3 className="text-xl font-display">{group.title}</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                {group.formats.map((format) => (
                   <button
-                    key={item.id}
+                    key={format}
                     type="button"
-                    onClick={() => handleModeChange(item.id)}
-                    className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
-                      mode === item.id
-                        ? 'bg-pick border-accent text-fg'
-                        : 'bg-well border-fg/10 text-muted hover:text-fg'
-                    }`}
+                    onClick={() => onOpenEvents(format)}
+                    className="bg-panel rounded-xl p-2 sm:p-2.5 pb-4 flex flex-col gap-3 text-left cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5 max-md:last:odd:col-span-2"
                   >
-                    <div className="text-sm font-semibold">{item.title}</div>
-                    <div className="text-xs opacity-80 mt-0.5">{item.desc}</div>
+                    <span className="block w-full">
+                      <Suspense fallback={<span className="block aspect-[16/10] rounded-lg bg-raised" />}>
+                        <RoundFormatIllustration format={format} />
+                      </Suspense>
+                    </span>
+                    <span className="block px-1.5 space-y-1">
+                      <span className="block text-base sm:text-lg font-display leading-tight">
+                        {FORMAT_META[format].label}
+                      </span>
+                      <span className="block text-sm text-muted leading-snug">{FORMAT_META[format].tagline}</span>
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
-
-            {/* Energy & Occasion */}
-            <div className="bg-panel rounded-2xl p-6 space-y-5">
-              <h3 className="text-base font-display text-fg">2. What kind of night</h3>
-              <div className="space-y-2">
-                <span className="text-xs text-muted block">Occasion</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { id: 'couples', label: 'Couples' },
-                      { id: 'squad', label: 'Friends' },
-                      { id: 'family', label: 'Family' },
-                      { id: 'icebreaker', label: 'Icebreaker' },
-                      { id: 'pub', label: 'Pub Quiz' },
-                    ] as const
-                  ).map((occ) => (
-                    <button
-                      key={occ.id}
-                      type="button"
-                      onClick={() => setOccasion(occ.id)}
-                      className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        occasion === occ.id
-                          ? 'bg-gold text-ink'
-                          : 'bg-well text-muted hover:text-fg'
-                      }`}
-                    >
-                      {occ.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="text-xs text-muted block">Difficulty</span>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-well rounded-xl">
-                  {(['easy', 'mixed', 'hard'] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDifficulty(d)}
-                      aria-pressed={difficulty === d}
-                      className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        difficulty === d
-                          ? 'bg-gold text-ink'
-                          : 'text-muted hover:text-fg'
-                      }`}
-                    >
-                      {DIFFICULTY_LABELS[d]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="text-xs text-muted block">Mood</span>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-well rounded-xl">
-                  {(['chill', 'lit', 'savage'] as const).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => handleSelectEnergy(lvl)}
-                      className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        energy === lvl
-                          ? 'bg-gold text-ink'
-                          : 'text-muted hover:text-fg'
-                      }`}
-                    >
-                      {ENERGY_LABELS[lvl]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Language Mix + Launch */}
-            <div className="bg-panel rounded-2xl p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-4">
-                <h3 className="text-base font-display text-fg">3. Language</h3>
-                <div className="space-y-2">
-                  {(
-                    [
-                      { id: 'english', label: 'English', sub: 'Kenyan trivia, pub nostalgia & cultural notes' },
-                      { id: 'swahili', label: 'Kiswahili', sub: 'Maswali, machaguo na maelezo kwa Kiswahili fasaha' },
-                      { id: 'x-sheng', label: 'Sheng', sub: 'Sheng prompts first with English meanings & cultural notes' },
-                    ] as const
-                  ).map((lang) => {
-                    const active = lang.id === 'x-sheng' ? shengModeEnabled : !shengModeEnabled && languageMix === lang.id;
-                    return (
-                      <button
-                        key={lang.id}
-                        type="button"
-                        onClick={() => {
-                          if (lang.id === 'x-sheng') {
-                            setShengModeEnabled(true);
-                            setLanguageMix('english');
-                          } else {
-                            setShengModeEnabled(false);
-                            setLanguageMix(lang.id);
-                          }
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-xl border transition-colors cursor-pointer ${
-                          active
-                            ? lang.id === 'x-sheng'
-                              ? 'bg-pick border-accent text-fg'
-                              : 'bg-pick border-accent text-fg'
-                            : 'bg-well border-fg/10 text-muted hover:text-fg'
-                        }`}
-                      >
-                        <div className="text-sm font-semibold">{lang.label}</div>
-                        <div className="text-xs opacity-80">{lang.sub}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-fg/10 space-y-3">
-                <span className="text-xs font-medium text-muted block">
-                  Music questions (optional)
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    aria-label="Music Theme"
-                    value={musicTheme}
-                    onChange={(e) => setMusicTheme(e.target.value as MusicThemeFilter)}
-                    className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
-                  >
-                    <option value="kenya">Music: Kenyan songs</option>
-                    <option value="all">Music: Kenya and the world</option>
-                    {MUSIC_THEMES.map((theme) => (
-                      <option key={theme} value={theme}>
-                        {theme}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Music Era"
-                    value={musicEra}
-                    onChange={(e) => setMusicEra(e.target.value as MusicEraFilter)}
-                    className="min-h-[40px] px-2.5 rounded-xl bg-well border border-fg/15 text-xs text-fg focus:outline-none focus:border-accent"
-                  >
-                    <option value="all">Era: Mix everything</option>
-                    {MUSIC_ERAS.map((era) => (
-                      <option key={era} value={era}>
-                        {era}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCreateRoom}
-                disabled={creatingRoom}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-gold text-ink font-semibold text-sm hover:bg-gold-hi transition-colors whitespace-nowrap cursor-pointer"
-              >
-                {creatingRoom ? 'Creating room...' : `Host ${selectedPackMeta.titleEn}`}
-              </button>
-              {hostError && (
-                <p
-                  role="alert"
-                  className="p-3 rounded-xl bg-tomato/15 border border-bad/50 text-sm text-fg font-medium"
-                >
-                  {hostError}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Visual Pack Picker + Offline Caching */}
-          <div className="pt-6 border-t border-fg/10">
-            <PackPickerGrid
-              selectedPackId={selectedPackId}
-              onSelectPack={handleSelectPack}
-              localeMode={localeMode}
-            />
-          </div>
+          ))}
         </section>
-
-        {/* Signature Cultural Formats */}
-        <section id="formats" className="space-y-8">
-          <div className="space-y-2">
-            <h2 className="text-3xl sm:text-4xl font-display text-fg">
-              {formats.length} kinds of round
-            </h2>
-            <p className="text-sm text-muted max-w-2xl">
-              Each question is marked easy, medium or hard. You can also add your own questions on a
-              topic you choose.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            {formats.map(([key, meta]) => (
-              <div
-                key={key}
-                className="bg-panel rounded-xl p-2 sm:p-2.5 pb-4 flex flex-col gap-3 max-md:last:odd:col-span-2"
-              >
-                <Suspense fallback={<div className="aspect-[16/10] rounded-lg bg-raised" />}>
-                  <RoundFormatIllustration format={key} />
-                </Suspense>
-                <div className="px-1.5 space-y-1">
-                  <h3 className="text-base sm:text-lg font-display leading-tight">{meta.label}</h3>
-                  <p className="text-sm text-muted leading-snug">{meta.tagline}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
 
         {/* Community Vitendawili Archive & Submit */}
         <section id="riddles" className="grid lg:grid-cols-12 gap-8 items-start">
@@ -952,17 +607,6 @@ export function LandingHub({
           </button>
         </div>
       </footer>
-
-      <AgeGateModal
-        open={ageGateOpen}
-        contextLabel="Savage Energy Mode"
-        onConfirm={() => {
-          mark18PlusConfirmed();
-          setAgeGateOpen(false);
-          setEnergy('savage');
-        }}
-        onCancel={() => setAgeGateOpen(false)}
-      />
     </div>
   );
 }

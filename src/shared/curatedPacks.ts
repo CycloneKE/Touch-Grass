@@ -60,7 +60,7 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
   {
     id: 'all_star',
     slug: 'all-star-mix',
-    titleEn: 'All-Star Mix',
+    titleEn: 'Everything Mixed',
     titleSw: 'Mchanganyiko Mkuu',
     titleSheng: 'Mix ya Ma-Legend',
     taglineEn: 'Riddles, slang, music, sports, counties and icebreakers.',

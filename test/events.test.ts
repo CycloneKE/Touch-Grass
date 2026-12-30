@@ -3,6 +3,7 @@
  *   npm test
  */
 import assert from 'node:assert/strict';
+import { CATEGORY_GROUPS } from '../src/shared/categoryGroups.ts';
 import { GameEngine } from '../src/server/gameEngine.ts';
 import { HostAccountStore, type HostAccount } from '../src/server/hostAccounts.ts';
 import { readDeviceEvents, removeDeviceEvent, writeDeviceEvent } from '../src/lib/savedEvents.ts';
@@ -189,8 +190,15 @@ ok(normalizeSavedEvent({ ...event('a'), id: '../x' }) === null, 'odd ids are ref
 ok(uniqueEventName('Pub quiz', ['pub quiz', 'Pub quiz 2']) === 'Pub quiz 3', 'a repeated name gets a number');
 ok(uniqueEventName('x'.repeat(EVENT_NAME_MAX), ['x'.repeat(EVENT_NAME_MAX)]).length === EVENT_NAME_MAX, 'and stays within the limit');
 ok(describeMix(5, 8).includes('5 of your 8') && describeMix(7, 1).endsWith('1 category.'), 'the summary matches the mix');
+ok(describeMix(50, 1, 0, false, 29).startsWith('Up to 29 questions.'), 'a small category does not promise more than it has');
 const unused: RoundFormat[] = EVENT_CATEGORIES.filter((f) => !EVENT_TEMPLATES.some((t) => t.formats.includes(f)));
 ok(unused.length === 0, 'every category is in at least one ready-made event');
+
+const grouped = CATEGORY_GROUPS.flatMap((g) => g.formats);
+ok(
+  grouped.length === EVENT_CATEGORIES.length && EVENT_CATEGORIES.every((f) => grouped.includes(f)),
+  'every category is on the setup screen exactly once'
+);
 
 console.log(`\n${passed} passed`);
 process.exit(0);

@@ -320,6 +320,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [lobbyToolsOpen, setLobbyToolsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hypeBanner, setHypeBanner] = useState<string | null>(null);
   const lastHypeIdRef = useRef<number>(0);
 
@@ -367,6 +368,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   useEffect(() => {
     if (shownId) rememberPromptIds(twinId ? [shownId, twinId] : [shownId]);
   }, [shownId, twinId]);
+
+  // Drafts waiting to be checked must not be hidden by closing the settings.
+  const showSettings = settingsOpen || aiDraftPrompts.length > 0;
 
   // So that a game started from a phone also skips what this screen showed lately.
   const inLobby = roomState?.phase === 'LOBBY';
@@ -1034,7 +1038,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 {roomState.eventName ? `${roomState.eventName} · ` : ''}
                 {playsInRounds(roomState.mode, roomState.formats)
                   ? `${coupleRoundCount(roomState.totalRounds)} rounds, ${roomState.totalRounds} questions`
-                  : `${roomState.totalRounds} rounds`}
+                  : `${roomState.totalRounds} questions`}
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1057,7 +1061,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
-                <span className="text-base text-muted">Run by phone</span>
+                <span className="text-base text-muted">Phone in charge</span>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-base font-semibold truncate">
                     {phoneName ??
@@ -1099,6 +1103,33 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Settings</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold">
+                    {[
+                      MODE_LABELS[roomState.mode],
+                      DIFFICULTY_LABELS[roomState.difficulty],
+                      normalizeLanguageMix(roomState.languageMix) === 'swahili' ? 'Kiswahili' : 'English',
+                      roomState.teamMode?.enabled && 'Two teams',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((open) => !open)}
+                    aria-expanded={showSettings}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg whitespace-nowrap flex items-center gap-2"
+                  >
+                    {showSettings ? 'Hide settings' : 'Change settings'}
+                    <ChevronDown className={`w-4 h-4 ${showSettings ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+              </div>
+
+              {showSettings && (
+              <>
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">
@@ -1471,6 +1502,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 );
               })()}
+              </>
+              )}
             </div>
           </section>
         </main>

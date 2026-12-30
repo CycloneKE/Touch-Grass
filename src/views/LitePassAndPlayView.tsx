@@ -112,6 +112,7 @@ import { useMood } from '../lib/mood';
 import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
 import {
+  CURATED_PACKS,
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
   getPackPrompts,
@@ -268,7 +269,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
-  const [packId] = useState<PackId>(
+  const [packId, setPackId] = useState<PackId>(
     isValidPackId(initialConfig.packId) ? initialConfig.packId : DEFAULT_PACK_ID
   );
   const activePackMeta = getCuratedPackMeta(packId);
@@ -996,6 +997,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => {
                       setMode(m.id);
+                      setPackId((id) => packForMode(id, m.id));
                       setSetupError(null);
                       if (m.id === 'couples') {
                         setPlayerNames(['Partner 1', 'Partner 2']);
@@ -1092,6 +1094,22 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 ))}
               </div>
             </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+            <label htmlFor="local-categories" className="text-xs text-muted block">Categories</label>
+            <select
+              id="local-categories"
+              value={packId}
+              onChange={(e) => setPackId(e.target.value as PackId)}
+              className="w-full min-h-[44px] px-2.5 rounded-xl bg-well border border-fg/15 text-sm font-semibold text-fg"
+            >
+              {CURATED_PACKS.filter((p) => packForMode(p.id, mode) === p.id).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.titleEn}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="p-4 rounded-2xl bg-panel space-y-2.5">
