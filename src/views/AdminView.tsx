@@ -16,6 +16,7 @@ import {
 import { BrandLogo } from '../components/BrandMark';
 import { MultilingualCatalogPanel } from '../components/admin/MultilingualCatalogPanel';
 import { GroupsPanel } from '../components/admin/GroupsPanel';
+import { WeeklyPlayersPanel } from '../components/admin/WeeklyPlayersPanel';
 import { HostAccountsPanel } from '../components/admin/HostAccountsPanel';
 import { QuestionRatingsPanel } from '../components/admin/QuestionRatingsPanel';
 import {
@@ -58,7 +59,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual' | 'hosts' | 'ratings' | 'groups'>('riddles');
+  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual' | 'hosts' | 'ratings' | 'groups' | 'players'>('riddles');
 
   const [riddles, setRiddles] = useState<AdminCommunityRiddleView[]>([]);
   const [reports, setReports] = useState<QuestionReportRecord[]>([]);
@@ -586,6 +587,17 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               >
                 Groups
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('players')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  activeTab === 'players'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
+                }`}
+              >
+                Players
+              </button>
             </div>
             <button
               onClick={handleLogout}
@@ -986,6 +998,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
           </div>
         ) : activeTab === 'hosts' && token ? (
           <HostAccountsPanel
+            token={token}
+            onUnauthorized={() => {
+              setToken(null);
+              setAuthError('Session expired. Please sign in again.');
+            }}
+          />
+        ) : activeTab === 'players' && token ? (
+          <WeeklyPlayersPanel
             token={token}
             onUnauthorized={() => {
               setToken(null);

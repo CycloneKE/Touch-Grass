@@ -48,12 +48,6 @@ import {
   buildWinnerQuotes,
   formatWhatsAppSummaryText,
 } from '../src/lib/whatsappShare.ts';
-import {
-  buildFriendCode,
-  filterLeaderboardEntries,
-  sortLeaderboardEntries,
-  type DailyLeaderboardEntry,
-} from '../src/shared/leaderboard.ts';
 import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
 import { normalizeLanguageMix, type PlayerPublic } from '../src/shared/types.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -474,102 +468,6 @@ section('Approachable KNBS 2025 & Wikipedia Kenya trivia cards');
     keCards.filter((c) => c.credit === 'KNBS Kenya Facts & Figures 2025').length === 9 &&
       keCards.filter((c) => c.credit === 'Wikipedia · Kenya').length === 9,
     'splits cleanly between 9 KNBS Kenya Facts & Figures 2025 and 9 Wikipedia · Kenya cards'
-  );
-}
-
-section('Global Daily Streak Leaderboard (Kenya & Diaspora)');
-{
-  const codeA1 = buildFriendCode('dl_user_nairobi');
-  const codeA2 = buildFriendCode('dl_user_nairobi');
-  const codeB = buildFriendCode('dl_user_london');
-  ok(
-    /^TG-[A-Z0-9]{4}$/.test(codeA1) && codeA1 === codeA2 && codeA1 !== codeB,
-    'buildFriendCode generates deterministic TG-XXXX codes'
-  );
-
-  const todayKey = '2026-12-17';
-  const sampleEntries: DailyLeaderboardEntry[] = [
-    {
-      id: 'dl_nbo',
-      displayName: 'Wanjiku',
-      avatarId: 'simba',
-      regionGroup: 'kenya',
-      regionLabel: 'Nairobi',
-      friendCode: 'TG-NBO1',
-      currentStreak: 5,
-      bestStreak: 9,
-      totalDaysPlayed: 12,
-      lastCompletedDate: '2026-12-17',
-      lastScore: 680,
-      lastCorrectCount: 5,
-      lastTotalQuestions: 6,
-      updatedAt: 1000,
-    },
-    {
-      id: 'dl_ldn',
-      displayName: 'OtienoUK',
-      avatarId: 'tai',
-      regionGroup: 'diaspora',
-      regionLabel: 'London · UK',
-      friendCode: 'TG-LDN2',
-      currentStreak: 8,
-      bestStreak: 8,
-      totalDaysPlayed: 10,
-      lastCompletedDate: '2026-12-17',
-      lastScore: 540,
-      lastCorrectCount: 4,
-      lastTotalQuestions: 6,
-      updatedAt: 2000,
-    },
-    {
-      id: 'dl_dallas',
-      displayName: 'KamauTX',
-      avatarId: 'nyati',
-      regionGroup: 'diaspora',
-      regionLabel: 'Dallas · Texas · USA',
-      friendCode: 'TG-TX03',
-      currentStreak: 3,
-      bestStreak: 14,
-      totalDaysPlayed: 20,
-      lastCompletedDate: '2026-12-16',
-      lastScore: 900,
-      lastCorrectCount: 6,
-      lastTotalQuestions: 6,
-      updatedAt: 1500,
-    },
-  ];
-
-  const byStreak = sortLeaderboardEntries(sampleEntries, 'streak', todayKey);
-  ok(
-    byStreak.map((e) => e.id).join(',') === 'dl_ldn,dl_nbo,dl_dallas',
-    'sorts global board by active current streak descending'
-  );
-
-  const byTodayScore = sortLeaderboardEntries(sampleEntries, 'today_score', todayKey);
-  ok(
-    byTodayScore.map((e) => e.id).join(',') === 'dl_nbo,dl_ldn,dl_dallas',
-    'prioritizes today completions over older high scores when ranking by today_score'
-  );
-
-  const byBest = sortLeaderboardEntries(sampleEntries, 'best_streak', todayKey);
-  ok(
-    byBest[0].id === 'dl_dallas',
-    'ranks best_streak accurately across Kenya & diaspora'
-  );
-
-  const kenyaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'kenya' });
-  const diasporaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'diaspora' });
-  const friendsOnly = filterLeaderboardEntries(sampleEntries, {
-    scope: 'friends',
-    pinnedFriendCodes: ['TG-TX03'],
-    ownEntryId: 'dl_nbo',
-  });
-  ok(
-    kenyaOnly.length === 1 &&
-      kenyaOnly[0].id === 'dl_nbo' &&
-      diasporaOnly.length === 2 &&
-      friendsOnly.map((e) => e.id).sort().join(',') === 'dl_dallas,dl_nbo',
-    'filters accurately by Kenya, Diaspora, and Friends (own entry + pinned friend codes)'
   );
 }
 

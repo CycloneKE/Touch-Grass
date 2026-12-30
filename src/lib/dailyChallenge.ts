@@ -150,6 +150,11 @@ export function pointsForEasiness(score: 1 | 2 | 3 | 4 | 5): number {
   }
 }
 
+/** What a right answer earns. `inARow` counts the right answers up to and including this one. */
+export function pointsForAnswer(pointsWorth: number, inARow: number): number {
+  return pointsWorth + Math.max(0, inARow - 1) * 25;
+}
+
 /**
  * The daily quiz asks one question from each of these groups. The bigger a group, the longer
  * before any of its questions comes back.
