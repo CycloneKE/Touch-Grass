@@ -68,7 +68,7 @@ export default defineConfig(() => {
           // Question pictures are fetched when needed, not all at once when the app installs.
           globIgnores: ['**/photos/**', '**/pictures/**', 'sw-handover.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/, /^\/(?:robots\.txt|sitemap\.xml|llms\.txt)$/],
           // Lets the page that installed the game save its pictures straight away.
           clientsClaim: true,
           importScripts: ['sw-handover.js'],

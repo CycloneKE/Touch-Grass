@@ -16,6 +16,7 @@ const RoundFormatIllustration = lazy(() =>
   }))
 );
 import { CATEGORY_GROUPS } from '../shared/categoryGroups';
+import { ABOUT_PATH } from '../shared/pages';
 import {
   FORMAT_META,
   RIDDLE_ORIGIN_OPTIONS,
@@ -551,6 +552,9 @@ export function LandingHub({
           <span>{BRAND_TAGLINE}</span>
         </div>
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
+          <a href={ABOUT_PATH} className="hover:text-fg transition-colors">
+            How it works
+          </a>
           <button
             type="button"
             onClick={() => onOpenLegal('privacy')}
