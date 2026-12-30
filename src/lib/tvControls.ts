@@ -39,6 +39,7 @@ export function primaryActionForPhase(phase: GamePhase, playerCount: number): Tv
       return 'skip_prompt';
     case 'ROUND_REVEAL':
     case 'SCOREBOARD':
+    case 'PODIUM':
       return 'next_step';
     default:
       return null;
@@ -54,6 +55,7 @@ export function primaryActionHint(phase: GamePhase): string | null {
     case 'QUESTION_ACTIVE':
     case 'ROUND_REVEAL':
     case 'SCOREBOARD':
+    case 'PODIUM':
       return 'OK or Space';
     default:
       return null;
@@ -63,9 +65,13 @@ export function primaryActionHint(phase: GamePhase): string | null {
 /**
  * How long after a screen appears a key press is ignored. Question screens
  * show a 2.4 second round intro first, so an early tap must not reveal the
- * answer before anyone has seen the question.
+ * answer before anyone has seen the question. The podium is pressed through one
+ * place at a time, so a double press must not skip one, and one press too many
+ * must not start a new game before the winner has been seen.
  */
 export function ignoreKeysForMs(phase: GamePhase): number {
+  if (phase === 'PODIUM') return 1000;
+  if (phase === 'GAME_OVER') return 2500;
   return phase === 'QUESTION_ACTIVE' || phase === 'BLUFF_WRITE' || phase === 'TEGA_RITUAL'
     ? 2600
     : 600;

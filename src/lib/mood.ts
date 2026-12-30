@@ -30,7 +30,7 @@ export function useMood(mood: Mood) {
 
 /** The mood for a moment in a game: the round's own while it is played, gold for the winners. */
 export function gameMood(phase: GamePhase | undefined, format: RoundFormat | undefined): Mood {
-  if (phase === 'GAME_OVER') return 'win';
+  if (phase === 'GAME_OVER' || phase === 'PODIUM') return 'win';
   if (!phase || !format || phase === 'LOBBY') return 'dusk';
   return ROUND_MOOD[format];
 }

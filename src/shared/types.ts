@@ -1,4 +1,5 @@
 import type { RankedRoom } from './groups.ts';
+import type { PodiumState } from './podium.ts';
 import type { CoupleRoundState } from './coupleRounds.ts';
 
 export type PlayMode = 'couples' | 'squad' | 'big_room';
@@ -295,6 +296,8 @@ export type GamePhase =
   | 'QUESTION_ACTIVE'
   | 'ROUND_REVEAL'
   | 'SCOREBOARD'
+  /** Third place, then second. The winner comes with GAME_OVER. */
+  | 'PODIUM'
   | 'GAME_OVER';
 
 export interface PlayerPublic {
@@ -405,6 +408,8 @@ export interface PublicRoomState {
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
+  /** Set only during PODIUM. */
+  podium: PodiumState | null;
   isDoublePoints: boolean;
   /** Couples only: which round this question belongs to. Null in every other game. */
   coupleRound: CoupleRoundState | null;

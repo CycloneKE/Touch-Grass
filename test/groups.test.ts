@@ -286,6 +286,8 @@ for (const onPhones of [true, false]) {
   assert.ok(Object.values(categories).every((t: any) => t.asked === 4), 'one question a category, for the four in the room');
   assert.equal(Object.values(categories).reduce((sum: number, t: any) => sum + t.right, 0), RANKED_ROUNDS + 2);
   send(host, { type: 'host:next_step' });
+  assert.equal(room.phase, 'PODIUM', 'a Ranked night also names second place before the winner');
+  send(host, { type: 'host:next_step' });
   assert.equal(room.phase, 'GAME_OVER');
   const { ranked } = players[1].sent.at(-1).state;
   assert.deepEqual(ranked, { groupId: 'abcdefghjk', name: 'Table 5', outcome: { points: 50, players: 2, status: 'saved' } });
