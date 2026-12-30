@@ -905,8 +905,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {/* LOBBY: how to join, who is in, start. */}
       {roomState.phase === 'LOBBY' && (
         <main className="relative z-10 flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 items-start py-4">
-          {/* Left: how to join */}
-          <section className="space-y-8">
+          {/* Left: how to join. Stays in view while the host scrolls through the settings. */}
+          <section className="space-y-8 lg:sticky lg:top-4">
             <div className="space-y-2">
               <h1 className="text-5xl font-display leading-tight">Join on your phone</h1>
               <p className="text-xl text-soft">No app needed. Any phone browser works.</p>
@@ -921,7 +921,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   className="size-48 lg:max-[1360px]:size-40"
                 />
               </div>
-              <ol className="min-w-0 space-y-4 text-xl text-soft">
+              <ol className="@container w-full sm:flex-1 min-w-0 space-y-4 text-xl text-soft">
                 <li>
                   <span className="text-muted">1.</span> Scan the code, or go to{' '}
                   <span className="text-fg font-semibold">
@@ -942,7 +942,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   <span className="text-muted">2.</span> Enter the room code
                 </li>
                 <li>
-                  <NumberPlate code={roomState.code} className="mt-1 text-7xl lg:max-xl:text-5xl" />
+                  {/* Sized to the space beside the QR code, so that even WMWM stays clear of the panel. */}
+                  <NumberPlate code={roomState.code} className="mt-1 text-[min(4.5rem,22cqw)]" />
                 </li>
               </ol>
             </div>
@@ -1185,7 +1186,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={en}
                       onClick={() => handleSelectEnergy(en)}
                       aria-pressed={roomState.energy === en}
-                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-2 py-1 rounded-lg text-sm font-semibold leading-tight ${
                         roomState.energy === en
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'

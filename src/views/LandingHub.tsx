@@ -346,7 +346,7 @@ export function LandingHub({
                 open: () => onOpenReference(),
               },
               { title: 'Friend duel', text: 'Send a link. You both get the same questions.', open: onOpenDuel },
-              { title: 'Pub bracket', text: 'A knockout for 4 or 8 teams.', open: onOpenBrackets },
+              { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
             ].map((m) => (
               <button
                 key={m.title}

@@ -2963,7 +2963,10 @@ function orderRounds(
 }
 
 export interface EasinessRatingInfo {
+  /** 5 is the easiest. Stored with questions and saved results; players see `difficulty`. */
   score: 1 | 2 | 3 | 4 | 5;
+  /** The same rating the way players read it: 5 is the hardest and pays the most. */
+  difficulty: 1 | 2 | 3 | 4 | 5;
   labelEn: string;
   labelSw: string;
   hintEn: string;
@@ -2973,6 +2976,7 @@ export interface EasinessRatingInfo {
 export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo> = {
   5: {
     score: 5,
+    difficulty: 1,
     labelEn: 'Very Easy',
     labelSw: 'Rahisi Sana',
     hintEn: 'Everyday Kenyan staple almost everyone gets right',
@@ -2980,6 +2984,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   4: {
     score: 4,
+    difficulty: 2,
     labelEn: 'Easy',
     labelSw: 'Rahisi',
     hintEn: 'Common urban slang or well-known local knowledge',
@@ -2987,6 +2992,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   3: {
     score: 3,
+    difficulty: 3,
     labelEn: 'Moderate',
     labelSw: 'Wastani',
     hintEn: 'Conversational Sheng or mid-level Kenyan trivia',
@@ -2994,6 +3000,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   2: {
     score: 2,
+    difficulty: 4,
     labelEn: 'Tricky',
     labelSw: 'Ngumu Kiasi',
     hintEn: 'Deep neighborhood slang or razor-close distractors',
@@ -3001,6 +3008,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   1: {
     score: 1,
+    difficulty: 5,
     labelEn: 'Hardcore',
     labelSw: 'Ngumu Sana',
     hintEn: 'Rare word or deep local trivia',
