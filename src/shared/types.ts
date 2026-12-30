@@ -370,6 +370,7 @@ export const PHONE_ACTIONS = [
   'skip_prompt',
   'next_step',
   'play_again',
+  'clear_scores',
   'pause_timer',
   'extend_timer',
   'update_config',
@@ -408,6 +409,8 @@ export interface PublicRoomState {
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
+  /** How many earlier games the scores already include. 0 when this game started from zero. */
+  gamesInScores: number;
   /** Set only during PODIUM. */
   podium: PodiumState | null;
   isDoublePoints: boolean;

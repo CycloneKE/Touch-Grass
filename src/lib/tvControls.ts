@@ -26,7 +26,7 @@ export type TvPrimaryAction =
 
 /**
  * The single most useful action for each screen. Game Over has no key action on
- * purpose: "Play Again" resets the room, so it stays a deliberate press.
+ * purpose: a new game ends the celebration, so it takes a press on a button.
  */
 export function primaryActionForPhase(phase: GamePhase, playerCount: number): TvPrimaryAction {
   switch (phase) {

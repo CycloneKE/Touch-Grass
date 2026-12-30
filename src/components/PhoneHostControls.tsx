@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { phoneMainAction } from '../lib/phoneHelpers';
+import { offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import {
   DIFFICULTY_LABELS,
   normalizeLanguageMix,
@@ -120,6 +121,11 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
     >
       {room.phase === 'LOBBY' && (
         <>
+          {room.gamesInScores > 0 && (
+            <button type="button" onClick={() => send('clear_scores')} className={`${SMALL} w-full`}>
+              {startFreshLabel(sw)}
+            </button>
+          )}
           {room.onPhones && !room.ranked && others.length <= 1 && (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Mchezo wa wawili' : 'Game for two'}>
               {([
@@ -175,11 +181,21 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       <button
         type="button"
         disabled={alone || (guarded && settledStep !== step)}
-        onClick={() => send(main.action)}
+        onClick={() => send(main.action, main.action === 'play_again' ? { keepScores: offersScoreChoice(room) } : {})}
         className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform disabled:opacity-60"
       >
         {alone ? (sw ? 'Subiri mtu mmoja zaidi' : 'Waiting for one more person') : main.label}
       </button>
+      {room.phase === 'GAME_OVER' && offersScoreChoice(room) && (
+        <button
+          type="button"
+          disabled={settledStep !== step}
+          onClick={() => send('play_again', { keepScores: false })}
+          className={`${SMALL} w-full`}
+        >
+          {startFreshLabel(sw)}
+        </button>
+      )}
       {room.phase === 'LOBBY' && others.length > 0 && !handingOver && (
         <button
           type="button"

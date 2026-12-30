@@ -104,6 +104,7 @@ import {
   type PublicRoomState,
 } from '../shared/types';
 import { podiumPlaces } from '../shared/podium';
+import { carryingOnLine, gamesTogetherLine, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import { joinNames, placeName } from '../lib/podiumText';
 import { coupleRoundEnding, coupleRoundProgress, phoneMainAction } from '../lib/phoneHelpers';
 import { coupleRoundCount } from '../shared/coupleRounds';
@@ -510,6 +511,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const playerCount = roomState?.players.length ?? 0;
   const roundIndex = roomState?.roundIndex ?? 0;
   const podiumShown = roomState?.podium?.shown.length ?? 0;
+  const gamesInScores = roomState?.gamesInScores ?? 0;
   const isPaused = Boolean(roomState?.isPaused);
   const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen || phoneDialogOpen;
 
@@ -541,7 +543,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       if (primary) focusForRemote(primary);
     });
     return () => window.cancelAnimationFrame(id);
-  }, [currentPhase, roundIndex, hasPlayers, modalOpen, isPaused]);
+  }, [currentPhase, roundIndex, hasPlayers, gamesInScores, modalOpen, isPaused]);
 
   const togglePause = () => sendMessage({ type: 'host:pause_timer', hostSecret });
 
@@ -1092,6 +1094,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           </button>
                         ) : (
                           <p className="text-sm text-muted">
+                            {gamesInScores > 0 && <span className="font-bold text-fg tabular-nums">{p.score} · </span>}
                             {p.connected ? (p.spiceOptIn ? 'Spicy questions on' : 'Ready') : 'Reconnecting...'}
                           </p>
                         )}
@@ -1099,6 +1102,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {gamesInScores > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-well">
+                <p className="text-lg font-semibold">{carryingOnLine(gamesInScores, sw)}</p>
+                <button
+                  type="button"
+                  onClick={() => sendMessage({ type: 'host:clear_scores', hostSecret })}
+                  className="min-h-[2.75rem] px-5 rounded-lg bg-raised text-base font-semibold text-fg whitespace-nowrap"
+                >
+                  {startFreshLabel(sw)}
+                </button>
               </div>
             )}
 
@@ -2203,7 +2219,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           <main className="relative z-10 flex-1 min-h-0 max-w-[80rem] mx-auto w-full flex flex-col gap-5 py-2">
             <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
             <div className="text-center space-y-1 shrink-0">
-              <p className="text-2xl font-semibold text-muted">{sw ? 'Mchezo umeisha' : 'Game over'}</p>
+              <p className="text-2xl font-semibold text-muted">
+                {sw ? 'Mchezo umeisha' : 'Game over'}
+                {gamesInScores > 0 && ` · ${gamesTogetherLine(gamesInScores, sw)}`}
+              </p>
               <h1 className="text-5xl font-display text-fg">
                 {roomState.teamMode?.enabled
                   ? roomState.teamMode.scores.A === roomState.teamMode.scores.B
@@ -2279,16 +2298,25 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <Share2 className="w-5 h-5" />
                 {sw ? 'Shiriki WhatsApp' : 'Share on WhatsApp'}
               </button>
+              {/* No default press here, because it wipes the points. */}
+              {offersScoreChoice(roomState) && (
+                <button
+                  onClick={() => sendMessage({ type: 'host:play_again', hostSecret, keepScores: false })}
+                  className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-raised text-fg font-semibold text-lg whitespace-nowrap"
+                >
+                  {startFreshLabel(sw)}
+                </button>
+              )}
               <button
                 data-tv-primary
                 onClick={() => {
                   soundFx.startPartyBeat();
-                  sendMessage({ type: 'host:play_again', hostSecret });
+                  sendMessage({ type: 'host:play_again', hostSecret, keepScores: offersScoreChoice(roomState) });
                 }}
                 className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-gold text-ink font-bold text-lg flex items-center gap-2 hover:bg-gold-hi whitespace-nowrap"
               >
                 <RotateCcw className="w-5 h-5" />
-                {sw ? 'Cheza tena' : 'Play again'}
+                {phoneMainAction(roomState, sw).label}
               </button>
             </div>
 
