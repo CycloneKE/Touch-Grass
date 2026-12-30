@@ -1,5 +1,5 @@
 import { BRAND_TAGLINE } from '../shared/brand.ts';
-import { decodeDuelPayload, duelResultHeadline } from '../lib/duelChallenge.ts';
+import { decodeDuelResult, duelResultHeadline } from '../lib/duelResult.ts';
 import { containsProfanity } from './moderation.ts';
 
 /**
@@ -13,7 +13,10 @@ interface LinkPreview {
   image: 'daily' | 'duel' | 'reference' | 'home';
 }
 
-function previewFor(url: URL): LinkPreview {
+/** Finds who is waiting in a live duel. Null when there is no such duel. */
+type FindDuelHost = (code: string) => string | null;
+
+function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
   if (path === '/daily' || url.searchParams.get('daily') === '1') {
@@ -23,25 +26,30 @@ function previewFor(url: URL): LinkPreview {
       image: 'daily',
     };
   }
+  if (path.startsWith('/duel/')) {
+    // Names are checked for rude words before a duel keeps them.
+    const host = findDuelHost?.(path.slice('/duel/'.length).toLowerCase());
+    return {
+      title: host ? `${host} challenges you to a duel` : 'You are challenged to a duel',
+      description: 'Open the link and answer the same questions at the same time. No app to install.',
+      image: 'duel',
+    };
+  }
   if (path === '/duel') {
-    const decoded = decodeDuelPayload(url.searchParams.get('d'));
+    const duel = decodeDuelResult(url.searchParams.get('d'));
     // Anyone can put any name in a link, so a rude one gets the general preview.
-    const rude = [decoded?.creatorName, decoded?.opponent?.name].some((n) => n && containsProfanity(n));
-    const duel = rude ? null : decoded;
-    if (duel?.opponent) {
+    if (duel?.opponent && ![duel.creatorName, duel.opponent.name].some((n) => containsProfanity(n))) {
       // The headline names the winner first, so the higher score goes first too.
       const scores = [duel.creatorScore, duel.opponent.score].sort((a, b) => b - a);
       return {
         title: `${duelResultHeadline(duel, 'english')}, ${scores.join(' to ')}`,
-        description: 'See the result and play a rematch on new questions.',
+        description: 'See the result, then challenge a friend of your own.',
         image: 'duel',
       };
     }
     return {
-      title: duel
-        ? `${duel.creatorName} scored ${duel.creatorScore}. Can you beat it?`
-        : 'Challenge a friend to six questions',
-      description: 'Same six questions about Kenya. No app to install.',
+      title: 'Challenge a friend to a live duel',
+      description: 'Two phones, the same questions at the same time. No app to install.',
       image: 'duel',
     };
   }
@@ -75,14 +83,19 @@ function escapeHtml(text: string): string {
 }
 
 /** Replaces everything between the link-preview markers in index.html. */
-export function withLinkPreview(html: string, origin: string, requestUrl: string): string {
+export function withLinkPreview(
+  html: string,
+  origin: string,
+  requestUrl: string,
+  findDuelHost?: FindDuelHost
+): string {
   let url: URL;
   try {
     url = new URL(requestUrl, origin);
   } catch {
     url = new URL(origin);
   }
-  const { title, description, image } = previewFor(url);
+  const { title, description, image } = previewFor(url, findDuelHost);
   const tags = [
     ['og:title', title],
     ['og:description', description],

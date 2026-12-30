@@ -35,6 +35,7 @@ import { GameEngine, validateContributorContact } from './src/server/gameEngine.
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
+import { Duels } from './src/server/duels.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -1090,9 +1091,13 @@ async function bootstrap() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  // A device that has shown every question sends a list of about 16 KB.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 48 * 1024 });
   const cupWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
   const cupLinks = new CupLinks();
+  // A phone sends the ids of the questions it has shown lately, which can be a long list.
+  const duelWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  const duels = new Duels();
 
   // Vite middleware in dev, static dist in production
   const isProd = process.env.NODE_ENV === 'production';
@@ -1125,7 +1130,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
@@ -1138,7 +1143,7 @@ async function bootstrap() {
         .status(known ? 200 : 404)
         .set('Cache-Control', 'no-cache')
         .type('html')
-        .send(withLinkPreview(shell, origin, req.originalUrl));
+        .send(withLinkPreview(shell, origin, req.originalUrl, (code) => duels.hostName(code)));
     });
   }
 
@@ -1151,6 +1156,10 @@ async function bootstrap() {
     } else if (pathname === '/ws/cup') {
       cupWss.handleUpgrade(request, socket, head, (ws) => {
         cupWss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/ws/duel') {
+      duelWss.handleUpgrade(request, socket, head, (ws) => {
+        duelWss.emit('connection', ws, request);
       });
     } else if (pathname !== '/__vite_hmr') {
       socket.destroy();
@@ -1180,8 +1189,17 @@ async function bootstrap() {
     ws.on('message', (data) => cupLinks.handleMessage(ws, data.toString()));
     ws.on('close', () => cupLinks.handleClose(ws));
   });
+
+  // The two phones of a friend duel.
+  duelWss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (data) => duels.handleMessage(ws, data.toString()));
+    ws.on('close', () => duels.handleClose(ws));
+  });
   setInterval(() => {
-    for (const ws of [...wss.clients, ...cupWss.clients]) {
+    for (const ws of [...wss.clients, ...cupWss.clients, ...duelWss.clients]) {
       if (!alive.delete(ws)) ws.terminate();
       else ws.ping();
     }

@@ -42,6 +42,7 @@ import {
 import { renderDailyCard } from '../lib/dailyCard';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
+import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import {
   CURATED_DECK,
   EASINESS_RATING_META,
@@ -49,6 +50,7 @@ import {
   getShengDictionaryWords,
   type EasinessRatingInfo,
 } from '../shared/decks';
+import { pickFresh } from '../shared/repeats';
 import { TWIST_DECK } from '../shared/twistDeck';
 import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
 import { FORMAT_META, normalizeLanguageMix, type LanguageMix } from '../shared/types';
@@ -101,6 +103,9 @@ function DifficultyMeter({
   );
 }
 
+/** Unlike the daily quiz, practice is not the same for everyone, so it can skip what this device has shown. */
+const PRACTICE_QUESTIONS = 12;
+
 function buildBonusQuestionPool(): DailyQuestionItem[] {
   const raw = [...CURATED_DECK, ...PUB_NOSTALGIA_DECK, ...TWIST_DECK].filter(
     (item) =>
@@ -111,7 +116,7 @@ function buildBonusQuestionPool(): DailyQuestionItem[] {
       item.swahiliOptions &&
       item.swahiliOptions.length === item.options.length
   );
-  const shuffled = [...raw].sort(() => Math.random() - 0.5).slice(0, 6);
+  const shuffled = pickFresh(raw, PRACTICE_QUESTIONS, loadRecentPromptIds());
   return shuffled.map((prompt, idx) => {
     const baseCorrect = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
     const indices = (prompt.options ?? []).map((_, i) => i);
@@ -178,6 +183,7 @@ export function DailyChallengeView({
   const activeQuestions = isBonusPractice ? bonusQuestions : dailyQuestions;
   const activeAttempt = isBonusPractice ? bonusResult : savedToday;
   const currentQ = activeQuestions[questionIdx];
+  useRememberShown(activeTab === 'daily' && !activeAttempt ? currentQ?.id : null);
   // An app update can change today's questions after someone has played. Their score stays, but
   // the list of answers would then describe questions they never saw.
   const canReviewAnswers = Boolean(

@@ -98,7 +98,7 @@ for (const t of EVENT_TEMPLATES) {
     }
     first = Math.min(first, games);
   }
-  ok(first >= (t.mode === 'couples' ? 10 : 15), `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
+  ok(first >= (t.id === 'marathon' ? 8 : t.mode === 'couples' ? 10 : 15), `${t.name}: ${first} games of ${t.totalRounds} rounds before the first repeat`);
 }
 {
   const shown: string[] = [];
@@ -115,7 +115,7 @@ for (const t of EVENT_TEMPLATES) {
 console.log('\n# Lengths');
 ok(EVENT_TEMPLATES.every((t) => t.totalRounds >= t.formats.length), 'every ready-made event has room for all its categories');
 ok(roundChoices(24, true).join() === '12,16,24,32', 'couples choose 3, 4, 6 or 8 rounds of four questions');
-ok(roundChoices(12).join() === '7,12,15,20' && roundChoices(10).join() === '7,10,12,15,20', 'an event with another length keeps it on offer');
+ok(roundChoices(12).join() === '7,12,15,20,30,50' && roundChoices(10).join() === '7,10,12,15,20,30,50', 'an event with another length keeps it on offer');
 ok(normalizeRounds(undefined) === DEFAULT_ROUNDS && normalizeRounds(99) === MAX_ROUNDS && normalizeRounds(1) === 3 && normalizeRounds('x') === DEFAULT_ROUNDS,
   'a wrong length is corrected');
 

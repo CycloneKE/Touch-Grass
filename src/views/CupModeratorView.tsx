@@ -3,35 +3,10 @@ import { BrandLogo } from '../components/BrandMark';
 import { Share2 } from '../components/icons';
 import { useCupPhone, type CupPhoneState } from '../lib/cupSocket';
 import { useMood } from '../lib/mood';
+import { useScreenAwake } from '../lib/useScreenAwake';
 import type { CupCommand, CupLiveMatch, CupMatchSummary, CupSnapshot } from '../shared/cupLink';
 
 const BUTTON = 'min-h-[3.4rem] px-4 rounded-xl text-lg font-bold cursor-pointer disabled:opacity-40';
-
-/** Keeps the phone from locking itself in the middle of a match, where the browser allows it. */
-function useScreenAwake(on: boolean): void {
-  useEffect(() => {
-    if (!on || !('wakeLock' in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    let active = true;
-    const request = async () => {
-      if (document.visibilityState !== 'visible') return;
-      try {
-        const next = await navigator.wakeLock.request('screen');
-        if (active) lock = next;
-        else void next.release();
-      } catch {
-        // Low battery or not allowed: the phone reconnects by itself when it is unlocked.
-      }
-    };
-    void request();
-    document.addEventListener('visibilitychange', request);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', request);
-      void lock?.release();
-    };
-  }, [on]);
-}
 
 /** Needs a second tap, for steps that end a match. */
 function ConfirmButton({

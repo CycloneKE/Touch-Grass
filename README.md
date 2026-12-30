@@ -29,6 +29,10 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
+### Friend duel
+
+One friend picks categories and a length (7, 12 or 20 questions) and sends a link. When the other joins, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
+
 ### How the game learns
 
 It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.
@@ -37,14 +41,14 @@ It works like chess ratings, with the room playing against the question. A quest
 - **Between games**, each question's totals are saved in the `question_totals` collection (answers, right answers, passes and games). After 30 answers, the learned difficulty replaces the mark its writer gave it. The host's Easy setting still never deals a question written as hard.
 - **No player is ever rated or saved.** The room's level is forgotten when the game ends.
 - **Not rated:** icebreakers, Closest Guess, AI rounds and the host's own questions. The daily quiz and friend duels do not use ratings, because everyone must get the same questions.
-- **Repeats:** a screen remembers what it has shown, and a question comes back only when nothing new is left in its category. The memory is kept in that browser, so a different device starts afresh. `test/events.test.ts` counts the games before the first repeat.
+- **Repeats:** every device remembers the questions it has shown, in that browser. When a phone joins a room it sends its list, so a new game skips what anyone present has seen, whoever is hosting. The server keeps the lists without names and forgets them with the room. A question comes back only when nothing new is left in its category. `src/shared/repeats.ts` holds the rules, and a list of question pairs that ask the same thing in two categories: add to it when you find another. `test/repeats.test.ts` and `test/events.test.ts` check this.
 - **Lite pass-and-play** gets the fairer dealing but does not adapt or send totals, because it works without a connection.
 
 On the admin page, **Question Check** lists questions that fewer people get right than blind guessing would give. The answer may be wrong, or it may be a good trick. "Answer is right" takes it off the list; "I corrected it" starts its count again.
 
 ### Events and categories
 
-"Host a game" opens the list of ready-made games (Family gathering, Pub quiz and so on), which ends with "Choose your own". The next screen switches categories on or off and sets the length, difficulty and language; "Get the room code" opens the room. Pressing a category on the home page starts the same screen with only that one chosen. The rows of categories are in `src/shared/categoryGroups.ts`. A round is one question; the standard game has 12, and a host can pick 7, 12, 15 or 20. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
+"Host a game" opens the list of ready-made games (Family gathering, Pub quiz and so on), which ends with "Choose your own". The next screen switches categories on or off and sets the length, difficulty and language; "Get the room code" opens the room. Pressing a category on the home page starts the same screen with only that one chosen. The rows of categories are in `src/shared/categoryGroups.ts`. A round is one question; the standard game has 12, and a host can pick 7, 12, 15, 20, 30 or 50. The Marathon plays 50 questions from every category. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
 
 A host can also write their own questions. "Add your own questions" on that screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
 
