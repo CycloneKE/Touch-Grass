@@ -1,5 +1,5 @@
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
-import { REFERENCE_PHOTOS } from '../shared/referenceDeck';
+import { REFERENCE_PHOTOS } from '../shared/referencePhotos';
 
 /**
  * Tells the browser how wide a question picture is drawn, so it picks the right file:

@@ -42,6 +42,8 @@ One friend picks categories and a length (7, 12 or 20 questions) and gets a six-
 
 A group (`/groups/<id>`) is a name and its results; who is in it is never saved. Whoever starts one gets a private key in that browser, which is the only way to start its Ranked nights or delete it. A Ranked night is one question from each category in `RANKED_FORMATS`, never fitted to the room. Its points are the share of right answers from everyone present, and the best three nights of a month are added up. The first complete game of an evening counts, with at least three players. A group joins the public board only after its name is approved under Groups on the admin page. Each month is a season: the group on top of the public board when the month ends (05:00 on the 1st, Kenyan time) is fixed as its champion in the `group_seasons` collection, which holds ids and points but no names. The Hall of Fame shows champions that are still on the public board. A group with at least three nights in a year gets a recap with a picture to share; in January it shows the year before. Records are in the `groups` collection, nights are deleted after 400 days and quiet groups after 90 days, except champions on the public board. The rules are in `src/shared/groups.ts` and `src/server/groups.ts`, and `test/groups.test.ts` covers them.
 
+The weekly board on the daily quiz is for single players who are 18 or over. A player is a nickname, a private key held by the browser and points for each day, all deleted when the week closes (Sunday midnight in Kenya). The server marks the answers; the best five days count. Nicknames the game gives out, rude ones and look-alikes of taken ones are refused, three reports hide one, and the Players tab on the admin page takes one down. One list splits into leagues at 60 players. The rules are in `src/shared/weekly.ts` and `src/server/weeklyPlayers.ts`, and `test/weekly.test.ts` covers them.
+
 ### How the game learns
 
 It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.
@@ -150,6 +152,15 @@ is kept while they send the link, and they can take the controls back after a dr
 After each question every phone shows who wrote which fake answer, who chose it and who
 scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
 `test/onPhones.test.ts` checks them.
+
+## Keeping questions hidden
+
+Players meet a question only when a game asks it, and see its answer only once it is revealed. All questions stay on the server: no file that holds them may be imported by the app. `test/hiddenQuestions.test.ts` follows every import from `src/main.tsx` and fails if one does; it also plays every question through a room and reads what is sent.
+
+- **The daily quiz** arrives one question at a time from `POST /api/daily`, and each answer after the choice. It needs internet. A refresh carries on where the player was.
+- **Games on one device** ask `POST /api/deal` for one game's questions, scrambled (`src/shared/sealed.ts`).
+- **An installed game** keeps a small scrambled set for playing without internet, renewed every three days. Scrambling stops a curious player, not a determined programmer.
+- **A question shown in a picture or an example** on a public page must be taken out of its deck.
 
 ## Run locally
 

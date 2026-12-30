@@ -217,6 +217,8 @@ export interface PromptItem {
   /** 1 (Hardcore) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
   easinessScore?: 1 | 2 | 3 | 4 | 5;
   mood?: QuestionMood;
+  /** sheng_bluff only: the word being asked about, when the prompt does not have it in quotes. */
+  slangWord?: string;
   category?: string;
   countyName?: string;
   /** guess_reference only: the photo hint, a key of REFERENCE_PHOTOS. */
@@ -271,6 +273,9 @@ export interface CommunityRiddlePublic {
   originCommunity?: string;
   createdAt: number;
 }
+
+/** Whom to thank for a riddle, without the riddle. */
+export type RiddleCredit = Pick<CommunityRiddlePublic, 'id' | 'authorName' | 'county' | 'originCommunity'>;
 
 export interface AdminCommunityRiddleView extends CommunityRiddleRecord {
   contributor: ContributorProfile | null;

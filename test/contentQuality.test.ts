@@ -13,7 +13,6 @@ import {
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-  getShengDictionaryWords,
   getPromptEasiness,
   isEverydaySlang,
 } from '../src/shared/decks.ts';
@@ -21,7 +20,11 @@ import { FORMAT_META, formatLabel, tierLabel } from '../src/shared/types.ts';
 import { getPackPrompts } from '../src/shared/curatedPacks.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songToPromptItem } from '../src/shared/musicCatalog.ts';
 import { PUB_NOSTALGIA_DECK } from '../src/shared/pubNostalgiaDeck.ts';
-import { REFERENCE_DECK, REFERENCE_PHOTOS } from '../src/shared/referenceDeck.ts';
+import { REFERENCE_DECK } from '../src/shared/referenceDeck.ts';
+import { REFERENCE_PHOTOS } from '../src/shared/referencePhotos.ts';
+import { toDailyQuestion } from '../src/shared/daily.ts';
+import { getShengWordLabel } from '../src/shared/promptText.ts';
+import { buildDailyChallenge } from '../src/server/dailyQuiz.ts';
 import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
@@ -34,26 +37,18 @@ import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
 import {
   applyCompletedDailyAttempt,
-  buildDailyChallenge,
   buildDailyEmojiGrid,
   buildDailyWhatsAppHref,
   formatDailyShareText,
   getChallengeNumber,
   getEffectiveStreak,
   isStreakForgiven,
-  getLocalizedDailyQuestion,
 } from '../src/lib/dailyChallenge.ts';
 import {
   buildWhatsAppChatHref,
   buildWinnerQuotes,
   formatWhatsAppSummaryText,
 } from '../src/lib/whatsappShare.ts';
-import {
-  buildFriendCode,
-  filterLeaderboardEntries,
-  sortLeaderboardEntries,
-  type DailyLeaderboardEntry,
-} from '../src/shared/leaderboard.ts';
 import { PLACE_PHOTOS_LIST } from '../src/shared/placePhotos.ts';
 import { normalizeLanguageMix, type PlayerPublic } from '../src/shared/types.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -336,24 +331,21 @@ section('WhatsApp group chat sharing and winner quotes');
 
 section('Daily solo Sheng & Trivia challenge + easiness ratings');
 {
-  const words = getShengDictionaryWords();
-  ok(words.length >= 45, `Sheng Kamusi includes ${words.length} rated words (target >= 45)`);
-  const scoreSet = new Set(words.map((w) => w.easiness.score));
+  const words = CURATED_DECK.filter((p) => p.format === 'sheng_bluff');
+  ok(words.length >= 45, `there are ${words.length} rated slang words (target >= 45)`);
+  const scoreSet = new Set(words.map((w) => getPromptEasiness(w).score));
   ok(
-    [1, 2, 3, 4, 5].every((s) => scoreSet.has(s as 1 | 2 | 3 | 4 | 5)),
-    'Sheng words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
+    ([1, 2, 3, 4, 5] as const).every((s) => scoreSet.has(s)),
+    'slang words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
   );
-  ok(
-    words.every((w) => w.word.length > 0 && w.meaningEn.length > 0 && w.meaningSw.length > 0),
-    'every Sheng dictionary word has clean English and Kiswahili meanings'
-  );
+  ok(words.every((w) => getShengWordLabel(w).length > 0), 'every slang question is labelled with its word');
 
   const dayA1 = buildDailyChallenge('2026-12-17');
   const dayA2 = buildDailyChallenge('2026-12-17');
   const dayB = buildDailyChallenge('2026-12-18');
   ok(
     dayA1.length === 6 &&
-      dayA1.filter((q) => q.kind === 'sheng').length === 1 &&
+      dayA1.filter((q) => q.sourcePrompt.format === 'sheng_bluff').length === 1 &&
       dayA1.filter((q) => q.sourcePrompt.format === 'county_clash').length === 1,
     'daily challenge deals six questions, with one slang word and one county'
   );
@@ -384,9 +376,8 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   );
   ok(
     dayA1.every((q) => {
-      const en = getLocalizedDailyQuestion(q, 'english');
-      const sw = getLocalizedDailyQuestion(q, 'swahili');
-      return en.options.length >= 2 && sw.options.length === en.options.length;
+      const { en, sw } = toDailyQuestion(q.sourcePrompt, q.optionOrder, true).options;
+      return en.length >= 2 && sw.length === en.length;
     }),
     'every daily question supports aligned English and Kiswahili options'
   );
@@ -405,9 +396,8 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
     triviaTotal: 3,
     answers: dayA1.map((q, idx) => ({
       questionId: q.id,
-      kind: q.kind,
-      wordTag: q.wordTag,
-      easinessScore: q.easiness.score,
+      kind: q.sourcePrompt.format === 'sheng_bluff' ? ('sheng' as const) : ('trivia' as const),
+      easinessScore: getPromptEasiness(q.sourcePrompt).score,
       selectedIndex: idx < correct ? q.correctDisplayIndex : (q.correctDisplayIndex + 1) % 2,
       correctIndex: q.correctDisplayIndex,
       isCorrect: idx < correct,
@@ -474,102 +464,6 @@ section('Approachable KNBS 2025 & Wikipedia Kenya trivia cards');
     keCards.filter((c) => c.credit === 'KNBS Kenya Facts & Figures 2025').length === 9 &&
       keCards.filter((c) => c.credit === 'Wikipedia · Kenya').length === 9,
     'splits cleanly between 9 KNBS Kenya Facts & Figures 2025 and 9 Wikipedia · Kenya cards'
-  );
-}
-
-section('Global Daily Streak Leaderboard (Kenya & Diaspora)');
-{
-  const codeA1 = buildFriendCode('dl_user_nairobi');
-  const codeA2 = buildFriendCode('dl_user_nairobi');
-  const codeB = buildFriendCode('dl_user_london');
-  ok(
-    /^TG-[A-Z0-9]{4}$/.test(codeA1) && codeA1 === codeA2 && codeA1 !== codeB,
-    'buildFriendCode generates deterministic TG-XXXX codes'
-  );
-
-  const todayKey = '2026-12-17';
-  const sampleEntries: DailyLeaderboardEntry[] = [
-    {
-      id: 'dl_nbo',
-      displayName: 'Wanjiku',
-      avatarId: 'simba',
-      regionGroup: 'kenya',
-      regionLabel: 'Nairobi',
-      friendCode: 'TG-NBO1',
-      currentStreak: 5,
-      bestStreak: 9,
-      totalDaysPlayed: 12,
-      lastCompletedDate: '2026-12-17',
-      lastScore: 680,
-      lastCorrectCount: 5,
-      lastTotalQuestions: 6,
-      updatedAt: 1000,
-    },
-    {
-      id: 'dl_ldn',
-      displayName: 'OtienoUK',
-      avatarId: 'tai',
-      regionGroup: 'diaspora',
-      regionLabel: 'London · UK',
-      friendCode: 'TG-LDN2',
-      currentStreak: 8,
-      bestStreak: 8,
-      totalDaysPlayed: 10,
-      lastCompletedDate: '2026-12-17',
-      lastScore: 540,
-      lastCorrectCount: 4,
-      lastTotalQuestions: 6,
-      updatedAt: 2000,
-    },
-    {
-      id: 'dl_dallas',
-      displayName: 'KamauTX',
-      avatarId: 'nyati',
-      regionGroup: 'diaspora',
-      regionLabel: 'Dallas · Texas · USA',
-      friendCode: 'TG-TX03',
-      currentStreak: 3,
-      bestStreak: 14,
-      totalDaysPlayed: 20,
-      lastCompletedDate: '2026-12-16',
-      lastScore: 900,
-      lastCorrectCount: 6,
-      lastTotalQuestions: 6,
-      updatedAt: 1500,
-    },
-  ];
-
-  const byStreak = sortLeaderboardEntries(sampleEntries, 'streak', todayKey);
-  ok(
-    byStreak.map((e) => e.id).join(',') === 'dl_ldn,dl_nbo,dl_dallas',
-    'sorts global board by active current streak descending'
-  );
-
-  const byTodayScore = sortLeaderboardEntries(sampleEntries, 'today_score', todayKey);
-  ok(
-    byTodayScore.map((e) => e.id).join(',') === 'dl_nbo,dl_ldn,dl_dallas',
-    'prioritizes today completions over older high scores when ranking by today_score'
-  );
-
-  const byBest = sortLeaderboardEntries(sampleEntries, 'best_streak', todayKey);
-  ok(
-    byBest[0].id === 'dl_dallas',
-    'ranks best_streak accurately across Kenya & diaspora'
-  );
-
-  const kenyaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'kenya' });
-  const diasporaOnly = filterLeaderboardEntries(sampleEntries, { scope: 'diaspora' });
-  const friendsOnly = filterLeaderboardEntries(sampleEntries, {
-    scope: 'friends',
-    pinnedFriendCodes: ['TG-TX03'],
-    ownEntryId: 'dl_nbo',
-  });
-  ok(
-    kenyaOnly.length === 1 &&
-      kenyaOnly[0].id === 'dl_nbo' &&
-      diasporaOnly.length === 2 &&
-      friendsOnly.map((e) => e.id).sort().join(',') === 'dl_dallas,dl_nbo',
-    'filters accurately by Kenya, Diaspora, and Friends (own entry + pinned friend codes)'
   );
 }
 

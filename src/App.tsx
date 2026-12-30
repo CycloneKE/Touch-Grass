@@ -28,7 +28,7 @@ import { ProfileView } from './views/ProfileView';
 import { GROUP_ID } from './shared/groups';
 import { DUEL_HOUR_PATH } from './shared/duelHour';
 import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
-import type { PackId } from './shared/curatedPacks';
+import type { PackId } from './shared/packList';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -57,8 +57,7 @@ type RouteState =
   | {
       view: 'daily';
       initialLang?: LanguageMix;
-      initialTab?: 'daily' | 'leaderboard' | 'kamusi';
-      initialFriendCode?: string;
+      initialTab?: 'daily' | 'leaderboard';
     }
   | {
       view: 'reference';
@@ -112,19 +111,14 @@ function resolveInitialRoute(): RouteState {
   if (joinParam && joinParam.length >= 4) {
     return { view: 'play', roomCode: joinParam };
   }
-  const rawTab = params.get('tab');
-  const initialTab: 'daily' | 'leaderboard' | 'kamusi' | undefined =
-    rawTab === 'leaderboard' || rawTab === 'kamusi' || rawTab === 'daily' ? rawTab : undefined;
-  const rawFriend = params.get('friend')?.trim().toUpperCase();
-  const initialFriendCode =
-    rawFriend && /^TG-[A-Z0-9]{4}$/.test(rawFriend) ? rawFriend : undefined;
+  const initialTab = params.get('tab') === 'leaderboard' ? 'leaderboard' : undefined;
 
   if (params.get('daily') === '1') {
-    return { view: 'daily', initialTab, initialFriendCode };
+    return { view: 'daily', initialTab };
   }
 
   const path = window.location.pathname;
-  if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
+  if (path === '/daily') return { view: 'daily', initialTab };
   // /tile-reveal is the old address of this page, kept for links already shared.
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
   if (path === '/host') return { view: 'where' };
@@ -335,7 +329,6 @@ export default function App() {
         <DailyChallengeView
           initialLang={route.initialLang}
           initialTab={route.initialTab}
-          initialFriendCode={route.initialFriendCode}
           onExitHome={navigateHome}
         />
       );

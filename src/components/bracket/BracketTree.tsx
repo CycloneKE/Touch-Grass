@@ -7,7 +7,7 @@ import {
   type BracketMatch,
   type SavedBracketTournament,
 } from '../../shared/bracketEngine';
-import type { DisplayLocaleMode } from '../../shared/curatedPacks';
+import type { DisplayLocaleMode } from '../../shared/packList';
 
 interface BracketTreeProps {
   tournament: SavedBracketTournament;

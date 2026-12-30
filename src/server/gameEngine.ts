@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
 import {
   buildCuratedDeck,
+  countyInQuestion,
   HELD_BACK,
   CURATED_DECK,
   formatPromptAnswer,
@@ -31,13 +32,6 @@ import {
 } from '../shared/questionRating.ts';
 import { QuestionRatings } from './questionRatings.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songWording } from '../shared/musicCatalog.ts';
-import {
-  buildFriendCode,
-  normalizeRegionGroup,
-  normalizeRegionLabel,
-  sortLeaderboardEntries,
-  type DailyLeaderboardEntry,
-} from '../shared/leaderboard.ts';
 import {
   DARE_TIMER_MS,
   guessesPartner,
@@ -73,6 +67,7 @@ import {
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
   type CommunityRiddlePublic,
+  type RiddleCredit,
   type CommunityRiddleRecord,
   type ContributorProfile,
   type CountyFactItem,
@@ -410,7 +405,6 @@ export class GameEngine {
     },
   ];
   private questionReports: QuestionReportRecord[] = [];
-  private dailyLeaderboard = new Map<string, DailyLeaderboardEntry>();
 
   constructor() {
     this.contributors.set('contrib-seed-1', {
@@ -482,14 +476,6 @@ export class GameEngine {
     }
     if (loaded.questionReports) {
       this.questionReports = loaded.questionReports;
-    }
-    if (loaded.dailyLeaderboard) {
-      this.dailyLeaderboard.clear();
-      for (const entry of loaded.dailyLeaderboard) {
-        if (entry?.id) {
-          this.dailyLeaderboard.set(entry.id, entry);
-        }
-      }
     }
   }
 
@@ -790,17 +776,15 @@ export class GameEngine {
     contributor.updatedAt = Date.now();
   }
 
-  public listCommunityRiddles(): CommunityRiddlePublic[] {
+  /** Who sent in the riddles that are played. The riddles themselves are for the game. */
+  public listRiddleCredits(): RiddleCredit[] {
     return this.communityRiddles
       .filter((r) => r.status === 'approved')
       .map((r) => ({
         id: r.id,
-        riddle: r.riddle,
-        culturalNote: r.culturalNote,
         authorName: r.authorName,
         county: r.county,
         originCommunity: r.originCommunity,
-        createdAt: r.createdAt,
       }));
   }
 
@@ -999,111 +983,6 @@ export class GameEngine {
     return found;
   }
 
-  public listDailyLeaderboard(todayKey?: string): DailyLeaderboardEntry[] {
-    const effectiveToday =
-      todayKey && /^\d{4}-\d{2}-\d{2}$/.test(todayKey)
-        ? todayKey
-        : new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date());
-    return sortLeaderboardEntries(
-      Array.from(this.dailyLeaderboard.values()),
-      'streak',
-      effectiveToday
-    );
-  }
-
-  public upsertDailyLeaderboardEntry(input: {
-    ownerKey: string;
-    displayName: unknown;
-    avatarId: unknown;
-    regionGroup: unknown;
-    regionLabel: unknown;
-    currentStreak: unknown;
-    bestStreak: unknown;
-    totalDaysPlayed: unknown;
-    lastCompletedDate: unknown;
-    lastScore: unknown;
-    lastCorrectCount: unknown;
-    lastTotalQuestions: unknown;
-  }): { entry?: DailyLeaderboardEntry; error?: string } {
-    const rawName = typeof input.displayName === 'string' ? input.displayName.trim().slice(0, 24) : '';
-    if (rawName.length < 2) {
-      return { error: 'Enter a display name of at least 2 characters.' };
-    }
-
-    const regionLabel = normalizeRegionLabel(input.regionLabel, normalizeRegionGroup(input.regionGroup));
-    const regionGroup = normalizeRegionGroup(input.regionGroup, regionLabel);
-
-    if (containsProfanity(rawName, regionLabel)) {
-      return { error: 'Please keep leaderboard names and regions clean and respectful.' };
-    }
-
-    const dateStr = typeof input.lastCompletedDate === 'string' ? input.lastCompletedDate.trim() : '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-      return { error: 'Complete today’s Daily Challenge before posting to the leaderboard.' };
-    }
-
-    const totalQuestionsRaw = Number(input.lastTotalQuestions);
-    const lastTotalQuestions = Number.isFinite(totalQuestionsRaw)
-      ? Math.min(12, Math.max(1, Math.round(totalQuestionsRaw)))
-      : 6;
-
-    const correctRaw = Number(input.lastCorrectCount);
-    const lastCorrectCount = Number.isFinite(correctRaw)
-      ? Math.min(lastTotalQuestions, Math.max(0, Math.round(correctRaw)))
-      : 0;
-
-    const scoreRaw = Number(input.lastScore);
-    const lastScore = Number.isFinite(scoreRaw)
-      ? Math.min(2000, Math.max(0, Math.round(scoreRaw)))
-      : 0;
-
-    const streakRaw = Number(input.currentStreak);
-    const currentStreak = Number.isFinite(streakRaw)
-      ? Math.min(3650, Math.max(0, Math.round(streakRaw)))
-      : 0;
-
-    const bestRaw = Number(input.bestStreak);
-    const bestStreak = Math.max(
-      currentStreak,
-      Number.isFinite(bestRaw) ? Math.min(3650, Math.max(0, Math.round(bestRaw))) : currentStreak
-    );
-
-    const daysRaw = Number(input.totalDaysPlayed);
-    const totalDaysPlayed = Number.isFinite(daysRaw)
-      ? Math.min(3650, Math.max(1, Math.round(daysRaw)))
-      : 1;
-
-    const avatarId =
-      typeof input.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === input.avatarId)
-        ? input.avatarId
-        : 'simba';
-
-    const id = `dl_${crypto.createHash('sha256').update(input.ownerKey).digest('hex').slice(0, 20)}`;
-    const existing = this.dailyLeaderboard.get(id);
-    const friendCode = existing?.friendCode || buildFriendCode(id);
-
-    const entry: DailyLeaderboardEntry = {
-      id,
-      friendCode,
-      displayName: rawName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate: dateStr,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-      updatedAt: Date.now(),
-    };
-
-    this.dailyLeaderboard.set(id, entry);
-    void this.firestore.saveDailyLeaderboardEntry(entry);
-    return { entry };
-  }
-
   public listAdminContent() {
     const byTheme: Record<string, number> = {};
     for (const t of MUSIC_THEMES) byTheme[t] = 0;
@@ -1136,13 +1015,9 @@ export class GameEngine {
     };
   }
 
-  public getPublicCatalogs() {
-    return {
-      songs: this.songs.map(({ reviewerNote: _rn, source: _src, reviewed: _rev, ...gameplay }) => gameplay),
-      countyFacts: this.countyFacts.map(
-        ({ reviewerNote: _rn, source: _src, confidence: _conf, reviewed: _rev, ...gameplay }) => gameplay
-      ),
-    };
+  /** The songs and county facts as last corrected on the admin page. For dealing, never to be sent whole. */
+  public liveContent() {
+    return { songs: this.songs, countyFacts: this.countyFacts };
   }
 
   public updateSongAdmin(
@@ -2921,7 +2796,8 @@ export class GameEngine {
             credit: prompt.credit,
             isAiGenerated: prompt.isAiGenerated,
             category: prompt.category,
-            countyName: prompt.countyName,
+            // In "Which county is this?" the county is the answer.
+            countyName: room.phase === 'ROUND_REVEAL' ? prompt.countyName : countyInQuestion(prompt),
             pictureId: prompt.pictureId,
             ownCategory: prompt.ownCategory,
             musicTheme: prompt.musicTheme,

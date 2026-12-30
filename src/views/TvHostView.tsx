@@ -63,7 +63,7 @@ import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigati
 import { useTvTextSize } from '../lib/useTvTextSize';
 import { PhoneInControlDialog } from '../components/PhoneInControlDialog';
 import { CategoryDialog } from '../components/CategoryDialog';
-import { getCuratedPackMeta } from '../shared/curatedPacks';
+import { getCuratedPackMeta } from '../shared/packList';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { picturesForFormat, preloadPictures } from '../lib/imagePreload';
 

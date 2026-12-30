@@ -10,7 +10,7 @@ import { FriendCalls } from '../components/FriendCalls';
 import { useDuelFriends } from '../lib/duelFriends';
 import { useDuelHour } from '../lib/useDuelHour';
 import { useAuth } from '../lib/authContext';
-import { getEffectiveStreak, getLocalDateKey, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
+import { getEffectiveStreak, getQuizDay, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
 
 const RoundFormatIllustration = lazy(() =>
@@ -24,7 +24,7 @@ import { ABOUT_PATH } from '../shared/pages';
 import {
   FORMAT_META,
   RIDDLE_ORIGIN_OPTIONS,
-  type CommunityRiddlePublic,
+  type RiddleCredit,
   type RoundFormat,
 } from '../shared/types';
 
@@ -65,7 +65,7 @@ export function LandingHub({
   const [joinError, setJoinError] = useState<string | null>(null);
   const [checkingJoin, setCheckingJoin] = useState(false);
 
-  const [communityRiddles, setCommunityRiddles] = useState<CommunityRiddlePublic[]>([]);
+  const [riddleCredits, setRiddleCredits] = useState<RiddleCredit[]>([]);
   const [riddleText, setRiddleText] = useState('');
   const [riddleAnswer, setRiddleAnswer] = useState('');
   const [riddleAuthor, setRiddleAuthor] = useState('');
@@ -83,9 +83,9 @@ export function LandingHub({
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
     return {
-      streak: getEffectiveStreak(s, getLocalDateKey()),
-      forgiven: isStreakForgiven(s, getLocalDateKey()),
-      completedToday: Boolean(s.history[getLocalDateKey()]),
+      streak: getEffectiveStreak(s, getQuizDay()),
+      forgiven: isStreakForgiven(s, getQuizDay()),
+      completedToday: Boolean(s.history[getQuizDay()]),
     };
   });
 
@@ -103,7 +103,7 @@ export function LandingHub({
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.riddles)) {
-          setCommunityRiddles(data.riddles);
+          setRiddleCredits(data.riddles);
         }
       })
       .catch(() => {});
@@ -434,7 +434,7 @@ export function LandingHub({
                   required
                   value={riddleText}
                   onChange={(e) => setRiddleText(e.target.value)}
-                  placeholder='e.g. Nyumba yangu ina nguzo moja tu...'
+                  placeholder="Write the riddle in any language"
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                 />
               </div>
@@ -446,7 +446,7 @@ export function LandingHub({
                     required
                     value={riddleAnswer}
                     onChange={(e) => setRiddleAnswer(e.target.value)}
-                    placeholder="e.g. Uyoga (Mushroom)"
+                    placeholder="What is it?"
                     className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
@@ -557,23 +557,22 @@ export function LandingHub({
             </form>
           </div>
 
-          <div className="lg:col-span-6 space-y-4">
-            <h3 className="text-sm font-semibold text-muted">Recently Credited Riddles</h3>
-            <div className="space-y-3">
-              {communityRiddles.slice(0, 4).map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-panel rounded-2xl p-5 space-y-2"
-                >
-                  <p className="text-base font-semibold text-fg">{item.riddle}</p>
-                  <div className="text-xs text-muted">
-                    {item.authorName} · {item.county}
-                    {item.originCommunity ? ` · ${item.originCommunity}` : ''}
+          {riddleCredits.length > 0 && (
+            <div className="lg:col-span-6 space-y-4">
+              <h3 className="text-sm font-semibold text-muted">Thank you for the riddles in the game</h3>
+              <div className="space-y-3">
+                {riddleCredits.slice(0, 4).map((item) => (
+                  <div key={item.id} className="bg-panel rounded-2xl p-5">
+                    <p className="text-base font-semibold text-fg">{item.authorName}</p>
+                    <p className="text-xs text-muted">
+                      {item.county}
+                      {item.originCommunity ? ` · ${item.originCommunity}` : ''}
+                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
       </main>
 

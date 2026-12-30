@@ -1,6 +1,7 @@
 /**
  * The home page picture: a question on the TV, the same question on one phone and the points on
  * another. These are screenshots of a real game, so take new ones when those screens change a lot.
+ * Players must not meet a question outside a game: take the one shown here out of its deck.
  */
 export function HeroScreens({ className = '' }: { className?: string }) {
   return (

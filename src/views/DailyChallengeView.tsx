@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,63 +6,53 @@ import {
   Copy,
   Crown,
   Download,
-  Eye,
-  EyeOff,
   Flame,
   MessageCircle,
   RotateCcw,
-  Search,
   Trophy,
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { NewTitles } from '../components/NewTitles';
 import { InstallCard } from '../components/PWAInstallButton';
-import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
+import { DayCompared, WeeklyBoardPanel } from '../components/WeeklyBoardPanel';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import {
+  answersFor,
   applyCompletedDailyAttempt,
-  buildDailyChallenge,
   buildDailyEmojiGrid,
   buildDailyWhatsAppHref,
+  fetchDailyTurn,
   formatDailyShareText,
   getChallengeNumber,
   getDailyQuip,
   getEffectiveStreak,
-  getLocalDateKey,
-  getLocalizedDailyQuestion,
+  getQuizDay,
   isStreakForgiven,
+  QUIZ_REFUSED,
+  loadDailyRun,
   loadDailyStorage,
-  pointsForEasiness,
+  saveDailyRun,
   saveDailyStorage,
-  type DailyAnswerRecord,
   type DailyAttemptResult,
   type DailyChallengeStorage,
-  type DailyQuestionItem,
 } from '../lib/dailyChallenge';
 import { renderDailyCard } from '../lib/dailyCard';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
-import { recordTopicAnswer, topicOf } from '../lib/topicTitles';
-import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
-import {
-  CURATED_DECK,
-  EASINESS_RATING_META,
-  getPromptEasiness,
-  getShengDictionaryWords,
-  type EasinessRatingInfo,
-} from '../shared/decks';
-import { pickFresh } from '../shared/repeats';
-import { TWIST_DECK } from '../shared/twistDeck';
-import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
-import { FORMAT_META, normalizeLanguageMix, type LanguageMix } from '../shared/types';
+import { useWeeklyBoard } from '../lib/weeklyBoard';
+import { getQuestions, noQuestionsMessage } from '../lib/questions';
+import { recordTopicAnswer } from '../lib/topicTitles';
+import { useRememberShown } from '../lib/recentPrompts';
+import { toDailyQuestion, type DailyQuestion, type DailyTurn } from '../shared/daily';
+import { EASINESS_RATING_META, type EasinessRatingInfo } from '../shared/promptText';
+import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
 
 interface DailyChallengeViewProps {
   onExitHome: () => void;
   initialLang?: LanguageMix;
-  initialTab?: 'daily' | 'leaderboard' | 'kamusi';
-  initialFriendCode?: string;
+  initialTab?: 'daily' | 'leaderboard';
 }
 
 
@@ -106,40 +96,24 @@ function DifficultyMeter({
   );
 }
 
-/** Unlike the daily quiz, practice is not the same for everyone, so it can skip what this device has shown. */
-const PRACTICE_QUESTIONS = 12;
+/** A question and, once it is answered, its answer, in one language. */
+function wordsOf(q: DailyQuestion, lang: LanguageMix) {
+  const key = lang === 'swahili' ? 'sw' : 'en';
+  return {
+    prompt: q.text[key],
+    options: q.options[key],
+    answer: q.reveal?.answer[key] ?? '',
+    culturalNote: q.reveal?.note[key] ?? '',
+  };
+}
 
-function buildBonusQuestionPool(): DailyQuestionItem[] {
-  const raw = [...CURATED_DECK, ...PUB_NOSTALGIA_DECK, ...TWIST_DECK].filter(
-    (item) =>
-      item.format !== 'icebreaker' &&
-      item.twistKind !== 'closest_guess' &&
-      item.options &&
-      item.options.length >= 2 &&
-      item.swahiliOptions &&
-      item.swahiliOptions.length === item.options.length
-  );
-  const shuffled = pickFresh(raw, PRACTICE_QUESTIONS, loadRecentPromptIds());
-  return shuffled.map((prompt, idx) => {
-    const baseCorrect = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
+/** Practice is not the same for everyone, so it skips what this device has shown lately. */
+async function buildBonusQuestions(): Promise<DailyQuestion[]> {
+  const prompts = await getQuestions({ game: 'practice' });
+  return prompts.map((prompt) => {
     const indices = (prompt.options ?? []).map((_, i) => i);
-    const optionOrder =
-      prompt.twistKind === 'myth_fact' ? indices : [...indices].sort(() => Math.random() - 0.5);
-    const easiness = getPromptEasiness(prompt);
-    const isSheng = prompt.format === 'sheng_bluff';
-    return {
-      id: prompt.id,
-      orderIndex: idx,
-      kind: isSheng ? 'sheng' : 'trivia',
-      formatLabel: FORMAT_META[prompt.format]?.label ?? prompt.format,
-      wordTag: isSheng ? prompt.prompt.match(/"([^"]{2,24})"/)?.[1] : undefined,
-      easiness,
-      pointsWorth: pointsForEasiness(easiness.score),
-      sourcePrompt: prompt,
-      optionOrder,
-      correctDisplayIndex: Math.max(0, optionOrder.indexOf(baseCorrect)),
-      credit: prompt.credit,
-    };
+    const order = prompt.twistKind === 'myth_fact' ? indices : [...indices].sort(() => Math.random() - 0.5);
+    return toDailyQuestion(prompt, order, true);
   });
 }
 
@@ -147,109 +121,109 @@ export function DailyChallengeView({
   onExitHome,
   initialLang = 'english',
   initialTab = 'daily',
-  initialFriendCode,
 }: DailyChallengeViewProps) {
   useMood('think');
   const { activeUser, recordCompletedMatch } = useAuth();
   const [lang, setLang] = useState<LanguageMix>(normalizeLanguageMix(initialLang));
-  const [activeTab, setActiveTab] = useState<'daily' | 'leaderboard' | 'kamusi'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'daily' | 'leaderboard'>(initialTab);
 
-  const [todayKey, setTodayKey] = useState(getLocalDateKey);
+  const [todayKey, setTodayKey] = useState(getQuizDay);
   const challengeNumber = useMemo(() => getChallengeNumber(todayKey), [todayKey]);
-  const dailyQuestions = useMemo(() => buildDailyChallenge(todayKey), [todayKey]);
 
   const [storage, setStorage] = useState<DailyChallengeStorage>(() => loadDailyStorage());
   const savedToday = storage.history[todayKey] ?? null;
+  const weekly = useWeeklyBoard(storage.history, todayKey);
 
-  // Gameplay state for today's run (or bonus practice run)
-  const [isBonusPractice, setIsBonusPractice] = useState(false);
-  const [bonusQuestions, setBonusQuestions] = useState<DailyQuestionItem[]>([]);
+  // Today's quiz comes from the server one question at a time, and each answer after the choice.
+  const [turn, setTurn] = useState<DailyTurn | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [checking, setChecking] = useState(false);
+  /** The choices made so far, in today's run or in practice. */
+  const [picks, setPicks] = useState<number[]>([]);
   const [questionIdx, setQuestionIdx] = useState(0);
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [runAnswers, setRunAnswers] = useState<DailyAnswerRecord[]>([]);
-  const [runScore, setRunScore] = useState(0);
-  const [runCombo, setRunCombo] = useState(0);
+  const dailyQuestions = useMemo(() => (turn ? [...turn.answered, ...(turn.next ? [turn.next] : [])] : []), [turn]);
+
+  const [isBonusPractice, setIsBonusPractice] = useState(false);
+  const [bonusQuestions, setBonusQuestions] = useState<DailyQuestion[]>([]);
   const [bonusResult, setBonusResult] = useState<DailyAttemptResult | null>(null);
 
   // Share UI state
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
-  // Kamusi guide filter state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [easinessFilter, setEasinessFilter] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
-  const [hideMeanings, setHideMeanings] = useState(false);
-  const [revealedWordIds, setRevealedWordIds] = useState<Record<string, boolean>>({});
-
   const isSwahili = lang === 'swahili';
   const effectiveStreak = getEffectiveStreak(storage, todayKey);
   const activeQuestions = isBonusPractice ? bonusQuestions : dailyQuestions;
   const activeAttempt = isBonusPractice ? bonusResult : savedToday;
+  const totalQuestions = isBonusPractice ? bonusQuestions.length : turn?.total ?? 0;
   const currentQ = activeQuestions[questionIdx];
+  const selectedIdx = currentQ ? picks[questionIdx] ?? null : null;
+  const runAnswers = useMemo(() => answersFor(activeQuestions, picks), [activeQuestions, picks]);
+  const runScore = runAnswers.reduce((sum, a) => sum + a.pointsEarned, 0);
+  const runCombo = runAnswers.length - 1 - runAnswers.map((a) => a.isCorrect).lastIndexOf(false);
   useRememberShown(activeTab === 'daily' && !activeAttempt ? currentQ?.id : null);
   // An app update can change today's questions after someone has played. Their score stays, but
   // the list of answers would then describe questions they never saw.
   const canReviewAnswers = Boolean(
-    activeAttempt && activeQuestions.every((q, i) => activeAttempt.answers[i]?.questionId === q.id)
+    activeAttempt &&
+      activeQuestions.length === activeAttempt.answers.length &&
+      activeQuestions.every((q, i) => q.reveal && activeAttempt.answers[i].questionId === q.id)
   );
 
-  const allShengWords = useMemo(() => getShengDictionaryWords(), []);
-  const filteredWords = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allShengWords
-      .filter((entry) => {
-        if (easinessFilter !== 0 && entry.easiness.score !== easinessFilter) return false;
-        if (!q) return true;
-        return (
-          entry.word.toLowerCase().includes(q) ||
-          entry.meaningEn.toLowerCase().includes(q) ||
-          entry.meaningSw.toLowerCase().includes(q)
-        );
+  /** Opens today's quiz where the player left it, or their answers if they have finished. */
+  const openToday = useCallback(() => {
+    const done = loadDailyStorage().history[todayKey];
+    let made = done ? done.answers.map((a) => a.selectedIndex) : loadDailyRun(todayKey);
+    setLoadFailed(false);
+    fetchDailyTurn(todayKey, made)
+      // The questions may have changed since the choices were made. Then the run starts again.
+      .catch((err: Error) => {
+        if (done || made.length === 0 || err.message !== QUIZ_REFUSED) throw err;
+        made = [];
+        return fetchDailyTurn(todayKey, made);
       })
-      .sort((a, b) => b.easiness.score - a.easiness.score || a.word.localeCompare(b.word));
-  }, [allShengWords, easinessFilter, searchQuery]);
+      .then((next) => {
+        setTurn(next);
+        if (done) return;
+        setPicks(made);
+        setQuestionIdx(Math.min(made.length, next.total - 1));
+      })
+      .catch(() => setLoadFailed(true));
+  }, [todayKey]);
+  useEffect(openToday, [openToday]);
 
-  const handleSelectOption = (idx: number) => {
-    if (!currentQ || selectedIdx !== null || activeAttempt) return;
+  const handleSelectOption = async (idx: number) => {
+    if (!currentQ || selectedIdx !== null || checking || activeAttempt) return;
     soundFx.playTap();
-    setSelectedIdx(idx);
-
-    const isCorrect = idx === currentQ.correctDisplayIndex;
-    const nextCombo = isCorrect ? runCombo + 1 : 0;
-    const streakBonus = isCorrect && nextCombo >= 2 ? (nextCombo - 1) * 25 : 0;
-    const earned = isCorrect ? currentQ.pointsWorth + streakBonus : 0;
-
-    if (isCorrect) {
-      soundFx.playCorrect();
-    } else {
-      soundFx.playWrong();
+    const made = [...picks, idx];
+    let answered: DailyQuestion | undefined = currentQ;
+    if (!isBonusPractice) {
+      setChecking(true);
+      setLoadFailed(false);
+      try {
+        const next = await fetchDailyTurn(todayKey, made);
+        answered = next.answered[questionIdx];
+        saveDailyRun(todayKey, made);
+        setTurn(next);
+      } catch {
+        setLoadFailed(true);
+        return;
+      } finally {
+        setChecking(false);
+      }
     }
+    setPicks(made);
 
-    const topic = topicOf(currentQ.sourcePrompt);
-    if (topic) recordTopicAnswer({ topic, questionId: currentQ.id, right: isCorrect });
-
-    setRunCombo(nextCombo);
-    setRunScore((prev) => prev + earned);
-    setRunAnswers((prev) => [
-      ...prev,
-      {
-        questionId: currentQ.id,
-        kind: currentQ.kind,
-        wordTag: currentQ.wordTag,
-        easinessScore: currentQ.easiness.score,
-        selectedIndex: idx,
-        correctIndex: currentQ.correctDisplayIndex,
-        isCorrect,
-        pointsEarned: earned,
-      },
-    ]);
+    const isCorrect = idx === answered.reveal?.correct;
+    if (isCorrect) soundFx.playCorrect();
+    else soundFx.playWrong();
+    if (answered.topic) recordTopicAnswer({ topic: answered.topic, questionId: answered.id, right: isCorrect });
   };
 
   const handleAdvanceQuestion = () => {
     if (selectedIdx === null) return;
-    if (questionIdx + 1 < activeQuestions.length) {
+    if (questionIdx + 1 < totalQuestions) {
       soundFx.playTransition();
-      setSelectedIdx(null);
       setQuestionIdx((prev) => prev + 1);
       return;
     }
@@ -263,7 +237,7 @@ export function DailyChallengeView({
       completedAt: Date.now(),
       score: runScore,
       correctCount: runAnswers.filter((a) => a.isCorrect).length,
-      totalQuestions: activeQuestions.length,
+      totalQuestions,
       shengCorrect: shengRecords.filter((a) => a.isCorrect).length,
       shengTotal: shengRecords.length,
       triviaCorrect: triviaRecords.filter((a) => a.isCorrect).length,
@@ -298,19 +272,17 @@ export function DailyChallengeView({
 
   // An installed game can stay open overnight, so coming back to it moves on to the new day's
   // questions, unless a run is under way.
-  const midRun = !activeAttempt && (isBonusPractice || questionIdx > 0 || selectedIdx !== null);
+  const midRun = !activeAttempt && (isBonusPractice || checking || picks.length > 0);
   useEffect(() => {
     if (midRun) return;
     const onVisible = () => {
-      if (document.visibilityState !== 'visible' || getLocalDateKey() === todayKey) return;
+      if (document.visibilityState !== 'visible' || getQuizDay() === todayKey) return;
       setIsBonusPractice(false);
       setBonusResult(null);
       setQuestionIdx(0);
-      setSelectedIdx(null);
-      setRunAnswers([]);
-      setRunScore(0);
-      setRunCombo(0);
-      setTodayKey(getLocalDateKey());
+      setPicks([]);
+      setTurn(null);
+      setTodayKey(getQuizDay());
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
@@ -329,27 +301,26 @@ export function DailyChallengeView({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const handleStartBonusPractice = () => {
-    const pool = buildBonusQuestionPool();
-    setBonusQuestions(pool);
+  const handleStartBonusPractice = async () => {
+    setShareNote(null);
+    try {
+      setBonusQuestions(await buildBonusQuestions());
+    } catch {
+      setShareNote(noQuestionsMessage(isSwahili));
+      return;
+    }
     setBonusResult(null);
     setIsBonusPractice(true);
     setQuestionIdx(0);
-    setSelectedIdx(null);
-    setRunAnswers([]);
-    setRunScore(0);
-    setRunCombo(0);
+    setPicks([]);
     soundFx.playTransition();
   };
 
   const handleExitBonusToDaily = () => {
     setIsBonusPractice(false);
     setBonusResult(null);
-    setQuestionIdx(0);
-    setSelectedIdx(null);
-    setRunAnswers([]);
-    setRunScore(0);
-    setRunCombo(0);
+    setPicks([]);
+    openToday();
   };
 
   const shareOrigin = typeof window !== 'undefined' ? `${window.location.origin}/daily` : undefined;
@@ -431,20 +402,7 @@ export function DailyChallengeView({
                 : 'text-muted hover:text-fg'
             }`}
           >
-            {isSwahili ? 'Orodha' : 'Leaderboard'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('kamusi')}
-            className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-              activeTab === 'kamusi'
-                ? 'bg-gold text-ink'
-                : 'text-muted hover:text-fg'
-            }`}
-          >
-            {isSwahili
-              ? `Maneno ya mtaani (${allShengWords.length})`
-              : `Slang words (${allShengWords.length})`}
+            {isSwahili ? 'Orodha ya wiki' : 'Weekly board'}
           </button>
         </nav>
 
@@ -471,12 +429,8 @@ export function DailyChallengeView({
             <h1 className="text-2xl sm:text-3xl font-display text-fg">
               {activeTab === 'leaderboard'
                 ? isSwahili
-                  ? 'Orodha ya Kila Siku · Kenya na Diaspora'
-                  : 'Global Daily Streak Leaderboard'
-                : activeTab === 'kamusi'
-                ? isSwahili
-                  ? 'Maneno ya mtaani na yanavyojulikana'
-                  : 'Slang words and how well-known they are'
+                  ? 'Orodha ya wiki hii'
+                  : 'This week’s board'
                 : isBonusPractice
                 ? isSwahili
                   ? 'Mazoezi ya Ziada ya Sheng na Maarifa'
@@ -649,7 +603,7 @@ export function DailyChallengeView({
 
                   <button
                     type="button"
-                    onClick={handleStartBonusPractice}
+                    onClick={() => void handleStartBonusPractice()}
                     className="min-h-[46px] px-4 py-2.5 rounded-xl bg-gold text-ink font-semibold text-sm hover:bg-gold-hi transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
                     <RotateCcw className="w-4 h-4" />
@@ -662,7 +616,7 @@ export function DailyChallengeView({
                     className="min-h-[46px] px-4 py-2.5 rounded-xl bg-well border border-accent/50 text-sm font-semibold text-accent hover:bg-pick transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
                     <Trophy className="w-4 h-4" />
-                    {isSwahili ? 'Tuma Kwenye Orodha' : 'Post to Global Leaderboard'}
+                    {isSwahili ? 'Orodha ya wiki' : 'Weekly board'}
                   </button>
 
                   {isBonusPractice && savedToday && (
@@ -675,6 +629,8 @@ export function DailyChallengeView({
                     </button>
                   )}
                 </div>
+
+                {!isBonusPractice && <DayCompared counts={weekly.board?.today} right={activeAttempt.correctCount} isSwahili={isSwahili} />}
 
                 {shareNote && <p className="text-xs text-accent">{shareNote}</p>}
               </div>
@@ -693,7 +649,7 @@ export function DailyChallengeView({
                 <div className="grid md:grid-cols-2 gap-4">
                   {activeQuestions.map((q, idx) => {
                     const ans = activeAttempt.answers[idx];
-                    const loc = getLocalizedDailyQuestion(q, lang);
+                    const loc = wordsOf(q, lang);
                     const isRight = ans?.isCorrect;
                     return (
                       <div
@@ -718,9 +674,9 @@ export function DailyChallengeView({
                           </span>
                         </div>
 
-                        {q.sourcePrompt.pictureId && (
+                        {q.pictureId && (
                           <div className="w-40 max-w-full">
-                            <ReferencePhoto photoId={q.sourcePrompt.pictureId} languageMix={lang} />
+                            <ReferencePhoto photoId={q.pictureId} languageMix={lang} />
                           </div>
                         )}
 
@@ -736,7 +692,7 @@ export function DailyChallengeView({
                         <p className="text-xs text-muted leading-relaxed">{loc.culturalNote}</p>
 
                         <div className="pt-2 border-t border-fg/10 flex items-center justify-between gap-2">
-                          <DifficultyMeter easiness={q.easiness} lang={lang} />
+                          <DifficultyMeter easiness={EASINESS_RATING_META[q.easiness]} lang={lang} />
                           {q.credit?.includes(' · ') && (
                             <span className="text-xs text-muted truncate">{q.credit}</span>
                           )}
@@ -755,8 +711,8 @@ export function DailyChallengeView({
                 <div className="flex items-center justify-between text-xs text-muted">
                   <span>
                     {isSwahili
-                      ? `Swali ${questionIdx + 1} kati ya ${activeQuestions.length}`
-                      : `Question ${questionIdx + 1} of ${activeQuestions.length}`}
+                      ? `Swali ${questionIdx + 1} kati ya ${totalQuestions}`
+                      : `Question ${questionIdx + 1} of ${totalQuestions}`}
                     {' · '}
                     <span className="text-fg font-semibold">
                       {currentQ.wordTag ? `Sheng: ${currentQ.wordTag}` : currentQ.formatLabel}
@@ -770,7 +726,7 @@ export function DailyChallengeView({
                   </span>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
-                  {activeQuestions.map((q, idx) => {
+                  {Array.from({ length: totalQuestions }, (_, idx) => {
                     const ans = runAnswers[idx];
                     const barColor = ans
                       ? ans.isCorrect
@@ -779,21 +735,21 @@ export function DailyChallengeView({
                       : idx === questionIdx
                       ? 'bg-gold'
                       : 'bg-fg/10';
-                    return <div key={q.id} className={`h-2 rounded-full ${barColor}`} />;
+                    return <div key={idx} className={`h-2 rounded-full ${barColor}`} />;
                   })}
                 </div>
               </div>
 
               {/* Active Question Card */}
               {(() => {
-                const loc = getLocalizedDailyQuestion(currentQ, lang);
+                const loc = wordsOf(currentQ, lang);
                 const answered = selectedIdx !== null;
-                const gotCorrect = selectedIdx === currentQ.correctDisplayIndex;
+                const gotCorrect = selectedIdx === currentQ.reveal?.correct;
 
                 return (
                   <div className="bg-panel rounded-2xl p-6 sm:p-8 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <DifficultyMeter easiness={currentQ.easiness} lang={lang} />
+                      <DifficultyMeter easiness={EASINESS_RATING_META[currentQ.easiness]} lang={lang} />
                       <div className="text-xs font-mono-tabular text-muted">
                         {isSwahili ? 'Thamani' : 'Worth'}{' '}
                         <span className="text-fg font-semibold">
@@ -803,9 +759,9 @@ export function DailyChallengeView({
                       </div>
                     </div>
 
-                    {currentQ.sourcePrompt.pictureId && (
+                    {currentQ.pictureId && (
                       <div className="w-full max-w-md">
-                        <ReferencePhoto photoId={currentQ.sourcePrompt.pictureId} languageMix={lang} />
+                        <ReferencePhoto photoId={currentQ.pictureId} languageMix={lang} />
                       </div>
                     )}
 
@@ -815,7 +771,7 @@ export function DailyChallengeView({
 
                     <div className="grid sm:grid-cols-2 gap-3">
                       {loc.options.map((optionText, idx) => {
-                        const isThisCorrect = idx === currentQ.correctDisplayIndex;
+                        const isThisCorrect = idx === currentQ.reveal?.correct;
                         const isThisPicked = idx === selectedIdx;
 
                         let borderClass = 'bg-well border-transparent hover:border-accent';
@@ -834,8 +790,8 @@ export function DailyChallengeView({
                             key={idx}
                             type="button"
                             data-answer
-                            disabled={answered}
-                            onClick={() => handleSelectOption(idx)}
+                            disabled={answered || checking}
+                            onClick={() => void handleSelectOption(idx)}
                             className={`min-h-[64px] py-2.5 px-5 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
                           >
                             <span className="text-sm sm:text-base font-medium text-fg flex-1">
@@ -855,6 +811,14 @@ export function DailyChallengeView({
                         );
                       })}
                     </div>
+
+                    {loadFailed && !isBonusPractice && (
+                      <p role="alert" className="text-sm font-semibold text-bad">
+                        {isSwahili
+                          ? 'Jibu lako halikufika. Angalia mtandao wako, kisha ubonyeze tena.'
+                          : 'Your answer did not get through. Check your connection and tap it again.'}
+                      </p>
+                    )}
 
                     {answered && (
                       <div className="pt-5 border-t border-fg/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -882,7 +846,7 @@ export function DailyChallengeView({
                           onClick={handleAdvanceQuestion}
                           className="min-h-[48px] px-5 py-3 rounded-xl bg-gold text-ink font-semibold text-sm flex items-center justify-center gap-2 hover:bg-gold-hi transition-colors whitespace-nowrap shrink-0"
                         >
-                          {questionIdx + 1 < activeQuestions.length
+                          {questionIdx + 1 < totalQuestions
                             ? isSwahili
                               ? 'Swali Linalofuata'
                               : 'Next Question'
@@ -897,162 +861,36 @@ export function DailyChallengeView({
                 );
               })()}
             </section>
-          ) : null
-        ) : activeTab === 'leaderboard' ? (
-          <DailyLeaderboardPanel
-            lang={lang}
-            todayKey={todayKey}
-            currentStreak={effectiveStreak}
-            bestStreak={storage.bestStreak}
-            totalDaysPlayed={storage.totalDaysPlayed}
-            savedToday={savedToday}
-            defaultDisplayName={activeUser?.displayName || ''}
-            defaultAvatarId={activeUser?.avatarId || 'simba'}
-            initialFriendCode={initialFriendCode}
-            onPlayTodayDaily={() => {
+          ) : loadFailed ? (
+            <section className="bg-panel rounded-2xl p-6 sm:p-8 space-y-4">
+              <p role="alert" className="text-lg font-semibold text-fg">
+                {isSwahili
+                  ? 'Maswali ya leo yanahitaji intaneti. Angalia mtandao wako, kisha ujaribu tena.'
+                  : 'Today’s questions need the internet. Check your connection and try again.'}
+              </p>
+              <button
+                type="button"
+                onClick={openToday}
+                className="min-h-[48px] px-5 rounded-xl bg-gold text-ink font-semibold text-sm"
+              >
+                {isSwahili ? 'Jaribu tena' : 'Try again'}
+              </button>
+            </section>
+          ) : (
+            <p role="status" className="text-sm text-muted">
+              {isSwahili ? 'Inaleta maswali...' : 'Getting the questions...'}
+            </p>
+          )
+        ) : (
+          <WeeklyBoardPanel
+            weekly={weekly}
+            isSwahili={isSwahili}
+            playedToday={Boolean(savedToday)}
+            onPlay={() => {
               handleExitBonusToDaily();
               setActiveTab('daily');
             }}
           />
-        ) : (
-          /* TAB 3: SHENG KAMUSI & DIFFICULTY BROWSER (ALL RATED WORDS) */
-          <section className="space-y-6">
-            {/* Search & Easiness Filters */}
-            <div className="bg-panel rounded-2xl p-5 space-y-4">
-              <div className="grid md:grid-cols-12 gap-3 items-center">
-                <div className="md:col-span-9 relative">
-                  <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={
-                      isSwahili
-                        ? 'Tafuta neno la Sheng au maana...'
-                        : 'Search Sheng word or meaning...'
-                    }
-                    className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-well border border-fg/15 text-sm text-fg placeholder:text-muted/50 focus:outline-none focus:border-accent"
-                  />
-                </div>
-
-                <div className="md:col-span-3 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHideMeanings((prev) => !prev);
-                      setRevealedWordIds({});
-                    }}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-well border border-fg/15 text-xs font-semibold text-fg hover:border-accent/60 flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    {hideMeanings ? (
-                      <>
-                        <Eye className="w-4 h-4 text-good" />
-                        {isSwahili ? 'Onyesha Maana Zote' : 'Show All Meanings'}
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="w-4 h-4 text-accent" />
-                        {isSwahili ? 'Fanya Jaribio la Kujipima' : 'Quiz Mode: Hide Meanings'}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Easiness Level Filter Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-fg/10">
-                <span className="text-xs text-muted mr-2">
-                  {isSwahili ? 'Ugumu:' : 'Difficulty:'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEasinessFilter(0)}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                    easinessFilter === 0
-                      ? 'bg-gold text-ink'
-                      : 'bg-well text-muted hover:text-fg'
-                  }`}
-                >
-                  {isSwahili ? `Zote (${allShengWords.length})` : `All (${allShengWords.length})`}
-                </button>
-                {([5, 4, 3, 2, 1] as const).map((score) => {
-                  const meta = EASINESS_RATING_META[score];
-                  const count = allShengWords.filter((w) => w.easiness.score === score).length;
-                  return (
-                    <button
-                      key={score}
-                      type="button"
-                      onClick={() => setEasinessFilter(score)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                        easinessFilter === score
-                          ? 'bg-gold text-ink'
-                          : 'bg-well text-muted hover:text-fg'
-                      }`}
-                    >
-                      {meta.difficulty}/5 {isSwahili ? meta.labelSw : meta.labelEn} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Word Cards Grid */}
-            {filteredWords.length === 0 ? (
-              <div className="bg-panel rounded-2xl p-8 text-center text-sm text-muted">
-                {isSwahili
-                  ? 'Hakuna neno la Sheng linalolingana na kichujio chako.'
-                  : 'No Sheng words matched your current filter.'}
-              </div>
-            ) : (
-              <div className="grid md:grid-cols-2 gap-4">
-                {filteredWords.map((entry) => {
-                  const isHidden = hideMeanings && !revealedWordIds[entry.id];
-                  return (
-                    <div
-                      key={entry.id}
-                      className="bg-panel rounded-2xl p-5 space-y-3 flex flex-col justify-between"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="text-xl font-display text-fg">
-                            {entry.word}
-                          </h3>
-                          <DifficultyMeter easiness={entry.easiness} lang={lang} />
-                        </div>
-
-                        {isHidden ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedWordIds((prev) => ({ ...prev, [entry.id]: true }))
-                            }
-                            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-well border border-accent/40 text-xs font-semibold text-accent hover:bg-pick transition-colors"
-                          >
-                            {isSwahili ? 'Bonyeza kuona maana halisi' : 'Tap to reveal meaning'}
-                          </button>
-                        ) : (
-                          <>
-                            <p className="text-sm font-semibold text-accent">
-                              {isSwahili ? entry.meaningSw : entry.meaningEn}
-                            </p>
-                            <p className="text-xs text-muted leading-relaxed">
-                              {isSwahili ? entry.noteSw : entry.noteEn}
-                            </p>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="pt-2.5 border-t border-fg/10 flex items-center justify-end text-xs text-muted">
-                        <span className="font-mono-tabular">
-                          +{pointsForEasiness(entry.easiness.score)} pts
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
         )}
       </main>
     </div>
