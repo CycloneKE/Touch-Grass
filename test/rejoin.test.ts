@@ -104,15 +104,6 @@ section('Room limits');
   ok(/full/i.test(join(code, 'Asha').error?.message ?? ''), 'a full room says it is full first');
 }
 
-section('Names the game replaced never clash');
-{
-  const { room, code } = startedGame(['John']);
-  join(code, 'fuck');
-  join(code, 'fuck');
-  const names = [...room.players.values()].map((p: any) => p.name);
-  ok(names.length === 3 && new Set(names.map(nameKey)).size === 3, `three distinct names: ${names.join(', ')}`);
-}
-
 section('The seat saved on the phone');
 {
   const data = new Map<string, string>();
@@ -129,6 +120,18 @@ section('The seat saved on the phone');
   ok(loadSeat('ABCD', storage, 2000) === null && loadSeat('WXYZ', storage, 2000)?.token === 't2', 'clearing one room leaves the other');
   data.set('tg_room_seats_v1', '{broken');
   ok(loadSeat('QQQQ', storage, 2000) === null, 'damaged storage is ignored');
+}
+
+section('A rude name is refused, and the player can try again');
+{
+  const r = engine.createRoom({ mode: 'squad', totalRounds: 5 });
+  const room = engine.rooms.get(r.code);
+  const rude = join(r.code, 'Ma1aya');
+  ok(!rude.assigned && /do not allow/.test(rude.error?.message) && room.players.size === 0, 'not let in, and told why');
+  send(rude.ws, r.code, { type: 'player:join', name: 'Dickson' });
+  ok([...room.players.values()].map((p: any) => p.name).join() === 'Dickson', 'the next name gets in');
+  send(fakeSocket(), r.code, { type: 'host:rename_team', hostSecret: r.hostSecret, team: 'A', name: 'F u c k' });
+  ok(room.teamNames.A !== 'F u c k', 'nor can a team be called that');
 }
 
 console.log(`\nREJOIN: ${passed} passed, ${failed} failed`);

@@ -36,7 +36,8 @@ import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { Groups } from './src/server/groups.ts';
 import { WeeklyPlayers } from './src/server/weeklyPlayers.ts';
-import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { DailyDeviceRateLimiter } from './src/server/moderation.ts';
+import { findRudeWord, isRudeName, RUDE_NAME_MESSAGE } from './src/shared/rudeWords.ts';
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
 import { Duels } from './src/server/duels.ts';
@@ -409,9 +410,13 @@ async function bootstrap() {
   const ownDrafts = new OwnDraftStore();
   const ownDraftLimiter = new DailyDeviceRateLimiter(500, 500);
 
-  /** Answers with an error and returns true when the questions contain a word we do not show. */
-  function refuseOwnWords(own: OwnCategory | null, res: Response): boolean {
-    const word = own && findBlockedWord(
+  /** Answers with an error and returns true when a name or the questions contain a word we do not show. */
+  function refuseOwnWords(own: OwnCategory | null, res: Response, eventName?: unknown): boolean {
+    if ([own?.name, eventName].some((name) => typeof name === 'string' && isRudeName(name))) {
+      res.status(400).json({ error: RUDE_NAME_MESSAGE });
+      return true;
+    }
+    const word = own && findRudeWord(
       own.name,
       ...own.questions.flatMap((q) => [q.prompt, q.answer, ...q.wrong])
     );
@@ -465,7 +470,7 @@ async function bootstrap() {
       res.status(400).json({ error: 'That event needs a name and at least one category.' });
       return;
     }
-    if (refuseOwnWords(event.own ?? null, res)) return;
+    if (refuseOwnWords(event.own ?? null, res, event.name)) return;
     if (!hostAccounts.saveEvent(account.id, event)) {
       res.status(409).json({ error: 'Too many saved events. Delete one first.' });
       return;
@@ -581,7 +586,7 @@ async function bootstrap() {
     const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds, onPhones } =
       req.body ?? {};
     const own = normalizeOwnCategory(req.body?.own);
-    if (refuseOwnWords(own, res)) return;
+    if (refuseOwnWords(own, res, eventName)) return;
     const group = req.body?.group ? groups.kept(req.body.group.id, req.body.group.key) : null;
     if (req.body?.group && !group) {
       res.status(400).json({ error: 'This device cannot start a Ranked night for that group.' });
@@ -792,11 +797,11 @@ async function bootstrap() {
     const cleanSourceTeacher = String(sourceTeacher || '').trim().slice(0, 120);
 
     if (
-      containsProfanity(
+      isRudeName(cleanAuthor) ||
+      findRudeWord(
         cleanRiddle,
         cleanAnswer,
         cleanNote,
-        cleanAuthor,
         cleanCounty,
         cleanSourceTeacher
       )

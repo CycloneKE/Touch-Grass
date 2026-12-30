@@ -45,7 +45,7 @@ import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistSco
 import { FirestoreStore } from './firestoreStore.ts';
 import { sameAnswer } from '../shared/answerMatch.ts';
 import { RANKED_FORMATS, RANKED_ROUNDS, type NightResult, type RankedOutcome, type RankedRoom } from '../shared/groups.ts';
-import { containsProfanity } from './moderation.ts';
+import { findRudeWord, isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords.ts';
 import {
   normalizeOwnCategory,
   ownQuestionsToPrompts,
@@ -1249,10 +1249,7 @@ export class GameEngine {
       case 'player:join': {
         const requestedId = typeof msg.playerId === 'string' ? msg.playerId : '';
         const providedToken = typeof msg.reconnectToken === 'string' ? msg.reconnectToken : '';
-        const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
-        // We chose this name, not the player, so a clash is ours to settle.
-        const nameWasReplaced = Boolean(rawName) && containsProfanity(rawName);
-        const cleanName = nameWasReplaced ? this.freeName(room, 'Sunny Guest') : rawName;
+        const cleanName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
         const avatarId =
           typeof msg.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === msg.avatarId)
             ? msg.avatarId
@@ -1294,6 +1291,10 @@ export class GameEngine {
           ws.send(JSON.stringify({ type: 'error', message: 'Enter a nickname to join the room.' }));
           return;
         }
+        if (isRudeName(cleanName)) {
+          ws.send(JSON.stringify({ type: 'error', message: RUDE_NAME_MESSAGE }));
+          return;
+        }
 
         // Same name as somebody who dropped out: probably that person coming back
         // in another browser, which cannot know their token. Ask, never assume,
@@ -1302,7 +1303,7 @@ export class GameEngine {
           (p) => nameKey(p.name) === nameKey(cleanName)
         );
         const dropped = namesakes.find((p) => !p.connected);
-        if (dropped && !nameWasReplaced) {
+        if (dropped) {
           if (msg.claimSeat === true) {
             this.seatPlayer(room, dropped, ws);
           } else {
@@ -1342,7 +1343,7 @@ export class GameEngine {
         }
 
         const playing = namesakes.find((p) => p.connected);
-        if (playing && !nameWasReplaced) {
+        if (playing) {
           this.sendNameMatch(ws, playing, 'playing');
           return;
         }
@@ -1474,7 +1475,7 @@ export class GameEngine {
         if (!player || player.isAudience) return;
         const rawBluff = typeof msg.text === 'string' ? msg.text.trim().slice(0, 80) : '';
         if (!rawBluff) return;
-        const bluffText = containsProfanity(rawBluff)
+        const bluffText = findRudeWord(rawBluff)
           ? 'Showing up late with mandazi to make peace'
           : rawBluff;
         const bluffKey = answerKey(bluffText);
@@ -1703,7 +1704,9 @@ export class GameEngine {
         if (msg.hostSecret !== room.hostSecret) return;
         const team = msg.team === 'B' ? 'B' : 'A';
         const raw = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
-        if (raw) {
+        if (isRudeName(raw)) {
+          ws.send(JSON.stringify({ type: 'error', message: RUDE_NAME_MESSAGE }));
+        } else if (raw) {
           room.teamNames[team] = raw;
           this.broadcastRoomState(room);
         }
@@ -1797,13 +1800,6 @@ export class GameEngine {
         nameMatch,
       })
     );
-  }
-
-  private freeName(room: InternalRoom, base: string): string {
-    const taken = new Set(Array.from(room.players.values(), (p) => nameKey(p.name)));
-    let name = base;
-    for (let n = 2; taken.has(nameKey(name)); n += 1) name = `${base} ${n}`;
-    return name;
   }
 
   public handleSocketClose(ws: WebSocket, closeCode?: number) {

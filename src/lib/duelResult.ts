@@ -2,6 +2,7 @@
 import { BRAND_NAME } from '../shared/brand';
 import { DUEL_LENGTHS, DUEL_NAME_MAX } from '../shared/duel';
 import type { LanguageMix } from '../shared/types';
+import { isRudeName } from '../shared/rudeWords.ts';
 
 const MAX_MARKS = Math.max(...DUEL_LENGTHS);
 
@@ -71,6 +72,8 @@ export function encodeDuelResult(payload: DuelResultPayload): string {
 
 function readPlayer(json: Record<string, unknown>): DuelPlayerResult | null {
   if (typeof json.n !== 'string' || json.n.trim().length === 0) return null;
+  // Anyone can write any name into a link.
+  if (isRudeName(json.n)) return null;
   return {
     name: json.n.trim().slice(0, DUEL_NAME_MAX),
     avatar: typeof json.a === 'string' && json.a ? json.a : 'simba',

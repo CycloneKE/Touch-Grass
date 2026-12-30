@@ -42,6 +42,7 @@ import {
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD, type Mood } from '../shared/moods';
 import { AVATAR_OPTIONS, type LanguageMix } from '../shared/types';
+import { isRudeName, RUDE_NAME_MESSAGE, RUDE_NAME_MESSAGE_SW } from '../shared/rudeWords';
 
 const ReferencePhoto = lazy(() =>
   import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
@@ -492,6 +493,7 @@ function Setup({
   }
 
   const go = (friend?: DuelFriend) => {
+    if (isRudeName(name)) return;
     const me: DuelMe = { name: name.trim() || generateEastAfricanNickname(), avatar };
     if (name.trim()) saveName(name.trim());
     setSent(true);
@@ -564,6 +566,7 @@ function Setup({
               {say('Pick one', 'Nichagulie')}
             </button>
           </div>
+          {isRudeName(name) && <p role="alert" className="text-base text-bad">{say(RUDE_NAME_MESSAGE, RUDE_NAME_MESSAGE_SW)}</p>}
         </div>
         <AnimalPicker avatar={avatar} onAvatar={setAvatar} say={say} />
       </section>
@@ -580,7 +583,7 @@ function Setup({
       )}
 
       <div className="sticky bottom-4 z-10">
-        <button type="button" disabled={sent || !online || (invite !== null && !duel.connected)} onClick={() => go()} className={`${PRIMARY} min-h-[60px] text-lg`}>
+        <button type="button" disabled={sent || !online || isRudeName(name) || (invite !== null && !duel.connected)} onClick={() => go()} className={`${PRIMARY} min-h-[60px] text-lg`}>
           <Swords className="w-5 h-5" />
           {!online
             ? say('A duel needs the internet', 'Pambano linahitaji mtandao')

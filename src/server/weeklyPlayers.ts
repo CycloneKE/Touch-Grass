@@ -17,7 +17,7 @@ import {
   type WeeklyBoard,
   type WeeklyRow,
 } from '../shared/weekly.ts';
-import { isRudeName } from './moderation.ts';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords.ts';
 
 /** Everything kept about a player on the board. It is deleted when the week closes. */
 export interface WeeklyPlayer {
@@ -202,7 +202,7 @@ export class WeeklyPlayers {
     const name = normalizeNickname(rawName);
     const fault = nicknameFault(name);
     if (fault) return { error: FAULTS[fault] };
-    if (isRudeName(name)) return { error: 'That nickname contains a word we do not allow. Pick another one.' };
+    if (isRudeName(name)) return { error: RUDE_NAME_MESSAGE };
     const here = this.thisWeek();
     const taken = nicknameKey(name);
     if (here.some((p) => nicknameKey(p.name) === taken)) {

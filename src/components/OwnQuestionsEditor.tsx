@@ -10,6 +10,7 @@ import {
   type OwnCategory,
   type OwnQuestion,
 } from '../shared/ownQuestions';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 interface OwnQuestionsEditorProps {
   title: string;
@@ -144,6 +145,7 @@ export function OwnQuestionsEditor({ title, value, onChange, footer }: OwnQuesti
           className={FIELD}
         />
       </label>
+      {isRudeName(value.name) && <p role="alert" className="text-lg font-bold text-bad">{RUDE_NAME_MESSAGE}</p>}
       {value.questions.length > 0 && (
         <ol className="space-y-3">
           {value.questions.map((q, i) => (
