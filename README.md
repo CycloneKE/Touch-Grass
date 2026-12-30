@@ -44,13 +44,13 @@ On the admin page, **Question Check** lists questions that fewer people get righ
 
 ### Events and categories
 
-"Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. A round is one question; the standard game has 12, and a host can pick 7, 12, 15, 20, 30 or 50. The Marathon event plays 50 questions from every category. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
+"Host a game" opens the list of ready-made games (Family gathering, Pub quiz and so on), which ends with "Choose your own". The next screen switches categories on or off and sets the length, difficulty and language; "Get the room code" opens the room. Pressing a category on the home page starts the same screen with only that one chosen. The rows of categories are in `src/shared/categoryGroups.ts`. A round is one question; the standard game has 12, and a host can pick 7, 12, 15, 20, 30 or 50. The Marathon plays 50 questions from every category. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
 
-A host can also write their own questions. "Write your own" on the category screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
+A host can also write their own questions. "Add your own questions" on that screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
 
 An event can be saved to use again. It stays on that device, or with the host's account when they are signed in and the database is connected (`FIREBASE_SERVICE_ACCOUNT_JSON`).
 
-To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself. `test/events.test.ts` checks that every event can fill its game.
+To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself, in a row called "More" until it is given a group. `test/events.test.ts` checks that every event can fill its game.
 
 ### Running the pub cup from the moderator's phone
 

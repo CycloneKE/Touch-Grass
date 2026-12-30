@@ -266,7 +266,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
 
         {/* Pack Breakdown + Offline Packs */}
         <section className="grid lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 bg-panel rounded-2xl p-6 space-y-4">
+          <div className={`${cachedPacks.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} bg-panel rounded-2xl p-6 space-y-4`}>
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-accent" />
               <h2 className="text-lg font-display">Pack Performance</h2>
@@ -299,6 +299,8 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
             )}
           </div>
 
+          {/* Packs saved before the whole game worked offline. Nothing saves new ones. */}
+          {cachedPacks.length > 0 && (
           <div className="lg:col-span-5 bg-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -310,18 +312,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
               </span>
             </div>
 
-            {cachedPacks.length === 0 ? (
-              <div className="space-y-2 text-sm text-muted">
-                <p className="flex items-center gap-2">
-                  <WifiOff className="w-4 h-4 shrink-0" />
-                  <span>No packs downloaded yet.</span>
-                </p>
-                <p className="text-xs">
-                  Download any pack from the Home screen pack picker so games launch fast even on
-                  patchy pub Wi-Fi.
-                </p>
-              </div>
-            ) : (
               <div className="space-y-2.5">
                 {cachedPacks.map((entry) => {
                   const meta = getCuratedPackMeta(entry.packId);
@@ -350,8 +340,8 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
                   );
                 })}
               </div>
-            )}
           </div>
+          )}
         </section>
 
         {/* Recent Match History */}

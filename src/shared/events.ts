@@ -266,19 +266,25 @@ function describeCoupleRounds(questions: number, withQuiz: boolean, ownCount: nu
   return `${coupleRoundCount(questions)} rounds of ${COUPLE_ROUND_SIZE} questions: ${names}.`;
 }
 
-/** One plain line on what the chosen mix will do. */
-export function describeMix(rounds: number, categories: number, ownCount = 0, inRounds = false): string {
+/**
+ * One plain line on what the chosen mix will do. `available` is how many questions the chosen
+ * categories hold: one small category cannot fill the longest games.
+ */
+export function describeMix(rounds: number, categories: number, ownCount = 0, inRounds = false, available = Infinity): string {
   if (inRounds && categories > 0) return describeCoupleRounds(rounds, categories > 1, ownCount);
+  if (categories > 0 && available + ownCount < rounds) {
+    return `Up to ${available + ownCount} questions. That is all ${categories === 1 ? 'this category has' : 'these categories have'}.`;
+  }
   if (ownCount > 0) {
     const all = roundsWithOwn(rounds, categories, ownCount);
     const rest = all - ownCount;
     const yours = ownCount === 1 ? 'your question' : `your ${ownCount} questions`;
-    if (rest === 0) return `${all} ${all === 1 ? 'round' : 'rounds'}, all from ${yours}.`;
-    return `${all} rounds: ${yours} and ${rest} from the chosen categories.`;
+    if (rest === 0) return `${all} ${all === 1 ? 'question' : 'questions'}, all from ${yours}.`;
+    return `${all} questions: ${ownCount === 1 ? 'yours' : `${ownCount} of yours`} and ${rest} from the chosen categories.`;
   }
   if (categories === 0) return 'Choose at least one category.';
   if (categories > rounds) {
-    return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;
+    return `${rounds} questions from ${rounds} of your ${categories} categories, picked by the game.`;
   }
-  return `${rounds} rounds from ${categories} ${categories === 1 ? 'category' : 'categories'}.`;
+  return `${rounds} questions from ${categories} ${categories === 1 ? 'category' : 'categories'}.`;
 }

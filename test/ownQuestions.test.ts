@@ -53,8 +53,8 @@ for (const [n, total, want] of [[4, 7, 7], [9, 5, 9], [12, 12, 12]] as const) {
   ok(good, `${n} questions in a ${total} round game: all played, ${want} rounds`);
 }
 ok(deal(3, 7, []).length === 3, 'with no categories chosen, only the written questions are played');
-ok(describeMix(7, 6, 4) === '7 rounds: your 4 questions and 3 from the chosen categories.', 'the mix line counts them');
-ok(describeMix(7, 0, 1) === '1 round, all from your question.', 'the mix line reads well for one question');
+ok(describeMix(7, 6, 4) === '7 questions: 4 of yours and 3 from the chosen categories.', 'the mix line counts them');
+ok(describeMix(7, 0, 1) === '1 question, all from your question.', 'the mix line reads well for one question');
 
 console.log('\n# In a room');
 {
