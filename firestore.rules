@@ -898,6 +898,9 @@ service cloud.firestore {
     match /groups/{groupId} {
       allow read, write: if false;
     }
+    match /group_seasons/{month} {
+      allow read, write: if false;
+    }
     match /question_totals/{questionId} {
       allow read, write: if false;
     }

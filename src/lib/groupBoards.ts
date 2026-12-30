@@ -1,5 +1,5 @@
 /** Group boards on this device: which groups it keeps, and talking to the server about them. */
-import { GROUP_ID, type GroupBoardRow, type GroupView } from '../shared/groups';
+import { GROUP_ID, type GroupBoardRow, type GroupView, type HallOfFameMonth } from '../shared/groups';
 
 const STORAGE_KEY = 'tg_groups_v1';
 const NO_CONNECTION = 'Could not reach the game server. Check the connection and try again.';
@@ -63,7 +63,13 @@ async function call<T>(path: string, init: { method?: string; key?: string; body
   return data as T;
 }
 
-export const readBoard = () => call<{ month: string; rows: GroupBoardRow[] }>('');
+export interface GroupBoard {
+  month: string;
+  rows: GroupBoardRow[];
+  hall: HallOfFameMonth[];
+}
+
+export const readBoard = () => call<GroupBoard>('');
 export const readGroup = (id: string, key?: string) => call<GroupView>(`/${id}`, { key });
 export const createGroup = (name: string) => call<{ id: string; key: string }>('', { method: 'POST', body: { name } });
 export const setGroupPublic = (id: string, key: string, wanted: boolean) =>
