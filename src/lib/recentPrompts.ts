@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { RECENT_PROMPT_MEMORY } from '../shared/decks';
 
 /**
- * The questions this screen has shown lately, oldest first, so the same people do not meet
- * one again soon. Kept in this browser only.
+ * The questions this device has shown lately, oldest first, so the same people do not meet
+ * one again soon. Kept in this browser. A phone that joins a room sends the list along, and
+ * the server forgets it with the room.
  */
 const RECENT_KEY = 'tg_recent_prompts_v1';
 
@@ -22,4 +24,11 @@ export function rememberPromptIds(ids: string[]): void {
   } catch {
     // Private browsing or a full disk: repeat protection is a nicety, never required.
   }
+}
+
+/** Remembers a question once it is on this device's screen. */
+export function useRememberShown(id: string | null | undefined, partnerId?: string | null): void {
+  useEffect(() => {
+    if (id) rememberPromptIds(partnerId ? [id, partnerId] : [id]);
+  }, [id, partnerId]);
 }

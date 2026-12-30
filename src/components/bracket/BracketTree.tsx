@@ -26,6 +26,8 @@ interface MatchCardProps {
   onReopenMatch: (matchId: string) => void;
   /** Nothing can be pressed: the moderator's phone is in control and this screen is for the crowd. */
   readOnly?: boolean;
+  /** The match a TV remote's OK opens next. */
+  nextMatchId: string | null;
 }
 
 function MatchNodeCard({
@@ -35,6 +37,7 @@ function MatchNodeCard({
   onSelectMatch,
   onReopenMatch,
   readOnly = false,
+  nextMatchId,
 }: MatchCardProps) {
   const isReady = Boolean(
     match.teamA && match.teamB && (match.status === 'pending' || match.status === 'live')
@@ -106,7 +109,7 @@ function MatchNodeCard({
       }`}
     >
       {/* Quiet metadata line, left out for the crowd so that a whole bracket fits the screen */}
-      <div className={`px-3.5 pt-2.5 pb-1 ${readOnly ? 'hidden' : 'flex'} items-center justify-between gap-2 text-[0.7rem] text-muted`}>
+      <div className={`px-3.5 pt-2.5 pb-1 ${readOnly ? 'hidden' : 'flex'} items-center justify-between gap-2 text-xs text-muted`}>
         <span className="font-mono-tabular whitespace-nowrap">
           {match.isThirdPlace ? '3rd Place' : `M${match.roundIdx + 1}.${match.slotIdx + 1}`}
         </span>
@@ -138,7 +141,7 @@ function MatchNodeCard({
       >
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[0.7rem] font-mono-tabular text-muted shrink-0">
+            <span className="w-5 text-xs font-mono-tabular text-muted shrink-0">
               {match.teamA ? `#${match.teamA.seed}` : '–'}
             </span>
             <span
@@ -169,7 +172,7 @@ function MatchNodeCard({
 
         <div className="flex items-center justify-between gap-2 min-h-[26px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 text-[0.7rem] font-mono-tabular text-muted shrink-0">
+            <span className="w-5 text-xs font-mono-tabular text-muted shrink-0">
               {match.teamB ? `#${match.teamB.seed}` : '–'}
             </span>
             <span
@@ -203,6 +206,7 @@ function MatchNodeCard({
           {isReady ? (
             <button
               type="button"
+              data-tv-primary={match.id === nextMatchId ? match.id : undefined}
               onClick={() => onSelectMatch(match)}
               className="w-full min-h-[40px] rounded-xl bg-pick hover:bg-gold text-accent hover:text-ink text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
@@ -213,7 +217,7 @@ function MatchNodeCard({
             <button
               type="button"
               onClick={() => onReopenMatch(match.id)}
-              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-[0.7rem] font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
+              className="ml-auto min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-fg flex items-center gap-1 whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               {reopenText}
@@ -253,6 +257,19 @@ export function BracketTree({
     [tournament.matches]
   );
 
+  // What a TV remote's OK opens: a match under way, else the next one, with the final last.
+  const nextMatchId = useMemo(() => {
+    const open = tournament.matches.filter(
+      (m) => m.teamA && m.teamB && (m.status === 'pending' || m.status === 'live')
+    );
+    const isFinal = (m: BracketMatch) => !m.isThirdPlace && m.roundIdx === totalRounds - 1;
+    const next =
+      open.find((m) => m.status === 'live') ??
+      open.filter((m) => !isFinal(m)).sort((a, b) => a.roundIdx - b.roundIdx || a.slotIdx - b.slotIdx)[0] ??
+      open[0];
+    return next?.id ?? null;
+  }, [tournament.matches, totalRounds]);
+
   const safeMobileIdx = Math.min(mobileRoundIdx, rounds.length - 1);
 
   return (
@@ -286,6 +303,7 @@ export function BracketTree({
             onSelectMatch={onSelectMatch}
             onReopenMatch={onReopenMatch}
             readOnly={readOnly}
+            nextMatchId={nextMatchId}
           />
         ))}
         {thirdPlaceMatch && safeMobileIdx === totalRounds - 1 && (
@@ -300,6 +318,7 @@ export function BracketTree({
               onSelectMatch={onSelectMatch}
               onReopenMatch={onReopenMatch}
               readOnly={readOnly}
+              nextMatchId={nextMatchId}
             />
           </div>
         )}
@@ -359,6 +378,7 @@ export function BracketTree({
                             onSelectMatch={onSelectMatch}
                             onReopenMatch={onReopenMatch}
                             readOnly={readOnly}
+                            nextMatchId={nextMatchId}
                           />
                         </div>
 
@@ -401,6 +421,7 @@ export function BracketTree({
                 onSelectMatch={onSelectMatch}
                 onReopenMatch={onReopenMatch}
                 readOnly={readOnly}
+                nextMatchId={nextMatchId}
               />
             </div>
           </div>

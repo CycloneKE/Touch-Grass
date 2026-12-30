@@ -10,6 +10,7 @@
  * a squad filled up (8) and a couple filled up (2) with people who were gone.
  */
 import { GameEngine } from '../src/server/gameEngine.ts';
+import { AVATAR_OPTIONS } from '../src/shared/types.ts';
 
 let passed = 0;
 let failed = 0;
@@ -182,6 +183,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     ok(engine.rooms.get(code).phase === 'LOBBY', 'game does not start with zero connected players');
     ok(host.sent.some((m: any) => m.type === 'error'), 'host is told why');
     ok(engine.rooms.get(code).players.has(only.assigned.playerId), 'the dropped player keeps their seat so they can still return');
+  }
+
+  section('11. players who choose no emblem get different ones');
+  {
+    const { code } = makeRoom('squad');
+    const chose = fakeSocket();
+    sendMsg(chose, code, { type: 'player:join', name: 'Wanjiku', avatarId: AVATAR_OPTIONS[1].id });
+    for (let i = 1; i < AVATAR_OPTIONS.length; i++) {
+      sendMsg(fakeSocket(), code, { type: 'player:join', name: `Guest ${i}` });
+    }
+    const players: any[] = Array.from(engine.rooms.get(code).players.values());
+    ok(players[0].avatarId === AVATAR_OPTIONS[1].id, 'a chosen emblem is kept');
+    ok(players.length === 8 && new Set(players.map((p) => p.avatarId)).size === 8, 'eight players have eight different emblems');
   }
 
   console.log(`\nJOIN CAPACITY: ${passed} passed, ${failed} failed`);

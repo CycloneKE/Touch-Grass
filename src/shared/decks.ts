@@ -1,8 +1,11 @@
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { EXTRA_DECKS } from './extraDecks';
+import { coupleRoundKind, planCoupleRounds } from './coupleRounds';
+import { guessesPartner, icebreakerKind } from './icebreakerRules';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { isAllowed } from './questionRating';
+import { sameQuestion, withSameQuestions } from './repeats';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import {
@@ -1887,251 +1890,8 @@ export const CURATED_DECK: PromptItem[] = [
   },
 
   // ========================
-  // 8. ICEBREAKERS & COUPLES CHALLENGES (Love, Family, Friendship, Money & Life in Kenya)
+  // 8. ICEBREAKERS (couples have their own, in coupleDeck.ts)
   // ========================
-  {
-    id: 'ib-c1',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Family & In-Laws Sync: A sibling calls on the 20th of the month with an urgent KES 15,000 shortfall. What rule do you and your partner actually agree on?',
-    englishPrompt: 'Money & Family Sync: A relative calls mid-month with an urgent KES 15,000 request. What rule does your partner expect?',
-    swahiliPrompt: 'Ndoa na Familia: Ndugu anaomba msaada wa haraka wa KES 15,000 tarehe ishirini. Mwenzi wako anatarajia utaratibu upi?',
-    options: [
-      'Talk it over together first before sending anything',
-      'Handle it if urgent, then tell each other honestly later',
-      'Help strictly out of personal fun-money allowance',
-      'Pitch in half now and politely cap the rest',
-    ],
-    swahiliOptions: [
-      'Kujadiliana pamoja kwanza kabla ya kutuma pesa',
-      'Kutatua dharura kisha kumwambia mwenzi ukweli baadaye',
-      'Kutoa kutoka fedha binafsi pekee bila kugusa bajeti ya pamoja',
-      'Kuchangia nusu sasa na kuweka mpaka wazi',
-    ],
-    answer: 'Sync your honest money boundary & talk about why!',
-    swahiliAnswer: 'Linganisheni msimamo wenu kuhusu pesa na familia!',
-    culturalNote: '"Black tax" and supporting extended family without hurting your own household is one of the realest Kenyan couple conversations—match picks and unpack why.',
-    swahiliCulturalNote: 'Kusaidia ndugu bila kuvuruga bajeti ya nyumbani ni gumzo la msingi kwa wapenzi wengi—linganisheni mitazamo yenu!',
-    reviewed: false,
-    reviewerNote: 'Couples family/money boundary check.',
-  },
-  {
-    id: 'ib-c2',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'In-Law Boundaries: If one of your parents drops subtle criticism about how you run your home during a visit, what is your partner’s ideal move?',
-    englishPrompt: 'Family Boundaries: When a parent criticises how you both run your home, how does your partner want you to react?',
-    swahiliPrompt: 'Mipaka ya Wakwe: Mzazi akitoa lawama kuhusu jinsi mnavyoendesha nyumba yenu, mwenzi wako anatarajia msimamo upi?',
-    options: [
-      'Back my partner privately and address my parent 1-on-1 later',
-      'Step in warmly on the spot so my partner isn’t alone',
-      'Smile politely to keep peace, then laugh about it together later',
-      'Hold a calm joint conversation with both parents next week',
-    ],
-    swahiliOptions: [
-      'Kumlinda mwenzi faraghani na kuzungumza na mzazi wangu baadaye',
-      'Kuingilia kati kwa heshima papo hapo mwenzi asijisikie mpweke',
-      'Kutabasamu kuweka amani kisha kulimaliza pamoja baadaye',
-      'Kuwakabili wazazi pamoja kwa utulivu wiki inayofuata',
-    ],
-    answer: 'United front wins Couple Sync points!',
-    swahiliAnswer: 'Umoja wenu mbele ya familia ndio ushindi!',
-    culturalNote: 'Kenyan relationships test teamwork when elders weigh in—knowing whether your partner wants instant backup or quiet diplomacy prevents silent resentment.',
-    swahiliCulturalNote: 'Kujua kama mwenzi wako anataka utetezi wa papo hapo au diplomasia ya faragha huepusha migongano ya kifamilia.',
-    reviewed: false,
-    reviewerNote: 'Couples in-law boundaries check.',
-  },
-  {
-    id: 'ib-c3',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Friendship Loyalty Check: A long-time friend of your partner consistently makes slick "jokes" at your expense. How should it be handled?',
-    englishPrompt: 'Friendship & Loyalty: When your partner’s old friend keeps making subtle digs at you, what should happen next?',
-    swahiliPrompt: 'Urafiki na Uaminifu: Rafiki wa zamani wa mwenzi wako akiendelea kutoa vijembe dhidi yako, hatua ipi ni bora?',
-    options: [
-      'The partner whose friend it is pulls them aside privately',
-      'Check them lightly in the moment with a calm boundary',
-      'Quietly reduce group hangouts without big drama',
-      'Wait to see if it happens one more time before speaking up',
-    ],
-    swahiliOptions: [
-      'Mwenye rafiki huyo amvute pembeni na kumweka sawa faraghani',
-      'Kumjibu kwa utani mzito papo hapo aelewe mipaka',
-      'Kupunguza kukutana nao kimya kimya bila ugomvi',
-      'Kusubiri aonyeshe tena ndipo hatua ichukuliwe',
-    ],
-    answer: 'Match expectations on protecting each other!',
-    swahiliAnswer: 'Linganisheni msimamo wa kulindana mbele ya marafiki!',
-    culturalNote: 'Balancing day-one squad friendships with protecting your partner’s peace is an art—matching here shows how closely you read each other.',
-    swahiliCulturalNote: 'Kusawazisha urafiki wa muda mrefu na heshima ya mpenzi wako ni nguzo ya uhusiano imara.',
-    reviewed: false,
-    reviewerNote: 'Couples friendship loyalty prompt.',
-  },
-  {
-    id: 'ib-c4',
-    format: 'icebreaker',
-    icebreakerSubType: 'would_you_rather',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Life Goals Crossroads: Put savings into a quiet 25-guest ruracio + first plot/investment, OR host one grand Kenyan wedding everyone remembers?',
-    englishPrompt: 'Future Planning: Would you rather keep it to 25 guests + buy land/invest, OR host the huge unforgettable Kenyan celebration?',
-    swahiliPrompt: 'Ndoto za Maisha: Ungependelea sherehe ndogo ya watu 25 na kununua shamba/uwekezaji, AU harusi kubwa isiyosahaulika?',
-    options: [
-      'Quiet 25-guest celebration + land / investment',
-      'Full unforgettable Kenyan celebration with our people',
-    ],
-    swahiliOptions: [
-      'Sherehe ndogo ya watu 25 + uwekezaji wa kudumu',
-      'Sherehe kubwa ya kukata na shoka na ndugu na marafiki',
-    ],
-    answer: 'Compare life priorities and see where you meet!',
-    swahiliAnswer: 'Linganisheni vipaumbele vyenu vya maisha ya baadaye!',
-    culturalNote: 'From kamati ya harusi WhatsApp groups to plots in Juja or Kisaju, every Kenyan couple debates legacy vs. celebration.',
-    swahiliCulturalNote: 'Kuanzia vikao vya harusi hadi ununuzi wa ardhi, hili ni swali linalofichua malengo halisi ya wapenzi.',
-    reviewed: false,
-    reviewerNote: 'Couples life/wedding priorities prompt.',
-  },
-  {
-    id: 'ib-c5',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'rahisi',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Stress & Love Sync: After a brutal week where your partner goes unusually quiet, what actually reaches them fastest?',
-    englishPrompt: 'Love & Care Sync: When your partner is overwhelmed and quiet, which gesture reaches them best?',
-    swahiliPrompt: 'Upendo na Utulivu: Mwenzi wako akizidiwa na mawazo na kukaa kimya, ni hatua ipi inayomsaidia haraka zaidi?',
-    options: [
-      'Quiet company on the couch with zero pressure to explain',
-      'Quietly taking chores, errands, or dinner off their plate',
-      'Sitting down together for an honest late-night talk',
-      'Pulling them out for fresh air and a long scenic drive',
-    ],
-    swahiliOptions: [
-      'Kukaa karibu kwa utulivu bila kumshinikiza aongee',
-      'Kumsaidia kazi za nyumbani na maandalizi ya chakula kimya kimya',
-      'Kuketi pamoja usiku kwa mazungumzo ya wazi kutoka moyoni',
-      'Kumtoa nje kupunga hewa na kuendesha gari kwa utulivu',
-    ],
-    answer: 'Match what truly restores your partner!',
-    swahiliAnswer: 'Linganisheni kile kinachompa mwenzi wako ahueni ya kweli!',
-    culturalNote: 'What comforts you isn’t always what comforts your partner—getting this right is better than a thousand flowers.',
-    swahiliCulturalNote: 'Kujua namna ya kumtuliza mpenzi wako anapokuwa na msongo wa mawazo ni lugha bora ya mapenzi.',
-    reviewed: false,
-    reviewerNote: 'Couples emotional support sync.',
-  },
-  {
-    id: 'ib-c6',
-    format: 'icebreaker',
-    icebreakerSubType: 'dare_story',
-    tier: 'rahisi',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit'],
-    prompt: 'Gratitude & Roots Story: Share one moment from the past year when your partner defended you, showed up unexpectedly, or made you feel deeply chosen.',
-    englishPrompt: 'Heart-to-Heart Story: Tell your partner about a moment this year when they showed up for you and made you feel truly chosen.',
-    swahiliPrompt: 'Hadithi ya Moyo: Msimulie mwenzi wako tukio moja la mwaka huu alipokusimamia au kukufanya ujisikie umechaguliwa kweli.',
-    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
-    swahiliOptions: ['Nimeshirikisha kutoka moyoni (+150 pts)', 'Ruka (Bila Adhabu)'],
-    answer: 'Honesty and presence win the round!',
-    swahiliAnswer: 'Ukweli na shukrani hushinda raundi hii!',
-    culturalNote: 'Big milestones get the photos, but the small Tuesday sacrifices are what hold Kenyan couples together.',
-    swahiliCulturalNote: 'Matukio makubwa hupigwa picha, lakini mambo madogo ya kila siku ndiyo hujenga ndoa na urafiki imara.',
-    reviewed: false,
-    reviewerNote: 'Warm couples gratitude prompt.',
-  },
-  {
-    id: 'ib-c7',
-    format: 'icebreaker',
-    icebreakerSubType: 'would_you_rather',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Career & Roots Dilemma: If your dream opportunity opened in Kigali or Mombasa while both your families are settled in Nairobi, what wins?',
-    englishPrompt: 'Life Crossroads: Take a dream career leap in Mombasa/Kigali for 3 years OR stay rooted near family and your circle in Nairobi?',
-    swahiliPrompt: 'Njia Panda ya Maisha: Ungemshawishi mwenzi muhamie Mombasa au Kigali kwa fursa kubwa ya kikazi, AU mubaki Nairobi karibu na familia na marafiki?',
-    options: [
-      'Pack up together and build a fresh 3-year chapter',
-      'Stay rooted near our Kenyan family & day-one community',
-    ],
-    swahiliOptions: [
-      'Tufunge virago pamoja tujenge sura mpya ugenini',
-      'Tubaki imara karibu na familia na marafiki zetu',
-    ],
-    answer: 'See whether ambition or roots win tonight!',
-    swahiliAnswer: 'Oneni kama ndoto mpya au mizizi ya nyumbani itashinda!',
-    culturalNote: 'Moving towns tests both friendship circles and family duty—great couples talk about the trade-offs before the job offer arrives.',
-    swahiliCulturalNote: 'Kuhama mji hupima uimara wa uhusiano, urafiki na wajibu kwa wazazi.',
-    reviewed: false,
-    reviewerNote: 'Couples relocation/life goal dilemma.',
-  },
-  {
-    id: 'ib-c8',
-    format: 'icebreaker',
-    icebreakerSubType: 'couple_match',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples'],
-    energies: ['lit', 'savage'],
-    isSpicy: true,
-    prompt: 'Spice Dial (Opt-In): Which unfiltered romantic move from your partner still gives you butterflies every single time?',
-    englishPrompt: 'Spice Dial (Opt-In): Which romantic gesture from your partner still sparks instant chemistry every time?',
-    swahiliPrompt: 'Kipimo cha Ukaribu (Hiari): Ni kitendo gani cha mahaba kutoka kwa mwenzi wako kinachokuwasha hisia kila wakati?',
-    options: [
-      'Slow undivided attention—phones locked away all night',
-      'An unexpected spicy Sheng/Swahili voice note mid-workday',
-      'Planning an out-of-town night away without announcing details',
-      'Unrushed touch, back rub, and genuine admiration',
-    ],
-    swahiliOptions: [
-      'Umakini wa pamoja usiku mzima simu zikiwa zimezimwa',
-      'Ujumbe wa sauti wenye mahaba katikati ya siku ya kazi',
-      'Kupanga safari ya siri ya usiku mmoja nje ya mji',
-      'Mguso wa polepole, masaji na maneno ya sifa za kweli',
-    ],
-    answer: 'Bonus points when both picks match!',
-    swahiliAnswer: 'Alama za ziada mkiendana kwenye chaguo!',
-    culturalNote: 'Mutual opt-in Spice Dial card—keep the conversation flowing or tap Skip with zero penalty.',
-    swahiliCulturalNote: 'Kadi ya hiari ya wapenzi—mnaweza kuzungumza wazi au kuruka bila kupoteza alama.',
-    reviewed: false,
-    reviewerNote: 'Verify 18+ Spice Dial tone & consent.',
-  },
-  {
-    id: 'ib-c9',
-    format: 'icebreaker',
-    icebreakerSubType: 'dare_story',
-    tier: 'kati',
-    modes: ['couples'],
-    occasions: ['couples', 'icebreaker'],
-    energies: ['chill', 'lit', 'savage'],
-    prompt: 'Friendship Check: Name one friend who kept you honest during a hard season—and what boundary or lesson they taught you about love or life.',
-    englishPrompt: 'Friendship & Life: Shout out a friend who kept you grounded in a tough season and one real lesson they taught you.',
-    swahiliPrompt: 'Urafiki wa Kweli: Mtaje rafiki aliyekushika mkono wakati mgumu na somo moja kubwa alilokufundisha kuhusu maisha au mapenzi.',
-    options: ['Shared (+150 pts)', 'Skip (no penalty)'],
-    swahiliOptions: ['Nimetaja na kushukuru (+150 pts)', 'Ruka (Bila Adhabu)'],
-    answer: 'Real friendships shape strong relationships!',
-    swahiliAnswer: 'Marafiki wa kweli hujenga maisha na mahusiano bora!',
-    culturalNote: 'Healthy love doesn’t erase true friendships—celebrating the people who shaped you deepens how well you know each other.',
-    swahiliCulturalNote: 'Upendo wa kweli huthamini marafiki waliokukuza kabla na wakati wa uhusiano wenu.',
-    reviewed: false,
-    reviewerNote: 'Couples friendship appreciation story.',
-  },
   {
     id: 'ib-p1',
     format: 'icebreaker',
@@ -2191,8 +1951,8 @@ export const CURATED_DECK: PromptItem[] = [
     format: 'icebreaker',
     icebreakerSubType: 'would_you_rather',
     tier: 'kati',
-    modes: ['couples', 'squad', 'big_room'],
-    occasions: ['couples', 'squad', 'family', 'icebreaker', 'pub'],
+    modes: ['squad', 'big_room'],
+    occasions: ['squad', 'family', 'icebreaker', 'pub'],
     energies: ['chill', 'lit'],
     prompt: 'Would You Rather: Double your current income in a lonely town where you know nobody OR keep your salary five minutes from your best friends and family?',
     englishPrompt: 'Life Choice: Double your income in a town where you know nobody OR keep your pay close to family and day-one friends?',
@@ -2741,7 +2501,7 @@ export function formatPromptCulturalNote(item: PromptItem, mix: LanguageMix): st
 }
 
 const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference'],
+  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
   squad: [
     'icebreaker',
     'name_the_jam',
@@ -2759,6 +2519,10 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'bluff_facts',
     'pub_nostalgia',
     'guess_reference',
+    'football',
+    'movies',
+    'pop_culture',
+    'online_life',
   ],
   big_room: [
     'icebreaker',
@@ -2777,6 +2541,10 @@ const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
     'bluff_facts',
     'pub_nostalgia',
     'guess_reference',
+    'football',
+    'movies',
+    'pop_culture',
+    'online_life',
   ],
 };
 
@@ -2824,8 +2592,8 @@ const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngum
 
 /** How many dealt questions a screen remembers: more than there are, so all get a turn. */
 export const RECENT_PROMPT_MEMORY = 1500;
-/** The latest of those are held back for as long as anything else is left. */
-export const HELD_BACK = 300;
+/** Once everything has been shown, the latest of those are still held back the longest. */
+export const HELD_BACK = 360;
 
 export interface DeckParams {
   mode: PlayMode;
@@ -2850,6 +2618,8 @@ export interface DeckParams {
   recentIds?: Iterable<string>;
   /** How hard players have found a question. Defaults to the mark its writer gave it. */
   tierOf?: (item: PromptItem) => PromptItem['tier'];
+  /** A last check on each question, for games that cannot use every kind. */
+  accept?: (item: PromptItem) => boolean;
 }
 
 /** Every question that suits this game, before any are chosen. */
@@ -2885,19 +2655,14 @@ export function suitablePrompts(params: DeckParams): PromptItem[] {
     ...countyPrompts,
   ];
 
-  return mix || hasCustomPack
+  const suitable = mix || hasCustomPack
     ? (mix ? everything() : [...allExtras, ...params.packItems!]).filter((item) => {
         if (mix && !item.isAiGenerated && !mix.has(item.format)) return false;
         if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
         if (item.isSpicy && !params.spiceEnabled) return false;
         if (!isEverydaySlang(item)) return false;
-        // Group votes need a group, and questions about a partner are for couples only.
-        // Couples may still get group dares and choices, which work for two.
-        if (item.format === 'icebreaker') {
-          return params.mode === 'couples'
-            ? item.icebreakerSubType !== 'most_likely'
-            : item.modes.includes(params.mode);
-        }
+        // Questions for a group and questions for two people who are together never mix.
+        if (item.format === 'icebreaker') return item.modes.includes(params.mode);
         return true;
       })
     : everything().filter((item) => {
@@ -2907,6 +2672,7 @@ export function suitablePrompts(params: DeckParams): PromptItem[] {
         if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
         return true;
       });
+  return params.accept ? suitable.filter(params.accept) : suitable;
 }
 
 export function buildCuratedDeck(params: DeckParams): PromptItem[] {
@@ -2917,12 +2683,19 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const others = rest > 0 && !onlyOwn
       ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
       : [];
+    // A couples game keeps its rounds, with the host's own questions as the last but one.
+    if (params.mode === 'couples' && others.some(isForTwo)) {
+      const lastKind = coupleRoundKind(others[others.length - 1]);
+      let decider = others.length - 1;
+      while (decider > 0 && coupleRoundKind(others[decider - 1]) === lastKind) decider -= 1;
+      return [...others.slice(0, decider), ...own, ...others.slice(decider)];
+    }
     return orderRounds([...own, ...others], params.difficulty ?? 'mixed', params.tierOf);
   }
 
   // Later positions were dealt more recently.
-  const shown = Array.from(params.recentIds ?? []);
-  const older = new Set(shown.slice(0, -HELD_BACK));
+  const shown = withSameQuestions(params.recentIds ?? []);
+  const seenBefore = new Set(shown);
   const recent = new Map(shown.slice(-HELD_BACK).map((id, i) => [id, i]));
   const difficulty = params.difficulty ?? 'mixed';
   const tierOf = params.tierOf ?? ((item: PromptItem) => item.tier);
@@ -2944,8 +2717,8 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
       // Seen lately: behind every fresh question, the longest ago first.
       const seen = recent.get(item.id);
       if (seen !== undefined) order -= 1000 + seen;
-      // Seen long ago: a question never shown here usually goes first.
-      else if (older.has(item.id)) order -= 3;
+      // Seen long ago: still behind every question never shown here.
+      else if (seenBefore.has(item.id)) order -= 500;
       // Against the host's difficulty: only when there is truly nothing else.
       if (!allowed(item)) order -= 100_000;
       return { item, order };
@@ -2961,22 +2734,121 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     const found = scored.find((it) => !usedIds.has(it.id) && predicate(it));
     if (!found) return null;
     usedIds.add(found.id);
+    const partner = sameQuestion(found.id);
+    if (partner) usedIds.add(partner);
     usedFormats.add(found.format);
     selected.push(found);
     return found;
   };
 
+  const isNew = (it: PromptItem) => !seenBefore.has(it.id) && allowed(it);
+  const newLeft = () => scored.filter((it) => !usedIds.has(it.id) && isNew(it));
+  /** For favourites: a question never shown here, or none at all while other new ones are left. */
+  const pickNew = (predicate: (it: PromptItem) => boolean): PromptItem | null =>
+    pickItem((it) => isNew(it) && predicate(it)) ?? (newLeft().length > 0 ? null : pickItem(predicate));
+
+  /** Quiz questions for Head to head: every category once before any comes back. */
+  const pickQuiz = (played: PromptItem['format'][], easy: boolean): PromptItem | null => {
+    // Each partner gets a different question, so both must have choices: "closest guess" needs a shared one.
+    const quiz = scored.filter(
+      (it) => it.format !== 'icebreaker' && !usedIds.has(it.id) && allowed(it) && it.twistKind !== 'closest_guess'
+    );
+    const asked = quiz.find((it) => it.isAiGenerated);
+    if (asked) return pickItem((it) => it === asked);
+    const fresh = quiz.filter(isNew);
+    const rested = quiz.filter((it) => !recent.has(it.id));
+    const open = fresh.length > 0 ? fresh : rested.length > 0 ? rested : quiz;
+    const times = (f: PromptItem['format']) => played.filter((p) => p === f).length;
+    const formats = [...new Set(open.map((it) => it.format))];
+    const fewest = Math.min(...formats.map(times));
+    const waiting = formats.filter((f) => times(f) === fewest);
+    const format = !mix && played.length === 0 && waiting.includes('name_the_jam')
+      ? 'name_the_jam'
+      : waiting[Math.floor(Math.random() * waiting.length)];
+    const from = open.filter((it) => it.format === format);
+    const chosen = (easy ? from.find((it) => tierOf(it) === 'rahisi') : undefined) ?? from[0];
+    return chosen ? pickItem((it) => it === chosen) : null;
+  };
+
+  /** The other partner's question: the same kind and just as hard, so neither has it easier. */
+  const withTwin = (item: PromptItem): PromptItem => {
+    const kind = icebreakerKind(item);
+    if (item.format === 'icebreaker' ? !guessesPartner(kind, true) : item.twistKind === 'closest_guess') return item;
+    const alike = (it: PromptItem) =>
+      it.format === item.format &&
+      icebreakerKind(it) === kind &&
+      it.twistKind === item.twistKind &&
+      it.options?.length === item.options?.length &&
+      Boolean(it.isSpicy) === Boolean(item.isSpicy);
+    const asHard = (it: PromptItem) => alike(it) && tierOf(it) === tierOf(item);
+    const twin =
+      pickItem((it) => asHard(it) && isNew(it)) ??
+      (kind ? pickItem((it) => alike(it) && isNew(it)) : null) ??
+      // Nothing new: one from long ago, even if it is not quite as hard, before a recent one.
+      pickItem((it) => asHard(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it) && !recent.has(it.id)) ??
+      pickItem((it) => alike(it) && allowed(it));
+    return twin ? { ...item, twin } : item;
+  };
+
+  function dealCoupleRounds(): PromptItem[] {
+    const withQuiz = scored.some((it) => it.format !== 'icebreaker' && allowed(it));
+    const plan = planCoupleRounds(params.totalRounds, withQuiz);
+    // Flirty questions, only when both asked for them: one in a round, in up to half the rounds.
+    let spicyLeft = params.spiceEnabled ? Math.max(2, Math.floor(plan.length / 2)) : 0;
+    const quizFormats: PromptItem['format'][] = [];
+    const pickCouple = (kind: string, spicyFirst: boolean): PromptItem | null => {
+      const fits = (it: PromptItem) => it.format === 'icebreaker' && coupleRoundKind(it) === kind;
+      const spicy = spicyFirst ? pickItem((it) => fits(it) && isNew(it) && Boolean(it.isSpicy)) : null;
+      return spicy ?? pickItem((it) => fits(it) && isNew(it) && !it.isSpicy) ?? pickItem(fits);
+    };
+    // The deciding round chooses first, so it always has the newest questions.
+    const rounds = [...plan].reverse().map(({ kind, size }) => {
+      const items: PromptItem[] = [];
+      while (items.length < size) {
+        const spicyFirst = spicyLeft > 0 && !items.some((it) => it.isSpicy);
+        const next = kind === 'quiz'
+          ? pickQuiz(quizFormats, difficulty === 'mixed' && items.length === 0)
+          : pickCouple(kind, spicyFirst);
+        if (!next) break;
+        if (next.isSpicy) spicyLeft -= 1;
+        if (kind === 'quiz') quizFormats.push(next.format);
+        items.push(withTwin(next));
+      }
+      return { kind, items };
+    }).reverse();
+    // A small pack can run dry. Any other kind then makes up the length.
+    let missing = params.totalRounds - rounds.reduce((n, r) => n + r.items.length, 0);
+    for (const r of rounds) {
+      while (missing > 0) {
+        const extra = r.kind === 'quiz' ? pickQuiz(quizFormats, false) : pickCouple(r.kind, false);
+        if (!extra) break;
+        r.items.push(withTwin(extra));
+        missing -= 1;
+      }
+    }
+    // Every round climbs from light to personal, or from easy to hard.
+    const rank = (it: PromptItem) => TIER_RANK[it.format === 'icebreaker' ? it.tier : tierOf(it)] + Math.random() * 0.8;
+    return rounds.flatMap((r) => r.items.map((it) => ({ it, at: rank(it) })).sort((x, y) => x.at - y.at).map((x) => x.it));
+  }
+
+  // 0. A couples game is played in rounds, each a different kind of challenge.
+  if (params.mode === 'couples' && (!mix || mix.has('icebreaker')) && scored.some(isForTwo)) {
+    return dealCoupleRounds();
+  }
+
   // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
   // (A host's own mix has no favourites: every chosen category gets the same chance.)
   if (!mix) {
-    pickItem((it) => it.format === 'icebreaker');
-    pickItem((it) => it.format === 'name_the_jam');
+    // (Icebreakers have no answer to remember, so an old one is better than none.)
+    if (!usedFormats.has('icebreaker')) pickItem((it) => it.format === 'icebreaker');
+    pickNew((it) => it.format === 'name_the_jam');
   }
 
   // Pub nights and big rooms always get a throwback question and a photo to shout at.
   if (!mix && (params.occasion === 'pub' || params.mode === 'big_room')) {
-    pickItem((it) => it.format === 'pub_nostalgia');
-    pickItem((it) => it.format === 'guess_reference');
+    pickNew((it) => it.format === 'pub_nostalgia');
+    pickNew((it) => it.format === 'guess_reference');
   }
 
   // 2. Include any custom AI prompts without repeating formats prematurely
@@ -2989,22 +2861,38 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     }
   }
 
-  // A host's own mix: share the rounds out evenly between the chosen categories, in random
-  // order, so one with 200 questions does not crowd out one with 20.
+  // A host's own mix: every chosen category gets a round first, in random order. The rest go
+  // where the most questions are still new to this screen, so a small category is not used up
+  // while a large one has hundreds waiting. The cap stops the largest from taking over.
   if (mix) {
-    const played = new Map<PromptItem['format'], number>();
-    for (const it of selected) played.set(it.format, (played.get(it.format) ?? 0) + 1);
+    const tally = (items: PromptItem[]) => {
+      const n = new Map<PromptItem['format'], number>();
+      for (const it of items) n.set(it.format, (n.get(it.format) ?? 0) + 1);
+      return n;
+    };
+    const played = tally(selected);
+    const count = (f: PromptItem['format']) => played.get(f) ?? 0;
+    const cap = Math.ceil(params.totalRounds / mix.size) + 1;
     let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
+    const sizes = tally(scored.filter(allowed));
     let left = [...mix];
     while (selected.length < params.totalRounds && left.length > 0) {
-      const fewest = Math.min(...left.map((f) => played.get(f) ?? 0));
-      const next = left.filter((f) => (played.get(f) ?? 0) === fewest);
-      const format = next[Math.floor(Math.random() * next.length)];
+      const waiting = left.filter((f) => count(f) === 0);
+      const roomFor = waiting.length > 0 ? waiting : left.filter((f) => count(f) < cap);
+      const open = roomFor.length > 0 ? roomFor : left;
+      // New questions first. Once they run out, larger categories still go further.
+      const fresh = tally(newLeft());
+      const withNew = open.filter((f) => fresh.has(f));
+      const next = withNew.length > 0 ? withNew : open;
+      const supply = withNew.length > 0 ? fresh : sizes;
+      const share = (f: PromptItem['format']) =>
+        waiting.length > 0 ? Math.random() : ((supply.get(f) ?? 1) / (count(f) + 1)) * (0.7 + Math.random() * 0.6);
+      const format = next.map((f) => ({ f, at: share(f) })).sort((x, y) => y.at - x.at)[0].f;
       const easy = easyLeft > 0 && format !== 'icebreaker'
-        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && !recent.has(it.id))
+        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && isNew(it))
         : null;
       if (easy) easyLeft -= 1;
-      if (easy ?? pickItem((it) => it.format === format)) played.set(format, fewest + 1);
+      if (easy ?? pickItem((it) => it.format === format)) played.set(format, count(format) + 1);
       else left = left.filter((f) => f !== format);
     }
   }
@@ -3013,7 +2901,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   if (difficulty === 'mixed') {
     const already = selected.filter((it) => it.format !== 'icebreaker' && tierOf(it) === 'rahisi').length;
     for (let left = Math.max(1, Math.round(params.totalRounds / 7)) - already; left > 0 && selected.length < params.totalRounds; left--) {
-      if (!pickItem((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
+      if (!pickNew((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
     }
   }
 
@@ -3023,7 +2911,7 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
     for (const moods of [['moving', 'proud'], ['funny']]) {
       if (selected.length >= params.totalRounds) break;
       if (selected.some((it) => it.mood !== undefined && moods.includes(it.mood))) continue;
-      pickItem((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
+      pickNew((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
     }
   }
 
@@ -3032,25 +2920,22 @@ export function buildCuratedDeck(params: DeckParams): PromptItem[] {
   while (selected.length < params.totalRounds) {
     const unusedFormats = availableFormats.filter((fmt) => !usedFormats.has(fmt));
     if (unusedFormats.length === 0) break;
-    const picked = pickItem((it) => !usedFormats.has(it.format));
+    const picked = pickNew((it) => !usedFormats.has(it.format));
     if (!picked) break;
   }
 
-  // 4. If totalRounds exceeds enabled formats (e.g., 7-round Couples mode),
-  // lean on Vibe Check (icebreaker) in Couples mode, then fill cleanly
+  // 4. More rounds than kinds of round: fill up, never two of the same kind in a row
   while (selected.length < params.totalRounds) {
-    let picked: PromptItem | null = null;
-    if (params.mode === 'couples' || params.occasion === 'couples') {
-      picked = pickItem((it) => it.format === 'icebreaker');
-    }
-    if (!picked) {
-      const lastFmt = selected[selected.length - 1]?.format;
-      picked = pickItem((it) => it.format !== lastFmt) ?? pickItem(() => true);
-    }
-    if (!picked) break;
+    const lastFmt = selected[selected.length - 1]?.format;
+    if (!(pickNew((it) => it.format !== lastFmt) ?? pickItem(() => true))) break;
   }
 
   return orderRounds(selected, difficulty, tierOf);
+}
+
+/** Written for two people who are together, not for a group. */
+function isForTwo(it: PromptItem | undefined): boolean {
+  return it?.format === 'icebreaker' && it.modes.length === 1 && it.modes[0] === 'couples';
 }
 
 /** Orders rounds so no two of the same kind sit back to back where that can be avoided. */
@@ -3076,15 +2961,24 @@ function orderRounds(
     const lastMood = ordered[ordered.length - 1]?.mood;
     const freshIdx = remaining.findIndex((it) => kind(it) !== lastKind && (!lastMood || it.mood !== lastMood));
     const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => kind(it) !== lastKind);
-    const idx = diffIdx >= 0 ? diffIdx : 0;
-    ordered.push(remaining.splice(idx, 1)[0]);
+    const next = remaining.splice(Math.max(diffIdx, 0), 1)[0];
+    // Only this kind is left: put it back at the latest place where it has no neighbour of its kind.
+    let at = ordered.length;
+    if (diffIdx < 0) {
+      while (at > 0 && (kind(ordered[at - 1]) === kind(next) || kind(ordered[at]) === kind(next))) at -= 1;
+      if (at === 0 && kind(ordered[0]) === kind(next)) at = ordered.length;
+    }
+    ordered.splice(at, 0, next);
   }
 
   return ordered;
 }
 
 export interface EasinessRatingInfo {
+  /** 5 is the easiest. Stored with questions and saved results; players see `difficulty`. */
   score: 1 | 2 | 3 | 4 | 5;
+  /** The same rating the way players read it: 5 is the hardest and pays the most. */
+  difficulty: 1 | 2 | 3 | 4 | 5;
   labelEn: string;
   labelSw: string;
   hintEn: string;
@@ -3094,6 +2988,7 @@ export interface EasinessRatingInfo {
 export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo> = {
   5: {
     score: 5,
+    difficulty: 1,
     labelEn: 'Very Easy',
     labelSw: 'Rahisi Sana',
     hintEn: 'Everyday Kenyan staple almost everyone gets right',
@@ -3101,6 +2996,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   4: {
     score: 4,
+    difficulty: 2,
     labelEn: 'Easy',
     labelSw: 'Rahisi',
     hintEn: 'Common urban slang or well-known local knowledge',
@@ -3108,6 +3004,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   3: {
     score: 3,
+    difficulty: 3,
     labelEn: 'Moderate',
     labelSw: 'Wastani',
     hintEn: 'Conversational Sheng or mid-level Kenyan trivia',
@@ -3115,6 +3012,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   2: {
     score: 2,
+    difficulty: 4,
     labelEn: 'Tricky',
     labelSw: 'Ngumu Kiasi',
     hintEn: 'Deep neighborhood slang or razor-close distractors',
@@ -3122,6 +3020,7 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   },
   1: {
     score: 1,
+    difficulty: 5,
     labelEn: 'Hardcore',
     labelSw: 'Ngumu Sana',
     hintEn: 'Rare word or deep local trivia',

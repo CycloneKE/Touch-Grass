@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { COUNTY_FACTS, countyFactToPromptItem } from '../shared/countyFacts';
 import {
   CURATED_DECK,
@@ -157,7 +158,7 @@ const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
   ['sheng_bluff'],
   ['county_clash'],
   ['name_the_jam', 'music_history'],
-  ['pub_nostalgia', 'guess_reference'],
+  ['pub_nostalgia', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
   ['kitendawili', 'think_twice', 'una_uhakika', 'bluff_facts'],
   ['kcpe_revenge', 'matatu_madness', 'mama_mboga', 'roots', 'made_in_africa'],
 ];
@@ -345,7 +346,7 @@ export function buildDailyEmojiGrid(answers: DailyAnswerRecord[]): string {
   return answers
     .map((a) => {
       if (!a.isCorrect) return '🟥';
-      return a.kind === 'sheng' ? '🟩' : '🟨';
+      return a.kind === 'sheng' ? '🟩' : '🟦';
     })
     .join('');
 }
@@ -360,21 +361,21 @@ export function getDailyQuip(
   if (correctCount === totalQuestions) {
     if (streak >= 3) {
       return isSwahili
-        ? `Alama kamili na mfululizo wa siku ${streak}—mitaa ya Nairobi inakusalimia!`
-        : `Perfect sweep on a ${streak}-day streak—Nairobi streets bow down!`;
+        ? `Alama kamili na mfululizo wa siku ${streak}, mitaa ya Nairobi inakusalimia!`
+        : `Perfect sweep on a ${streak}-day streak. Nairobi streets bow down!`;
     }
     return isSwahili
       ? 'Alama kamili! Leo unastahili chai na mandazi ya bure.'
-      : 'Clean 6/6 sweep! Zero misses—marking scheme energy.';
+      : 'Clean 6/6 sweep! Zero misses, marking scheme energy.';
   }
   if (correctCount >= Math.ceil(totalQuestions * 0.65)) {
     return isSwahili
       ? 'Kazi nzuri! Umepiga mitaa na maswali ya nyumbani kwa ujasiri.'
-      : 'Solid Nairobi credentials—only a narrow slip kept it from perfection.';
+      : 'Solid Nairobi credentials. Only a narrow slip kept it from perfection.';
   }
   if (correctCount >= 2) {
     return isSwahili
-      ? 'Leo mitaa ilikuwasha moto kidogo—kesho tunarudi tena!'
+      ? 'Leo mitaa ilikuwasha moto kidogo, kesho tunarudi tena!'
       : 'The slang was tough today, but the streak lives on!';
   }
   return isSwahili
@@ -396,7 +397,7 @@ export function formatDailyShareText(params: {
   const quip = getDailyQuip(attempt.correctCount, attempt.totalQuestions, streak, lang);
 
   const lines = [
-    `*TOUCH GRASS · ${isSwahili ? 'CHANGAMOTO YA LEO' : 'DAILY CHALLENGE'} #${
+    `*${BRAND_NAME.toUpperCase()} · ${isSwahili ? 'CHANGAMOTO YA LEO' : 'DAILY CHALLENGE'} #${
       attempt.challengeNumber
     }*`,
     `📅 ${attempt.dateKey} · ${attempt.correctCount}/${attempt.totalQuestions} (${attempt.score.toLocaleString()} ${

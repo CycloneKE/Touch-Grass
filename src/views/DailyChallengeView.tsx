@@ -16,6 +16,7 @@ import {
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { InstallCard } from '../components/PWAInstallButton';
 import { DailyLeaderboardPanel } from '../components/DailyLeaderboardPanel';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
@@ -38,9 +39,10 @@ import {
   type DailyChallengeStorage,
   type DailyQuestionItem,
 } from '../lib/dailyChallenge';
-import { LetterTop } from '../components/kit/BottleTop';
+import { renderDailyCard } from '../lib/dailyCard';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
+import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import {
   CURATED_DECK,
   EASINESS_RATING_META,
@@ -48,6 +50,7 @@ import {
   getShengDictionaryWords,
   type EasinessRatingInfo,
 } from '../shared/decks';
+import { pickFresh } from '../shared/repeats';
 import { TWIST_DECK } from '../shared/twistDeck';
 import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
 import { FORMAT_META, normalizeLanguageMix, type LanguageMix } from '../shared/types';
@@ -60,7 +63,8 @@ interface DailyChallengeViewProps {
 }
 
 
-function EasinessMeter({
+/** Bars and a number that rise with difficulty, like the points do. */
+function DifficultyMeter({
   easiness,
   lang,
 }: {
@@ -86,164 +90,21 @@ function EasinessMeter({
           <span
             key={n}
             className={`inline-block w-2 h-2.5 rounded-sm ${
-              n <= easiness.score ? activeColor : 'bg-fg/15'
+              n <= easiness.difficulty ? activeColor : 'bg-fg/15'
             }`}
           />
         ))}
       </span>
       <span className="font-mono-tabular font-semibold text-fg">
-        {easiness.score}/5
+        {isSwahili ? 'Ugumu' : 'Difficulty'} {easiness.difficulty}/5
       </span>
       <span>{label}</span>
     </div>
   );
 }
 
-function renderDailyCanvas({
-  attempt,
-  streak,
-  bestStreak,
-  playerName,
-  languageMix,
-}: {
-  attempt: DailyAttemptResult;
-  streak: number;
-  bestStreak: number;
-  playerName: string;
-  languageMix: LanguageMix;
-}): HTMLCanvasElement | null {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1350;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  const isSw = languageMix === 'swahili';
-  ctx.fillStyle = '#0b1a2e';
-  ctx.fillRect(0, 0, 1080, 1350);
-
-  // Kitenge top & bottom bands
-  ctx.fillStyle = '#ffc53d';
-  ctx.fillRect(64, 68, 952, 10);
-  ctx.fillStyle = '#16a374';
-  ctx.fillRect(64, 82, 476, 6);
-  ctx.fillStyle = '#f0663f';
-  ctx.fillRect(540, 82, 476, 6);
-  ctx.fillStyle = '#ffc53d';
-  ctx.fillRect(64, 1272, 952, 10);
-
-  ctx.fillStyle = '#ffc53d';
-  ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    isSw
-      ? `TOUCH GRASS · CHANGAMOTO YA LEO #${attempt.challengeNumber}`
-      : `TOUCH GRASS · DAILY CHALLENGE #${attempt.challengeNumber}`,
-    64,
-    152
-  );
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 66px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(`${attempt.correctCount}/${attempt.totalQuestions} · ${attempt.score} ${isSw ? 'alama' : 'pts'}`, 64, 238);
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '500 28px "JetBrains Mono", monospace';
-  ctx.fillText(`${attempt.dateKey} · ${playerName}`, 64, 294);
-
-  // Streak strip
-  ctx.fillStyle = '#1f3049';
-  ctx.fillRect(64, 340, 952, 148);
-  ctx.strokeStyle = 'rgba(224,159,62,0.45)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(64, 340, 952, 148);
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'MFULULIZO WA SASA' : 'CURRENT STREAK', 100, 392);
-  ctx.fillText(isSw ? 'MFULULIZO BORA' : 'BEST STREAK', 440, 392);
-  ctx.fillText('SHENG / TRIVIA', 740, 392);
-
-  ctx.fillStyle = '#ffc53d';
-  ctx.font = '800 44px "JetBrains Mono", monospace';
-  ctx.fillText(`${streak}d`, 100, 452);
-  ctx.fillStyle = '#16a374';
-  ctx.fillText(`${bestStreak}d`, 440, 452);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(
-    `${attempt.shengCorrect}/${attempt.shengTotal} · ${attempt.triviaCorrect}/${attempt.triviaTotal}`,
-    740,
-    452
-  );
-
-  // 6 Answer Tiles across center
-  const tileSize = 132;
-  const gap = 24;
-  const startX = 64 + (952 - (tileSize * 6 + gap * 5)) / 2;
-  attempt.answers.forEach((ans, idx) => {
-    const x = startX + idx * (tileSize + gap);
-    const y = 556;
-    ctx.fillStyle = !ans.isCorrect
-      ? '#dd4336'
-      : ans.kind === 'sheng'
-      ? '#16a374'
-      : '#ffc53d';
-    ctx.fillRect(x, y, tileSize, tileSize);
-
-    ctx.fillStyle = ans.isCorrect && ans.kind === 'trivia' ? '#0b1a2e' : '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = '800 32px "JetBrains Mono", monospace';
-    ctx.fillText(`${ans.easinessScore}/5`, x + tileSize / 2, y + 66);
-    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(ans.kind === 'sheng' ? 'SHENG' : 'TRIVIA', x + tileSize / 2, y + 102);
-  });
-  ctx.textAlign = 'left';
-
-  // Quip
-  ctx.fillStyle = '#1f3049';
-  ctx.fillRect(64, 758, 952, 180);
-  ctx.fillStyle = '#16a374';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'KAULI YA LEO' : 'DAILY VERDICT', 100, 808);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 600 28px "Plus Jakarta Sans", sans-serif';
-  const quip = getDailyQuip(attempt.correctCount, attempt.totalQuestions, streak, languageMix);
-  const words = quip.split(' ');
-  const line1: string[] = [];
-  const line2: string[] = [];
-  for (const w of words) {
-    if (ctx.measureText([...line1, w].join(' ')).width < 880 && line2.length === 0) {
-      line1.push(w);
-    } else {
-      line2.push(w);
-    }
-  }
-  ctx.fillText(line1.join(' '), 100, 862);
-  if (line2.length > 0) ctx.fillText(line2.join(' '), 100, 904);
-
-  // Word list summary
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(isSw ? 'MANENO YA SHENG LEO' : 'TODAY’S SHENG WORDS', 64, 1006);
-  const shengAnswers = attempt.answers.filter((a) => a.kind === 'sheng');
-  shengAnswers.forEach((a, i) => {
-    const y = 1062 + i * 52;
-    ctx.fillStyle = a.isCorrect ? '#16a374' : '#dd4336';
-    ctx.font = '700 28px "JetBrains Mono", monospace';
-    ctx.fillText(a.isCorrect ? '✓' : '✕', 64, y);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(a.wordTag || 'Sheng', 114, y);
-    ctx.fillStyle = '#b9c3d3';
-    ctx.font = '500 24px "JetBrains Mono", monospace';
-    ctx.fillText(`${a.easinessScore}/5 easiness`, 380, y);
-  });
-
-  ctx.fillStyle = '#b9c3d3';
-  ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Play the Daily Solo Challenge · Touch Grass', 64, 1244);
-
-  return canvas;
-}
+/** Unlike the daily quiz, practice is not the same for everyone, so it can skip what this device has shown. */
+const PRACTICE_QUESTIONS = 12;
 
 function buildBonusQuestionPool(): DailyQuestionItem[] {
   const raw = [...CURATED_DECK, ...PUB_NOSTALGIA_DECK, ...TWIST_DECK].filter(
@@ -255,7 +116,7 @@ function buildBonusQuestionPool(): DailyQuestionItem[] {
       item.swahiliOptions &&
       item.swahiliOptions.length === item.options.length
   );
-  const shuffled = [...raw].sort(() => Math.random() - 0.5).slice(0, 6);
+  const shuffled = pickFresh(raw, PRACTICE_QUESTIONS, loadRecentPromptIds());
   return shuffled.map((prompt, idx) => {
     const baseCorrect = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
     const indices = (prompt.options ?? []).map((_, i) => i);
@@ -290,7 +151,7 @@ export function DailyChallengeView({
   const [lang, setLang] = useState<LanguageMix>(normalizeLanguageMix(initialLang));
   const [activeTab, setActiveTab] = useState<'daily' | 'leaderboard' | 'kamusi'>(initialTab);
 
-  const todayKey = useMemo(() => getLocalDateKey(), []);
+  const [todayKey, setTodayKey] = useState(getLocalDateKey);
   const challengeNumber = useMemo(() => getChallengeNumber(todayKey), [todayKey]);
   const dailyQuestions = useMemo(() => buildDailyChallenge(todayKey), [todayKey]);
 
@@ -322,6 +183,7 @@ export function DailyChallengeView({
   const activeQuestions = isBonusPractice ? bonusQuestions : dailyQuestions;
   const activeAttempt = isBonusPractice ? bonusResult : savedToday;
   const currentQ = activeQuestions[questionIdx];
+  useRememberShown(activeTab === 'daily' && !activeAttempt ? currentQ?.id : null);
   // An app update can change today's questions after someone has played. Their score stays, but
   // the list of answers would then describe questions they never saw.
   const canReviewAnswers = Boolean(
@@ -428,6 +290,26 @@ export function DailyChallengeView({
     });
   };
 
+  // An installed game can stay open overnight, so coming back to it moves on to the new day's
+  // questions, unless a run is under way.
+  const midRun = !activeAttempt && (isBonusPractice || questionIdx > 0 || selectedIdx !== null);
+  useEffect(() => {
+    if (midRun) return;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || getLocalDateKey() === todayKey) return;
+      setIsBonusPractice(false);
+      setBonusResult(null);
+      setQuestionIdx(0);
+      setSelectedIdx(null);
+      setRunAnswers([]);
+      setRunScore(0);
+      setRunCombo(0);
+      setTodayKey(getLocalDateKey());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [midRun, todayKey]);
+
   // Keyboard support (Enter/Space to advance after answering)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -491,13 +373,12 @@ export function DailyChallengeView({
     }
   };
 
-  const handleSaveCardPng = () => {
+  const handleSaveCardPng = async () => {
     if (!activeAttempt) return;
-    const canvas = renderDailyCanvas({
+    const canvas = await renderDailyCard({
       attempt: activeAttempt,
       streak: effectiveStreak,
-      bestStreak: storage.bestStreak,
-      playerName: activeUser?.displayName || 'Solo Player',
+      playerName: activeUser?.displayName,
       languageMix: lang,
     });
     if (!canvas) return;
@@ -715,7 +596,7 @@ export function DailyChallengeView({
                     href={buildDailyWhatsAppHref(shareText)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center gap-2 hover:bg-leaf-hi transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[46px] px-5 py-2.5 rounded-xl bg-leaf text-paper font-semibold text-sm flex items-center gap-2 hover:bg-leaf-deep transition-colors whitespace-nowrap shrink-0"
                   >
                     <MessageCircle className="w-4 h-4" />
                     {isSwahili ? 'Shiriki WhatsApp' : 'Share to WhatsApp'}
@@ -780,12 +661,14 @@ export function DailyChallengeView({
                 {shareNote && <p className="text-xs text-accent">{shareNote}</p>}
               </div>
 
-              {/* Question-by-question breakdown with Easiness Rating */}
+              <InstallCard lang={lang} />
+
+              {/* Question-by-question breakdown with difficulty */}
               {canReviewAnswers && <div className="space-y-3">
                 <h3 className="text-base font-display text-fg">
                   {isSwahili
-                    ? 'Uhakiki wa Maswali na Viwango vya Urahisi'
-                    : 'Round Breakdown & Easiness Ratings'}
+                    ? 'Uhakiki wa Maswali na Viwango vya Ugumu'
+                    : 'Your answers and how hard each was'}
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4">
                   {activeQuestions.map((q, idx) => {
@@ -833,9 +716,9 @@ export function DailyChallengeView({
                         <p className="text-xs text-muted leading-relaxed">{loc.culturalNote}</p>
 
                         <div className="pt-2 border-t border-fg/10 flex items-center justify-between gap-2">
-                          <EasinessMeter easiness={q.easiness} lang={lang} />
+                          <DifficultyMeter easiness={q.easiness} lang={lang} />
                           {q.credit?.includes(' · ') && (
-                            <span className="text-[11px] text-muted truncate">{q.credit}</span>
+                            <span className="text-xs text-muted truncate">{q.credit}</span>
                           )}
                         </div>
                       </div>
@@ -890,7 +773,7 @@ export function DailyChallengeView({
                 return (
                   <div className="bg-panel rounded-2xl p-6 sm:p-8 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <EasinessMeter easiness={currentQ.easiness} lang={lang} />
+                      <DifficultyMeter easiness={currentQ.easiness} lang={lang} />
                       <div className="text-xs font-mono-tabular text-muted">
                         {isSwahili ? 'Thamani' : 'Worth'}{' '}
                         <span className="text-fg font-semibold">
@@ -930,11 +813,11 @@ export function DailyChallengeView({
                           <button
                             key={idx}
                             type="button"
+                            data-answer
                             disabled={answered}
                             onClick={() => handleSelectOption(idx)}
-                            className={`min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
+                            className={`min-h-[64px] py-2.5 px-5 rounded-xl border-2 text-left transition-colors flex items-center gap-3.5 ${borderClass}`}
                           >
-                            <LetterTop index={idx} size={42} />
                             <span className="text-sm sm:text-base font-medium text-fg flex-1">
                               {optionText}
                             </span>
@@ -1012,7 +895,7 @@ export function DailyChallengeView({
             }}
           />
         ) : (
-          /* TAB 3: SHENG KAMUSI & EASINESS RATINGS BROWSER (ALL RATED WORDS) */
+          /* TAB 3: SHENG KAMUSI & DIFFICULTY BROWSER (ALL RATED WORDS) */
           <section className="space-y-6">
             {/* Search & Easiness Filters */}
             <div className="bg-panel rounded-2xl p-5 space-y-4">
@@ -1059,7 +942,7 @@ export function DailyChallengeView({
               {/* Easiness Level Filter Buttons */}
               <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-fg/10">
                 <span className="text-xs text-muted mr-2">
-                  {isSwahili ? 'Urahisi wa Kupata:' : 'Easiness to get right:'}
+                  {isSwahili ? 'Ugumu:' : 'Difficulty:'}
                 </span>
                 <button
                   type="button"
@@ -1086,7 +969,7 @@ export function DailyChallengeView({
                           : 'bg-well text-muted hover:text-fg'
                       }`}
                     >
-                      {score}/5 {isSwahili ? meta.labelSw : meta.labelEn} ({count})
+                      {meta.difficulty}/5 {isSwahili ? meta.labelSw : meta.labelEn} ({count})
                     </button>
                   );
                 })}
@@ -1114,7 +997,7 @@ export function DailyChallengeView({
                           <h3 className="text-xl font-display text-fg">
                             {entry.word}
                           </h3>
-                          <EasinessMeter easiness={entry.easiness} lang={lang} />
+                          <DifficultyMeter easiness={entry.easiness} lang={lang} />
                         </div>
 
                         {isHidden ? (
@@ -1139,7 +1022,7 @@ export function DailyChallengeView({
                         )}
                       </div>
 
-                      <div className="pt-2.5 border-t border-fg/10 flex items-center justify-end text-[11px] text-muted">
+                      <div className="pt-2.5 border-t border-fg/10 flex items-center justify-end text-xs text-muted">
                         <span className="font-mono-tabular">
                           +{pointsForEasiness(entry.easiness.score)} pts
                         </span>

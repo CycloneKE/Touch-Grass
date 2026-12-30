@@ -9,6 +9,7 @@ export function IcebreakerRuleCard({
   multiplier,
   languageMix,
   performerName,
+  forTwo = false,
   large = false,
 }: {
   kind: IcebreakerSubType;
@@ -16,9 +17,10 @@ export function IcebreakerRuleCard({
   multiplier: number;
   languageMix?: string;
   performerName?: string;
+  forTwo?: boolean;
   large?: boolean;
 }) {
-  const points = icebreakerPoints(kind, TIER_POINTS[tier]) * multiplier;
+  const points = icebreakerPoints(kind, TIER_POINTS[tier], forTwo) * multiplier;
   return (
     <div
       className={`rounded-xl bg-pick border border-accent/60 text-fg text-left ${large ? 'px-6 py-4' : 'px-4 py-3'}`}
@@ -27,7 +29,7 @@ export function IcebreakerRuleCard({
         {getUiCopy(languageMix).howToWinLabel}
       </p>
       <p className={`font-bold leading-snug ${large ? 'text-2xl' : 'text-base'}`}>
-        {icebreakerRule(kind, points, languageMix === 'swahili', multiplier, performerName)}
+        {icebreakerRule(kind, points, languageMix === 'swahili', multiplier, performerName, forTwo)}
       </p>
     </div>
   );

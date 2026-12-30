@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  Makes the app icons again from public/icon.svg. Serve the project folder, open this page with
+  ?size=512, 192, 180, 96 or 32, and save a screenshot of the square, without its background:
+    pwa-512x512.png, pwa-192x192.png, favicon-96x96.png, favicon-32x32.png   as they are
+    apple-touch-icon.png (180) and pwa-maskable-512x512.png                   with &full=1, because
+      phones cut the corners themselves. The maskable one also takes &shrink=1, for round icons.
+  favicon.ico holds the 16, 32, 48 and 64 pixel sizes. Then raise "?v=" in index.html.
+-->
+<html lang="en">
+<meta charset="utf-8" />
+<title>App icons</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  #icon { display: grid; place-items: center; overflow: hidden; }
+  .full { background: #0a1c30; }
+  img { display: block; width: 100%; height: 100%; }
+  .shrink img { width: 82%; height: 82%; }
+</style>
+<div id="icon"><img src="../public/icon.svg" alt="" /></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const icon = document.getElementById('icon');
+  icon.style.width = icon.style.height = `${q.get('size') || 512}px`;
+  icon.classList.toggle('full', q.has('full'));
+  icon.classList.toggle('shrink', q.has('shrink'));
+</script>
+</html>

@@ -4,14 +4,25 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {BRAND_DESCRIPTION, BRAND_NAME, BRAND_TAGLINE} from './src/shared/brand';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      // The loading screen is plain HTML, so the game's name is written into it here.
+      {
+        name: 'brand-name-in-html',
+        transformIndexHtml: (html: string) =>
+          html
+            .replaceAll('%BRAND_NAME%', BRAND_NAME)
+            .replaceAll('%BRAND_TAGLINE%', BRAND_TAGLINE)
+            .replaceAll('%BRAND_DESCRIPTION%', BRAND_DESCRIPTION),
+      },
       VitePWA({
-        registerType: 'autoUpdate',
+        // A new version waits until nobody is in the middle of a game: see src/lib/appUpdate.ts.
+        registerType: 'prompt',
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
@@ -21,16 +32,15 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Touch Grass',
-          short_name: 'Touch Grass',
-          description:
-            'East African shared-screen TV and browser party game with English & Kiswahili trivia, Pub Nostalgia, Vitendawili, Sheng bluffs, and offline Pass & Play.',
+          name: BRAND_NAME,
+          short_name: BRAND_NAME,
+          description: BRAND_DESCRIPTION,
           start_url: '/',
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#0b1a2e',
-          background_color: '#0b1a2e',
+          theme_color: '#0a1c30',
+          background_color: '#0a1c30',
           categories: ['games', 'entertainment', 'social'],
           icons: [
             {
@@ -56,24 +66,32 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
           // Question pictures are fetched when needed, not all at once when the app installs.
-          globIgnores: ['**/photos/**', '**/pictures/**'],
+          globIgnores: ['**/photos/**', '**/pictures/**', 'sw-handover.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws$/, /^\/(?:robots\.txt|sitemap\.xml|llms\.txt)$/],
+          // Lets the page that installed the game save its pictures straight away.
+          clientsClaim: true,
+          importScripts: ['sw-handover.js'],
           runtimeCaching: [
             {
-              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+              // A picture never changes under the same name, so each one is downloaded once.
+              urlPattern: /\/(?:photos|pictures)\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'google-fonts',
-                expiration: {maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365},
-              },
-            },
-            {
-              urlPattern: /\/(?:photos|pictures)\/.*/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'landmark-photos',
-                expiration: {maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30},
+                cacheName: 'question-pictures',
+                // More than all sizes of all pictures together, so none is dropped.
+                expiration: {maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true},
+                plugins: [
+                  {
+                    // Without internet, a picture whose large copy was never seen is shown from the
+                    // small copy saved by src/lib/offlinePictures.ts. This function is copied into
+                    // the service worker as text, so it cannot use anything from outside itself.
+                    handlerDidError: async ({request}) => {
+                      const small = request.url.includes('/photos/') ? '-800.webp' : '-480.webp';
+                      return caches.match(request.url.replace(/(-\d+)?\.(webp|jpg)$/, small));
+                    },
+                  },
+                ],
               },
             },
           ],

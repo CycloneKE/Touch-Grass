@@ -3,11 +3,18 @@ import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
 export interface UiCopy {
   lang: LanguageMix;
   reconnecting: string;
+  reconnectingSafe: string;
+  reconnectingSaved: string;
   syncing: string;
   ptsUnit: string;
   secondsSuffix: string;
   youInTitle: string;
   waitingForHost: string;
+  youRunTheGame: string;
+  notYou: (name: string) => string;
+  movedTitle: string;
+  movedDesc: string;
+  movedPlayHere: string;
   playersInRoom: (count: number) => string;
   audienceBanner: string;
   spiceToggleTitle: string;
@@ -22,11 +29,21 @@ export interface UiCopy {
   bluffKicker: string;
   bluffSubmittedTitle: string;
   bluffWaiting: string;
+  bluffAudienceTitle: string;
+  bluffAudienceLine: string;
+  pausedTitle: string;
+  pausedYou: string;
+  pausedOther: (name?: string) => string;
+  reportLabel: string;
+  reportedLabel: string;
   bluffPlaceholder: string;
   bluffSendBtn: string;
   bluffYourOwnBadge: string;
   aiGeneratedTag: string;
   phaseBLabel: string;
+  sendingTitle: string;
+  sendingOffline: string;
+  answerMissed: string;
   lockedTitle: string;
   lockedChosePrefix: string;
   lockedLookUp: string;
@@ -49,6 +66,15 @@ export interface UiCopy {
   onTheSpotOther: (name: string) => string;
   passDareBtn: string;
   askRoomVerdict: (name: string) => string;
+  onTheSpotPartner: (name: string) => string;
+  coupleOwnStep: string;
+  coupleGuessStep: (partner: string) => string;
+  coupleChangeAnswer: string;
+  coupleYourQuestion: string;
+  couplePartnerQuestion: (partner: string) => string;
+  couplePick: (mine: string, partner: string, guess: string) => string;
+  coupleResultLabel: string;
+  couplePrivateNote: string;
   youChoseRevealLabel: string;
   liveStandingsTitle: string;
   youAreRank: (rank: number) => string;
@@ -93,11 +119,18 @@ export interface UiCopy {
 const ENGLISH_COPY: UiCopy = {
   lang: 'english',
   reconnecting: 'Reconnecting...',
+  reconnectingSafe: 'Reconnecting. Your answer is safe.',
+  reconnectingSaved: 'Reconnecting. Your answer is saved.',
   syncing: 'Syncing room state...',
   ptsUnit: 'pts',
   secondsSuffix: 's',
   youInTitle: 'You are in!',
   waitingForHost: 'Waiting for the host to start. Eyes on the shared screen.',
+  youRunTheGame: 'You run this game. Start it here when everyone is in.',
+  notYou: (name) => `Not ${name}? Join as someone else`,
+  movedTitle: 'You are playing on another page',
+  movedDesc: 'This game was opened again somewhere else, and your points went with you.',
+  movedPlayHere: 'Play here instead',
   playersInRoom: (count) => `${count} player${count === 1 ? '' : 's'} in the room`,
   audienceBanner: 'The room is full, so you are in the audience. You can still answer along.',
   spiceToggleTitle: 'Spicy questions (18+)',
@@ -112,11 +145,21 @@ const ENGLISH_COPY: UiCopy = {
   bluffKicker: 'Write a fake answer',
   bluffSubmittedTitle: 'Sent!',
   bluffWaiting: 'Waiting for the rest of the room...',
+  bluffAudienceTitle: 'The players are writing fake answers',
+  bluffAudienceLine: 'You are in the audience. Get ready to spot the real answer.',
+  pausedTitle: 'The game is paused',
+  pausedYou: 'Tap Resume when everyone is ready.',
+  pausedOther: (name) => (name ? `${name} will start it again.` : 'It will start again soon.'),
+  reportLabel: 'Something wrong with this question?',
+  reportedLabel: 'Reported. Thank you.',
   bluffPlaceholder: 'Write a fake answer that sounds real',
   bluffSendBtn: 'Send',
   bluffYourOwnBadge: 'Yours',
   aiGeneratedTag: 'AI generated',
   phaseBLabel: 'Which one is the real answer?',
+  sendingTitle: 'Sending your answer...',
+  sendingOffline: 'Your connection dropped. Keep this page open and your answer will go by itself.',
+  answerMissed: 'This did not reach the game before time ran out, so it was not counted.',
   lockedTitle: 'Answer sent',
   lockedChosePrefix: 'You chose',
   lockedLookUp: 'Watch the TV for the answer.',
@@ -139,6 +182,15 @@ const ENGLISH_COPY: UiCopy = {
   onTheSpotOther: (name) => `${name} is on the spot`,
   passDareBtn: 'Pass (no points lost)',
   askRoomVerdict: (name) => `Ask the room: did ${name} earn it?`,
+  onTheSpotPartner: (name) => `${name}, you decide.`,
+  coupleOwnStep: 'Step 1 of 2: your own answer',
+  coupleGuessStep: (partner) => `Step 2 of 2: what did ${partner} choose?`,
+  coupleChangeAnswer: 'Change my own answer',
+  coupleYourQuestion: 'This question is only for you',
+  couplePartnerQuestion: (partner) => `${partner} was asked:`,
+  couplePick: (mine, partner, guess) => `${mine}. Your guess for ${partner}: ${guess}`,
+  coupleResultLabel: 'What you two said',
+  couplePrivateNote: 'Your answers are not kept after the game.',
   youChoseRevealLabel: 'You chose:',
   liveStandingsTitle: 'Scores',
   youAreRank: (rank) => `You are #${rank}`,
@@ -182,11 +234,18 @@ const ENGLISH_COPY: UiCopy = {
 const SWAHILI_COPY: UiCopy = {
   lang: 'swahili',
   reconnecting: 'Inaunganisha tena...',
+  reconnectingSafe: 'Inaunganisha tena. Jibu lako liko salama.',
+  reconnectingSaved: 'Inaunganisha tena. Jibu lako limehifadhiwa.',
   syncing: 'Inasawazisha chumba...',
   ptsUnit: 'alama',
   secondsSuffix: 's',
   youInTitle: 'Umeingia!',
   waitingForHost: 'Subiri mwenyeji aanzishe mchezo. Tazama skrini kubwa.',
+  youRunTheGame: 'Wewe ndiye unaongoza mchezo huu. Uanzishe hapa wote wakishaingia.',
+  notYou: (name) => `Wewe si ${name}? Ingia kama mtu mwingine`,
+  movedTitle: 'Unacheza kwenye ukurasa mwingine',
+  movedDesc: 'Mchezo huu umefunguliwa tena mahali pengine, na alama zako zimeenda nawe.',
+  movedPlayHere: 'Cheza hapa',
   playersInRoom: (count) => `Wachezaji ${count} chumbani`,
   audienceBanner: 'Hali ya Hadhira iko wazi: piga kura na ujibu pamoja na umati!',
   spiceToggleTitle: 'Maswali ya watu wazima (18+)',
@@ -201,11 +260,21 @@ const SWAHILI_COPY: UiCopy = {
   bluffKicker: 'Andika jibu la uongo',
   bluffSubmittedTitle: 'Uongo umetumwa!',
   bluffWaiting: 'Tunasubiri wachezaji wengine...',
+  bluffAudienceTitle: 'Wachezaji wanaandika majibu ya uongo',
+  bluffAudienceLine: 'Wewe ni mtazamaji. Jiandae kutambua jibu la kweli.',
+  pausedTitle: 'Mchezo umesimamishwa',
+  pausedYou: 'Gusa Endelea kila mtu akiwa tayari.',
+  pausedOther: (name) => (name ? `${name} ataendeleza mchezo.` : 'Mchezo utaendelea hivi karibuni.'),
+  reportLabel: 'Kuna tatizo kwenye swali hili?',
+  reportedLabel: 'Imeripotiwa. Asante.',
   bluffPlaceholder: 'Andika jibu la uongo linaloaminika (herufi 80 mwisho)...',
   bluffSendBtn: 'Tuma Jibu la Uongo',
   bluffYourOwnBadge: 'Uongo wako',
   aiGeneratedTag: 'Imeundwa na AI',
   phaseBLabel: 'Jibu la kweli ni lipi?',
+  sendingTitle: 'Jibu lako linatumwa...',
+  sendingOffline: 'Mtandao umekatika. Usifunge ukurasa huu, jibu litaenda lenyewe.',
+  answerMissed: 'Jibu hili halikufika kabla ya muda kuisha, kwa hivyo halikuhesabiwa.',
   lockedTitle: 'Jibu limefungwa!',
   lockedChosePrefix: 'Umechagua',
   lockedLookUp: 'Tazama skrini kuu kuona jibu sahihi.',
@@ -228,6 +297,15 @@ const SWAHILI_COPY: UiCopy = {
   onTheSpotOther: (name) => `Ni zamu ya ${name}`,
   passDareBtn: 'Ruka (hupotezi alama)',
   askRoomVerdict: (name) => `Waulize wote: ${name} amestahili?`,
+  onTheSpotPartner: (name) => `${name}, amua wewe.`,
+  coupleOwnStep: 'Hatua ya 1 kati ya 2: jibu lako mwenyewe',
+  coupleGuessStep: (partner) => `Hatua ya 2 kati ya 2: ${partner} amechagua nini?`,
+  coupleChangeAnswer: 'Badilisha jibu langu',
+  coupleYourQuestion: 'Swali hili ni lako peke yako',
+  couplePartnerQuestion: (partner) => `${partner} ameulizwa:`,
+  couplePick: (mine, partner, guess) => `${mine}. Kisio lako kwa ${partner}: ${guess}`,
+  coupleResultLabel: 'Mlichosema nyinyi wawili',
+  couplePrivateNote: 'Majibu yenu hayahifadhiwi baada ya mchezo.',
   youChoseRevealLabel: 'Ulichagua:',
   liveStandingsTitle: 'Msimamo wa Alama',
   youAreRank: (rank) => `Uko nafasi ya #${rank}`,
@@ -268,6 +346,25 @@ const SWAHILI_COPY: UiCopy = {
   bluffDuplicateError: 'Mchezaji mwingine tayari ameandika uongo huo. Andika mwingine.',
 };
 
-export function getUiCopy(mix?: LanguageMix | string): UiCopy {
-  return normalizeLanguageMix(mix) === 'swahili' ? SWAHILI_COPY : ENGLISH_COPY;
+/** Said differently when there is no shared screen to look at. */
+const ENGLISH_ON_PHONES: UiCopy = {
+  ...ENGLISH_COPY,
+  waitingForHost: 'The game starts here, on your phone, when the host is ready.',
+  youRunTheGame: 'You run this game and play in it too. Invite the others, then start.',
+  lockedLookUp: 'The answer shows here once everyone has answered.',
+  nextRoundScreenHint: 'The host starts the next round.',
+};
+
+const SWAHILI_ON_PHONES: UiCopy = {
+  ...SWAHILI_COPY,
+  waitingForHost: 'Mchezo utaanza hapa, kwenye simu yako, mwenyeji akiwa tayari.',
+  youRunTheGame: 'Wewe ndiye unaongoza mchezo huu, na unacheza pia. Waalike wengine, kisha uanze.',
+  lockedLookUp: 'Jibu litaonekana hapa wote wakishajibu.',
+  nextRoundScreenHint: 'Mwenyeji ataanzisha raundi inayofuata.',
+};
+
+export function getUiCopy(mix?: LanguageMix | string, onPhones = false): UiCopy {
+  const swahili = normalizeLanguageMix(mix) === 'swahili';
+  if (onPhones) return swahili ? SWAHILI_ON_PHONES : ENGLISH_ON_PHONES;
+  return swahili ? SWAHILI_COPY : ENGLISH_COPY;
 }

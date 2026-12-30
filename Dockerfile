@@ -16,6 +16,10 @@ ENV PORT=3000
 
 WORKDIR /app
 
+# Coolify checks a new container by running curl inside it. The slim base image has no curl,
+# so without this line every deployment is marked unhealthy and the old version stays live.
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
 # Install every dependency first (the front end build needs the dev tools).
 # Copying only the package files first lets Docker reuse this slow step
 # whenever the dependencies have not changed.

@@ -594,6 +594,8 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
             {saved && (
               <button
                 type="button"
+                // Not Rematch: that clears the cup, so it stays a deliberate press.
+                data-tv-primary={saved.championId && !showMatch && !phoneControl ? 'standings' : undefined}
                 onClick={() => {
                   setActiveMatchId(null);
                   setActiveTab('standings');
@@ -714,7 +716,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       ))}
                     </div>
                     {size === 6 && (
-                      <p className="text-[11px] text-accent">
+                      <p className="text-xs text-accent">
                         Top seeds #1 and #2 receive automatic Round 1 byes.
                       </p>
                     )}
@@ -946,6 +948,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
 
                 <button
                   type="button"
+                  data-tv-primary="launch"
                   onClick={handleLaunchTournament}
                   className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                 >
@@ -1270,7 +1273,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               <div className="p-4 rounded-2xl bg-panel space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-tabular text-accent">
+                    <p className="text-xs font-mono-tabular text-accent">
                       Seed #{activeMatch.teamA.seed}
                     </p>
                     <p className="font-bold text-sm sm:text-base text-fg truncate">
@@ -1304,7 +1307,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               <div className="p-4 rounded-2xl bg-panel border border-info/60 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-tabular text-info">
+                    <p className="text-xs font-mono-tabular text-info">
                       Seed #{activeMatch.teamB.seed}
                     </p>
                     <p className="font-bold text-sm sm:text-base text-fg truncate">
@@ -1374,6 +1377,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 ) : (
                   <button
                     type="button"
+                    data-tv-primary={`answer-${qIdx}`}
                     onClick={() => {
                       soundFx.playReveal();
                       setAnswerShown(true);
@@ -1387,6 +1391,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 {!onLastQuestion ? (
                   <button
                     type="button"
+                    data-tv-primary={answerShown ? `next-${qIdx}` : undefined}
                     onClick={handleNextQuestion}
                     className="w-full min-h-[48px] rounded-xl bg-raised text-fg font-semibold text-sm hover:bg-raised"
                   >
@@ -1399,6 +1404,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     {isTied && (
                       <button
                         type="button"
+                        data-tv-primary={answerShown ? `result-${qIdx}` : undefined}
                         onClick={handleDrawTiebreaker}
                         className="w-full min-h-[48px] rounded-xl bg-pick border border-accent/55 text-accent font-bold text-sm flex items-center justify-center gap-2"
                       >
@@ -1415,6 +1421,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
+                        data-tv-primary={answerShown && scoreA > scoreB ? `result-${qIdx}` : undefined}
                         onClick={() =>
                           crownMatchWinner(
                             activeMatch.teamA!.id,
@@ -1427,6 +1434,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                       </button>
                       <button
                         type="button"
+                        data-tv-primary={answerShown && scoreB > scoreA ? `result-${qIdx}` : undefined}
                         onClick={() =>
                           crownMatchWinner(
                             activeMatch.teamB!.id,
@@ -1442,7 +1450,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                 )}
 
                 {/* Quick Walkover Override */}
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-[11px] text-muted">
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-muted">
                   <button
                     type="button"
                     onClick={() => crownMatchWinner(activeMatch.teamA!.id, 'walkover')}

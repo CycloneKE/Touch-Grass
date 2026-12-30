@@ -8,11 +8,17 @@ import type { IcebreakerSubType, PromptItem, RoundRevealSummary } from './types.
  *  - Most likely to:   score if the person you named is the room's top pick. No voting for yourself.
  *  - Would you rather: the bigger side scores. A dead heat pays everybody a little.
  *  - Couple match:     both pick the same and both score. Different answers pay a little.
+ *  - This or that:     would you rather for two. Choose, then guess your partner's choice.
+ *  - Guess my answer:  couples only. Answer for yourself, then guess your partner's answer.
+ *                      A right guess scores, so in these two one partner can pull ahead.
  *  - Dares:            one named player is on the spot. The others judge.
  */
 
 export const ROOM_MATCH_POINTS = 150;
 export const DARE_POINTS = 150;
+export const KNOW_ME_POINTS = 200;
+/** This or that, for two: a guess between only two choices is worth less. */
+export const QUICK_GUESS_POINTS = 100;
 export const SPLIT_POINTS = 50;
 export const DARE_TIMER_MS = 60000;
 
@@ -27,7 +33,7 @@ export function icebreakerKind(prompt: IcebreakerPrompt | null | undefined): Ice
   if (prompt?.format !== 'icebreaker') return undefined;
   const kind = prompt.icebreakerSubType ?? 'would_you_rather';
   // A choice question with nothing to choose from can only be played as a dare.
-  if ((kind === 'would_you_rather' || kind === 'couple_match') && (prompt.options?.length ?? 0) < 2) {
+  if ((kind === 'would_you_rather' || kind === 'couple_match' || kind === 'know_me') && (prompt.options?.length ?? 0) < 2) {
     return 'dare_story';
   }
   return kind;
@@ -38,9 +44,48 @@ export function canVoteForSelf(playerCount: number): boolean {
   return playerCount < 3;
 }
 
-export function icebreakerPoints(kind: IcebreakerSubType, tierPoints: number): number {
+/** Rounds with two steps: your own answer, then your partner's. */
+export function guessesPartner(kind: IcebreakerSubType | undefined, forTwo: boolean): boolean {
+  return kind === 'know_me' || (forTwo && kind === 'would_you_rather');
+}
+
+export function icebreakerPoints(kind: IcebreakerSubType, tierPoints: number, forTwo = false): number {
+  if (forTwo && kind === 'would_you_rather') return QUICK_GUESS_POINTS;
   if (kind === 'couple_match') return tierPoints;
+  if (kind === 'know_me') return KNOW_ME_POINTS;
   return kind === 'dare_story' ? DARE_POINTS : ROOM_MATCH_POINTS;
+}
+
+/** What each kind of couple round is called on screen. */
+export function coupleRoundName(kind: IcebreakerSubType, sw: boolean): string {
+  switch (kind) {
+    case 'know_me':
+      return sw ? 'Kisia jibu langu' : 'Guess my answer';
+    case 'most_likely':
+      return sw ? 'Mimi au wewe' : 'Me or you';
+    case 'couple_match':
+      return sw ? 'Tuko pamoja?' : 'Same page';
+    case 'would_you_rather':
+      return sw ? 'Hiki au kile' : 'This or that';
+    case 'dare_story':
+      return sw ? 'Zamu yako' : 'Your turn';
+  }
+}
+
+/** What a couple round is about, for the title card on the TV. */
+export function coupleRoundLine(kind: IcebreakerSubType, sw: boolean): string {
+  switch (kind) {
+    case 'know_me':
+      return sw ? 'Unamjua mwenzi wako kiasi gani?' : 'How well do you know each other?';
+    case 'most_likely':
+      return sw ? 'Ni nani kati yenu wawili?' : 'Which one of you is it?';
+    case 'couple_match':
+      return sw ? 'Je, mtachagua jibu moja?' : 'Will you choose the same answer?';
+    case 'would_you_rather':
+      return sw ? 'Machaguo mawili. Chagua lako, kisha kisia la mwenzi wako' : 'Two choices. Pick yours, then call your partner’s';
+    case 'dare_story':
+      return sw ? 'Mmoja wenu anafanya, mwingine anaamua' : 'One of you does it, the other decides';
+  }
 }
 
 /** One short line, shown while people are choosing, that says how to win. */
@@ -49,10 +94,27 @@ export function icebreakerRule(
   points: number,
   sw: boolean,
   multiplier = 1,
-  performerName = ''
+  performerName = '',
+  /** Two people playing as a couple: there is no room to agree with, only each other. */
+  forTwo = false
 ): string {
   const split = SPLIT_POINTS * multiplier;
+  if (forTwo && kind === 'most_likely') {
+    return sw
+      ? `Chagueni mmoja wenu. Mkimtaja mtu yule yule, kila mmoja +${points}.`
+      : `Pick one of you. Name the same person: +${points} each.`;
+  }
+  if (forTwo && kind === 'dare_story') {
+    return sw
+      ? `${performerName || 'Mmoja wenu'} anafanya, mwenzi wake anaamua. Akikubali: +${points}.`
+      : `${performerName || 'One of you'} does it, the other decides. A yes earns +${points}.`;
+  }
+  if (guessesPartner(kind, forTwo)) kind = 'know_me';
   switch (kind) {
+    case 'know_me':
+      return sw
+        ? `Jibu kwa ajili yako, kisha kisia jibu la mwenzi wako. Ukipatia: +${points}.`
+        : `Answer for yourself, then guess your partner's answer. A right guess: +${points}.`;
     case 'most_likely':
       return sw
         ? `Taja mtu unayedhani wengi watamchagua. Ukilingana na wengi: +${points}. Kuchaguliwa hakukupi alama.`
@@ -95,6 +157,8 @@ export interface IcebreakerVote {
   voterName: string;
   optionIndex?: number;
   targetId?: string;
+  /** Guess my answer only: what this player thinks their partner chose. */
+  guessIndex?: number;
 }
 
 export interface IcebreakerResult {
@@ -103,6 +167,8 @@ export interface IcebreakerResult {
   awards: { playerId: string; points: number; reason: string }[];
   tallies: NonNullable<RoundRevealSummary['voteTallies']>;
   coupleMatched?: boolean;
+  /** Guess my answer only: who guessed, and whether they were right. */
+  guesses?: { playerId: string; right: boolean }[];
 }
 
 /** Scores one icebreaker. `votes` holds only real votes: leave out anyone who skipped. */
@@ -111,15 +177,19 @@ export function scoreIcebreaker(input: {
   votes: IcebreakerVote[];
   /** Choices as the players saw them. Not used for "most likely" or dares. */
   options: string[];
+  /** Couples: each partner's own choices, when they had different questions. */
+  optionsOf?: (playerId: string) => string[];
   nameOf: (playerId: string) => string;
   performer?: { id: string; name: string } | null;
   performerPassed?: boolean;
   tierPoints: number;
   multiplier: number;
   sw: boolean;
+  /** Two people playing as a couple. */
+  forTwo?: boolean;
 }): IcebreakerResult {
-  const { kind, votes, options, nameOf, performer, multiplier, sw } = input;
-  const points = icebreakerPoints(kind, input.tierPoints) * multiplier;
+  const { kind, votes, forTwo = false, options, nameOf, performer, multiplier, sw } = input;
+  const points = icebreakerPoints(kind, input.tierPoints, forTwo) * multiplier;
   const split = SPLIT_POINTS * multiplier;
 
   const groups = new Map<string | number, IcebreakerVote[]>();
@@ -145,6 +215,55 @@ export function scoreIcebreaker(input: {
     group.map((v) => ({ playerId: v.voterId, points: pts, reason }));
   const everyone = ranked.flatMap(([, g]) => g);
 
+  if (guessesPartner(kind, forTwo)) {
+    const [a, b] = votes;
+    const choicesOf = (v: IcebreakerVote) => input.optionsOf?.(v.voterId) ?? options;
+    const complete = votes.length === 2 && votes.every((v) => choicesOf(v)[v.optionIndex ?? -1] !== undefined);
+    if (!complete) {
+      return {
+        headline: sw ? 'Hakuna majibu ya kulinganisha' : 'Not enough answers to compare',
+        awards: [],
+        tallies: [],
+      };
+    }
+    const read = [[a, b], [b, a]].map(([me, partner]) => ({
+      me,
+      partner,
+      right: me.guessIndex !== undefined && me.guessIndex === partner.optionIndex,
+    }));
+    const right = read.filter((r) => r.right);
+    return {
+      headline: right.length === 2
+        ? sw ? 'Mnajuana vizuri!' : 'You both guessed right!'
+        : right.length === 1
+          ? sw
+            ? `${right[0].me.voterName} amepatia jibu la ${right[0].partner.voterName}`
+            : `${right[0].me.voterName} knows ${right[0].partner.voterName}`
+          : sw ? 'Hakuna aliyepatia. Elezaneni!' : 'Neither of you guessed it. Explain!',
+      awards: right.map((r) => ({
+        playerId: r.me.voterId,
+        points,
+        reason: sw ? `Umepatia jibu la ${r.partner.voterName}` : `Guessed ${r.partner.voterName}'s answer`,
+      })),
+      // One card for each person: what they chose, and what their partner thought it was.
+      tallies: read.map(({ me: guesser, partner: chooser, right: hit }) => ({
+        chooserId: chooser.voterId,
+        label: `${chooser.voterName}: ${choicesOf(chooser)[chooser.optionIndex!]}`,
+        count: 1,
+        voterNames: [guesser.voterName],
+        isWinner: hit,
+        detail: guesser.guessIndex === undefined
+          ? sw ? `${guesser.voterName} hakukisia` : `${guesser.voterName} did not guess`
+          : hit
+            ? sw ? `${guesser.voterName} amepatia` : `${guesser.voterName} guessed it`
+            : sw
+              ? `${guesser.voterName} alikisia: ${choicesOf(chooser)[guesser.guessIndex]}`
+              : `${guesser.voterName} guessed: ${choicesOf(chooser)[guesser.guessIndex]}`,
+      })),
+      guesses: read.map((r) => ({ playerId: r.me.voterId, right: r.right })),
+    };
+  }
+
   if (kind === 'dare_story') {
     const name = performer?.name ?? '';
     const yes = groups.get(VERDICT_EARNED)?.length ?? 0;
@@ -160,7 +279,9 @@ export function scoreIcebreaker(input: {
     return {
       headline,
       awards: earned && performer
-        ? [{ playerId: performer.id, points, reason: sw ? 'Wengi wamekubali' : 'The room said yes' }]
+        ? [{ playerId: performer.id, points, reason: forTwo
+            ? sw ? 'Mwenzi wako amekubali' : 'Your partner said yes'
+            : sw ? 'Wengi wamekubali' : 'The room said yes' }]
         : [],
       tallies: passed ? [] : tally((key) => key === (earned ? VERDICT_EARNED : VERDICT_NOT_THIS_TIME)),
     };
@@ -191,12 +312,18 @@ export function scoreIcebreaker(input: {
       headline: everyone.length === 0
         ? sw ? 'Hakuna aliyepata kura' : 'Nobody got a vote'
         : !agreed
-          ? sw ? 'Hamkukubaliana. Hakuna alama.' : 'No agreement, so nobody scores'
+          ? sw
+            ? forTwo ? 'Mmetofautiana. Kila mtu ajitetee!' : 'Hamkukubaliana. Hakuna alama.'
+            : forTwo ? 'You disagree. Make your case!' : 'No agreement, so nobody scores'
           : leaders.length > 1
             ? sw ? `Sare: ${names}` : `A tie: ${names}`
-            : sw ? `Aliyechaguliwa zaidi: ${names}` : `Most likely: ${names}`,
+            : forTwo
+              ? sw ? `Mmekubaliana: ${names}` : `You both say ${names}`
+              : sw ? `Aliyechaguliwa zaidi: ${names}` : `Most likely: ${names}`,
       awards: agreed
-        ? leaders.flatMap(([, g]) => pay(g, points, sw ? 'Umelingana na wengi' : 'Matched the room'))
+        ? leaders.flatMap(([, g]) => pay(g, points, forTwo
+            ? sw ? 'Mmekubaliana' : 'You agreed'
+            : sw ? 'Umelingana na wengi' : 'Matched the room'))
         : [],
       tallies: tally((key) => agreed && leaders.some(([k]) => k === key)),
     };

@@ -2,8 +2,75 @@
  * Small, pure helpers behind the phone controller, kept out of the screen so they
  * can be tested without a browser.
  */
-import type { PlayerPublic, RoundRevealSummary } from '../shared/types';
+import type { PhoneAction, PlayerPublic, PublicRoomState, RoundRevealSummary } from '../shared/types';
+import { coupleRoundTitle, roundResultLine, type CoupleRoundState } from '../shared/coupleRounds';
 import { rankByScore } from './tvControls';
+
+/** Couples: "Round 2 of 6 · question 3 of 4", so nobody has to count. */
+export function coupleRoundProgress(round: CoupleRoundState, sw: boolean): string {
+  return sw
+    ? `Raundi ${round.number} kati ya ${round.total} · swali ${round.question} kati ya ${round.questions}`
+    : `Round ${round.number} of ${round.total} · question ${round.question} of ${round.questions}`;
+}
+
+/** The scores after a couples round: who took it, and what comes next. */
+export function coupleRoundEnding(
+  room: Pick<PublicRoomState, 'coupleRound' | 'roundWinners'>,
+  sw: boolean
+): { result: string; next: string } | null {
+  const round = room.coupleRound;
+  if (!round) return null;
+  const last = round.next !== null && round.number + 1 === round.total;
+  const title = round.next ? coupleRoundTitle(round.next, sw) : '';
+  return {
+    result: roundResultLine(round.kind, round.number, room.roundWinners ?? [], sw),
+    next: !round.next
+      ? ''
+      : last
+        ? sw ? `Raundi ya mwisho: ${title}. Kila swali lina alama mara mbili.` : `Last round: ${title}. Every question is worth double.`
+        : sw ? `Inayofuata: ${title}` : `Next: ${title}`,
+  };
+}
+
+/** The one button the phone in control needs on this screen, worded as on the shared screen. */
+export function phoneMainAction(
+  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'> & Partial<Pick<PublicRoomState, 'coupleRound'>>,
+  sw: boolean
+): { action: PhoneAction; label: string } {
+  switch (room.phase) {
+    case 'LOBBY':
+      return { action: 'start_game', label: sw ? 'Anza mchezo' : 'Start game' };
+    case 'TEGA_RITUAL':
+      return { action: 'open_riddle', label: sw ? 'Onyesha kitendawili' : 'Show the riddle' };
+    case 'BLUFF_WRITE':
+      return { action: 'skip_prompt', label: sw ? 'Nenda kwenye kura' : 'Go to voting' };
+    case 'QUESTION_ACTIVE':
+      return { action: 'skip_prompt', label: sw ? 'Onyesha jibu' : 'Show answer' };
+    case 'ROUND_REVEAL':
+      if (room.coupleRound && room.coupleRound.question < room.coupleRound.questions) {
+        return { action: 'next_step', label: sw ? 'Swali linalofuata' : 'Next question' };
+      }
+      return {
+        action: 'next_step',
+        label:
+          room.roundIndex + 1 >= room.totalRounds
+            ? sw ? 'Matokeo ya mwisho' : 'Final scores'
+            : sw ? 'Alama' : 'Scores',
+      };
+    case 'SCOREBOARD': {
+      const next = room.coupleRound ? room.coupleRound.number + 1 : room.roundIndex + 2;
+      return {
+        action: 'next_step',
+        label:
+          next === (room.coupleRound?.total ?? room.totalRounds)
+            ? sw ? 'Raundi ya mwisho' : 'Last round'
+            : sw ? `Raundi ${next}` : `Round ${next}`,
+      };
+    }
+    case 'GAME_OVER':
+      return { action: 'play_again', label: sw ? 'Cheza tena' : 'Play again' };
+  }
+}
 
 export type RoundOutcome =
   | { kind: 'scored'; points: number; reason: string }
@@ -59,9 +126,4 @@ export function standingsWindow<T extends Pick<PlayerPublic, 'id' | 'score'>>(
   const me = ranked.find((r) => r.player.id === meId) ?? null;
   const meInTop = top.some((r) => r.player.id === meId);
   return { top, me: me && !meInTop ? me : null };
-}
-
-/** "A", "B", "C"... for option numbers 0, 1, 2... */
-export function optionLetter(index: number): string {
-  return String.fromCharCode(65 + index);
 }

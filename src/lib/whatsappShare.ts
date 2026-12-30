@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { normalizeLanguageMix, type LanguageMix, type PlayMode, type PlayerPublic } from '../shared/types';
 import { championHeadline, computeAwards } from '../components/RecapCardModal';
 
@@ -47,7 +48,7 @@ export function buildWinnerQuotes(ctx: WinnerQuoteContext): string[] {
       );
     } else if (mode === 'couples') {
       quotes.push(
-        fillName('{name} anajua kila siri ya mahusiano—msikae karibu na simu yake!', winnerLabel),
+        fillName('{name} amekuwa makini muda wote. Mwenzake achukue notes!', winnerLabel),
         fillName('Ushindi mtamu kwa {name}. Leo mtu analipa chapo bila malalamiko.', winnerLabel)
       );
     } else if (lead >= 400) {
@@ -87,7 +88,7 @@ export function buildWinnerQuotes(ctx: WinnerQuoteContext): string[] {
     );
   } else if (mode === 'couples') {
     quotes.push(
-      fillName('{name} knows every secret in this relationship—sleep with one eye open!', winnerLabel),
+      fillName('{name} was paying attention all along. Take notes!', winnerLabel),
       fillName('Official bragging rights go to {name}. Winner picks tonight’s takeout.', winnerLabel)
     );
   } else if (lead >= 400) {
@@ -168,7 +169,7 @@ export function formatWhatsAppSummaryText({
   const ptsUnit = lang === 'swahili' ? 'alama' : 'pts';
 
   const lines: string[] = [
-    `*TOUCH GRASS · ${modeLabel.toUpperCase()}*`,
+    `*${BRAND_NAME.toUpperCase()} · ${modeLabel.toUpperCase()}*`,
     `${lang === 'swahili' ? 'Chumba' : 'Room'} ${roomCode} · ${players.length} ${
       lang === 'swahili' ? 'wachezaji' : 'players'
     }`,

@@ -1,3 +1,5 @@
+import type { CoupleRoundState } from './coupleRounds.ts';
+
 export type PlayMode = 'couples' | 'squad' | 'big_room';
 export type OccasionType = 'couples' | 'squad' | 'family' | 'icebreaker' | 'pub';
 export type EnergyLevel = 'chill' | 'lit' | 'savage';
@@ -44,6 +46,10 @@ export type RoundFormat =
   | 'bluff_facts'
   | 'pub_nostalgia'
   | 'guess_reference'
+  | 'football'
+  | 'movies'
+  | 'pop_culture'
+  | 'online_life'
   | 'icebreaker';
 
 /**
@@ -55,6 +61,7 @@ export type RoundFormat =
 export type TwistKind = 'trap' | 'myth_fact' | 'closest_guess';
 
 export type IcebreakerSubType =
+  | 'know_me'
   | 'couple_match'
   | 'most_likely'
   | 'would_you_rather'
@@ -218,6 +225,11 @@ export interface PromptItem {
   twistKind?: TwistKind;
   /** Set on a host's own question: what they called their category. Shown instead of the round name. */
   ownCategory?: string;
+  /**
+   * Couples only: the other partner's question. The first partner in the room gets this item and
+   * the second gets the twin: the same kind of question, just as hard, but a different one.
+   */
+  twin?: PromptItem;
   /** closest_guess only: the true value players are guessing. */
   numericAnswer?: number;
   /** closest_guess only: what the number measures, e.g. "metres" or "km". */
@@ -269,7 +281,7 @@ export interface QuestionReportRecord {
   format: string;
   promptText: string;
   reason: string;
-  source: 'tv_host' | 'pass_and_play';
+  source: 'tv_host' | 'pass_and_play' | 'phone';
   roomCode?: string;
   status: 'open' | 'resolved';
   createdAt: number;
@@ -301,6 +313,11 @@ export interface PlayerPublic {
     bluffsFooled: number;
     skippedCount: number;
     fastestAnswerMs: number | null;
+    /** Couples only: how often this player guessed their partner's answer, out of how many tries. */
+    partnerRight?: number;
+    partnerGuesses?: number;
+    /** Couples only: how many rounds this player has taken alone. */
+    roundsWon?: number;
   };
 }
 
@@ -314,20 +331,60 @@ export interface BluffOptionPublic {
   voterIds?: string[];
 }
 
+/** When each partner had a question of their own: how one of them went. */
+export interface PartnerReveal {
+  playerId: string;
+  name: string;
+  question: string;
+  /** Guess my answer: what this partner chose. Head to head: the right answer. */
+  answer: string;
+  /** What the guesser guessed, or what this partner answered. */
+  detail: string;
+  right: boolean;
+  note: string;
+}
+
 export interface RoundRevealSummary {
   correctAnswer: string;
   culturalNote: string;
   category?: string;
   countyName?: string;
   winners: { playerId: string; name: string; points: number; reason: string }[];
-  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean }[];
+  /** `detail` replaces the vote count and names where counting votes would say nothing. */
+  voteTallies?: { label: string; count: number; voterNames: string[]; isWinner?: boolean; detail?: string; chooserId?: string }[];
   coupleMatched?: boolean;
+  /** Set when the two partners had different questions. Takes the place of the tallies. */
+  partners?: PartnerReveal[];
   bluffOptions?: BluffOptionPublic[];
   adaptiveHint?: string;
 }
 
+/** What the phone in control may do. Everything else stays on the shared screen. */
+export const PHONE_ACTIONS = [
+  'start_game',
+  'open_riddle',
+  'skip_prompt',
+  'next_step',
+  'play_again',
+  'pause_timer',
+  'extend_timer',
+  'update_config',
+  'set_controller',
+] as const;
+export type PhoneAction = (typeof PHONE_ACTIONS)[number];
+
+/** What two people on their own phones can play. */
+export type PairGame = 'couples' | 'quiz';
+
 export interface PublicRoomState {
   code: string;
+  /** Everyone plays on their own phone and there is no shared screen. */
+  onPhones: boolean;
+  /** Phones only: the player who made the room. */
+  ownerId: string | null;
+  pairGame: PairGame;
+  /** The player whose phone can run the game, or null when only the shared screen can. */
+  controllerId: string | null;
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
@@ -346,6 +403,10 @@ export interface PublicRoomState {
   roundIndex: number;
   phase: GamePhase;
   isDoublePoints: boolean;
+  /** Couples only: which round this question belongs to. Null in every other game. */
+  coupleRound: CoupleRoundState | null;
+  /** Couples only, on the scores after a round: the names of whoever took it. */
+  roundWinners: string[] | null;
   spiceActive: boolean;
   timerEndsAt: number | null;
   timerDurationMs: number;
@@ -373,7 +434,16 @@ export interface PublicRoomState {
     /** closest_guess only: unit label shown beside the number box. */
     unit?: string;
   } | null;
+  /**
+   * Couples only, when each partner has a question of their own. A phone gets its own question as
+   * `currentPrompt` and the other one here. The shared screen gets the first partner's, then this.
+   */
+  partnerPrompt: { id: string; prompt: string; options: string[]; pictureId?: string; category?: string } | null;
+  /** Whose question is whose: the first partner, then the second. */
+  promptOwners: string[] | null;
   bluffChoices: BluffOptionPublic[];
+  /** Sent to a phone only: what the game has received from it this round. The phone trusts this, not the tap. */
+  received?: { bluff: boolean; answer: boolean };
   reveal: RoundRevealSummary | null;
   customDeckCount: number;
   communityRiddlesCount: number;
@@ -390,18 +460,17 @@ export interface PublicRoomState {
 export interface AvatarOption {
   id: string;
   label: string;
-  accent: string;
 }
 
 export const AVATAR_OPTIONS: AvatarOption[] = [
-  { id: 'simba', label: 'Simba', accent: '#E09F3E' },
-  { id: 'nyati', label: 'Nyati', accent: '#2D936C' },
-  { id: 'tai', label: 'Tai', accent: '#D97757' },
-  { id: 'twiga', label: 'Twiga', accent: '#C89B3C' },
-  { id: 'kifaru', label: 'Kifaru', accent: '#8E9AAF' },
-  { id: 'chui', label: 'Chui', accent: '#C83E37' },
-  { id: 'kobe', label: 'Kobe', accent: '#4EA8DE' },
-  { id: 'punda', label: 'Punda', accent: '#B5838D' },
+  { id: 'simba', label: 'Simba' },
+  { id: 'nyati', label: 'Nyati' },
+  { id: 'tai', label: 'Tai' },
+  { id: 'twiga', label: 'Twiga' },
+  { id: 'kifaru', label: 'Kifaru' },
+  { id: 'chui', label: 'Chui' },
+  { id: 'kobe', label: 'Kobe' },
+  { id: 'punda', label: 'Punda' },
 ];
 
 /** Rounds where players write a fake answer first, then hunt for the real one. */
@@ -506,6 +575,30 @@ export const FORMAT_META: Record<
     labelSw: 'Vipindi vya Zamani',
     tagline: 'Old Kenyan TV, adverts and the cartoons we grew up on',
     shortTag: 'Throwback',
+  },
+  football: {
+    label: 'Football',
+    labelSw: 'Soka',
+    tagline: 'Harambee Stars, the Premier League, Champions League nights and the World Cup',
+    shortTag: 'Football',
+  },
+  movies: {
+    label: 'Movies & Series',
+    labelSw: 'Filamu na Misururu',
+    tagline: 'Kenyan films, Netflix hits, Hollywood and anime',
+    shortTag: 'Movies',
+  },
+  pop_culture: {
+    label: 'Pop Culture',
+    labelSw: 'Mastaa na Mitindo',
+    tagline: 'The stars, songs, sneakers and moments everyone was talking about',
+    shortTag: 'Pop culture',
+  },
+  online_life: {
+    label: 'Online & Gaming',
+    labelSw: 'Mtandaoni na Gemu',
+    tagline: 'Memes, TikTok sayings, apps and the games on your phone',
+    shortTag: 'Online',
   },
   icebreaker: {
     label: 'Icebreakers',

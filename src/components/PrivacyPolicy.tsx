@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import { BRAND_NAME } from '../shared/brand';
 import { ShieldCheck } from './icons';
 
-/** Full name of who runs the game. Fill in before publishing: the page shows a marked gap until then. */
-const OPERATOR_NAME = '';
+/** Who is responsible for the game and what it saves. */
+const OPERATOR_NAME = 'Joe Sylvester Mugoh';
 /** Public: where people write about their personal information. */
-const PRIVACY_CONTACT = 'touchgrass@gmail.com';
+const PRIVACY_CONTACT = 'touchgrasske@gmail.com';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -42,14 +43,10 @@ export function PrivacyPolicy() {
       <div className="p-6 rounded-2xl bg-panel space-y-7 text-sm text-muted leading-relaxed">
         <Section title="1. The short version">
           <p>
-            Touch Grass is run by {OPERATOR_NAME ? (
-              <Term>{OPERATOR_NAME}</Term>
-            ) : (
-              <mark className="bg-gold text-ink px-1 rounded">[full name to be added]</mark>
-            )}
-            . You can join a game with only a nickname. We save more about you only if you post to the
-            daily leaderboard, sign in, send us a riddle or buy a pass. We show no adverts and use no
-            advertising or visitor-tracking tools.
+            {BRAND_NAME} is run by <Term>{OPERATOR_NAME}</Term>. You can join a game with
+            only a nickname. We save more about you only if you post to the daily leaderboard, sign
+            in, send us a riddle or buy a pass. We show no adverts and use no advertising or
+            visitor-tracking tools.
           </p>
         </Section>
 
@@ -65,6 +62,11 @@ export function PrivacyPolicy() {
             To learn which questions are hard, we save totals for each question, such as how many
             people answered it and how many were right. These totals do not say who played, or which
             room or device was used.
+          </p>
+          <p>
+            So that you do not meet the same questions again, your browser remembers which ones it has
+            shown. It sends that list when you join a room or a duel. We use it to choose questions,
+            keep it in memory and clear it with the room or duel.
           </p>
         </Section>
 
@@ -144,17 +146,24 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="8. Links you share">
+        <Section title="8. Friend duels and links you share">
           <p>
-            A friend duel link contains the names, animals, scores and right or wrong answers of the
-            players in it. We do not save it in our database, but anyone who has the link can see
-            those details. Nothing is sent to WhatsApp unless you tap to share.
+            In a duel, your friend sees your nickname, animal, score and answers. Anyone with the
+            invitation link can see the name of the person who started it, and can take the free
+            place. We hold a duel in the server&rsquo;s memory, not in our database. An unused duel is
+            cleared after about 12 hours, once somebody else starts one, or when the server restarts.
+          </p>
+          <p>
+            The result link contains both players&rsquo; names, animals, scores and right or wrong
+            answers, and anyone who has the link can see them. Nothing is sent to WhatsApp unless you
+            tap to share.
           </p>
         </Section>
 
         <Section title="9. What stays on your device">
           <p>
-            Your browser remembers things such as your nickname and animal, daily streak, recent
+            Your browser remembers things such as your nickname and animal, your place in a
+            room for up to 12 hours, daily streak, recent
             results, saved friend codes, saved events, the questions shown lately,
             sound settings, whether you confirmed that
             everyone is 18 or over, and random numbers that recognise your device. Signing in also
@@ -167,8 +176,7 @@ export function PrivacyPolicy() {
         <Section title="10. Other companies involved">
           <List>
             <li>
-              <Term>Google</Term> stores our database, runs Google sign-in and supplies the
-              page&rsquo;s lettering. Your browser contacts Google when you open the game, so Google
+              <Term>Google</Term> stores our database and runs Google sign-in. Your browser contacts Google when you open the game, so Google
               receives your internet address even if you do not sign in.
             </li>
             <li>

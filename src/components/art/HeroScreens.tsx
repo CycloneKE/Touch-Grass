@@ -8,7 +8,7 @@ export function HeroScreens({ className = '' }: { className?: string }) {
       <div className="device-tv absolute inset-x-0 top-0">
         <img
           src="/game/hero/tv.webp"
-          alt="A TV showing the question: Mabuyu sweets are made from the seeds of which tree?"
+          alt="A TV showing the question: Otieno and Atieno are Luo names. When was the child born?"
           width={1440}
           height={810}
           fetchPriority="high"
@@ -22,7 +22,7 @@ export function HeroScreens({ className = '' }: { className?: string }) {
       />
       <Phone
         src="/game/hero/phone-score.webp"
-        alt="Another phone showing a right answer and 269 points"
+        alt="Another phone showing a right answer worth 169 points"
         className="right-[1%] rotate-6"
       />
     </div>

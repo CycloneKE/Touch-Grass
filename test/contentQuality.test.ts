@@ -25,12 +25,10 @@ import { REFERENCE_DECK, REFERENCE_PHOTOS } from '../src/shared/referenceDeck.ts
 import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
-  buildDuelQuestions,
-  createFreshDuelSeed,
-  decodeDuelPayload,
+  decodeDuelResult,
   duelResultHeadline,
-  encodeDuelPayload,
-} from '../src/lib/duelChallenge.ts';
+  encodeDuelResult,
+} from '../src/lib/duelResult.ts';
 import { withLinkPreview } from '../src/server/linkPreview.ts';
 import { matchCountyLandmark } from '../src/components/art/CountyClashArt.tsx';
 import { computeAwards, championHeadline } from '../src/components/RecapCardModal.tsx';
@@ -437,7 +435,7 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
 
   const sampleAttempt = mkAttempt('2026-12-17', 5);
   const grid = buildDailyEmojiGrid(sampleAttempt.answers);
-  ok(grid.length > 0 && grid.includes('🟩') && grid.includes('🟨') && grid.includes('🟥'), 'builds Wordle-style emoji grid for Sheng, Trivia, and misses');
+  ok(grid.length > 0 && grid.includes('🟩') && grid.includes('🟦') && grid.includes('🟥'), 'builds Wordle-style emoji grid for Sheng, Trivia, and misses');
 
   const dailyMsg = formatDailyShareText({
     attempt: sampleAttempt,
@@ -608,7 +606,8 @@ section('Pub Nostalgia visual character clues & childhood cartoon trivia');
 // ---------------------------------------------------------------------------
 section('Guess the Reference: a clue and a photo hint');
 {
-  ok(REFERENCE_DECK.length >= 18, `at least 18 questions (got ${REFERENCE_DECK.length})`);
+  ok(REFERENCE_DECK.length >= 60, `at least 60 questions, five games of 12 with no repeat (got ${REFERENCE_DECK.length})`);
+  ok(new Set(REFERENCE_DECK.map((p) => p.answer)).size === REFERENCE_DECK.length, 'no two questions share an answer');
   ok(
     new Set(REFERENCE_DECK.map((p) => p.pictureId)).size === Object.keys(REFERENCE_PHOTOS).length,
     'every photo belongs to exactly one question'
@@ -680,42 +679,27 @@ section('Kenyan Sports Classics deck');
 }
 
 // ---------------------------------------------------------------------------
-// 14. Async Friend Duels (encode/decode + deterministic questions)
+// 14. Friend duel links (the live duel itself is in duels.test.ts)
 // ---------------------------------------------------------------------------
-section('Async Friend Duels');
+section('Friend duel links');
 {
-  const seed = 'nbo-duel-seed-42';
-  const qsA = buildDuelQuestions(seed, 'mixed');
-  const qsB = buildDuelQuestions(seed, 'mixed');
-  ok(
-    qsA.length === 6 &&
-      qsA.map((q) => `${q.prompt.id}:${q.correctDisplayIndex}`).join(',') ===
-        qsB.map((q) => `${q.prompt.id}:${q.correctDisplayIndex}`).join(','),
-    'buildDuelQuestions returns 6 deterministic questions for identical seeds'
-  );
-
   const payload = {
-    v: 1 as const,
-    seed,
-    deckId: 'sports' as const,
     creatorName: 'Wanjiku · NBO 🔥',
     creatorAvatar: 'simba',
     creatorScore: 720,
     answers: [1, 1, 0, 1, 1, 1] as number[],
   };
-  const encoded = encodeDuelPayload(payload);
-  const decoded = decodeDuelPayload(encoded);
+  const encoded = encodeDuelResult(payload);
+  const decoded = decodeDuelResult(encoded);
   ok(
     Boolean(decoded) &&
-      decoded?.seed === payload.seed &&
-      decoded?.deckId === payload.deckId &&
       decoded?.creatorName === payload.creatorName &&
       decoded?.creatorScore === payload.creatorScore &&
       decoded?.answers.join(',') === payload.answers.join(','),
-    'encodeDuelPayload / decodeDuelPayload round-trips UTF-8 payloads cleanly'
+    'encodeDuelResult / decodeDuelResult round-trips UTF-8 payloads cleanly'
   );
-  const result = decodeDuelPayload(
-    encodeDuelPayload({
+  const result = decodeDuelResult(
+    encodeDuelResult({
       ...payload,
       opponent: { name: 'Otieno', avatar: 'chui', score: payload.creatorScore + 10, answers: [1, 1, 1, 0, 1, 1] },
     })
@@ -726,29 +710,26 @@ section('Async Friend Duels');
     'a result link carries both players and names the winner'
   );
   ok(
-    withLinkPreview('<!-- link-preview --><!-- /link-preview -->', 'https://game.example', `/duel?d=${encodeDuelPayload(result!)}`)
+    withLinkPreview('<!-- link-preview --><!-- /link-preview -->', 'https://game.example', `/duel?d=${encodeDuelResult(result!)}`)
       .includes(`Otieno beat ${payload.creatorName}, ${payload.creatorScore + 10} to ${payload.creatorScore}`),
     'a result preview puts the winning score first'
   );
-
-  const played = buildDuelQuestions(seed, 'mixed').map((q) => q.prompt.id);
-  const rematch = buildDuelQuestions(createFreshDuelSeed('mixed', played), 'mixed');
-  ok(!rematch.some((q) => played.includes(q.prompt.id)), 'a rematch asks new questions');
 
   const shell = '<head><!-- link-preview -->old<!-- /link-preview --></head>';
   const preview = withLinkPreview(
     shell,
     'https://game.example',
-    `/duel?d=${encodeDuelPayload({ ...payload, creatorName: '"><b>$&' })}`
+    '/duel/abcdefgh',
+    () => '"><b>$&'
   );
   ok(
-    preview.includes('&quot;&gt;&lt;b&gt;$&amp; scored') &&
+    preview.includes('&quot;&gt;&lt;b&gt;$&amp; challenges you') &&
       !preview.includes('<b>') &&
       preview.includes('https://game.example/share/duel.jpg'),
-    'a shared duel link names the player safely and has a picture'
+    'a live duel link names the player safely and has a picture'
   );
   ok(
-    ['/', '/daily', '/reference', '/play/ABCD', '//'].every((path) => {
+    ['/', '/daily', '/duel', '/duel/abcdefgh', '/reference', '/play/ABCD', '//'].every((path) => {
       const html = withLinkPreview(shell, 'https://game.example', path);
       const image = html.match(/share\/(\w+\.jpg)/)?.[1];
       return image && existsSync(new URL(`../public/share/${image}`, import.meta.url));
@@ -756,7 +737,7 @@ section('Async Friend Duels');
     'every page has a share picture that exists'
   );
 
-  ok(decodeDuelPayload('not-valid-base64!!!') === null, 'decodeDuelPayload safely rejects malformed input');
+  ok(decodeDuelResult('not-valid-base64!!!') === null, 'decodeDuelResult safely rejects malformed input');
 }
 
 {

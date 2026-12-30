@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
@@ -12,8 +13,11 @@ import {
   RECENT_PROMPT_MEMORY,
   suitablePrompts,
 } from '../shared/decks.ts';
-import { getCuratedPackMeta, getPackPrompts, isValidPackId, type PackId } from '../shared/curatedPacks.ts';
-import { normalizeEventName, normalizeFormats } from '../shared/events.ts';
+import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type PackId } from '../shared/curatedPacks.ts';
+import { coupleRoundAt, coupleRoundsOf, isDoubleQuestion, roundLeaders, type CoupleRoundState } from '../shared/coupleRounds.ts';
+import { describePartner, partnerHeadline } from '../shared/partnerQuestions.ts';
+import { mergeSeen, noteSeen, withSameQuestions } from '../shared/repeats.ts';
+import { DEFAULT_ROUNDS, EVENT_TEMPLATES, normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
   fitNextQuestion,
@@ -36,6 +40,7 @@ import {
 } from '../shared/leaderboard.ts';
 import {
   DARE_TIMER_MS,
+  guessesPartner,
   canVoteForSelf,
   icebreakerKind,
   pickPerformer,
@@ -44,6 +49,7 @@ import {
 } from '../shared/icebreakerRules.ts';
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
+import { sameAnswer } from '../shared/answerMatch.ts';
 import { containsProfanity } from './moderation.ts';
 import {
   normalizeOwnCategory,
@@ -52,6 +58,7 @@ import {
   type OwnCategory,
 } from '../shared/ownQuestions.ts';
 import {
+  PHONE_ACTIONS,
   AVATAR_OPTIONS,
   COUNTY_FACT_CATEGORIES,
   MUSIC_ERAS,
@@ -76,7 +83,9 @@ import {
   type MusicEraFilter,
   type MusicThemeFilter,
   type OccasionType,
+  type PairGame,
   type PlayMode,
+  type PartnerReveal,
   type PlayerPublic,
   type PromptItem,
   type PublicRoomState,
@@ -85,6 +94,7 @@ import {
   type SongCatalogItem,
   type RoundFormat,
 } from '../shared/types.ts';
+import { nameKey, LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 
 export function validateContributorContact(raw: string): {
   valid: boolean;
@@ -136,12 +146,16 @@ interface InternalPlayer extends PlayerPublic {
   missesInARow?: number;
   /** When this player's socket last closed; cleared on reconnect. */
   disconnectedAt?: number;
+  /** They pressed a button to leave, rather than losing the connection. */
+  leftOnPurpose?: boolean;
 }
 
 interface SubmissionRecord {
   optionIndex?: number;
   textAnswer?: string;
   targetPlayerId?: string;
+  /** Guess my answer only: what this player thinks their partner chose. */
+  partnerGuess?: number;
   bluffOptionId?: string;
   /** Una Uhakika? closest-guess rounds: the number the player typed. */
   numericGuess?: number;
@@ -153,6 +167,18 @@ interface InternalRoom {
   code: string;
   hostSecret: string;
   hostSocket: WebSocket | null;
+  /** The player whose phone can run the game. */
+  controllerId: string | null;
+  /** 'auto': the first player in. 'picked': chosen by the host. 'off': shared screen only. */
+  controlMode: 'auto' | 'picked' | 'off';
+  /** Everyone plays on their own phone and there is no shared screen. */
+  onPhones: boolean;
+  /** Phones only: the player who made the room. They keep their place and can always take control back. */
+  ownerId: string | null;
+  /** Phones only: what two players play. With more, it is always the group game. */
+  pairGame: PairGame;
+  /** Phones only: the two games on offer. The one that suits the players is copied into the room. */
+  phoneGames: Record<PairGame, PhoneGame> | null;
   mode: PlayMode;
   occasion: OccasionType;
   energy: EnergyLevel;
@@ -173,6 +199,8 @@ interface InternalRoom {
   customDeck: PromptItem[];
   shuffledOptions: string[];
   shuffledCorrectIndex: number;
+  /** Couples: the second partner, when they have a question of their own this time, and its choices. */
+  twin: { ownerId: string; firstId: string; prompt: PromptItem; options: string[]; correctIndex: number } | null;
   bluffTexts: Map<string, string>; // playerId -> fake meaning
   bluffOptionsInternal: Array<{
     id: string;
@@ -185,6 +213,8 @@ interface InternalRoom {
   /** Dares only: the player on the spot this round. */
   performerId: string | null;
   performerTurns: Map<string, number>;
+  /** Couples only: every score as it stood when this round began. */
+  scoreBeforeRound: Map<string, number>;
   players: Map<string, InternalPlayer>;
   submissions: Map<string, SubmissionRecord>;
   reveal: RoundRevealSummary | null;
@@ -196,6 +226,8 @@ interface InternalRoom {
   pool: PromptItem[];
   /** Shown lately on this host's screen, oldest first. Sent by the screen itself. */
   recentIds: string[];
+  /** What the players' phones have shown before: question id, and how many questions ago. */
+  phoneSeen: Map<string, number>;
   /** How well the room is doing. Never saved. */
   level: number;
   /** Rounds waiting to be added to the question totals when the game ends. */
@@ -204,11 +236,26 @@ interface InternalRoom {
   lastActivityAt: number;
   isPaused: boolean;
   pausedRemainingMs: number | null;
+  /** While paused: when the pause began. */
+  pausedAt: number | null;
+  /** How long this question has been paused in all, so that a pause never costs speed points. */
+  pausedTotalMs: number;
   teamModeEnabled: boolean;
   teamNames: { A: string; B: string };
   teamAssignments: Map<string, 'A' | 'B'>;
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
 }
+
+type PhoneGame = Pick<InternalRoom, 'mode' | 'occasion' | 'formats' | 'totalRounds'>;
+
+/** Fewer than this and a game on phones has nobody to play against. */
+const MIN_PHONE_PLAYERS = 2;
+
+/** Rounds that need a group: with two players there is no majority and no audience. */
+const GROUP_ONLY: Array<IcebreakerSubType | undefined> = ['most_likely', 'dare_story'];
+
+/** Long enough to unlock a phone. Past this, the room stops waiting for a player who has gone. */
+const DROPPED_PHONE_WAIT_MS = 60_000;
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -268,6 +315,11 @@ function riddleDecoys(id: string, answer: string): string[] {
   const pool = RIDDLE_ANSWERS.filter((a) => !a.toLowerCase().split(/[^\p{L}]+/u).some((w) => words.has(w)));
   const start = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
   return [0, 4, 8].map((step) => pool[(start + step) % pool.length]);
+}
+
+/** Strangers may be first into a pub quiz. On phones there is no shared screen to pick anybody on. */
+function needsHostToPick(room: InternalRoom): boolean {
+  return room.occasion === 'pub' && !room.onPhones;
 }
 
 export class GameEngine {
@@ -425,6 +477,7 @@ export class GameEngine {
     own?: unknown;
     eventName?: unknown;
     totalRounds?: number;
+    onPhones?: unknown;
   }): { code: string; hostSecret: string } {
     const code = generateRoomCode(this.rooms);
     const hostSecret = crypto.randomBytes(8).toString('hex');
@@ -439,7 +492,7 @@ export class GameEngine {
         ? params.musicEra
         : 'all';
     const packId: PackId = isValidPackId(params?.packId) ? params.packId : 'all_star';
-    const totalRounds = Math.min(Math.max(params?.totalRounds ?? 7, 3), 12);
+    const totalRounds = normalizeRounds(params?.totalRounds);
 
     const own = normalizeOwnCategory(params?.own);
 
@@ -466,11 +519,13 @@ export class GameEngine {
       customDeck: [],
       shuffledOptions: [],
       shuffledCorrectIndex: 0,
+      twin: null,
       bluffTexts: new Map(),
       bluffOptionsInternal: [],
       tegaReadyIds: new Set(),
       performerId: null,
       performerTurns: new Map(),
+      scoreBeforeRound: new Map(),
       players: new Map(),
       submissions: new Map(),
       reveal: null,
@@ -480,17 +535,42 @@ export class GameEngine {
       phaseTimeout: null,
       pool: [],
       recentIds: [],
+      phoneSeen: new Map(),
       level: 0,
       results: [],
       aiGenerationCount: 0,
       lastActivityAt: Date.now(),
       isPaused: false,
       pausedRemainingMs: null,
+      pausedAt: null,
+      pausedTotalMs: 0,
       teamModeEnabled: false,
       teamNames: { A: 'Team Simba', B: 'Team Nyati' },
       teamAssignments: new Map(),
       hypeEvent: null,
+      controllerId: null,
+      controlMode: 'auto',
+      onPhones: params?.onPhones === true,
+      ownerId: null,
+      pairGame: mode === 'couples' ? 'couples' : 'quiz',
+      phoneGames: null,
     };
+    if (room.onPhones) {
+      const chosen: PhoneGame = { mode, occasion, formats: room.formats, totalRounds };
+      const date = EVENT_TEMPLATES.find((t) => t.mode === 'couples')!;
+      room.phoneGames = {
+        couples:
+          mode === 'couples'
+            ? chosen
+            : { mode: 'couples', occasion: 'couples', formats: date.formats, totalRounds: date.totalRounds },
+        // "big_room", so nobody who has the link is turned away.
+        quiz:
+          mode === 'couples'
+            ? { mode: 'big_room', occasion: 'squad', formats: room.formats, totalRounds: DEFAULT_ROUNDS }
+            : { ...chosen, mode: 'big_room' },
+      };
+      this.settlePhoneGame(room);
+    }
 
     this.rooms.set(code, room);
     return { code, hostSecret };
@@ -738,7 +818,7 @@ export class GameEngine {
         ? input.riddle
         : `Kitendawili! "${input.riddle}"`,
       answer: input.answer,
-      culturalNote: input.culturalNote || 'Submitted by a Touch Grass community contributor.',
+      culturalNote: input.culturalNote || `Submitted by a ${BRAND_NAME} community contributor.`,
       authorName: input.authorName || 'Guest',
       county: input.county || 'Kenya',
       contributorId: contributor.id,
@@ -820,7 +900,7 @@ export class GameEngine {
     format: string;
     promptText: string;
     reason: string;
-    source: 'tv_host' | 'pass_and_play';
+    source: 'tv_host' | 'pass_and_play' | 'phone';
     roomCode?: string;
   }): QuestionReportRecord {
     const record: QuestionReportRecord = {
@@ -1128,6 +1208,82 @@ export class GameEngine {
         break;
       }
 
+      case 'host:remember': {
+        // The shared screen knows what was shown lately. Sent in the lobby, so a
+        // game started from a phone avoids repeats as well.
+        if (msg.hostSecret !== room.hostSecret) return;
+        this.setRecentIds(room, msg.recentIds);
+        break;
+      }
+
+      case 'player:remember': {
+        // Each phone knows what it has shown in earlier games, wherever those were hosted.
+        const player = this.findVerifiedPlayer(room, ws, undefined, undefined);
+        if (player) noteSeen(room.phoneSeen, this.cleanIds(msg.recentIds) ?? []);
+        break;
+      }
+
+      case 'host:set_controller': {
+        if (msg.hostSecret !== room.hostSecret) return;
+        if (msg.playerId === null) {
+          room.controlMode = 'off';
+          room.controllerId = null;
+        } else {
+          const picked = room.players.get(String(msg.playerId));
+          if (!picked || !picked.connected) return;
+          room.controlMode = 'picked';
+          room.controllerId = picked.id;
+        }
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'player:control': {
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player || player.id !== room.controllerId) return;
+        // A press meant for the last screen must not act on this one.
+        if (msg.phase !== room.phase || msg.roundIndex !== room.roundIndex) return;
+        const action = PHONE_ACTIONS.find((a) => a === msg.action);
+        if (!action) return;
+        if (action === 'update_config' && room.phoneGames && (msg.pairGame === 'couples' || msg.pairGame === 'quiz')) {
+          room.pairGame = msg.pairGame;
+        }
+        this.handleSocketMessage(
+          ws,
+          JSON.stringify({
+            type: `host:${action}`,
+            roomCode: room.code,
+            hostSecret: room.hostSecret,
+            // Only these settings can be changed from a phone.
+            ...(action === 'update_config'
+              ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
+              : {}),
+            ...(action === 'set_controller' && typeof msg.targetPlayerId === 'string'
+              ? { playerId: msg.targetPlayerId }
+              : {}),
+          })
+        );
+        break;
+      }
+
+      case 'player:take_control': {
+        const player = this.findVerifiedPlayer(
+          room,
+          ws,
+          msg.playerId as string | undefined,
+          msg.reconnectToken as string | undefined
+        );
+        if (!player || !this.canTakeControl(room, player)) return;
+        room.controllerId = player.id;
+        this.broadcastRoomState(room);
+        break;
+      }
+
       case 'host:update_config': {
         if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
         if (msg.mode) room.mode = msg.mode as PlayMode;
@@ -1148,7 +1304,7 @@ export class GameEngine {
         const formats = normalizeFormats(msg.formats);
         if (formats) room.formats = formats;
         if (typeof msg.totalRounds === 'number') {
-          room.totalRounds = Math.min(Math.max(msg.totalRounds, 3), 12);
+          room.totalRounds = normalizeRounds(msg.totalRounds);
         }
         this.broadcastRoomState(room);
         break;
@@ -1158,11 +1314,13 @@ export class GameEngine {
         const requestedId = typeof msg.playerId === 'string' ? msg.playerId : '';
         const providedToken = typeof msg.reconnectToken === 'string' ? msg.reconnectToken : '';
         const rawName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 18) : '';
-        const cleanName = rawName && containsProfanity(rawName) ? 'Sunny Guest' : rawName;
+        // We chose this name, not the player, so a clash is ours to settle.
+        const nameWasReplaced = Boolean(rawName) && containsProfanity(rawName);
+        const cleanName = nameWasReplaced ? this.freeName(room, 'Sunny Guest') : rawName;
         const avatarId =
           typeof msg.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === msg.avatarId)
             ? msg.avatarId
-            : AVATAR_OPTIONS[room.players.size % AVATAR_OPTIONS.length].id;
+            : this.leastUsedEmblem(room);
 
         // Verified reconnect using private reconnectToken only
         if (requestedId && room.players.has(requestedId)) {
@@ -1176,18 +1334,7 @@ export class GameEngine {
             );
             return;
           }
-          existing.socket = ws;
-          existing.connected = true;
-          existing.disconnectedAt = undefined;
-          if (cleanName) existing.name = cleanName;
-          ws.send(
-            JSON.stringify({
-              type: 'player:assigned',
-              playerId: existing.id,
-              reconnectToken: existing.reconnectToken,
-            })
-          );
-          this.broadcastRoomState(room);
+          this.seatPlayer(room, existing, ws);
           return;
         }
 
@@ -1212,13 +1359,34 @@ export class GameEngine {
           return;
         }
 
+        // Same name as somebody who dropped out: probably that person coming back
+        // in another browser, which cannot know their token. Ask, never assume,
+        // because two people can share a first name.
+        const namesakes = Array.from(room.players.values()).filter(
+          (p) => nameKey(p.name) === nameKey(cleanName)
+        );
+        const dropped = namesakes.find((p) => !p.connected);
+        if (dropped && !nameWasReplaced) {
+          if (msg.claimSeat === true) {
+            this.seatPlayer(room, dropped, ws);
+          } else {
+            this.sendNameMatch(ws, dropped, 'dropped');
+          }
+          return;
+        }
+
         // Room mode player capacity enforcement. Only CONNECTED players count:
         // a phone that dropped (app switch, reload, link opened in a second
         // browser) leaves a ghost behind, and counting ghosts locked real
         // guests out of squads and couples. A verified reconnect (above)
         // never reaches this check, so a dropped player can always return.
         const connectedCount = Array.from(room.players.values()).filter((p) => p.connected).length;
-        if (room.mode === 'couples' && connectedCount >= 2) {
+        // On phones, a third person only changes which game it will be, until it starts. After
+        // that both places are kept, because a locked phone must find its partner still there.
+        const couplesFull = !room.onPhones
+          ? connectedCount >= 2
+          : room.phase !== 'LOBBY' && room.players.size >= 2;
+        if (room.mode === 'couples' && couplesFull) {
           ws.send(
             JSON.stringify({
               type: 'error',
@@ -1234,6 +1402,12 @@ export class GameEngine {
               message: 'Room is full (Squad mode holds 8 players max).',
             })
           );
+          return;
+        }
+
+        const playing = namesakes.find((p) => p.connected);
+        if (playing && !nameWasReplaced) {
+          this.sendNameMatch(ws, playing, 'playing');
           return;
         }
 
@@ -1263,6 +1437,10 @@ export class GameEngine {
           socket: ws,
         };
         room.players.set(playerId, newPlayer);
+        if (room.onPhones && !room.ownerId && msg.hostSecret === room.hostSecret) {
+          room.ownerId = playerId;
+          room.controllerId = playerId;
+        }
         if (!room.teamAssignments.has(playerId)) {
           let countA = 0;
           let countB = 0;
@@ -1300,24 +1478,25 @@ export class GameEngine {
           ws.send(JSON.stringify({ type: 'error', message: 'Need at least 1 connected player in the room.' }));
           return;
         }
+        if (room.onPhones && connectedPlayers.length < MIN_PHONE_PLAYERS) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Wait for one more person to join.' }));
+          return;
+        }
         // Leave dropped guests behind. Without this a guest who left during the
         // lobby grace period would sit in the game's roster and scoreboard.
         // Lobby only: once a game is under way nobody is removed, so scores
         // survive a reconnect. A guest whose phone merely slept can still
-        // rejoin mid-game by entering their name again.
+        // rejoin mid-game, as a new player.
         if (room.phase === 'LOBBY') {
           for (const [id, p] of Array.from(room.players.entries())) {
-            if (!p.connected) {
+            if (!p.connected && id !== room.ownerId) {
               room.players.delete(id);
               room.tegaReadyIds.delete(id);
             }
           }
         }
-        if (Array.isArray(msg.recentIds)) {
-          room.recentIds = msg.recentIds
-            .filter((id): id is string => typeof id === 'string' && id.length <= 80)
-            .slice(-RECENT_PROMPT_MEMORY);
-        }
+        this.setRecentIds(room, msg.recentIds);
+        this.settlePhoneGame(room);
         this.startNewGame(room);
         break;
       }
@@ -1348,7 +1527,7 @@ export class GameEngine {
       }
 
       case 'player:submit_bluff': {
-        if (room.phase !== 'BLUFF_WRITE') return;
+        if (room.phase !== 'BLUFF_WRITE' || this.isForAnotherQuestion(room, msg)) return;
         const player = this.findVerifiedPlayer(
           room,
           ws,
@@ -1363,7 +1542,11 @@ export class GameEngine {
           : rawBluff;
         const bluffKey = answerKey(bluffText);
         const bluffPrompt = room.deck[room.roundIndex];
-        if (bluffPrompt && bluffKey === answerKey(formatPromptAnswer(bluffPrompt, room.languageMix))) {
+        // Either language counts: a player may write in the one the question is not in.
+        const realAnswers = bluffPrompt
+          ? [formatPromptAnswer(bluffPrompt, 'english'), formatPromptAnswer(bluffPrompt, 'swahili')]
+          : [];
+        if (realAnswers.some((answer) => sameAnswer(answer, bluffText))) {
           ws.send(JSON.stringify({ type: 'error', message: 'That is too close to the real answer. Write a fake one.' }));
           return;
         }
@@ -1375,8 +1558,7 @@ export class GameEngine {
         room.bluffTexts.set(player.id, bluffText);
         player.hasResponded = true;
 
-        const activeNonAudience = this.getActivePlayers(room).filter((p) => !p.isAudience);
-        if (activeNonAudience.every((p) => p.hasResponded)) {
+        if (this.everyoneResponded(room)) {
           this.buildBluffChoicesAndStartVote(room);
         } else {
           this.broadcastRoomState(room);
@@ -1385,7 +1567,7 @@ export class GameEngine {
       }
 
       case 'player:submit_answer': {
-        if (room.phase !== 'QUESTION_ACTIVE') return;
+        if (room.phase !== 'QUESTION_ACTIVE' || this.isForAnotherQuestion(room, msg)) return;
         const player = this.findVerifiedPlayer(
           room,
           ws,
@@ -1423,6 +1605,14 @@ export class GameEngine {
           }
         }
 
+        // Choices sent as numbers must be real choices. A guess may be missing, an answer may not.
+        const isChoice = (raw: unknown, options: string[]): raw is number =>
+          Number.isInteger(raw) && options[raw as number] !== undefined;
+        const mine = this.questionOf(room, player.id).options;
+        const partners = room.twin ? this.questionOf(room, player.id === room.twin.ownerId ? room.twin.firstId : room.twin.ownerId).options : mine;
+        const guessing = guessesPartner(breaker, room.mode === 'couples');
+        if (guessing && !msg.skipped && !isChoice(msg.optionIndex, mine)) return;
+
         let numericGuess: number | undefined;
         if (isClosestGuessPrompt(activePrompt) && !msg.skipped) {
           const parsed = parseGuess(msg.numericGuess);
@@ -1438,15 +1628,15 @@ export class GameEngine {
           optionIndex: typeof msg.optionIndex === 'number' ? msg.optionIndex : undefined,
           textAnswer: typeof msg.textAnswer === 'string' ? msg.textAnswer.trim() : undefined,
           targetPlayerId: typeof msg.targetPlayerId === 'string' ? msg.targetPlayerId : undefined,
+          partnerGuess: guessing && isChoice(msg.partnerGuess, partners) ? msg.partnerGuess : undefined,
           bluffOptionId: typeof msg.bluffOptionId === 'string' ? msg.bluffOptionId : undefined,
           skipped: Boolean(msg.skipped),
-          submittedAt: Date.now(),
+          submittedAt: this.playClock(room),
         });
         player.hasResponded = true;
 
-        const activePlayers = this.getActivePlayers(room);
         const performerPassed = isPerformer && Boolean(msg.skipped);
-        if (performerPassed || (activePlayers.length > 0 && activePlayers.every((p) => p.hasResponded))) {
+        if (performerPassed || this.everyoneResponded(room)) {
           this.resolveActiveRound(room);
         } else {
           this.broadcastRoomState(room);
@@ -1467,7 +1657,12 @@ export class GameEngine {
       case 'host:next_step': {
         if (msg.hostSecret !== room.hostSecret) return;
         if (room.phase === 'ROUND_REVEAL') {
-          if (room.roundIndex + 1 >= room.deck.length) {
+          const round = this.coupleRound(room);
+          if (round && round.question < round.questions) {
+            // Scores wait for the end of the round, so its questions follow each other quickly.
+            room.roundIndex += 1;
+            this.startRound(room);
+          } else if (room.roundIndex + 1 >= room.deck.length) {
             this.clearRoomTimer(room);
             this.settleRatings(room);
             room.phase = 'GAME_OVER';
@@ -1503,8 +1698,7 @@ export class GameEngine {
         room.roundIndex = 0;
         this.settleRatings(room);
         room.reveal = null;
-        room.isPaused = false;
-        room.pausedRemainingMs = null;
+        this.endPause(room);
         room.phase = 'LOBBY';
         this.broadcastRoomState(room);
         break;
@@ -1563,14 +1757,14 @@ export class GameEngine {
         if (room.phase !== 'QUESTION_ACTIVE' && room.phase !== 'BLUFF_WRITE') return;
         if (!room.isPaused) {
           room.isPaused = true;
+          room.pausedAt = Date.now();
           room.pausedRemainingMs = room.timerEndsAt ? Math.max(1000, room.timerEndsAt - Date.now()) : 10000;
           this.clearRoomTimer(room);
           room.timerEndsAt = null;
           this.broadcastRoomState(room);
         } else {
           const remainingMs = Math.max(1500, room.pausedRemainingMs ?? 10000);
-          room.isPaused = false;
-          room.pausedRemainingMs = null;
+          this.endPause(room);
           this.scheduleActiveTimer(room, remainingMs);
           this.broadcastRoomState(room);
         }
@@ -1613,7 +1807,49 @@ export class GameEngine {
     }
   }
 
-  public handleSocketClose(ws: WebSocket) {
+  /** Give a player's place, with its marks, to this connection. */
+  private seatPlayer(room: InternalRoom, player: InternalPlayer, ws: WebSocket) {
+    const previous = player.socket;
+    player.socket = ws;
+    player.connected = true;
+    player.disconnectedAt = undefined;
+    ws.send(
+      JSON.stringify({
+        type: 'player:assigned',
+        playerId: player.id,
+        reconnectToken: player.reconnectToken,
+      })
+    );
+    this.broadcastRoomState(room);
+    // Tell an older page it was replaced, or it would sit there frozen.
+    if (previous && previous !== ws) previous.close(SEAT_MOVED_CLOSE_CODE, 'Opened on another page');
+  }
+
+  private sendNameMatch(ws: WebSocket, player: InternalPlayer, status: NameMatch['status']) {
+    const nameMatch: NameMatch = {
+      status,
+      name: player.name,
+      avatarId: player.avatarId,
+      score: player.score,
+    };
+    ws.send(
+      JSON.stringify({
+        type: 'error',
+        message: `There is already a player called ${player.name} in this game. Choose a different name.`,
+        nameMatch,
+      })
+    );
+  }
+
+  private freeName(room: InternalRoom, base: string): string {
+    const taken = new Set(Array.from(room.players.values(), (p) => nameKey(p.name)));
+    let name = base;
+    for (let n = 2; taken.has(nameKey(name)); n += 1) name = `${base} ${n}`;
+    return name;
+  }
+
+  public handleSocketClose(ws: WebSocket, closeCode?: number) {
+    const leftOnPurpose = closeCode === LEFT_ROOM_CLOSE_CODE;
     for (const room of this.rooms.values()) {
       if (room.hostSocket === ws) {
         room.hostSocket = null;
@@ -1624,6 +1860,7 @@ export class GameEngine {
           player.socket = null;
           player.connected = false;
           player.disconnectedAt = Date.now();
+          player.leftOnPurpose = leftOnPurpose;
           changed = true;
           if (room.phase === 'LOBBY') {
             const timer = setTimeout(
@@ -1634,7 +1871,13 @@ export class GameEngine {
           }
         }
       }
-      if (changed) {
+      if (!changed) continue;
+      if (leftOnPurpose && this.everyoneResponded(room)) {
+        // They were the last one the room was waiting for.
+        if (room.phase === 'BLUFF_WRITE') this.buildBluffChoicesAndStartVote(room);
+        else if (room.phase === 'QUESTION_ACTIVE') this.resolveActiveRound(room);
+        else this.broadcastRoomState(room);
+      } else {
         this.broadcastRoomState(room);
       }
     }
@@ -1648,6 +1891,8 @@ export class GameEngine {
   private pruneLobbyGhost(roomCode: string, playerId: string) {
     const room = this.rooms.get(roomCode);
     if (!room || room.phase !== 'LOBBY') return;
+    // Whoever made the room leaves this page to send the link, so their place is kept.
+    if (playerId === room.ownerId) return;
     const player = room.players.get(playerId);
     if (!player || player.connected || player.disconnectedAt === undefined) return;
     if (Date.now() - player.disconnectedAt < this.lobbyGhostGraceMs) return;
@@ -1677,14 +1922,80 @@ export class GameEngine {
       if (p.reconnectToken === reconnectToken) {
         p.socket = ws;
         p.connected = true;
+        p.disconnectedAt = undefined;
         return p;
       }
     }
     return undefined;
   }
 
+  private setRecentIds(room: InternalRoom, raw: unknown) {
+    room.recentIds = this.cleanIds(raw) ?? room.recentIds;
+  }
+
+  private cleanIds(raw: unknown): string[] | null {
+    if (!Array.isArray(raw)) return null;
+    return raw
+      .filter((id): id is string => typeof id === 'string' && id.length <= 80)
+      .slice(-RECENT_PROMPT_MEMORY);
+  }
+
+  /** The phone in control has gone, so another player in the room may carry on. */
+  private canTakeControl(room: InternalRoom, player: InternalPlayer): boolean {
+    if (player.id === room.ownerId) return true;
+    if (needsHostToPick(room) || room.controlMode === 'off' || player.isAudience) return false;
+    const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
+    return !holder?.connected;
+  }
+
+  /**
+   * Keeps somebody's phone in control: the first player in, unless the host chose.
+   * In a pub strangers may join first, so nobody gets control until the host
+   * picks them on the shared screen. A phone that drops out keeps its place.
+   */
+  private settleController(room: InternalRoom) {
+    const holder = room.controllerId ? room.players.get(room.controllerId) : undefined;
+    const allowed = !needsHostToPick(room) || room.controlMode === 'picked';
+    if (holder && allowed) return;
+    room.controllerId = null;
+    if (needsHostToPick(room) || room.controlMode === 'off') return;
+    const first = Array.from(room.players.values()).find((p) => p.connected && !p.isAudience);
+    if (first) {
+      room.controllerId = first.id;
+      room.controlMode = 'auto';
+    }
+  }
+
+  /** On phones, the number of players decides the game, until it starts. */
+  private settlePhoneGame(room: InternalRoom) {
+    if (!room.phoneGames || room.phase !== 'LOBBY') return;
+    const two = this.getActivePlayers(room).length <= MIN_PHONE_PLAYERS;
+    Object.assign(room, room.phoneGames[two ? room.pairGame : 'quiz']);
+  }
+
   private getActivePlayers(room: InternalRoom): InternalPlayer[] {
     return Array.from(room.players.values()).filter((p) => p.connected);
+  }
+
+  /**
+   * Whether the round can move on before its time is up. A phone that dropped out a moment
+   * ago is usually locked or changing network, so it is still waited for.
+   */
+  private everyoneResponded(room: InternalRoom): boolean {
+    const mayAnswer = (p: InternalPlayer) => room.phase !== 'BLUFF_WRITE' || !p.isAudience;
+    if (!this.getActivePlayers(room).some(mayAnswer)) return false;
+    return Array.from(room.players.values()).every((p) => {
+      if (!mayAnswer(p) || p.hasResponded) return true;
+      if (p.connected) return false;
+      if (p.leftOnPurpose) return true;
+      return Date.now() - (p.disconnectedAt ?? 0) >= DROPPED_PHONE_WAIT_MS;
+    });
+  }
+
+  /** An answer that was held up on its way must not count for a later question. */
+  private isForAnotherQuestion(room: InternalRoom, msg: Record<string, unknown>): boolean {
+    if (typeof msg.promptId !== 'string') return false;
+    return msg.promptId !== room.deck[room.roundIndex]?.id && msg.promptId !== room.twin?.prompt.id;
   }
 
   private isSpiceEnabled(room: InternalRoom): boolean {
@@ -1706,6 +2017,7 @@ export class GameEngine {
     }
     room.roundIndex = 0;
     this.settleRatings(room);
+    room.recentIds = mergeSeen(room.recentIds, room.phoneSeen).slice(-RECENT_PROMPT_MEMORY);
     room.performerTurns.clear();
 
     // Approved community riddles join the full mix and the riddle pack, not packs about something else
@@ -1730,7 +2042,10 @@ export class GameEngine {
       reviewed: true,
     }));
 
+    const quizForTwo =
+      room.onPhones && room.mode !== 'couples' && this.getActivePlayers(room).length <= MIN_PHONE_PLAYERS;
     const deal = {
+      accept: quizForTwo ? (item: PromptItem) => !GROUP_ONLY.includes(icebreakerKind(item)) : undefined,
       mode: room.mode,
       occasion: room.occasion,
       energy: room.energy,
@@ -1744,7 +2059,7 @@ export class GameEngine {
       songCatalog: this.songs,
       countyFacts: this.countyFacts,
       formats: room.formats,
-      packItems: room.packId !== 'all_star' ? getPackPrompts(room.packId) : undefined,
+      packItems: room.packId !== 'all_star' ? getPackPrompts(packForMode(room.packId, room.mode)) : undefined,
       recentIds: room.recentIds,
       tierOf: (item: PromptItem) => learnedTier(item, this.ratings.get(item.id)),
     };
@@ -1756,7 +2071,7 @@ export class GameEngine {
   }
 
   private rememberShown(room: InternalRoom, prompts: PromptItem[]) {
-    const ids = prompts.filter((p) => !p.ownCategory).map((p) => p.id);
+    const ids = prompts.filter((p) => !p.ownCategory).flatMap((p) => (p.twin ? [p.id, p.twin.id] : [p.id]));
     room.recentIds = [...room.recentIds.filter((id) => !ids.includes(id)), ...ids].slice(-RECENT_PROMPT_MEMORY);
   }
 
@@ -1765,6 +2080,7 @@ export class GameEngine {
    * changed; later ones wait until more is known.
    */
   private learnFromRound(room: InternalRoom, prompt: PromptItem, right: number) {
+    if (room.twin) this.learnFromTwins(room, prompt, room.twin);
     let answers = 0;
     let passes = 0;
     const answered = new Set<string>();
@@ -1777,7 +2093,7 @@ export class GameEngine {
     }
 
     let struggled = false;
-    if (canBeRated(prompt)) {
+    if (canBeRated(prompt) && !room.twin) {
       // In a bluffing round the choices are what the players wrote, less their own.
       const choices = isBluffFormat(prompt.format) ? room.bluffOptionsInternal.length - 1 : 0;
       const guess = choices > 1 ? 1 / choices : guessChance(prompt);
@@ -1796,14 +2112,16 @@ export class GameEngine {
     const next = room.roundIndex + 1;
     const planned = room.deck[next];
     if (!planned) return;
-    // Keep some surprise, but never straight after a round that went badly.
-    if (struggled || Math.random() >= WILDCARD_CHANCE) {
+    // Keep some surprise, but never straight after a round that went badly. Partners' questions
+    // are dealt as an equal pair, so those stay as they are.
+    if (!planned.twin && (struggled || Math.random() >= WILDCARD_CHANCE)) {
       const stuck = this.getActivePlayers(room).some((p) => !p.isAudience && (p.missesInARow ?? 0) >= 3);
       room.deck[next] = fitNextQuestion({
         planned,
         pool: room.pool,
         others: room.deck.filter((_, i) => i !== next),
-        avoid: new Set([...room.recentIds.slice(-HELD_BACK), ...room.deck.map((d) => d.id)]),
+        // A new question is only swapped for another new one.
+        avoid: new Set(withSameQuestions([...(room.recentIds.includes(planned.id) ? room.recentIds.slice(-HELD_BACK) : room.recentIds), ...room.deck.flatMap((d) => (d.twin ? [d.id, d.twin.id] : [d.id]))])),
         level: room.level,
         target: targetShare(room.difficulty, next / Math.max(1, room.deck.length - 1), stuck),
         difficulty: room.difficulty,
@@ -1811,6 +2129,26 @@ export class GameEngine {
       });
     }
     this.rememberShown(room, [room.deck[next]]);
+  }
+
+  /** Two partners, two questions: each question learns only from the partner who had it. */
+  private learnFromTwins(room: InternalRoom, prompt: PromptItem, twin: NonNullable<InternalRoom['twin']>) {
+    for (const [playerId, item, correctIndex] of [
+      [twin.firstId, prompt, room.shuffledCorrectIndex],
+      [twin.ownerId, twin.prompt, twin.correctIndex],
+    ] as const) {
+      const sub = room.submissions.get(playerId);
+      if (!sub || !canBeRated(item)) continue;
+      const result: RoundResult = {
+        prompt: item,
+        answers: sub.skipped ? 0 : 1,
+        right: !sub.skipped && sub.optionIndex === correctIndex ? 1 : 0,
+        passes: sub.skipped ? 1 : 0,
+        guess: guessChance(item),
+      };
+      room.level = nextRoomLevel(room.level, room.results.length, result, toughnessOf(item, this.ratings.get(item.id)));
+      room.results.push(result);
+    }
   }
 
   /** Adds a finished game to the question totals and forgets how the room did. */
@@ -1851,13 +2189,58 @@ export class GameEngine {
     return true;
   }
 
+  /** For a player who chose no animal: the first one the fewest people in the room have. */
+  private leastUsedEmblem(room: InternalRoom): string {
+    const used = (id: string) => Array.from(room.players.values()).filter((p) => p.avatarId === id).length;
+    return AVATAR_OPTIONS.reduce((best, a) => (used(a.id) < used(best.id) ? a : best)).id;
+  }
+
   private plannedRounds(room: InternalRoom): number {
     return roundsWithOwn(room.totalRounds, room.formats?.length ?? 1, room.own?.questions.length ?? 0);
   }
 
+  /** Which round of a couples game is being played. Null in every other game. */
+  private coupleRound(room: InternalRoom): CoupleRoundState | null {
+    return coupleRoundAt(coupleRoundsOf(room.deck, room.mode), room.roundIndex);
+  }
+
+  private roundWinners(room: InternalRoom): InternalPlayer[] {
+    return roundLeaders(Array.from(room.players.values()).filter((p) => !p.isAudience), room.scoreBeforeRound);
+  }
+
+  private isDouble(room: InternalRoom): boolean {
+    return room.deck.length > 0 && isDoubleQuestion(coupleRoundsOf(room.deck, room.mode), room.roundIndex, room.deck.length);
+  }
+
+  /** The question, choices and right answer for this player. Only partners can have different ones. */
+  private questionOf(room: InternalRoom, playerId: string | undefined) {
+    if (room.twin && playerId === room.twin.ownerId) return room.twin;
+    return { prompt: room.deck[room.roundIndex], options: room.shuffledOptions, correctIndex: room.shuffledCorrectIndex };
+  }
+
+  /** What to show about each partner's own question once it is over. */
+  private partnerReveals(room: InternalRoom, tallies: RoundRevealSummary['voteTallies']): PartnerReveal[] | undefined {
+    const twin = room.twin;
+    if (!twin) return undefined;
+    return [twin.firstId, twin.ownerId].map((id) =>
+      describePartner({
+        playerId: id,
+        name: room.players.get(id)?.name ?? '',
+        ...this.questionOf(room, id),
+        answer: room.submissions.get(id),
+        tallies,
+        mix: room.languageMix,
+      })
+    );
+  }
+
   private startRound(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     const prompt = room.deck[room.roundIndex];
+    if (this.coupleRound(room)?.question === 1) {
+      room.scoreBeforeRound = new Map(Array.from(room.players.values()).map((p) => [p.id, p.score]));
+    }
     if (!prompt) {
       room.phase = 'GAME_OVER';
       this.broadcastRoomState(room);
@@ -1894,6 +2277,17 @@ export class GameEngine {
       room.shuffledCorrectIndex = 0;
     }
 
+    room.twin = null;
+    const [first, second] = Array.from(room.players.values()).filter((p) => p.connected && !p.isAudience);
+    if (prompt.twin && first && second) {
+      const options = formatPromptOptions(prompt.twin, room.languageMix) ?? [];
+      const inOrder = prompt.twin.twistKind === 'myth_fact' || typeof prompt.twin.correctIndex !== 'number';
+      const choices = inOrder
+        ? { options: [...options], correctIndex: prompt.twin.correctIndex ?? 0 }
+        : shuffleWithCorrectIndex(options, prompt.twin.correctIndex!);
+      room.twin = { ownerId: second.id, firstId: first.id, prompt: prompt.twin, ...choices };
+    }
+
     // Ritual opening for Kitendawili riddles!
     if (prompt.format === 'kitendawili') {
       room.phase = 'TEGA_RITUAL';
@@ -1928,12 +2322,14 @@ export class GameEngine {
 
   private enterQuestionActive(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     for (const p of room.players.values()) {
       p.hasResponded = false;
     }
     room.submissions.clear();
     room.phase = 'QUESTION_ACTIVE';
     room.roundStartedAt = Date.now();
+    room.pausedTotalMs = 0;
     const prompt = room.deck[room.roundIndex];
     if (icebreakerKind(prompt) === 'dare_story') {
       const performer = pickPerformer(
@@ -1952,6 +2348,8 @@ export class GameEngine {
         ? 45000
         : icebreakerKind(prompt) === 'dare_story'
         ? DARE_TIMER_MS
+        : guessesPartner(icebreakerKind(prompt), room.mode === 'couples')
+        ? 45000
         : prompt?.format === 'icebreaker'
         ? 35000
         : 25000;
@@ -2000,7 +2398,7 @@ export class GameEngine {
     const localizedOptions = formatPromptOptions(prompt, room.languageMix);
     if (options.length < 4 && localizedOptions) {
       for (let i = 1; i < localizedOptions.length && options.length < 4; i++) {
-        if (options.some((o) => answerKey(o.text) === answerKey(localizedOptions[i]))) continue;
+        if (options.some((o) => sameAnswer(o.text, localizedOptions[i]))) continue;
         options.push({
           id: `decoy-${i}`,
           text: localizedOptions[i],
@@ -2023,11 +2421,11 @@ export class GameEngine {
 
   private resolveActiveRound(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     const prompt = room.deck[room.roundIndex];
     if (!prompt) return;
 
-    const isDouble = room.roundIndex === room.deck.length - 1;
-    const multiplier = isDouble ? 2 : 1;
+    const multiplier = this.isDouble(room) ? 2 : 1;
     const basePoints = TIER_POINTS[prompt.tier] * multiplier;
     const winners: RoundRevealSummary['winners'] = [];
     let voteTallies: RoundRevealSummary['voteTallies'] = undefined;
@@ -2104,19 +2502,34 @@ export class GameEngine {
           voterName: player.name,
           optionIndex: sub.optionIndex,
           targetId: sub.targetPlayerId,
+          guessIndex: sub.partnerGuess,
         });
       }
       const result = scoreIcebreaker({
         kind,
         votes,
         options: room.shuffledOptions,
+        optionsOf: (id) => this.questionOf(room, id).options,
         nameOf: (id) => room.players.get(id)?.name ?? 'Player',
         performer,
         performerPassed: Boolean(room.performerId && room.submissions.get(room.performerId)?.skipped),
         tierPoints: TIER_POINTS[prompt.tier],
         multiplier,
         sw: room.languageMix === 'swahili',
+        forTwo: room.mode === 'couples',
       });
+      for (const guess of result.guesses ?? []) {
+        const player = room.players.get(guess.playerId);
+        if (!player) continue;
+        player.stats.partnerGuesses = (player.stats.partnerGuesses ?? 0) + 1;
+        if (guess.right) {
+          player.stats.partnerRight = (player.stats.partnerRight ?? 0) + 1;
+          player.stats.correctCount += 1;
+          player.streak += 1;
+        } else {
+          player.streak = 0;
+        }
+      }
       for (const award of result.awards) {
         const player = room.players.get(award.playerId);
         if (!player) continue;
@@ -2200,12 +2613,13 @@ export class GameEngine {
           continue;
         }
         const elapsedMs = Math.max(200, sub.submittedAt - room.roundStartedAt);
+        const own = this.questionOf(room, playerId);
         let isCorrect = false;
         if (typeof sub.optionIndex === 'number') {
-          isCorrect = sub.optionIndex === room.shuffledCorrectIndex;
-        } else if (sub.textAnswer && prompt.acceptedKeywords) {
+          isCorrect = sub.optionIndex === own.correctIndex;
+        } else if (sub.textAnswer && own.prompt.acceptedKeywords) {
           const norm = sub.textAnswer.toLowerCase();
-          isCorrect = prompt.acceptedKeywords.some((kw) => norm.includes(kw));
+          isCorrect = own.prompt.acceptedKeywords.some((kw) => norm.includes(kw));
         }
 
         if (isCorrect) {
@@ -2237,12 +2651,20 @@ export class GameEngine {
       }
     }
 
+    const round = this.coupleRound(room);
+    if (round && round.question === round.questions) {
+      const best = this.roundWinners(room);
+      if (best.length === 1) best[0].stats.roundsWon = (best[0].stats.roundsWon ?? 0) + 1;
+    }
+
     this.learnFromRound(room, prompt, correctResponders);
 
     room.phase = 'ROUND_REVEAL';
     room.timerEndsAt = null;
+    const partners = this.partnerReveals(room, voteTallies);
     room.reveal = {
-      correctAnswer: icebreakerHeadline ?? formatPromptAnswer(prompt, room.languageMix),
+      correctAnswer: icebreakerHeadline ?? (partners ? partnerHeadline(partners, room.languageMix === 'swahili') : formatPromptAnswer(prompt, room.languageMix)),
+      partners,
       culturalNote: formatPromptCulturalNote(prompt, room.languageMix),
       category: prompt.category,
       countyName: prompt.countyName,
@@ -2253,6 +2675,19 @@ export class GameEngine {
     };
 
     this.broadcastRoomState(room);
+  }
+
+  /** A pause belongs to the question it was pressed on. */
+  private endPause(room: InternalRoom) {
+    if (room.pausedAt !== null) room.pausedTotalMs += Date.now() - room.pausedAt;
+    room.isPaused = false;
+    room.pausedRemainingMs = null;
+    room.pausedAt = null;
+  }
+
+  /** The time now, with the pauses taken out: it stands still while the question is paused. */
+  private playClock(room: InternalRoom): number {
+    return (room.pausedAt ?? Date.now()) - room.pausedTotalMs;
   }
 
   private clearRoomTimer(room: InternalRoom) {
@@ -2297,7 +2732,10 @@ export class GameEngine {
   }
 
   private toPublicState(room: InternalRoom, viewerPlayerId?: string): PublicRoomState {
-    const prompt = room.deck[room.roundIndex];
+    // Each partner's phone gets that partner's question. The shared screen gets both.
+    const { prompt, options: ownOptions } = this.questionOf(room, viewerPlayerId);
+    const other = room.twin && this.questionOf(room, viewerPlayerId === room.twin.ownerId ? room.twin.firstId : room.twin.ownerId);
+    const showOptions = room.phase === 'QUESTION_ACTIVE' || room.phase === 'ROUND_REVEAL';
     const players: PlayerPublic[] = Array.from(room.players.values())
       .map((p) => ({
         id: p.id,
@@ -2339,7 +2777,10 @@ export class GameEngine {
       totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
-      isDoublePoints: room.roundIndex === (room.deck.length > 0 ? room.deck.length : this.plannedRounds(room)) - 1 && room.phase !== 'LOBBY',
+      isDoublePoints: room.phase !== 'LOBBY' && this.isDouble(room),
+      coupleRound: room.phase === 'LOBBY' ? null : this.coupleRound(room),
+      roundWinners:
+        room.phase === 'SCOREBOARD' && this.coupleRound(room) ? this.roundWinners(room).map((p) => p.name) : null,
       spiceActive: this.isSpiceEnabled(room),
       timerEndsAt: room.timerEndsAt,
       timerDurationMs: room.timerDurationMs,
@@ -2353,8 +2794,8 @@ export class GameEngine {
             prompt: formatPromptText(prompt, room.languageMix),
             options:
               icebreakerKind(prompt) !== 'dare_story' &&
-              (room.phase === 'QUESTION_ACTIVE' || room.phase === 'ROUND_REVEAL')
-                ? room.shuffledOptions
+              showOptions
+                ? ownOptions
                 : undefined,
             icebreakerSubType: icebreakerKind(prompt),
             performerId: room.performerId ?? undefined,
@@ -2371,7 +2812,21 @@ export class GameEngine {
             unit: isClosestGuessPrompt(prompt) ? prompt.unit : undefined,
           }
         : null,
+      partnerPrompt:
+        other && room.phase !== 'LOBBY'
+          ? {
+              id: other.prompt.id,
+              prompt: formatPromptText(other.prompt, room.languageMix),
+              options: showOptions ? other.options : [],
+              pictureId: other.prompt.pictureId,
+              category: other.prompt.category,
+            }
+          : null,
+      promptOwners: room.twin ? [room.twin.firstId, room.twin.ownerId] : null,
       bluffChoices,
+      received: viewerPlayerId
+        ? { bluff: room.bluffTexts.has(viewerPlayerId), answer: room.submissions.has(viewerPlayerId) }
+        : undefined,
       reveal: room.phase === 'ROUND_REVEAL' ? room.reveal : null,
       customDeckCount: room.customDeck.length,
       communityRiddlesCount: this.communityRiddles.filter((r) => r.status === 'approved').length,
@@ -2397,6 +2852,10 @@ export class GameEngine {
         };
       })(),
       hypeEvent: room.hypeEvent,
+      controllerId: room.controllerId,
+      onPhones: room.onPhones,
+      ownerId: room.ownerId,
+      pairGame: room.pairGame,
     };
   }
 
@@ -2407,6 +2866,8 @@ export class GameEngine {
   }
 
   private broadcastRoomState(room: InternalRoom) {
+    this.settlePhoneGame(room);
+    this.settleController(room);
     if (room.hostSocket && room.hostSocket.readyState === room.hostSocket.OPEN) {
       this.sendStateToSocket(room, room.hostSocket);
     }

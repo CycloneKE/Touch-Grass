@@ -1,5 +1,5 @@
 import { isBluffFormat } from '../shared/types';
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../lib/authContext';
 import { aiAllowanceLine, hostAuthHeaders, useHostAccount } from '../lib/hostAccount';
 import { BuyPassModal, usePassOptions } from '../components/BuyPassModal';
@@ -14,6 +14,7 @@ import {
   Share2,
   ArrowLeft,
   CheckCircle2,
+  WifiOff,
   Flag,
   Heart,
   Trash2,
@@ -31,13 +32,16 @@ import {
   MicOff,
 } from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { PartnerReveals } from '../components/PartnerReveals';
 import { AvatarMark } from '../components/AvatarMark';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
-import { BrandLogo } from '../components/BrandMark';
+import { BrandLogo, BrandSymbol } from '../components/BrandMark';
+import { ScoreMoments } from '../components/ScoreMoments';
+import { namedMomentText, scoreMoments } from '../lib/scoreMoments';
+import { BRAND_NAME } from '../shared/brand';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
-import { LetterTop } from '../components/kit/BottleTop';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -55,6 +59,7 @@ import {
 } from '../lib/tvControls';
 import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
 import { useTvTextSize } from '../lib/useTvTextSize';
+import { PhoneInControlDialog } from '../components/PhoneInControlDialog';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { getCuratedPackMeta } from '../shared/curatedPacks';
 import { useRoomSocket } from '../lib/useRoomSocket';
@@ -97,7 +102,10 @@ import {
   type PromptItem,
   type PublicRoomState,
 } from '../shared/types';
-import { icebreakerPoints } from '../shared/icebreakerRules';
+import { coupleRoundEnding, coupleRoundProgress, phoneMainAction } from '../lib/phoneHelpers';
+import { coupleRoundCount } from '../shared/coupleRounds';
+import { playsInRounds } from '../shared/events';
+import { coupleRoundName, icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
 import { loadRecentPromptIds, rememberPromptIds } from '../lib/recentPrompts';
@@ -151,10 +159,15 @@ function FitToHeight({ children }: { children: ReactNode }) {
 }
 
 /** Small "Press Space or →" line under the main button (large screens only). */
-function KeyHint({ phase }: { phase: GamePhase }) {
+function KeyHint({ phase, phoneName }: { phase: GamePhase; phoneName?: string }) {
   const hint = primaryActionHint(phase);
   if (!hint) return null;
-  return <p className="hidden lg:block text-sm text-muted">Press {hint}</p>;
+  return (
+    <p className="hidden lg:block text-sm text-muted">
+      Press {hint}
+      {phoneName ? `, or use ${phoneName}'s phone` : ''}
+    </p>
+  );
 }
 
 /** One player: avatar, full name, and a clear done / still-working marker. */
@@ -164,7 +177,7 @@ function PlayerStatusChip({
   waitLabel = 'Thinking',
   compact = false,
 }: {
-  player: Pick<PlayerPublic, 'id' | 'name' | 'avatarId' | 'hasResponded'>;
+  player: Pick<PlayerPublic, 'id' | 'name' | 'avatarId' | 'hasResponded' | 'connected'>;
   doneLabel?: string;
   waitLabel?: string;
   /** Tighter chip, used when many players share one row. */
@@ -185,6 +198,8 @@ function PlayerStatusChip({
       <span className={`${compact ? 'max-w-[6.5rem]' : 'max-w-[10rem]'} truncate`}>{player.name}</span>
       {done ? (
         <CheckCircle2 className="w-4 h-4 text-good" aria-label={doneLabel} />
+      ) : !player.connected ? (
+        <WifiOff className="w-4 h-4 text-muted" aria-label="Phone not connected" />
       ) : (
         <span className="w-2 h-2 rounded-full bg-gold animate-pulse" aria-label={waitLabel} />
       )}
@@ -192,18 +207,55 @@ function PlayerStatusChip({
   );
 }
 
-/** The answer choices as large colour-coded tiles. */
+/** The answer choices as large tiles, in the same order as on the phones. */
 function OptionGrid({ options }: { options: string[] }) {
   return (
     <div className="grid sm:grid-cols-2 gap-2 sm:gap-4 text-left">
       {options.map((text, i) => {
         return (
-          <div key={i} className="py-1.5 sm:py-3 pl-2 sm:pl-3 pr-5 rounded-2xl bg-panel flex items-center gap-3 sm:gap-4">
-            <LetterTop index={i} className="w-10 h-10 sm:w-[4.25rem] sm:h-[4.25rem]" />
+          <div key={i} className="min-h-14 sm:min-h-[5.75rem] py-2 sm:py-3 px-5 sm:px-7 rounded-2xl bg-panel flex items-center">
             <span className="text-xl lg:text-[1.65rem] font-question text-fg leading-snug line-clamp-3">
               {text}
             </span>
           </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Couples: each partner's own question, side by side. */
+function PartnerQuestions({ room }: { room: PublicRoomState }) {
+  const mine = room.currentPrompt;
+  const other = room.partnerPrompt;
+  if (!mine || !other || !room.promptOwners) return null;
+  const sw = normalizeLanguageMix(room.languageMix) === 'swahili';
+  return (
+    <div className="grid sm:grid-cols-2 gap-6 text-left items-start">
+      {[mine, other].map((q, i) => {
+        const owner = room.players.find((p) => p.id === room.promptOwners![i]);
+        return (
+          <section key={q.id} className="rounded-2xl bg-panel p-6 space-y-4 min-w-0">
+            <p className="flex items-center gap-3 text-2xl font-display text-accent">
+              {owner && <AvatarMark avatarId={owner.avatarId} size={48} />}
+              <span className="truncate">{sw ? `Swali la ${owner?.name ?? ''}` : `${owner?.name ?? ''}’s question`}</span>
+            </p>
+            {q.pictureId && (
+              <Suspense fallback={null}>
+                <div className="max-w-sm rounded-xl overflow-hidden">
+                  <ReferencePhoto photoId={q.pictureId} languageMix={room.languageMix} />
+                </div>
+              </Suspense>
+            )}
+            <h1 className="text-3xl font-question text-fg leading-tight">{q.prompt}</h1>
+            <ul className="space-y-2">
+              {(q.options ?? []).map((text, n) => (
+                <li key={n} className="flex items-center min-h-[3.25rem] rounded-xl bg-well px-5 py-1.5">
+                  <span className="text-xl font-question leading-snug">{text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         );
       })}
     </div>
@@ -274,6 +326,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [lobbyToolsOpen, setLobbyToolsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hypeBanner, setHypeBanner] = useState<string | null>(null);
   const lastHypeIdRef = useRef<number>(0);
 
@@ -299,8 +352,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
   // Content safety: 18+ age gate & question report dialog
   const [ageGateOpen, setAgeGateOpen] = useState(false);
+  /** Couples with a question each: which of the two is being reported. */
+  const [reportTwin, setReportTwin] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
   const [reportedQuestionIds, setReportedQuestionIds] = useState<Record<string, boolean>>({});
 
   const prevPlayerCount = useRef(0);
@@ -314,9 +370,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   // Remember what this screen has shown, so the same people do not meet it again soon.
   const shownPrompt = roomState?.currentPrompt;
   const shownId = shownPrompt && !shownPrompt.ownCategory && !shownPrompt.isAiGenerated ? shownPrompt.id : null;
+  const twinId = roomState?.partnerPrompt?.id;
   useEffect(() => {
-    if (shownId) rememberPromptIds([shownId]);
-  }, [shownId]);
+    if (shownId) rememberPromptIds(twinId ? [shownId, twinId] : [shownId]);
+  }, [shownId, twinId]);
+
+  // Drafts waiting to be checked must not be hidden by closing the settings.
+  const showSettings = settingsOpen || aiDraftPrompts.length > 0;
+
+  // So that a game started from a phone also skips what this screen showed lately.
+  const inLobby = roomState?.phase === 'LOBBY';
+  useEffect(() => {
+    if (inLobby) sendMessage({ type: 'host:remember', hostSecret, recentIds: loadRecentPromptIds() });
+  }, [inLobby, hostSecret, sendMessage]);
 
   // Once a picture round starts, fetch the rest of its pictures in the background,
   // so the next questions show their photo at once instead of loading on screen.
@@ -343,6 +409,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     prevPlayerCount.current = roomState.players.length;
 
     if (prevPhase.current !== roomState.phase) {
+      // Also covers a game started from a phone, where nobody presses anything here.
+      if (prevPhase.current === 'LOBBY') soundFx.startPartyBeat();
       if (
         roomState.phase === 'TEGA_RITUAL' ||
         roomState.phase === 'BLUFF_WRITE' ||
@@ -435,7 +503,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const currentPhase = roomState?.phase ?? null;
   const playerCount = roomState?.players.length ?? 0;
   const roundIndex = roomState?.roundIndex ?? 0;
-  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen;
+  const isPaused = Boolean(roomState?.isPaused);
+  const modalOpen = ageGateOpen || reportOpen || recapOpen || categoriesOpen || phoneDialogOpen;
 
   // Exit takes two presses, so a slip on the remote cannot end the game.
   const [exitArmed, setExitArmed] = useState(false);
@@ -459,11 +528,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       const active = document.activeElement as HTMLElement | null;
       // Leave the host alone while they are typing or choosing in the lobby tools.
       if (active && root.contains(active) && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return;
-      const primary = root.querySelector<HTMLElement>('[data-tv-primary]:not([disabled])');
+      const primary = (root.querySelector('[data-tv-scope]') ?? root).querySelector<HTMLElement>(
+        '[data-tv-primary]:not([disabled])'
+      );
       if (primary) focusForRemote(primary);
     });
     return () => window.cancelAnimationFrame(id);
-  }, [currentPhase, roundIndex, hasPlayers, modalOpen]);
+  }, [currentPhase, roundIndex, hasPlayers, modalOpen, isPaused]);
 
   const togglePause = () => sendMessage({ type: 'host:pause_timer', hostSecret });
 
@@ -519,6 +590,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       }
 
       if (!isNextKey(info) || tooSoon) return;
+      // While paused, "go on" means resume. It must not end the question.
+      if (isPaused) {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
       const action = primaryActionForPhase(currentPhase, playerCount);
       if (!action) return;
       e.preventDefault();
@@ -528,7 +605,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     // Capture phase, so an early OK is stopped before the focused button sees it.
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [currentPhase, playerCount, modalOpen, hostSecret, sendMessage]);
+  }, [currentPhase, playerCount, modalOpen, hostSecret, sendMessage, isPaused]);
 
   const requestAiDrafts = async (
     topicText: string,
@@ -644,7 +721,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
     );
   }
 
+  const phoneName = roomState.players.find((p) => p.id === roomState.controllerId && p.connected)?.name;
   const prompt = roomState.currentPrompt;
+  const reported = reportTwin && roomState.partnerPrompt ? roomState.partnerPrompt : prompt;
   const timerPct =
     roomState.timerEndsAt && roomState.timerDurationMs > 0
       ? Math.max(0, Math.min(100, ((roomState.timerEndsAt - Date.now()) / roomState.timerDurationMs) * 100))
@@ -658,8 +737,16 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   };
 
   const isScrollLockedPhase = roomState.phase !== 'LOBBY' && roomState.phase !== 'GAME_OVER';
+  // The final screen must fit a TV without scrolling, but may scroll when a phone is the host screen.
+  const frameHeight = isScrollLockedPhase
+    ? 'h-dvh overflow-hidden'
+    : roomState.phase === 'GAME_OVER'
+      ? 'min-h-dvh min-[900px]:h-dvh min-[900px]:overflow-hidden'
+      : 'min-h-screen';
   const showIntroOverlay =
     Boolean(prompt) &&
+    // Couples rounds are introduced once, not before each of their questions.
+    (roomState.coupleRound?.question ?? 1) === 1 &&
     (roomState.phase === 'TEGA_RITUAL' ||
       roomState.phase === 'BLUFF_WRITE' ||
       roomState.phase === 'QUESTION_ACTIVE');
@@ -677,16 +764,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
   const copy = getUiCopy(roomState.languageMix);
   const performer = roomState.players.find((p) => p.id === prompt?.performerId);
   const roundName = prompt
-    ? prompt.ownCategory ?? formatLabel(prompt.format, roomState.languageMix)
+    ? prompt.ownCategory ??
+      (roomState.mode === 'couples' && prompt.icebreakerSubType
+        ? coupleRoundName(prompt.icebreakerSubType, sw)
+        : formatLabel(prompt.format, roomState.languageMix))
     : '';
   const joinHost = window.location.host;
+  const moments = scoreMoments(roomState.reveal, roomState.players);
 
   return (
     <div
       ref={rootRef}
-      className={`tv-root ${
-        isScrollLockedPhase ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } relative text-fg tv-safe-zone flex flex-col justify-between gap-4`}
+      className={`tv-root ${frameHeight} relative text-fg tv-safe-zone flex flex-col justify-between gap-4`}
     >
       {hypeBanner && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-2.5 rounded-xl bg-gold text-ink font-display text-2xl score-pop-anim">
@@ -700,11 +789,23 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           totalRounds={roomState.totalRounds}
           ownCount={roomState.ownCategory?.count}
           languageMix={roomState.languageMix}
+          mode={roomState.mode}
           onSave={(formats) => {
             sendMessage({ type: 'host:update_config', hostSecret, formats });
             setCategoriesOpen(false);
           }}
           onClose={() => setCategoriesOpen(false)}
+        />
+      )}
+      {phoneDialogOpen && roomState.phase === 'LOBBY' && (
+        <PhoneInControlDialog
+          players={roomState.players}
+          controllerId={roomState.controllerId}
+          onPick={(playerId) => {
+            sendMessage({ type: 'host:set_controller', hostSecret, playerId });
+            setPhoneDialogOpen(false);
+          }}
+          onClose={() => setPhoneDialogOpen(false)}
         />
       )}
       {buyPassOpen && passOptions && (
@@ -725,10 +826,47 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             totalRounds={roomState.totalRounds}
             format={prompt.format}
             ownCategory={prompt.ownCategory}
+            coupleRound={roomState.coupleRound}
+            coupleKind={roomState.mode === 'couples' ? prompt.icebreakerSubType : undefined}
             isDoublePoints={roomState.isDoublePoints}
             languageMix={roomState.languageMix}
           />
         </Suspense>
+      )}
+
+      {/* Large enough to read across a room. The question stays faintly visible behind it. */}
+      {isPaused && !modalOpen && (
+        <div
+          data-tv-scope
+          role="status"
+          className="fixed inset-0 z-[45] flex flex-col items-center justify-center gap-10 p-8 text-center bg-black/75"
+        >
+          <p className={`font-display leading-none text-fg ${sw ? 'text-[clamp(2.4rem,9vw,12rem)]' : 'text-[clamp(3rem,15vw,20rem)]'}`}>
+            {sw ? 'Imesimamishwa' : 'Paused'}
+          </p>
+          <button
+            type="button"
+            data-tv-primary
+            onClick={togglePause}
+            className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink text-xl font-bold flex items-center gap-2.5 hover:bg-gold-hi whitespace-nowrap"
+          >
+            <Play className="w-5 h-5 fill-current" />
+            {sw ? 'Endelea' : 'Resume'}
+          </button>
+        </div>
+      )}
+
+      {roomState.phase === 'ROUND_REVEAL' && moments.length > 0 && (
+        <ScoreMoments key={`${roomState.roundIndex}`}>
+          {moments.slice(0, 2).map((m) => (
+            <p
+              key={m.playerId + m.kind}
+              className="px-8 py-3 rounded-2xl bg-gold text-ink font-display text-3xl lg:text-4xl score-pop-anim"
+            >
+              {namedMomentText(m, sw)}
+            </p>
+          ))}
+        </ScoreMoments>
       )}
 
       {/* Top bar: what game this is, where we are, and how to join. */}
@@ -746,11 +884,27 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <ArrowLeft className="w-4 h-4" />
             {exitArmed ? 'Press again to leave' : 'Exit'}
           </button>
-          <BrandLogo size="md" />
+          {roomState.phase === 'LOBBY' ? (
+            <BrandLogo size="xl" />
+          ) : roomState.phase === 'GAME_OVER' ? (
+            // People photograph this screen, so it says what the game is and where to find it.
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-w-0">
+              <BrandLogo size="lg" />
+              <span className="text-xl font-semibold text-fg">{joinHost}</span>
+            </div>
+          ) : (
+            <BrandSymbol className="size-10" label={BRAND_NAME} />
+          )}
           {roomState.phase !== 'LOBBY' && roomState.phase !== 'GAME_OVER' && (
             <span className="text-lg text-soft tabular-nums whitespace-nowrap">
-              {sw ? 'Raundi' : 'Round'} {roomState.roundIndex + 1}{' '}
-              <span className="text-muted">/ {roomState.totalRounds}</span>
+              {roomState.coupleRound ? (
+                coupleRoundProgress(roomState.coupleRound, sw)
+              ) : (
+                <>
+                  {sw ? 'Raundi' : 'Round'} {roomState.roundIndex + 1}{' '}
+                  <span className="text-muted">/ {roomState.totalRounds}</span>
+                </>
+              )}
             </span>
           )}
         </div>
@@ -758,7 +912,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between sm:shrink-0">
           {roomState.phase !== 'LOBBY' && (
             <span className="sm:mr-3 text-base text-muted whitespace-nowrap">
-              {sw ? 'Jiunge' : 'Join'}: <span className="max-sm:hidden">{joinHost} · </span>
+              {sw ? 'Jiunge' : 'Join'}: {roomState.phase !== 'GAME_OVER' && <span className="max-sm:hidden">{joinHost} · </span>}
               <NumberPlate code={roomState.code} className="ml-1 text-xl align-middle" />
             </span>
           )}
@@ -812,8 +966,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {/* LOBBY: how to join, who is in, start. */}
       {roomState.phase === 'LOBBY' && (
         <main className="relative z-10 flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 items-start py-4">
-          {/* Left: how to join */}
-          <section className="space-y-8">
+          {/* Left: how to join. Stays in view while the host scrolls through the settings. */}
+          <section className="space-y-8 lg:sticky lg:top-4">
             <div className="space-y-2">
               <h1 className="text-5xl font-display leading-tight">Join on your phone</h1>
               <p className="text-xl text-soft">No app needed. Any phone browser works.</p>
@@ -823,21 +977,34 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <QRCodeSVG
                   value={joinUrl}
                   size={256}
-                  bgColor="#f6f2ea"
-                  fgColor="#13110f"
-                  className="w-[12rem] h-[12rem]"
+                  bgColor="#ffffff"
+                  fgColor="#1a1420"
+                  className="size-48 lg:max-[1360px]:size-40"
                 />
               </div>
-              <ol className="space-y-4 text-xl text-soft">
+              <ol className="@container w-full sm:flex-1 min-w-0 space-y-4 text-xl text-soft">
                 <li>
                   <span className="text-muted">1.</span> Scan the code, or go to{' '}
-                  <span className="text-fg font-semibold">{joinHost}</span>
+                  <span className="text-fg font-semibold">
+                    {/* A long address may break after a dot, never in the middle of a word. */}
+                    {joinHost.split('.').map((part, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && (
+                          <>
+                            .<wbr />
+                          </>
+                        )}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </span>
                 </li>
                 <li>
                   <span className="text-muted">2.</span> Enter the room code
                 </li>
                 <li>
-                  <NumberPlate code={roomState.code} className="mt-1 text-7xl" />
+                  {/* Sized to the space beside the QR code, so that even WMWM stays clear of the panel. */}
+                  <NumberPlate code={roomState.code} className="mt-1 text-[min(4.5rem,22cqw)]" />
                 </li>
               </ol>
             </div>
@@ -931,7 +1098,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <div className="flex items-center justify-between gap-4">
               <p className="text-base text-muted">
                 {roomState.eventName ? `${roomState.eventName} · ` : ''}
-                {roomState.totalRounds} rounds
+                {playsInRounds(roomState.mode, roomState.formats)
+                  ? `${coupleRoundCount(roomState.totalRounds)} rounds, ${roomState.totalRounds} questions`
+                  : `${roomState.totalRounds} questions`}
                 {roomState.mode === 'couples' && roomState.spiceActive ? ' · spicy questions on' : ''}
               </p>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -947,12 +1116,32 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   <Play className="w-5 h-5 fill-current" />
                   Start game
                 </button>
-                {roomState.players.length >= 1 && <KeyHint phase={roomState.phase} />}
+                {roomState.players.length >= 1 && <KeyHint phase={roomState.phase} phoneName={phoneName} />}
               </div>
             </div>
 
             {/* Settings, each row labelled so it is clear what it changes. */}
             <div className="pt-5 border-t border-fg/10 space-y-3">
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Phone in charge</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold truncate">
+                    {phoneName ??
+                      (roomState.players.length === 0 && roomState.occasion !== 'pub'
+                        ? 'First player to join'
+                        : 'Nobody, this screen only')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPhoneDialogOpen(true)}
+                    disabled={roomState.players.length === 0}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg whitespace-nowrap disabled:opacity-40"
+                  >
+                    Choose phone
+                  </button>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Categories</span>
                 <div className="flex items-center justify-between gap-3">
@@ -976,6 +1165,33 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
+              <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
+                <span className="text-base text-muted">Settings</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-base font-semibold">
+                    {[
+                      MODE_LABELS[roomState.mode],
+                      DIFFICULTY_LABELS[roomState.difficulty],
+                      normalizeLanguageMix(roomState.languageMix) === 'swahili' ? 'Kiswahili' : 'English',
+                      roomState.teamMode?.enabled && 'Two teams',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((open) => !open)}
+                    aria-expanded={showSettings}
+                    className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg whitespace-nowrap flex items-center gap-2"
+                  >
+                    {showSettings ? 'Hide settings' : 'Change settings'}
+                    <ChevronDown className={`w-4 h-4 ${showSettings ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+              </div>
+
+              {showSettings && (
+              <>
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Group</span>
                 <div className="grid grid-cols-3 gap-2">
@@ -1031,7 +1247,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       key={en}
                       onClick={() => handleSelectEnergy(en)}
                       aria-pressed={roomState.energy === en}
-                      className={`min-h-[2.75rem] px-1 sm:px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                      className={`min-h-[2.75rem] px-1 sm:px-2 py-1 rounded-lg text-sm font-semibold leading-tight ${
                         roomState.energy === en
                           ? 'bg-fg text-ground'
                           : 'bg-well text-soft hover:text-fg'
@@ -1119,7 +1335,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         <SlidersHorizontal className="w-3.5 h-3.5 text-accent shrink-0" />
                         <span className="truncate">Music and your own questions</span>
                       </span>
-                      <span className="flex items-center gap-2 shrink-0 text-[11px] text-muted">
+                      <span className="flex items-center gap-2 shrink-0 text-xs text-muted">
                         {activeToolSummary && (
                           <span className="text-good font-medium">{activeToolSummary}</span>
                         )}
@@ -1300,11 +1516,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                   className="p-3 rounded-xl bg-well border border-fg/15 flex items-start justify-between gap-2.5 text-left"
                                 >
                                   <div className="space-y-1 min-w-0">
-                                    <div className="text-[11px] font-semibold text-accent">
+                                    <div className="text-xs font-semibold text-accent">
                                       {formatLabel(draft.format)} · {tierLabel(draft.tier)}
                                     </div>
                                     <p className="text-xs font-medium text-fg leading-snug">{draft.prompt}</p>
-                                    <p className="text-[11px] text-good">
+                                    <p className="text-xs text-good">
                                       Answer: <span className="font-semibold">{draft.answer}</span>
                                     </p>
                                   </div>
@@ -1334,7 +1550,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                                 type="button"
                                 disabled={aiApproving}
                                 onClick={handleApproveAiDrafts}
-                                className="flex-1 min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-hi disabled:opacity-50"
+                                className="flex-1 min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-deep disabled:opacity-50"
                               >
                                 {aiApproving
                                   ? 'Approving...'
@@ -1348,6 +1564,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 );
               })()}
+              </>
+              )}
             </div>
           </section>
         </main>
@@ -1382,7 +1600,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             >
               Show the riddle
             </button>
-            <KeyHint phase={roomState.phase} />
+            <KeyHint phase={roomState.phase} phoneName={phoneName} />
           </div>
         </main>
       )}
@@ -1416,7 +1634,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               >
                 Go to voting
               </button>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1442,7 +1660,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       ? 'Hatua ya 2: chagua jibu la kweli'
                       : 'Step 2 of 2: pick the real answer'
                     : prompt.icebreakerSubType
-                    ? `${icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier])} ${sw ? 'alama' : 'points'}`
+                    ? `${icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier], roomState.mode === 'couples')} ${sw ? 'alama' : 'points'}`
                     : `${tierLabel(prompt.tier, roomState.languageMix)} · ${TIER_POINTS[prompt.tier]} ${sw ? 'alama' : 'points'}`}
                 </span>
                 {roomState.isDoublePoints && (
@@ -1451,11 +1669,6 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </span>
                 )}
                 {prompt.isAiGenerated && <span className="text-base">· AI</span>}
-                {roomState.isPaused && (
-                  <span className="ml-1 px-2.5 py-0.5 rounded-md bg-fg text-ground text-base font-bold">
-                    {sw ? 'Imesimamishwa' : 'Paused'}
-                  </span>
-                )}
               </div>
               <span
                 className={`tabular-nums text-6xl font-extrabold leading-none ${
@@ -1477,6 +1690,25 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
           </div>
 
           <FitToHeight>
+          {roomState.partnerPrompt ? (
+            <div className="space-y-5">
+              <PartnerQuestions room={roomState} />
+              {prompt.icebreakerSubType ? (
+                <IcebreakerRuleCard
+                  large
+                  kind={prompt.icebreakerSubType}
+                  tier={prompt.tier}
+                  multiplier={roomState.isDoublePoints ? 2 : 1}
+                  languageMix={roomState.languageMix}
+                  forTwo
+                />
+              ) : (
+                <p className="text-2xl text-soft text-center">
+                  {sw ? 'Kila mtu ajibu swali lake kwenye simu. Msisaidiane!' : 'Answer your own question on your phone. No helping!'}
+                </p>
+              )}
+            </div>
+          ) : (
           <div
             className={`grid gap-4 sm:gap-10 items-center ${
               isPictureQuestion
@@ -1531,7 +1763,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               ) : (
                 <p className="text-2xl text-soft">
                   {performer
-                    ? sw ? 'Waamuzi, pigeni kura kwenye simu zenu.' : 'Judges, vote on your phones.'
+                    ? roomState.mode === 'couples'
+                      ? sw ? 'Mwenzi, amua kwenye simu yako.' : 'Partner, decide on your phone.'
+                      : sw ? 'Waamuzi, pigeni kura kwenye simu zenu.' : 'Judges, vote on your phones.'
                     : sw ? 'Jibu kwenye simu yako.' : 'Answer on your phone.'}
                 </p>
               )}
@@ -1543,10 +1777,12 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   multiplier={roomState.isDoublePoints ? 2 : 1}
                   languageMix={roomState.languageMix}
                   performerName={performer?.name}
+                  forTwo={roomState.mode === 'couples'}
                 />
               )}
             </div>
           </div>
+          )}
           </FitToHeight>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-fg/10 shrink-0">
@@ -1565,14 +1801,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   type="button"
                   onClick={togglePause}
                   title="Pause (P or Back)"
-                  className={`min-h-[2.75rem] px-4 rounded-lg text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap ${
-                    roomState.isPaused
-                      ? 'bg-fg text-ground'
-                      : 'bg-panel text-fg hover:bg-raised'
-                  }`}
+                  className="min-h-[2.75rem] px-4 rounded-lg text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap bg-panel text-fg hover:bg-raised"
                 >
-                  {roomState.isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
-                  {roomState.isPaused ? 'Resume' : 'Pause'}
+                  <Pause className="w-3.5 h-3.5" />
+                  Pause
                 </button>
                 <button
                   type="button"
@@ -1607,7 +1839,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   {sw ? 'Onyesha jibu' : 'Show answer'}
                 </button>
               </div>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1622,7 +1854,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <div className="rounded-2xl bg-panel p-7 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold">
                     <span className="flex items-center gap-2 text-good">
-                      <CheckCircle2 className="w-6 h-6" /> {prompt.format === 'icebreaker' ? copy.theResultLabel : sw ? 'Jibu' : 'The answer'}
+                      <CheckCircle2 className="w-6 h-6" /> {prompt.format === 'icebreaker' ? (roomState.mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : sw ? 'Jibu' : 'The answer'}
                       {roomState.reveal.countyName && (
                         <span className="ml-1 font-normal text-muted">
                           · {roomState.reveal.countyName.replace(/\s*\(\d+\)$/, '')}
@@ -1641,7 +1873,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     {roomState.reveal.correctAnswer}
                   </h2>
 
-                  {roomState.reveal.culturalNote && (
+                  {!roomState.reveal.partners && roomState.reveal.culturalNote && (
                     <p className="text-2xl text-soft leading-relaxed">{roomState.reveal.culturalNote}</p>
                   )}
                 </div>
@@ -1673,7 +1905,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 )}
 
-                {roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
+                {roomState.reveal.partners && (
+                  <PartnerReveals large partners={roomState.reveal.partners} languageMix={roomState.languageMix} />
+                )}
+
+                {!roomState.reveal.partners && roomState.reveal.voteTallies && roomState.reveal.voteTallies.length > 0 && (
                   <div className="grid sm:grid-cols-2 gap-3">
                     {roomState.reveal.voteTallies.map((vt, idx) => (
                       <div
@@ -1685,10 +1921,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-semibold text-xl text-fg">{vt.label}</span>
                           <span className="tabular-nums text-lg text-soft shrink-0">
-                            {vt.count} {vt.count === 1 ? (sw ? 'kura' : 'vote') : sw ? 'kura' : 'votes'}
+                            {!vt.detail && `${vt.count} ${sw ? 'kura' : vt.count === 1 ? 'vote' : 'votes'}`}
                           </span>
                         </div>
-                        <p className="text-sm text-muted mt-1.5">{vt.voterNames.join(', ')}</p>
+                        <p className="text-sm text-muted mt-1.5">{vt.detail ?? vt.voterNames.join(', ')}</p>
                       </div>
                     ))}
                   </div>
@@ -1745,12 +1981,32 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             <button
               type="button"
               hidden={Boolean(prompt.ownCategory)}
-              onClick={() => setReportOpen(true)}
+              onClick={() => {
+                setReportTwin(false);
+                setReportOpen(true);
+              }}
               className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
             >
               <Flag className="w-4 h-4" />
-              {reportedQuestionIds[prompt.id] ? 'Reported' : 'Something wrong with this question?'}
+              {reportedQuestionIds[prompt.id]
+                ? 'Reported'
+                : roomState.reveal.partners
+                  ? `Report ${roomState.reveal.partners[0].name}’s question`
+                  : 'Something wrong with this question?'}
             </button>
+            {roomState.reveal.partners && roomState.partnerPrompt && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReportTwin(true);
+                  setReportOpen(true);
+                }}
+                className="min-h-[2.75rem] px-4 py-2 rounded-lg bg-panel text-sm font-semibold text-muted hover:text-fg flex items-center gap-2 text-left sm:whitespace-nowrap"
+              >
+                <Flag className="w-4 h-4" />
+                {reportedQuestionIds[roomState.partnerPrompt.id] ? 'Reported' : `Report ${roomState.reveal.partners[1].name}’s question`}
+              </button>
+            )}
 
             <div className="flex flex-col ml-auto items-end gap-1.5">
               <button
@@ -1758,12 +2014,10 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 onClick={() => sendMessage({ type: 'host:next_step', hostSecret })}
                 className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl flex items-center gap-2.5 hover:bg-gold-hi whitespace-nowrap"
               >
-                {roomState.roundIndex + 1 >= roomState.totalRounds
-                  ? sw ? 'Matokeo ya mwisho' : 'Final scores'
-                  : sw ? 'Alama' : 'Scores'}
+                {phoneMainAction(roomState, sw).label}
                 <SkipForward className="w-5 h-5" />
               </button>
-              <KeyHint phase={roomState.phase} />
+              <KeyHint phase={roomState.phase} phoneName={phoneName} />
             </div>
           </div>
         </main>
@@ -1775,14 +2029,18 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         const topScore = ranked[0]?.player.score ?? 0;
         // With 6 or more players the rows tighten so the whole table fits on a TV.
         const dense = ranked.length > 5;
-        const nextRound = roomState.roundIndex + 2;
-        const lastNext = nextRound === roomState.totalRounds;
+        const ending = coupleRoundEnding(roomState, sw);
+        const lastNext = !ending && roomState.roundIndex + 2 === roomState.totalRounds;
         return (
           <main className="relative z-10 flex-1 min-h-0 flex flex-col gap-6 max-w-[64rem] mx-auto w-full py-2">
             <div className="flex items-end justify-between gap-4 shrink-0">
-              <h2 className="text-5xl font-display text-fg">{sw ? 'Alama' : 'Scores'}</h2>
+              <h2 className="text-5xl font-display text-fg">{ending?.result ?? (sw ? 'Alama' : 'Scores')}</h2>
               <span className="text-xl text-muted tabular-nums">
-                {sw
+                {ending
+                  ? sw
+                    ? `Zimebaki raundi ${roomState.coupleRound!.total - roomState.coupleRound!.number}`
+                    : `${roomState.coupleRound!.total - roomState.coupleRound!.number} more to play`
+                  : sw
                   ? `Baada ya raundi ${roomState.roundIndex + 1} kati ya ${roomState.totalRounds}`
                   : `After round ${roomState.roundIndex + 1} of ${roomState.totalRounds}`}
               </span>
@@ -1830,13 +2088,20 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                           <p className={`${dense ? 'text-xl' : 'text-2xl'} font-bold text-fg truncate leading-tight`}>
                             {p.name}
                           </p>
-                          {p.streak >= 2 && (
+                          {ending && (p.stats.roundsWon ?? 0) > 0 && (
+                            <p className="text-lg text-soft leading-tight">
+                              {sw
+                                ? `Ameshinda raundi ${p.stats.roundsWon}`
+                                : `${p.stats.roundsWon} ${p.stats.roundsWon === 1 ? 'round' : 'rounds'} won`}
+                            </p>
+                          )}
+                          {!ending && p.streak >= 2 && (
                             <p className="text-base text-muted leading-tight">
                               {sw ? `${p.streak} mfululizo` : `${p.streak} in a row`}
                             </p>
                           )}
                         </div>
-                        {p.lastPointsDelta > 0 && (
+                        {!ending && p.lastPointsDelta > 0 && (
                           <span className="score-pop-anim tabular-nums text-xl font-bold text-good shrink-0">
                             +{p.lastPointsDelta}
                           </span>
@@ -1855,7 +2120,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
             <div className="flex items-center justify-between gap-4 shrink-0">
               <p className="text-xl text-soft">
-                {lastNext
+                {ending
+                  ? ending.next
+                  : lastNext
                   ? sw
                     ? 'Raundi ya mwisho ina alama mara mbili.'
                     : 'The last round is worth double points.'
@@ -1870,11 +2137,9 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   }}
                   className="min-h-[3.5rem] px-10 py-3 rounded-xl bg-gold text-ink font-bold text-xl hover:bg-gold-hi whitespace-nowrap"
                 >
-                  {lastNext
-                    ? sw ? 'Raundi ya mwisho' : 'Last round'
-                    : sw ? `Raundi ${nextRound}` : `Round ${nextRound}`}
+                  {phoneMainAction(roomState, sw).label}
                 </button>
-                <KeyHint phase={roomState.phase} />
+                <KeyHint phase={roomState.phase} phoneName={phoneName} />
               </div>
             </div>
           </main>
@@ -1885,11 +2150,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       {roomState.phase === 'GAME_OVER' && (() => {
         const { champions, sorted, ranks, awards } = computeAwards(roomState.players);
         return (
-          <main className="relative z-10 flex-1 max-w-[72rem] mx-auto w-full flex flex-col justify-center space-y-6 py-4">
+          <main className="relative z-10 flex-1 min-h-0 max-w-[80rem] mx-auto w-full flex flex-col gap-5 py-2">
             <CelebrationConfetti variant="victory" triggerKey={`go-${roomState.code}-${roomState.roundIndex}`} />
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-1 shrink-0">
               <p className="text-2xl font-semibold text-muted">{sw ? 'Mchezo umeisha' : 'Game over'}</p>
-              <h1 className="text-6xl font-display text-fg">
+              <h1 className="text-5xl font-display text-fg">
                 {roomState.teamMode?.enabled
                   ? roomState.teamMode.scores.A === roomState.teamMode.scores.B
                     ? `${roomState.teamMode.names.A} & ${roomState.teamMode.names.B} Tie!`
@@ -1908,46 +2173,53 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               )}
             </div>
 
-            <Suspense fallback={null}>
-              <PodiumIllustration players={roomState.players} />
-            </Suspense>
+            <FitToHeight>
+              {/* Side by side, so nobody's score is below the edge. A small TV screen shows only the list. */}
+              <div className="grid gap-5 tv-tall:grid-cols-2 tv-tall:items-center p-1">
+                <div className="space-y-4 min-w-0 tv-short:hidden">
+                  <Suspense fallback={null}>
+                    <PodiumIllustration players={roomState.players} />
+                  </Suspense>
 
-            {awards.length > 0 && (
-              <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
-                {awards.map((aw) => (
-                  <div key={aw.key} className="p-5 rounded-xl bg-panel space-y-1">
-                    <p className="text-base text-muted">{aw.title}</p>
-                    <p className="text-2xl font-display text-fg">{aw.name}</p>
-                    <p className="text-base text-soft">{aw.detail}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              {sorted.map((p, i) => {
-                const isWinner = ranks[i] === 1 && p.score > 0;
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex items-center justify-between p-4 rounded-xl ${
-                      isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-accent' : 'text-muted'}`}>
-                        {ranks[i]}
-                      </span>
-                      <AvatarMark avatarId={p.avatarId} size={52} />
-                      <span className="text-xl font-semibold text-fg truncate">{p.name}</span>
+                  {awards.length > 0 && (
+                    <div className={`grid gap-4 ${({ 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' } as Record<number, string>)[awards.length]}`}>
+                      {awards.map((aw) => (
+                        <div key={aw.key} className="px-4 py-3 rounded-xl bg-panel min-w-0">
+                          <p className="text-base text-muted">{aw.title}</p>
+                          <p className="text-xl font-display text-fg truncate">{aw.name}</p>
+                          <p className="text-base text-soft">{aw.detail}</p>
+                        </div>
+                      ))}
                     </div>
-                    <span className="tabular-nums text-xl font-bold text-fg shrink-0">{p.score}</span>
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4">
+                <div className={`grid content-start gap-2 ${sorted.length > 8 ? 'sm:grid-cols-2' : 'tv-short:grid-cols-2'}`}>
+                  {sorted.map((p, i) => {
+                    const isWinner = ranks[i] === 1 && p.score > 0;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`flex items-center justify-between gap-3 px-4 py-2 rounded-xl ${
+                          isWinner ? 'bg-panel ring-4 ring-gold' : 'bg-panel'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className={`w-8 text-right tabular-nums text-xl font-bold ${isWinner ? 'text-accent' : 'text-muted'}`}>
+                            {ranks[i]}
+                          </span>
+                          <AvatarMark avatarId={p.avatarId} size={44} />
+                          <span className="text-xl font-semibold text-fg truncate">{p.name}</span>
+                        </div>
+                        <span className="tabular-nums text-xl font-bold text-fg shrink-0">{p.score}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </FitToHeight>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
               <button
                 onClick={() => setRecapOpen(true)}
                 className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-raised text-fg font-semibold text-lg flex items-center gap-2 hover:bg-raised whitespace-nowrap"
@@ -1991,19 +2263,19 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         }}
       />
 
-      {prompt && (
+      {prompt && reported && (
         <ReportQuestionModal
           open={reportOpen}
-          questionId={prompt.id}
+          questionId={reported.id}
           format={prompt.format}
-          promptText={prompt.prompt}
+          promptText={reported.prompt}
           source="tv_host"
           roomCode={roomState.code}
           onClose={() => setReportOpen(false)}
           onReported={() =>
             setReportedQuestionIds((prev) => ({
               ...prev,
-              [prompt.id]: true,
+              [reported.id]: true,
             }))
           }
         />

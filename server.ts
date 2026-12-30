@@ -1,3 +1,4 @@
+import { BRAND_NAME } from './src/shared/brand.ts';
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
@@ -31,9 +32,12 @@ import {
   type PaymentRecord,
 } from './src/server/mpesa.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
+import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
+import { Duels } from './src/server/duels.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -44,6 +48,7 @@ import {
   createOAuthState,
   deleteSocialSession,
   fetchSocialUserProfile,
+  configuredAppUrl,
   getExpectedOrigin,
   getProviderCredentials,
   getRedirectUri,
@@ -542,7 +547,7 @@ async function bootstrap() {
   });
 
   app.post('/api/rooms', (req, res) => {
-    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds } =
+    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds, onPhones } =
       req.body ?? {};
     const own = normalizeOwnCategory(req.body?.own);
     if (refuseOwnWords(own, res)) return;
@@ -559,6 +564,7 @@ async function bootstrap() {
       own,
       eventName,
       totalRounds,
+      onPhones,
     });
     res.status(201).json(room);
   });
@@ -867,7 +873,7 @@ async function bootstrap() {
       format: String(format || 'unknown'),
       promptText: String(promptText || ''),
       reason: String(reason).trim(),
-      source: source === 'pass_and_play' ? 'pass_and_play' : 'tv_host',
+      source: source === 'pass_and_play' || source === 'phone' ? source : 'tv_host',
       roomCode: typeof roomCode === 'string' ? roomCode : undefined,
     });
     res.status(201).json({ report: record });
@@ -1088,12 +1094,19 @@ async function bootstrap() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  // A device that has shown every question sends a list of about 16 KB.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 48 * 1024 });
   const cupWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
   const cupLinks = new CupLinks();
+  // A phone sends the ids of the questions it has shown lately, which can be a long list.
+  const duelWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  const duels = new Duels();
 
   // Vite middleware in dev, static dist in production
   const isProd = process.env.NODE_ENV === 'production';
+  if (process.env['APP_URL'] && !configuredAppUrl()) {
+    console.warn('[config] APP_URL is not a web address, so it is ignored. Example: https://play.example.com');
+  }
   if (!isProd) {
     process.env.DISABLE_HMR = 'true';
     const { createServer: createViteServer } = await import('vite');
@@ -1120,20 +1133,30 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    const siteAddress = (req: express.Request) => {
+      const host = req.get('host') ?? '';
+      return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+        ? `${req.protocol}://${host}`
+        : getExpectedOrigin();
+    };
+    app.get('/robots.txt', (req, res) => {
+      res.type('text/plain').send(robotsTxt(siteAddress(req)));
+    });
+    app.get('/sitemap.xml', (req, res) => {
+      res.type('application/xml').send(sitemapXml(siteAddress(req)));
+    });
+    app.get('/llms.txt', (req, res) => {
+      res.type('text/plain').send(llmsTxt(siteAddress(req)));
+    });
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
-      const host = req.get('host') ?? '';
-      const origin =
-        !process.env['APP_URL'] && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
-          ? `${req.protocol}://${host}`
-          : getExpectedOrigin();
       res
         .status(known ? 200 : 404)
         .set('Cache-Control', 'no-cache')
         .type('html')
-        .send(withLinkPreview(shell, origin, req.originalUrl));
+        .send(withLinkPreview(shell, siteAddress(req), req.originalUrl, (code) => duels.hostName(code), known));
     });
   }
 
@@ -1147,23 +1170,31 @@ async function bootstrap() {
       cupWss.handleUpgrade(request, socket, head, (ws) => {
         cupWss.emit('connection', ws, request);
       });
+    } else if (pathname === '/ws/duel') {
+      duelWss.handleUpgrade(request, socket, head, (ws) => {
+        duelWss.emit('connection', ws, request);
+      });
     } else if (pathname !== '/__vite_hmr') {
       socket.destroy();
     }
   });
 
+  // A phone that goes to sleep, out of range or flat closes nothing, so every connection is
+  // asked for a sign of life. Without it the game keeps waiting for a player who is gone.
+  const alive = new WeakSet<WebSocket>();
   wss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
     ws.on('message', (data) => {
       engine.handleSocketMessage(ws, data.toString());
     });
-    ws.on('close', () => {
-      engine.handleSocketClose(ws);
+    ws.on('close', (closeCode) => {
+      engine.handleSocketClose(ws, closeCode);
     });
   });
 
-  // The pub cup's moderator phone. A phone that goes to sleep or out of range closes nothing, so
-  // each side is asked for a sign of life, and the TV can say when the phone is really gone.
-  const alive = new WeakSet<WebSocket>();
+  // The pub cup's moderator phone.
   cupWss.on('connection', (ws) => {
     alive.add(ws);
     ws.on('pong', () => alive.add(ws));
@@ -1171,16 +1202,33 @@ async function bootstrap() {
     ws.on('message', (data) => cupLinks.handleMessage(ws, data.toString()));
     ws.on('close', () => cupLinks.handleClose(ws));
   });
+
+  // The two phones of a friend duel.
+  duelWss.on('connection', (ws) => {
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (data) => duels.handleMessage(ws, data.toString()));
+    ws.on('close', () => duels.handleClose(ws));
+  });
   setInterval(() => {
-    for (const ws of cupWss.clients) {
+    for (const ws of [...wss.clients, ...cupWss.clients, ...duelWss.clients]) {
       if (!alive.delete(ws)) ws.terminate();
       else ws.ping();
     }
   }, 10_000).unref();
 
+  // A browser cannot see the check above, so phones and TVs also get a message at a steady pace.
+  // When it stops coming, the page knows its connection is dead and opens a new one.
+  setInterval(() => {
+    for (const ws of wss.clients) {
+      if (ws.readyState === ws.OPEN) ws.send(HEARTBEAT);
+    }
+  }, HEARTBEAT_EVERY_MS).unref();
+
   const PORT = Number(process.env.PORT || 3000);
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Touch Grass server listening on http://0.0.0.0:${PORT}`);
+    console.log(`${BRAND_NAME} server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

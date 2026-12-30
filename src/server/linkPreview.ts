@@ -1,5 +1,9 @@
-import { decodeDuelPayload, duelResultHeadline } from '../lib/duelChallenge.ts';
+import { BRAND_TAGLINE } from '../shared/brand.ts';
+import { pageTitle, publicPageAt } from '../shared/pages.ts';
+import { decodeDuelResult, duelResultHeadline } from '../lib/duelResult.ts';
+import { pageAddress, structuredData } from './findable.ts';
 import { containsProfanity } from './moderation.ts';
+import { pageText } from './pageText.tsx';
 
 /**
  * The title, line of text and picture that WhatsApp and other apps show for a shared link.
@@ -12,7 +16,13 @@ interface LinkPreview {
   image: 'daily' | 'duel' | 'reference' | 'home';
 }
 
-function previewFor(url: URL): LinkPreview {
+/** WhatsApp and others keep a picture by its address. Raise this whenever the pictures change. */
+const PICTURE_VERSION = 2;
+
+/** Finds who is waiting in a live duel. Null when there is no such duel. */
+type FindDuelHost = (code: string) => string | null;
+
+function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
   if (path === '/daily' || url.searchParams.get('daily') === '1') {
@@ -22,25 +32,30 @@ function previewFor(url: URL): LinkPreview {
       image: 'daily',
     };
   }
+  if (path.startsWith('/duel/')) {
+    // Names are checked for rude words before a duel keeps them.
+    const host = findDuelHost?.(path.slice('/duel/'.length).toLowerCase());
+    return {
+      title: host ? `${host} challenges you to a duel` : 'You are challenged to a duel',
+      description: 'Open the link and answer the same questions at the same time. No app to install.',
+      image: 'duel',
+    };
+  }
   if (path === '/duel') {
-    const decoded = decodeDuelPayload(url.searchParams.get('d'));
+    const duel = decodeDuelResult(url.searchParams.get('d'));
     // Anyone can put any name in a link, so a rude one gets the general preview.
-    const rude = [decoded?.creatorName, decoded?.opponent?.name].some((n) => n && containsProfanity(n));
-    const duel = rude ? null : decoded;
-    if (duel?.opponent) {
+    if (duel?.opponent && ![duel.creatorName, duel.opponent.name].some((n) => containsProfanity(n))) {
       // The headline names the winner first, so the higher score goes first too.
       const scores = [duel.creatorScore, duel.opponent.score].sort((a, b) => b - a);
       return {
         title: `${duelResultHeadline(duel, 'english')}, ${scores.join(' to ')}`,
-        description: 'See the result and play a rematch on new questions.',
+        description: 'See the result, then challenge a friend of your own.',
         image: 'duel',
       };
     }
     return {
-      title: duel
-        ? `${duel.creatorName} scored ${duel.creatorScore}. Can you beat it?`
-        : 'Challenge a friend to six questions',
-      description: 'Same six questions about Kenya. No app to install.',
+      title: 'Challenge a friend to a live duel',
+      description: 'Two phones, the same questions at the same time. No app to install.',
       image: 'duel',
     };
   }
@@ -59,7 +74,7 @@ function previewFor(url: URL): LinkPreview {
     };
   }
   return {
-    title: 'The Kenyan quiz and party game',
+    title: BRAND_TAGLINE,
     description: 'Slang, music, counties and old TV. Play alone or with friends.',
     image: 'home',
   };
@@ -73,28 +88,55 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Replaces everything between the link-preview markers in index.html. */
-export function withLinkPreview(html: string, origin: string, requestUrl: string): string {
+/**
+ * Fills in the page for its address: everything between the link-preview markers in index.html,
+ * and the page's words inside the app's empty container.
+ */
+export function withLinkPreview(
+  html: string,
+  origin: string,
+  requestUrl: string,
+  findDuelHost?: FindDuelHost,
+  found = true
+): string {
   let url: URL;
   try {
     url = new URL(requestUrl, origin);
   } catch {
     url = new URL(origin);
   }
-  const { title, description, image } = previewFor(url);
-  const tags = [
+  const { title, description, image } = previewFor(url, findDuelHost);
+  const page = found ? publicPageAt(url) : null;
+  const forSearch = page
+    ? [
+        `<meta name="description" content="${escapeHtml(page.description)}" />`,
+        `<link rel="canonical" href="${escapeHtml(pageAddress(origin, page))}" />`,
+        structuredData(origin, page),
+      ].filter(Boolean)
+    : [
+        `<meta name="description" content="${escapeHtml(description)}" />`,
+        '<meta name="robots" content="noindex" />',
+      ];
+  const preview = [
     ['og:title', title],
     ['og:description', description],
     ['og:type', 'website'],
     ['og:url', `${origin}${url.pathname}`],
-    ['og:image', `${origin}/share/${image}.jpg`],
+    ['og:image', `${origin}/share/${image}.jpg?v=${PICTURE_VERSION}`],
     ['og:image:width', '1200'],
     ['og:image:height', '630'],
   ].map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`);
-  tags.push('<meta name="twitter:card" content="summary_large_image" />');
-  return html.replace(
+  const tags = [
+    `<title>${escapeHtml(pageTitle(page))}</title>`,
+    ...forSearch,
+    ...preview,
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ];
+  const withTags = html.replace(
     /<!-- link-preview -->[\s\S]*<!-- \/link-preview -->/,
     // A function, so that "$" in a player's name is not read as a replacement pattern.
     () => tags.join('\n    ')
   );
+  if (!page) return withTags;
+  return withTags.replace('<div id="root"></div>', () => `<div id="root">${pageText(page)}</div>`);
 }

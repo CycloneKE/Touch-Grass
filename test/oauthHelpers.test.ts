@@ -5,6 +5,7 @@ import {
   deleteSocialSession,
   getRedirectUri,
   getSocialSession,
+  configuredAppUrl,
   isAllowedRequestOrigin,
   renderOAuthCallbackHtml,
   saveSocialSession,
@@ -54,6 +55,15 @@ import {
   assert.equal(isAllowedRequestOrigin('https://ais-dev-example.run.app'), true);
   assert.equal(isAllowedRequestOrigin('https://evil.example.com'), false);
   assert.equal(isAllowedRequestOrigin(undefined), false);
+  // A wrong APP_URL once took every page down, so it must never throw.
+  process.env['APP_URL'] = ' play.example.com/ ';
+  assert.equal(configuredAppUrl(), 'https://play.example.com');
+  assert.equal(isAllowedRequestOrigin('https://play.example.com'), true);
+  for (const wrong of ['MY_APP_URL', 'https://', '///', 'not an address']) {
+    process.env['APP_URL'] = wrong;
+    assert.equal(configuredAppUrl(), null, wrong);
+    assert.equal(getRedirectUri('/x'), 'http://localhost:3000/x');
+  }
   if (prevAppUrl === undefined) delete process.env['APP_URL'];
   else process.env['APP_URL'] = prevAppUrl;
 }

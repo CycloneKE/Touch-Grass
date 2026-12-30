@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { finishBootScreen } from '../lib/bootScreen';
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('App ErrorBoundary caught error:', error, info);
+    // A fault while starting up must not stay hidden behind the loading screen.
+    finishBootScreen();
   }
 
   public render() {

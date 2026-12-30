@@ -55,7 +55,7 @@ const trio = [{ id: 'A', score: 300 }, { id: 'B', score: 100 }, { id: 'C', score
 ok(pickPerformer(trio, new Map())?.id === 'C', 'the player with the lowest score goes first');
 ok(pickPerformer(trio, new Map([['C', 1]]))?.id === 'B', 'nobody goes twice before the others have gone');
 
-for (const kind of ['most_likely', 'would_you_rather', 'couple_match', 'dare_story'] as const) {
+for (const kind of ['most_likely', 'would_you_rather', 'couple_match', 'dare_story', 'know_me'] as const) {
   for (const sw of [false, true]) ok(/\+150/.test(icebreakerRule(kind, 150, sw)), `${kind} rule states the points (${sw ? 'sw' : 'en'})`);
 }
 
@@ -65,7 +65,7 @@ const deal = (mode: 'couples' | 'squad') => Array.from({ length: 60 }, () => bui
   mode, occasion: mode === 'couples' ? 'couples' : 'squad', energy: 'lit', totalRounds: 10, spiceEnabled: false, packItems,
 }));
 ok(deal('squad').every((d) => d.length === 10 && d.every((q) => q.modes.includes('squad'))), 'squads never get a question about a partner');
-ok(deal('couples').every((d) => d.length === 10 && d.every((q) => q.icebreakerSubType !== 'most_likely')), 'couples never get a group vote, and still get a full game');
+ok(deal('couples').every((d) => d.length === 10 && d.every((q) => q.modes.includes('couples'))), 'couples never get a question written for a group, and still get a full game');
 
 console.log('\n# In a live room');
 const all = [...GROUP_ICEBREAKERS, ...HOME_ICEBREAKERS];

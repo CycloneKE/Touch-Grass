@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MoodBackdrop } from './components/kit/MoodBackdrop';
-import { LoadingScreen } from './components/LoadingScreen';
+import { updateBetweenGames } from './lib/appUpdate';
+import { finishBootScreen, fontsLoaded } from './lib/bootScreen';
 import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
+import { AboutView } from './views/AboutView';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
 import { LegalView } from './views/LegalView';
@@ -20,9 +22,10 @@ import { ReferenceRoundView } from './views/ReferenceRoundView';
 import { EventSetupView } from './views/EventSetupView';
 import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
+import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
+import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
 import type { PackId } from './shared/curatedPacks';
-import { DEFAULT_MUSIC_THEME } from './shared/types';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -31,14 +34,18 @@ import type {
   MusicThemeFilter,
   OccasionType,
   PlayMode,
+  RoundFormat,
 } from './shared/types';
 
 type RouteState =
   | { view: 'landing'; initialJoinCode?: string }
+  /** "Where are you playing?", asked before a game is set up. */
+  | { view: 'where'; only?: RoundFormat }
   | { view: 'host'; roomCode: string; hostSecret: string }
   | { view: 'play'; roomCode: string }
   | { view: 'write'; linkId: string }
   | { view: 'moderate'; linkId: string }
+  | { view: 'about' }
   | { view: 'admin' }
   | { view: 'privacy' }
   | { view: 'terms' }
@@ -56,11 +63,12 @@ type RouteState =
     }
   | {
       view: 'events';
-      languageMix?: LanguageMix;
-      musicTheme?: MusicThemeFilter;
-      musicEra?: MusicEraFilter;
+      /** Start with only this category chosen. */
+      only?: RoundFormat;
+      /** Everyone plays on their own phone, with no shared screen. */
+      onPhones?: boolean;
     }
-  | { view: 'duel' }
+  | { view: 'duel'; code?: string }
   | { view: 'brackets' }
   | { view: 'profile' }
   | {
@@ -76,6 +84,16 @@ type RouteState =
         musicEra?: MusicEraFilter;
       };
     };
+
+/** Where pass-the-phone starts. Its own first screen changes all of this. */
+const LOCAL_GAME: Extract<RouteState, { view: 'local' }>['config'] = {
+  mode: 'squad',
+  occasion: 'squad',
+  energy: 'lit',
+  languageMix: 'english',
+  musicTheme: 'kenya',
+  musicEra: 'all',
+};
 
 function resolveInitialRoute(): RouteState {
   if (typeof window === 'undefined') return { view: 'landing' };
@@ -100,10 +118,15 @@ function resolveInitialRoute(): RouteState {
   if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
   // /tile-reveal is the old address of this page, kept for links already shared.
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
-  if (path === '/events') return { view: 'events' };
+  if (path === '/host') return { view: 'where' };
+  if (path === '/events') return { view: 'events', onPhones: params.get('on') === 'phones' };
   if (path === '/duel') return { view: 'duel' };
+  if (path.startsWith('/duel/')) {
+    return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
+  }
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
+  if (path === ABOUT_PATH) return { view: 'about' };
   if (path === '/admin') return { view: 'admin' };
   if (path === '/privacy') return { view: 'privacy' };
   if (path === '/terms') return { view: 'terms' };
@@ -119,7 +142,7 @@ function resolveInitialRoute(): RouteState {
       view: 'not_found',
       title: 'Host link not available here',
       message:
-        'A host link only works in the browser that created the room. Open the home page and choose Host Shared Screen to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
+        'A host link only works in the browser that created the room. Open the home page and choose Host a game to start a new room. To join as a player, use the 4-letter room code or the QR code.',
     };
   }
   if (path.startsWith('/write/')) {
@@ -137,14 +160,7 @@ function resolveInitialRoute(): RouteState {
   if (path === '/local') {
     return {
       view: 'local',
-      config: {
-        mode: 'squad',
-        occasion: 'squad',
-        energy: 'lit',
-        languageMix: 'english',
-        musicTheme: 'kenya',
-        musicEra: 'all',
-      },
+      config: LOCAL_GAME,
     };
   }
 
@@ -155,24 +171,28 @@ function resolveInitialRoute(): RouteState {
   return { view: 'landing', initialJoinCode: joinParam };
 }
 
-function AppBootLoader() {
+/** Live games, which say so themselves when the connection drops. */
+const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate', 'duel'];
+
+/** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
+const BOOT_WAIT_MS = 2500;
+
+/** Takes the loading screen (in index.html) away once the first page can be shown properly. */
+function BootScreenCloser() {
   const { authReady } = useAuth();
-  const [fontsReady, setFontsReady] = useState(
-    () => typeof document === 'undefined' || !('fonts' in document)
-  );
+  const [fontsReady, setFontsReady] = useState(false);
 
   useEffect(() => {
-    if (fontsReady || !('fonts' in document)) return;
-    let active = true;
-    document.fonts.ready.then(() => {
-      if (active) setFontsReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [fontsReady]);
+    void fontsLoaded().then(() => setFontsReady(true));
+    const id = window.setTimeout(finishBootScreen, BOOT_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, []);
 
-  return <LoadingScreen ready={authReady && fontsReady} />;
+  useEffect(() => {
+    if (authReady && fontsReady) finishBootScreen();
+  }, [authReady, fontsReady]);
+
+  return null;
 }
 
 export default function App() {
@@ -183,6 +203,16 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Back on the home page nothing is being played, so a waiting new version can take over.
+  useEffect(() => {
+    if (route.view === 'landing') updateBetweenGames();
+  }, [route.view]);
+
+  // The server names the first page; moving around inside the app has to rename the tab.
+  useEffect(() => {
+    document.title = pageTitle(publicPageAt(new URL(window.location.href)));
+  }, [route]);
 
   // TV remote: arrows jump between buttons on every page.
   useEffect(() => startRemoteNavigation(), []);
@@ -203,7 +233,15 @@ export default function App() {
     navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
   };
 
+  /** The host plays too, so they join like everyone else. The secret is what gives them the controls. */
+  const openPhoneRoom = (code: string, hostSecret: string) => {
+    window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
+    navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
+  };
+
   const renderRoute = () => {
+    if (route.view === 'about') return <AboutView />;
+
     if (route.view === 'admin') {
       return <AdminView onExitHome={navigateHome} />;
     }
@@ -242,13 +280,24 @@ export default function App() {
       );
     }
 
+    if (route.view === 'where') {
+      const { only } = route;
+      return (
+        <WhereToPlayView
+          onSharedScreen={() => navigatePath('/events', { view: 'events', only })}
+          onPhones={() => navigatePath('/events?on=phones', { view: 'events', only, onPhones: true })}
+          onOnePhone={() => navigatePath('/local', { view: 'local', config: LOCAL_GAME })}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
     if (route.view === 'events') {
       return (
         <EventSetupView
-          languageMix={route.languageMix ?? 'english'}
-          musicTheme={route.musicTheme ?? DEFAULT_MUSIC_THEME}
-          musicEra={route.musicEra ?? 'all'}
-          onHostCreated={openHostRoom}
+          only={route.only}
+          onPhones={route.onPhones}
+          onHostCreated={route.onPhones ? openPhoneRoom : openHostRoom}
           onExitHome={navigateHome}
         />
       );
@@ -287,7 +336,7 @@ export default function App() {
     }
 
     if (route.view === 'duel') {
-      return <FriendDuelView onBack={navigateHome} />;
+      return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
     }
 
     if (route.view === 'brackets') {
@@ -310,21 +359,17 @@ export default function App() {
     return (
       <LandingHub
         initialJoinCode={route.initialJoinCode}
-        onHostCreated={openHostRoom}
-        onOpenEvents={(settings) => {
-          navigatePath('/events', { view: 'events', ...settings });
+        onOpenEvents={(only) => {
+          navigatePath('/host', { view: 'where', only });
         }}
         onJoinRoom={(code) => {
           navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
         }}
-        onOpenLocalPlay={(config) => {
-          navigatePath('/local', { view: 'local', config });
+        onOpenDailyChallenge={() => {
+          navigatePath('/daily', { view: 'daily' });
         }}
-        onOpenDailyChallenge={(initialLang) => {
-          navigatePath('/daily', { view: 'daily', initialLang });
-        }}
-        onOpenReference={(initialLang) => {
-          navigatePath('/reference', { view: 'reference', initialLang });
+        onOpenReference={() => {
+          navigatePath('/reference', { view: 'reference' });
         }}
         onOpenDuel={() => {
           navigatePath('/duel', { view: 'duel' });
@@ -351,10 +396,10 @@ export default function App() {
   return (
     <AuthProvider>
       <MoodBackdrop />
+      {!NEEDS_INTERNET.includes(route.view) && <OfflineIndicator />}
       {renderRoute()}
       <AuthModal />
-      <OfflineIndicator />
-      <AppBootLoader />
+      <BootScreenCloser />
     </AuthProvider>
   );
 }

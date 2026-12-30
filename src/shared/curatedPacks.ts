@@ -5,7 +5,7 @@ import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
-import type { LanguageMix, PromptItem, RoundFormat } from './types';
+import type { LanguageMix, PlayMode, PromptItem, RoundFormat } from './types';
 import { isBluffFormat } from './types';
 
 export type PackId =
@@ -17,11 +17,16 @@ export type PackId =
   | 'swahili_vitendawili'
   | 'county_clash_47'
   | 'icebreakers_squad'
+  | 'just_us_two'
   | 'music_history'
   | 'roots'
   | 'made_in_africa'
   | 'big_brain'
-  | 'bluff_night';
+  | 'bluff_night'
+  | 'football'
+  | 'movies'
+  | 'pop_culture'
+  | 'online_life';
 
 export type DisplayLocaleMode = LanguageMix | 'x-sheng';
 
@@ -35,7 +40,6 @@ export interface CuratedPackMeta {
   taglineSw: string;
   taglineSheng: string;
   primaryLocale: 'en' | 'sw-KE' | 'x-sheng';
-  accentHex: string;
   iconKey:
     | 'sparkles'
     | 'beer'
@@ -56,14 +60,13 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
   {
     id: 'all_star',
     slug: 'all-star-mix',
-    titleEn: 'All-Star Mix',
+    titleEn: 'Everything Mixed',
     titleSw: 'Mchanganyiko Mkuu',
     titleSheng: 'Mix ya Ma-Legend',
     taglineEn: 'Riddles, slang, music, sports, counties and icebreakers.',
     taglineSw: 'Vitendawili, Sheng, muziki, michezo, kaunti na maswali ya kuvunja barafu.',
     taglineSheng: 'Kila kitu imemixwa — kutoka mtaa hadi kaunti zote 47.',
     primaryLocale: 'en',
-    accentHex: '#e09f3e',
     iconKey: 'sparkles',
     formats: [
       'kitendawili',
@@ -81,6 +84,10 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
       'bluff_facts',
       'pub_nostalgia',
       'guess_reference',
+      'football',
+      'movies',
+      'pop_culture',
+      'online_life',
       'icebreaker',
     ],
     isFeatured: true,
@@ -96,7 +103,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Hali maalum ya x-sheng yenye maana kwa Kiingereza na maelezo ya mtaa.',
     taglineSheng: 'Pima kama unashika lugha ya mtaa — na notes za Kiingereza.',
     primaryLocale: 'x-sheng',
-    accentHex: '#f26419',
     iconKey: 'flame',
     formats: ['sheng_bluff', 'matatu_madness'],
     isFeatured: true,
@@ -113,7 +119,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Vipindi na matangazo ya zamani, nyimbo, michezo na maswali ya mtego.',
     taglineSheng: 'Vibe ya meza ya bar — muziki, ball, nostalgia na traps.',
     primaryLocale: 'en',
-    accentHex: '#e09f3e',
     iconKey: 'beer',
     formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'bluff_facts'],
     isFeatured: true,
@@ -129,7 +134,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Taarab, mugithi, benga, genge: nani, wapi na kwa nini.',
     taglineSheng: 'Kutoka taarab hadi genge, unajua story?',
     primaryLocale: 'en',
-    accentHex: '#38bdf8',
     iconKey: 'trophy',
     formats: ['music_history'],
     isFeatured: true,
@@ -145,7 +149,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Chanzo cha lugha, jamii na majina ya Afrika Mashariki.',
     taglineSheng: 'Unajua tulitoka wapi? Lugha, majina na story za kitambo.',
     primaryLocale: 'en',
-    accentHex: '#34d399',
     iconKey: 'book_open',
     formats: ['roots'],
     isFeatured: true,
@@ -161,11 +164,70 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Kampuni za Kenya, Afrika Mashariki na Afrika nzima nyuma ya majina unayoyajua.',
     taglineSheng: 'Unajua brand, lakini unajua story yake?',
     primaryLocale: 'en',
-    accentHex: '#f59e0b',
     iconKey: 'book_open',
     formats: ['made_in_africa'],
     isFeatured: true,
     approxSizeKb: 36,
+  },
+  {
+    id: 'football',
+    slug: 'football',
+    titleEn: 'Football',
+    titleSw: 'Soka',
+    titleSheng: 'Ball',
+    taglineEn: 'Harambee Stars, the Premier League, Champions League nights and the World Cup.',
+    taglineSw: 'Harambee Stars, Premier League, Champions League na Kombe la Dunia.',
+    taglineSheng: 'Kutoka Kasarani hadi Champions League.',
+    primaryLocale: 'en',
+    iconKey: 'trophy',
+    formats: ['football'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'movies',
+    slug: 'movies-and-series',
+    titleEn: 'Movies & Series',
+    titleSw: 'Filamu na Misururu',
+    titleSheng: 'Movie na Series',
+    taglineEn: 'Kenyan films, Netflix hits, Hollywood and anime.',
+    taglineSw: 'Filamu za Kenya, Netflix, Hollywood na anime.',
+    taglineSheng: 'Kama umebinge, hii ni yako.',
+    primaryLocale: 'en',
+    iconKey: 'sparkles',
+    formats: ['movies'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'pop_culture',
+    slug: 'pop-culture',
+    titleEn: 'Pop Culture',
+    titleSw: 'Mastaa na Mitindo',
+    titleSheng: 'Mastaa na Drip',
+    taglineEn: 'The stars, songs, sneakers and moments everyone was talking about.',
+    taglineSw: 'Mastaa, nyimbo, viatu na matukio yaliyozungumziwa na wote.',
+    taglineSheng: 'Mastaa, ngoma na drip.',
+    primaryLocale: 'en',
+    iconKey: 'sparkles',
+    formats: ['pop_culture'],
+    isFeatured: true,
+    approxSizeKb: 32,
+  },
+  {
+    id: 'online_life',
+    slug: 'online-and-gaming',
+    titleEn: 'Online & Gaming',
+    titleSw: 'Mtandaoni na Gemu',
+    titleSheng: 'Online na Game',
+    taglineEn: 'Memes, TikTok sayings, apps and the games on your phone.',
+    taglineSw: 'Meme, misemo ya TikTok, programu na gemu za simu.',
+    taglineSheng: 'Memes, TikTok na game.',
+    primaryLocale: 'en',
+    iconKey: 'flame',
+    formats: ['online_life'],
+    isFeatured: true,
+    approxSizeKb: 32,
   },
   {
     id: 'bluff_night',
@@ -177,7 +239,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Andika majibu ya uongo na uwanase marafiki. Bora kwa watu 3 au zaidi.',
     taglineSheng: 'Piga vako, nasa mabeste. Watu 3 ama zaidi.',
     primaryLocale: 'en',
-    accentHex: '#f26419',
     iconKey: 'flame',
     formats: ['sheng_bluff', 'bluff_facts'],
     isFeatured: true,
@@ -193,7 +254,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Mafumbo mafupi ambayo jibu la kwanza huwa si sahihi.',
     taglineSheng: 'Puzzle fupi. Jibu ya kwanza huwa trap.',
     primaryLocale: 'en',
-    accentHex: '#a78bfa',
     iconKey: 'sparkles',
     formats: ['think_twice'],
     isFeatured: true,
@@ -209,7 +269,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Harambee Stars, magwiji wa Olimpiki, Shujaa na Safari Rally.',
     taglineSheng: 'Kutoka Kasarani hadi Paris — Kenya ikiwa juu.',
     primaryLocale: 'en',
-    accentHex: '#2d936c',
     iconKey: 'trophy',
     formats: ['pub_nostalgia', 'una_uhakika'],
     isFeatured: true,
@@ -225,7 +284,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Dokezo na picha halisi. Taja katuni au tangazo.',
     taglineSheng: 'Clue moja, picha moja. Taja cartoon ama ad.',
     primaryLocale: 'en',
-    accentHex: '#e09f3e',
     iconKey: 'layout_grid',
     formats: ['guess_reference'],
     isFeatured: true,
@@ -241,7 +299,6 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Vitendawili na methali za asili za Afrika Mashariki.',
     taglineSheng: 'Tega nikutege — methali na vitendawili heavy.',
     primaryLocale: 'sw-KE',
-    accentHex: '#2d936c',
     iconKey: 'book_open',
     formats: ['kitendawili'],
     isFeatured: false,
@@ -257,23 +314,36 @@ export const CURATED_PACKS: CuratedPackMeta[] = [
     taglineSw: 'Historia, jiografia, utalii, uchumi na vyakula kote Kenya.',
     taglineSheng: 'Unajua county yenu na za mabeste kweli?',
     primaryLocale: 'en',
-    accentHex: '#2d936c',
     iconKey: 'map_pin',
     formats: ['county_clash'],
     isFeatured: false,
     approxSizeKb: 58,
   },
   {
+    id: 'just_us_two',
+    slug: 'just-us-two',
+    titleEn: 'Just Us Two',
+    titleSw: 'Sisi Wawili Tu',
+    titleSheng: 'Sisi Wawili Tu',
+    taglineEn: 'For couples: guess each other’s answers and see who knows who better.',
+    taglineSw: 'Kwa wapenzi: kisia majibu ya mwenzi wako, muone nani anamjua mwenzake zaidi.',
+    taglineSheng: 'Unamjua partner wako kweli? Kisia majibu yake.',
+    primaryLocale: 'en',
+    iconKey: 'heart',
+    formats: ['icebreaker'],
+    isFeatured: true,
+    approxSizeKb: 60,
+  },
+  {
     id: 'icebreakers_squad',
     slug: 'couples-squad-icebreakers',
     titleEn: 'Icebreakers',
-    titleSw: 'Maswali ya Marafiki na Wapenzi',
+    titleSw: 'Maswali ya Marafiki',
     titleSheng: 'Vibe Check & Dares',
     taglineEn: 'Who is most likely to, would you rather, and light dares.',
     taglineSw: 'Nani Zaidi, Ungechagua Nini, na changamoto za kuchekesha.',
-    taglineSheng: 'Vunja barafu na squad ama partner bila stress.',
+    taglineSheng: 'Vunja barafu na squad bila stress.',
     primaryLocale: 'en',
-    accentHex: '#c83e37',
     iconKey: 'heart',
     formats: ['icebreaker'],
     isFeatured: false,
@@ -285,6 +355,11 @@ export const DEFAULT_PACK_ID: PackId = 'all_star';
 
 export function isValidPackId(raw: unknown): raw is PackId {
   return typeof raw === 'string' && CURATED_PACKS.some((pack) => pack.id === raw);
+}
+
+/** The couples pack has nothing for a group, so a room that changes to a group gets the group icebreakers. */
+export function packForMode(packId: PackId, mode: PlayMode): PackId {
+  return packId === 'just_us_two' && mode !== 'couples' ? 'icebreakers_squad' : packId;
 }
 
 export function getCuratedPackMeta(packId: string | null | undefined): CuratedPackMeta {
@@ -357,12 +432,19 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
       return allPrompts.filter((item) => item.format === 'county_clash');
     case 'icebreakers_squad':
       return allPrompts.filter((item) => item.format === 'icebreaker');
+    case 'just_us_two':
+      return allPrompts.filter((item) => item.format === 'icebreaker' && item.modes.includes('couples'));
     case 'music_history':
       return allPrompts.filter((item) => item.format === 'music_history');
     case 'roots':
       return allPrompts.filter((item) => item.format === 'roots');
     case 'made_in_africa':
       return allPrompts.filter((item) => item.format === 'made_in_africa');
+    case 'football':
+    case 'movies':
+    case 'pop_culture':
+    case 'online_life':
+      return allPrompts.filter((item) => item.format === packId);
     case 'big_brain':
       return allPrompts.filter((item) => item.format === 'think_twice');
     case 'bluff_night':

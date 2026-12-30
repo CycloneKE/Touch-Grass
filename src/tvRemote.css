@@ -12,5 +12,5 @@ html[data-tv-remote] [data-tv-highlight] {
   box-shadow: 0 0 0 0.3rem #1f5fc4;
 }
 html[data-tv-remote] select[data-tv-editing='true'] {
-  background-color: rgb(255 197 61 / 0.35);
+  background-color: rgb(255 130 71 / 0.35);
 }

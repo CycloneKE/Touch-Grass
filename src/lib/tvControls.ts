@@ -246,6 +246,14 @@ export function pickNearestToPoint(
   return best;
 }
 
+/**
+ * An Android device that is not a phone and has no touch screen: a TV or TV box
+ * whose browser does not say so. Tablets report touch points.
+ */
+export function isUntouchableAndroid(ua: string, maxTouchPoints: number): boolean {
+  return /Android/i.test(ua) && !/Mobile/i.test(ua) && maxTouchPoints === 0;
+}
+
 /** True when the browser says it is running on a TV. Many TV browsers do not say so. */
 export function isTvUserAgent(ua: string): boolean {
   if (/\bMobile\b/.test(ua) && /Tizen/.test(ua) && !/TV/.test(ua)) return false;
@@ -264,11 +272,13 @@ export class DpadPointerDetector {
   private horizontal = 0;
   private vertical = 0;
   private slanted = 0;
+  private slantedEver = 0;
 
   push(dx: number, dy: number): boolean {
     if (dx === 0 && dy === 0) return this.detected;
     if (dx !== 0 && dy !== 0) {
       this.slanted++;
+      this.slantedEver++;
       this.horizontal = 0;
       this.vertical = 0;
     } else {
@@ -281,6 +291,11 @@ export class DpadPointerDetector {
 
   get detected(): boolean {
     return this.horizontal >= 8 && this.vertical >= 8;
+  }
+
+  /** It has moved at a slant a few times, which a direction pad does not do. */
+  get movedByHand(): boolean {
+    return this.slantedEver >= 3;
   }
 
   /** Several slanted movements in a row: this is a real mouse after all. */

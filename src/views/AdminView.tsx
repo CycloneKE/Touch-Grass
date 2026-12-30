@@ -893,7 +893,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                         <p className="text-sm font-medium text-fg">{item.riddle}</p>
                         <p className="text-xs text-muted">Answer: {item.answer}</p>
                         {item.contributor && (
-                          <div className="flex items-center justify-between pt-1 text-[11px] text-muted">
+                          <div className="flex items-center justify-between pt-1 text-xs text-muted">
                             <span>
                               Contact: {item.contributor.contact} (
                               {item.contributor.stats.approvedCount}✓/{item.contributor.stats.rejectedCount}✗)
@@ -948,7 +948,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           <span>·</span>
                           <span>{rep.format}</span>
                           <span>·</span>
-                          <span>{rep.source === 'tv_host' ? 'TV Reveal' : 'Pass & Play'}</span>
+                          <span>{rep.source === 'tv_host' ? 'TV Reveal' : rep.source === 'phone' ? 'Player’s phone' : 'Pass & Play'}</span>
                         </div>
                         <p className="text-sm font-semibold text-fg">{rep.promptText}</p>
                         <p className="text-xs text-bad font-medium">Reason: {rep.reason}</p>
@@ -1071,7 +1071,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           setBulkActionNotice(null);
                           setConfirmApproveHigh(true);
                         }}
-                        className="min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-hi disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5"
+                        className="min-h-[40px] px-4 rounded-xl bg-leaf text-paper text-xs font-bold hover:bg-leaf-deep disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Approve all high confidence ({unreviewedHighConfidenceCount})
@@ -1372,11 +1372,11 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               </span>
                             </div>
                             <p className="text-xs text-fg/90">{song.clue}</p>
-                            <p className="text-[11px] text-muted">
+                            <p className="text-xs text-muted">
                               Source: {song.source} · {song.country}
                             </p>
                             {song.reviewerNote && (
-                              <p className="text-[11px] text-accent">
+                              <p className="text-xs text-accent">
                                 Review note: {song.reviewerNote}
                               </p>
                             )}
@@ -1453,9 +1453,9 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                               <strong className="text-good">{fact.answer}</strong> —{' '}
                               {fact.questionPrompt}
                             </p>
-                            <p className="text-[11px] text-muted">Source: {fact.source}</p>
+                            <p className="text-xs text-muted">Source: {fact.source}</p>
                             {fact.reviewerNote && (
-                              <p className="text-[11px] text-accent">
+                              <p className="text-xs text-accent">
                                 Review note: {fact.reviewerNote}
                               </p>
                             )}

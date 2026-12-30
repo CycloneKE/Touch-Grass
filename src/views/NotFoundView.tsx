@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { ArrowLeft } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 
@@ -9,7 +10,7 @@ interface NotFoundViewProps {
 
 export function NotFoundView({
   title = 'Page not found',
-  message = 'That address does not match any page on Touch Grass. Check the link for typing mistakes, or go back to the home page.',
+  message = `That address does not match any page on ${BRAND_NAME}. Check the link for typing mistakes, or go back to the home page.`,
   onExitHome,
 }: NotFoundViewProps) {
   return (

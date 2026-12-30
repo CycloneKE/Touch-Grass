@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import { ArrowLeft, FileText } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 import { PrivacyPolicy } from '../components/PrivacyPolicy';
@@ -67,7 +68,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
             <section className="p-6 rounded-2xl bg-panel space-y-4 text-sm text-muted leading-relaxed">
               <h2 className="text-base font-bold text-fg">1. Social Entertainment Only</h2>
               <p>
-                Touch Grass is a social trivia, riddle, and icebreaker game for living rooms, couples
+                {BRAND_NAME} is a social trivia, riddle, and icebreaker game for living rooms, couples
                 nights, and community gatherings. Points and podium awards are purely for fun—there is no
                 paid entry, betting, or cash prize competition.
               </p>
@@ -84,7 +85,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
               <h2 className="text-base font-bold text-fg">3. Community Riddles &amp; Permissions</h2>
               <p>
                 By submitting a riddle, you confirm it is yours to share or from public oral tradition
-                and grant Touch Grass permission to review, edit lightly for clarity, and publish it with
+                and grant {BRAND_NAME} permission to review, edit lightly for clarity, and publish it with
                 your submitted name and county. Submissions are limited to 3 per device per day and must
                 pass review before going live.
               </p>

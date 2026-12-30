@@ -24,7 +24,6 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 import { AVATAR_OPTIONS } from '../shared/types';
 import {
-  generateMatchId,
   sanitizeMatchInput,
   type MatchMode,
   type MatchRecordInput,
@@ -273,14 +272,14 @@ export async function updateGoogleUserPreferences(
 
 export async function saveMatchRecord(
   user: User,
-  input: MatchRecordInput
+  input: MatchRecordInput,
+  matchId: string
 ): Promise<{ matchId: string; gamesPlayed: number; winsCount: number }> {
   if (!user.uid || !user.email || !user.emailVerified) {
     throw new Error('Verified Google session is required to sync match history.');
   }
 
   const clean = sanitizeMatchInput(input);
-  const matchId = generateMatchId();
   const matchPath = `users/${user.uid}/matches/${matchId}`;
   const matchRef = doc(db, 'users', user.uid, 'matches', matchId);
 

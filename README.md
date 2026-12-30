@@ -1,6 +1,6 @@
 # Touch Grass
 
-An East African shared-screen party game. One TV or laptop hosts; every phone joins with a 4-letter room code or QR code. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
+The Kenyan quiz and party game, played on a shared screen or only on phones. One TV or laptop hosts, or the host plays along on their own phone; everyone joins with a 4-letter room code, a QR code or a link. Rounds cover Kitendawili riddles, Sheng bluffing, KCPE nostalgia, matatu and market trivia, music, the 47 counties, and icebreakers, in Sheng, Swahili and English.
 
 ### How icebreakers are won
 
@@ -29,6 +29,10 @@ Every reveal ends with an "Ulijua?" (did you know?) note. The questions live in 
 
 The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, No limits). Easy leaves out hard questions, Hard leaves out easy ones while harder ones remain, and Mixed starts gently and climbs. The harder questions live in `src/shared/hardDeck.ts`; `test/difficulty.test.ts` checks the setting and catches new questions that give away their own answer.
 
+### Friend duel
+
+One friend picks categories and a length (7, 12 or 20 questions) and sends a link. When the other joins, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
+
 ### How the game learns
 
 It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.
@@ -37,19 +41,20 @@ It works like chess ratings, with the room playing against the question. A quest
 - **Between games**, each question's totals are saved in the `question_totals` collection (answers, right answers, passes and games). After 30 answers, the learned difficulty replaces the mark its writer gave it. The host's Easy setting still never deals a question written as hard.
 - **No player is ever rated or saved.** The room's level is forgotten when the game ends.
 - **Not rated:** icebreakers, Closest Guess, AI rounds and the host's own questions. The daily quiz and friend duels do not use ratings, because everyone must get the same questions.
+- **Repeats:** every device remembers the questions it has shown, in that browser. When a phone joins a room it sends its list, so a new game skips what anyone present has seen, whoever is hosting. The server keeps the lists without names and forgets them with the room. A question comes back only when nothing new is left in its category. `src/shared/repeats.ts` holds the rules, and a list of question pairs that ask the same thing in two categories: add to it when you find another. `test/repeats.test.ts` and `test/events.test.ts` check this.
 - **Lite pass-and-play** gets the fairer dealing but does not adapt or send totals, because it works without a connection.
 
 On the admin page, **Question Check** lists questions that fewer people get right than blind guessing would give. The answer may be wrong, or it may be a good trick. "Answer is right" takes it off the list; "I corrected it" starts its count again.
 
 ### Events and categories
 
-"Host on this screen" opens the event screen. The host picks a ready-made event (Family gathering, Pub quiz and so on), switches categories on or off, and opens the room. Rounds are shared evenly between the chosen categories, whatever their size. Categories can still be changed in the lobby before the game starts.
+"Host a game" opens the list of ready-made games (Family gathering, Pub quiz and so on), which ends with "Choose your own". The next screen switches categories on or off and sets the length, difficulty and language; "Get the room code" opens the room. Pressing a category on the home page starts the same screen with only that one chosen. The rows of categories are in `src/shared/categoryGroups.ts`. A round is one question; the standard game has 12, and a host can pick 7, 12, 15, 20, 30 or 50. The Marathon plays 50 questions from every category. Every chosen category gets a round, and the rest go where the most questions are still new to that screen. Categories can still be changed in the lobby before the game starts.
 
-A host can also write their own questions. "Write your own" on the category screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
+A host can also write their own questions. "Add your own questions" on that screen shows a QR code; the phone that scans it opens `/write/<id>`, where the questions are written and sent to the TV. They are always all played, and the chosen categories fill the remaining rounds. Up to 12 questions, each with one to three wrong answers. They belong to that event only: they are saved with it, and never join the game's own questions. The rules are in `src/shared/ownQuestions.ts`, and `test/ownQuestions.test.ts` checks them.
 
 An event can be saved to use again. It stays on that device, or with the host's account when they are signed in and the database is connected (`FIREBASE_SERVICE_ACCOUNT_JSON`).
 
-To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself. `test/events.test.ts` checks that every event can fill its game.
+To change what a ready-made event contains, edit `EVENT_TEMPLATES` in `src/shared/events.ts`. A new round appears on the category screen by itself, in a row called "More" until it is given a group. `test/events.test.ts` checks that every event can fill its game.
 
 ### Running the pub cup from the moderator's phone
 
@@ -73,12 +78,18 @@ Wrong answers should make people argue. County questions offer neighbouring coun
 | Everyday Kenya | `src/shared/everydayDeck.ts` | More for the road, food, school, bluffing, names, puzzle and sports rounds, one list for each. |
 | Work It Out | `src/shared/thinkingDeck.ts` | Short puzzles where the first answer is usually wrong. The reveal shows the reasoning. |
 | Fool Your Friends | `src/shared/bluffFactsDeck.ts` | True stories that sound made up. With three or more players, everyone writes a fake answer first. |
+| Football | `src/shared/footballDeck.ts` | Harambee Stars and Kenyan clubs, African football, the big leagues and the World Cup. |
+| Movies & Series | `src/shared/moviesDeck.ts` | Kenyan and African films, streaming series, superheroes and anime. |
+| Pop Culture | `src/shared/popCultureDeck.ts` | Gengetone, arbantone, Afrobeats, amapiano, music stars and fashion. |
+| Online & Gaming | `src/shared/onlineDeck.ts` | Memes, sayings, apps and video games. |
+
+The last four are for a younger crowd, and "Gen Z night" plays them together. Ask about things that have already happened and give the year; avoid "who holds the record?" or "who plays for?", because the answer changes. A question whose source is written as `{ lookUp: ... }` stays out of the game until somebody has read that page and confirmed the fact; then replace it with the plain address.
 
 The three "more" and "stories" files for riddles, slang and counties join the packs those rounds already have. The East African stories are spread over other rounds; every other round above has its own pack. To add a question, copy one in the file and put the right answer first; the game shuffles them. New questions stay `reviewed: false` until someone checks them.
 
 ### Guess the Reference (cartoons and adverts)
 
-Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. Questions live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
+Each question is a written clue beside a real photograph, for example pineapples and "He lives inside one of these, at the bottom of the sea." Characters and adverts belong to their companies, so the photo never shows one: it shows an ordinary thing that points to the answer. There are 60 questions, enough for five full games of 12 before one repeats. They live in `src/shared/referenceDeck.ts` and photos in `public/pictures`.
 
 ### Photographs and credits
 
@@ -90,9 +101,33 @@ The arrows jump the highlight from button to button and OK presses it. On a
 dropdown, press OK, change the choice with the arrows, then press OK again.
 
 Some TV browsers draw their own pointer, and a web page cannot turn that off.
-There the highlight snaps to the button nearest the pointer, and OK presses the
-highlighted button. If a TV is not recognised, open the site once with `?tv=1`
+There OK presses the next step (Start game, Show answer, Next) wherever the
+pointer was left. To press something else, move the pointer onto or beside it.
+If a TV is not recognised, open the site once with `?tv=1`
 at the end of the address (`?tv=0` turns it off).
+
+A new screen must mark its next step with `data-tv-primary`. Leave the mark off
+anything that wipes results, such as a cup's rematch.
+
+### Running the game from a phone
+
+Some TV browsers send nothing at all while their cursor moves, so the remote stays
+slow there. Once the room is open, the remote is not needed: the first player to
+join gets the buttons to start, pause, show answers and go on. Under **Run by
+phone** on the TV the host can choose another player, or nobody. At a pub quiz
+nobody gets the buttons until the host chooses, because strangers may join first.
+If that phone drops out, the other players are offered the controls.
+
+### Playing without a TV
+
+"Host a game" first asks where people are playing. **On our phones** makes a room with
+no shared screen: the host joins as the first player and has the controls. Two people
+choose Couples or Quiz in the waiting room; with a third the chosen game is played. A
+quiz for two leaves out "most likely to" and dares, which need a group. The host's place
+is kept while they send the link, and they can take the controls back after a dropout.
+After each question every phone shows who wrote which fake answer, who chose it and who
+scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
+`test/onPhones.test.ts` checks them.
 
 ## Run locally
 
@@ -117,6 +152,16 @@ This is a long-running Node server with WebSockets, not a static site.
 | Health check path | `/api/health` |
 | HTTPS | Required for phones |
 
+### Being found by search engines and AI assistants
+
+AI assistants, and some search engines, read a page without running it. So the server writes each public page's title, description, address and words into the HTML it sends.
+
+- **Public pages** are listed in `src/shared/pages.ts`, with the title and description each shows in search results. Add a new page there and it joins `/sitemap.xml` by itself. Every other address (rooms, duels, question sheets, admin) is marked `noindex`.
+- **"How it works"** (`/about`) and `/llms.txt` take their facts from `src/shared/aboutGame.ts`. Correct that file when player limits, languages or prices change.
+- **The game's name** comes from `src/shared/brand.ts`. The web address comes from `APP_URL`; if the address changes, the old one should redirect to the new one.
+
+`test/findable.test.ts` checks all of this.
+
 ### Deploy with Docker (Coolify, Murzak, or any container host)
 
 The repository includes a `Dockerfile`, so a host can build from it instead of guessing
@@ -127,6 +172,8 @@ the build steps (useful because Nixpacks is no longer actively developed).
 - To try it by hand: `docker build -t touch-grass .` then
   `docker run -p 3000:3000 -e ADMIN_PASSWORD=choose-a-password touch-grass`.
 - The image runs as an unprivileged user and reports health through `/api/health`.
+- The image includes `curl`, because Coolify's own health check needs it. If a log says "New container is not
+  healthy, rolling back to the old container", the old version is still live: read the lines above it for the reason.
 - Run exactly one container. Game rooms are held in memory.
 
 ### Environment variables
@@ -136,7 +183,7 @@ the build steps (useful because Nixpacks is no longer actively developed).
 | `ADMIN_PASSWORD` | Yes | Enables the `/admin` moderation console. Use a strong value. |
 | `GEMINI_API_KEY` | No | Powers the optional AI custom round feature. |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | No | Persists community riddles and reports. Without it they are lost on restart. |
-| `APP_URL` | No | Public URL of the deployment. |
+| `APP_URL` | No | Public address of the site, for example `https://play.example.com`. A value that is not a web address is ignored. |
 
 Set secrets in the host's dashboard, never in the repository. See `.env.example`.
 

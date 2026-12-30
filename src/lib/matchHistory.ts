@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand';
 import type { PackId } from '../shared/curatedPacks';
 
 export type MatchMode =
@@ -34,7 +35,6 @@ export interface ProfileBadge {
   titleSw: string;
   descriptionEn: string;
   unlocked: boolean;
-  accentHex: string;
 }
 
 export interface PackBreakdownRow {
@@ -261,9 +261,8 @@ export function computeProfileStats(
       id: 'first_round',
       titleEn: 'First Kickoff',
       titleSw: 'Mwanzo Mwema',
-      descriptionEn: 'Finish your first Touch Grass match.',
+      descriptionEn: `Finish your first ${BRAND_NAME} match.`,
       unlocked: gamesPlayed >= 1,
-      accentHex: '#2d936c',
     },
     {
       id: 'sheng_boss',
@@ -271,7 +270,6 @@ export function computeProfileStats(
       titleSw: 'Kiongozi wa Sheng',
       descriptionEn: 'Play a match in Sheng mode or the Sheng & Street Talk pack.',
       unlocked: shengMatches >= 1,
-      accentHex: '#f26419',
     },
     {
       id: 'kitendawili_sage',
@@ -279,7 +277,6 @@ export function computeProfileStats(
       titleSw: 'Mbingwa wa Vitendawili',
       descriptionEn: 'Complete a Swahili Coast Vitendawili pack round.',
       unlocked: riddleMatches >= 1,
-      accentHex: '#e09f3e',
     },
     {
       id: 'pub_champion',
@@ -287,7 +284,6 @@ export function computeProfileStats(
       titleSw: 'Bingwa wa Pub',
       descriptionEn: 'Win a Nairobi Pub Night or Pub Bracket match.',
       unlocked: pubWins >= 1 || winsCount >= 3,
-      accentHex: '#e09f3e',
     },
     {
       id: 'sports_legend',
@@ -295,7 +291,6 @@ export function computeProfileStats(
       titleSw: 'Gwiji wa Michezo',
       descriptionEn: 'Play Kenyan Sports Classics.',
       unlocked: sportsMatches >= 1,
-      accentHex: '#2d936c',
     },
     {
       id: 'nostalgia_eye',
@@ -303,7 +298,6 @@ export function computeProfileStats(
       titleSw: 'Jicho Kali',
       descriptionEn: 'Finish a round of Guess the Reference.',
       unlocked: tileMatches >= 1,
-      accentHex: '#e09f3e',
     },
     {
       id: 'streak_keeper',
@@ -311,7 +305,6 @@ export function computeProfileStats(
       titleSw: 'Mlinzi wa Mfululizo',
       descriptionEn: 'Reach a 3-day Daily Solo streak.',
       unlocked: bestStreak >= 3,
-      accentHex: '#f26419',
     },
     {
       id: 'sharpshooter',
@@ -319,7 +312,6 @@ export function computeProfileStats(
       titleSw: 'Mpiga Shabaha',
       descriptionEn: 'Hit 80%+ accuracy across at least 10 answered questions.',
       unlocked: totalAnswered >= 10 && accuracyPct >= 80,
-      accentHex: '#2d936c',
     },
   ];
 

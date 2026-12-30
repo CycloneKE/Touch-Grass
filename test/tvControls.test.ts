@@ -10,6 +10,7 @@ import {
   isNextKey,
   isPauseKey,
   isTvUserAgent,
+  isUntouchableAndroid,
   pickNearestToPoint,
   pickSpatialTarget,
   primaryActionForPhase,
@@ -148,15 +149,20 @@ section('5d. TV browsers that draw their own pointer');
   ok(!pad.detected, 'one straight run is not enough');
   for (let i = 0; i < 8; i++) pad.push(0, 12);
   ok(pad.detected, 'straight across then straight down is a direction pad');
+  ok(!pad.movedByHand, 'a direction pad has not moved by hand');
   const mouse = new DpadPointerDetector();
   for (let i = 0; i < 60; i++) mouse.push(5, i % 6 === 0 ? 1 : 0);
   ok(!mouse.detected, 'a hand on a mouse is not');
+  ok(mouse.movedByHand, 'and it shows it was moved by hand');
   for (let i = 0; i < 5; i++) pad.push(3, 4);
   ok(pad.looksLikeMouse && !pad.detected, 'slanted movement switches it off again');
 
   ok(isTvUserAgent('Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 Chrome/94 TV Safari/537.36'), 'Samsung TV');
   ok(isTvUserAgent('Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/108 Safari/537.36'), 'LG TV');
   ok(isTvUserAgent('Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Silk/120 Safari/537.36'), 'Fire TV');
+  const box = 'Mozilla/5.0 (Linux; Android 11; QM163E) AppleWebKit/537.36 Chrome/120 Safari/537.36';
+  ok(isUntouchableAndroid(box, 0), 'an Android screen with no touch is a TV');
+  ok(!isUntouchableAndroid(box, 5), 'a tablet is not');
   ok(!isTvUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36'), 'a laptop is not a TV');
   ok(!isTvUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36'), 'a phone is not a TV');
 }

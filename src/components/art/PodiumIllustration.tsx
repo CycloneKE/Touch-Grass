@@ -9,7 +9,7 @@ interface PodiumIllustrationProps {
 const STEPS = [
   { place: 2, box: 'h-24 rounded-t-xl bg-[#d5dbe6] text-ink', avatar: 72 },
   { place: 1, box: 'h-36 rounded-t-xl bg-gold text-ink', avatar: 104 },
-  { place: 3, box: 'h-16 rounded-t-xl bg-[#d98d5b] text-ink', avatar: 72 },
+  { place: 3, box: 'h-16 rounded-t-xl bg-[#a9b4c9] text-ink', avatar: 72 },
 ];
 
 /** Winners' podium in silver, gold and bronze, each player's animal standing on their step. */

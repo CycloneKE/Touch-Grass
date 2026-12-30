@@ -5,6 +5,7 @@
  * ones are below; to change what "Family gathering" contains, edit its list here.
  * Categories are the round formats, so a new round shows up on the setup screen by itself.
  */
+import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundCount, coupleRoundTitle, DEFAULT_COUPLE_QUESTIONS, planCoupleRounds } from './coupleRounds.ts';
 import { normalizeOwnCategory, roundsWithOwn, type OwnCategory } from './ownQuestions.ts';
 import {
   FORMAT_META,
@@ -42,7 +43,28 @@ export interface EventTemplate extends EventSetup {
 
 export const EVENT_NAME_MAX = 32;
 export const MAX_SAVED_EVENTS = 20;
-export const EVENT_ROUND_CHOICES = [5, 7, 10, 12] as const;
+/** A round is one question. Twelve gives most categories two each. */
+export const DEFAULT_ROUNDS = 12;
+export const MIN_ROUNDS = 3;
+/** The marathon, the longest game there is. */
+export const MAX_ROUNDS = 50;
+const EVENT_ROUND_CHOICES = [7, 12, 15, 20, 30, MAX_ROUNDS];
+
+/** The lengths a host can pick, with the event's own length added when it is another one. */
+export function roundChoices(own: number, inRounds = false): number[] {
+  if (inRounds) return [...new Set([...COUPLE_ROUND_CHOICES.map((n) => n * COUPLE_ROUND_SIZE), own])].sort((a, b) => a - b);
+  return [...new Set([...EVENT_ROUND_CHOICES, own])].sort((a, b) => a - b);
+}
+
+/** A couples event with couple questions is set in rounds of several questions, not in questions. */
+export function playsInRounds(mode: PlayMode, formats: RoundFormat[] | null): boolean {
+  return mode === 'couples' && (!formats || formats.includes('icebreaker'));
+}
+
+export function normalizeRounds(raw: unknown): number {
+  const rounds = typeof raw === 'number' ? raw : NaN;
+  return Number.isFinite(rounds) ? Math.min(Math.max(Math.round(rounds), MIN_ROUNDS), MAX_ROUNDS) : DEFAULT_ROUNDS;
+}
 
 /** Order on the setup screen. Rounds missing here are added at the end. */
 const CATEGORY_ORDER: RoundFormat[] = [
@@ -60,6 +82,10 @@ const CATEGORY_ORDER: RoundFormat[] = [
   'una_uhakika',
   'pub_nostalgia',
   'guess_reference',
+  'football',
+  'movies',
+  'pop_culture',
+  'online_life',
   'matatu_madness',
 ];
 
@@ -79,7 +105,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Riddles, food, school days and songs',
     picture: 'kitendawili',
     formats: ['kitendawili', 'county_clash', 'kcpe_revenge', 'mama_mboga', 'roots', 'name_the_jam', 'icebreaker'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'easy',
     mode: 'big_room',
     occasion: 'family',
@@ -91,7 +117,19 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Icebreakers, songs, bluffing and old TV',
     picture: 'name_the_jam',
     formats: ['icebreaker', 'name_the_jam', 'bluff_facts', 'guess_reference', 'pub_nostalgia', 'sheng_bluff'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
+  },
+  {
+    id: 'gen_z',
+    name: 'Gen Z night',
+    line: 'Football, series, music stars and memes',
+    picture: 'online_life',
+    formats: ['football', 'movies', 'pop_culture', 'online_life', 'sheng_bluff', 'icebreaker'],
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'mixed',
     mode: 'big_room',
     occasion: 'squad',
@@ -103,7 +141,7 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Icebreakers, African brands and puzzles',
     picture: 'icebreaker',
     formats: ['icebreaker', 'made_in_africa', 'think_twice', 'county_clash', 'una_uhakika', 'music_history', 'bluff_facts'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'mixed',
     mode: 'big_room',
     occasion: 'squad',
@@ -112,10 +150,10 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'pub',
     name: 'Pub quiz',
-    line: 'Old TV, music and street slang',
+    line: 'Football, old TV, music and slang',
     picture: 'pub_nostalgia',
-    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness'],
-    totalRounds: 10,
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash', 'football'],
+    totalRounds: 20,
     difficulty: 'hard',
     mode: 'big_room',
     occasion: 'pub',
@@ -124,10 +162,10 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'date',
     name: 'Date night',
-    line: 'For two: icebreakers, songs and puzzles',
+    line: 'Six rounds for two, and a winner for each',
     picture: 'music_history',
     formats: ['icebreaker', 'name_the_jam', 'think_twice', 'mama_mboga', 'una_uhakika'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_COUPLE_QUESTIONS,
     difficulty: 'mixed',
     mode: 'couples',
     occasion: 'couples',
@@ -139,18 +177,30 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     line: 'Heritage, counties and proverbs',
     picture: 'roots',
     formats: ['kitendawili', 'roots', 'county_clash', 'music_history', 'una_uhakika', 'mama_mboga'],
-    totalRounds: 7,
+    totalRounds: DEFAULT_ROUNDS,
     difficulty: 'easy',
     mode: 'big_room',
     occasion: 'family',
     energy: 'chill',
+  },
+  {
+    id: 'marathon',
+    name: 'Marathon',
+    line: 'Every category in one long game',
+    picture: 'matatu_madness',
+    formats: EVENT_CATEGORIES,
+    totalRounds: MAX_ROUNDS,
+    difficulty: 'mixed',
+    mode: 'big_room',
+    occasion: 'squad',
+    energy: 'lit',
   },
 ];
 
 export const EMPTY_EVENT: EventSetup = {
   name: 'My event',
   formats: [],
-  totalRounds: 7,
+  totalRounds: DEFAULT_ROUNDS,
   difficulty: 'mixed',
   mode: 'big_room',
   occasion: 'squad',
@@ -180,12 +230,11 @@ export function normalizeSavedEvent(raw: unknown): SavedEvent | null {
   const formats = normalizeFormats(e.formats) ?? (own ? [] : null);
   const name = normalizeEventName(e.name);
   if (!formats || !name || typeof e.id !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(e.id)) return null;
-  const rounds = Number(e.totalRounds);
   return {
     id: e.id,
     name,
     formats,
-    totalRounds: Number.isFinite(rounds) ? Math.min(Math.max(Math.round(rounds), 3), 12) : 7,
+    totalRounds: normalizeRounds(e.totalRounds),
     difficulty: normalizeDifficulty(e.difficulty),
     mode: oneOf(e.mode, ['couples', 'squad', 'big_room'], 'big_room'),
     occasion: oneOf(e.occasion, ['couples', 'squad', 'family', 'icebreaker', 'pub'], 'squad'),
@@ -207,18 +256,35 @@ export function uniqueEventName(name: string, taken: string[]): string {
   }
 }
 
-/** One plain line on what the chosen mix will do. */
-export function describeMix(rounds: number, categories: number, ownCount = 0): string {
+function describeCoupleRounds(questions: number, withQuiz: boolean, ownCount: number): string {
+  const rest = Math.max(questions - ownCount, 0);
+  const plan = rest > 0 ? planCoupleRounds(rest, withQuiz) : [];
+  const names = [...new Set(plan.map((r) => coupleRoundTitle(r.kind, false)))].join(', ');
+  const yours = ownCount === 1 ? 'your own question' : `your ${ownCount} own questions`;
+  if (rest === 0) return `One round, all from ${yours}.`;
+  if (ownCount > 0) return `${plan.length + 1} rounds: ${names}, and one with ${yours}.`;
+  return `${coupleRoundCount(questions)} rounds of ${COUPLE_ROUND_SIZE} questions: ${names}.`;
+}
+
+/**
+ * One plain line on what the chosen mix will do. `available` is how many questions the chosen
+ * categories hold: one small category cannot fill the longest games.
+ */
+export function describeMix(rounds: number, categories: number, ownCount = 0, inRounds = false, available = Infinity): string {
+  if (inRounds && categories > 0) return describeCoupleRounds(rounds, categories > 1, ownCount);
+  if (categories > 0 && available + ownCount < rounds) {
+    return `Up to ${available + ownCount} questions. That is all ${categories === 1 ? 'this category has' : 'these categories have'}.`;
+  }
   if (ownCount > 0) {
     const all = roundsWithOwn(rounds, categories, ownCount);
     const rest = all - ownCount;
     const yours = ownCount === 1 ? 'your question' : `your ${ownCount} questions`;
-    if (rest === 0) return `${all} ${all === 1 ? 'round' : 'rounds'}, all from ${yours}.`;
-    return `${all} rounds: ${yours} and ${rest} from the chosen categories.`;
+    if (rest === 0) return `${all} ${all === 1 ? 'question' : 'questions'}, all from ${yours}.`;
+    return `${all} questions: ${ownCount === 1 ? 'yours' : `${ownCount} of yours`} and ${rest} from the chosen categories.`;
   }
   if (categories === 0) return 'Choose at least one category.';
   if (categories > rounds) {
-    return `${rounds} rounds from ${rounds} of your ${categories} categories, picked by the game.`;
+    return `${rounds} questions from ${rounds} of your ${categories} categories, picked by the game.`;
   }
-  return `${rounds} rounds from ${categories} ${categories === 1 ? 'category' : 'categories'}.`;
+  return `${rounds} questions from ${categories} ${categories === 1 ? 'category' : 'categories'}.`;
 }

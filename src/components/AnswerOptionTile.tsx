@@ -1,37 +1,38 @@
-import { LetterTop } from './kit/BottleTop';
-
 interface AnswerOptionTileProps {
-  index: number;
   text: string;
   onClick: () => void;
   disabled?: boolean;
   badgeText?: string;
+  /** Set once an answer is in, so that it stands out from the others. */
+  tone?: 'picked' | 'right' | 'wrong';
 }
 
+const TONES = { picked: 'ring-3 ring-gold bg-pick', right: 'ring-3 ring-good', wrong: 'ring-3 ring-bad' };
+
 /**
- * Unified color-coded answer button used on PhoneControllerView and LitePassAndPlayView
- * so options A-D match the TV screen visually and tactually.
+ * The answer button used on PhoneControllerView and LitePassAndPlayView
+ * and FriendDuelView, so answers look the same as on the TV. Players match them by their words, in the same order: no letters or colours.
  */
 export function AnswerOptionTile({
-  index,
   text,
   onClick,
   disabled = false,
   badgeText,
+  tone,
 }: AnswerOptionTileProps) {
   return (
     <button
       type="button"
+      data-answer
       disabled={disabled}
       onClick={onClick}
-      className={`w-full min-h-[64px] py-2.5 pl-2.5 pr-4 rounded-xl text-left flex items-center justify-between gap-3 bg-panel transition-transform duration-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-        disabled ? 'opacity-55 cursor-not-allowed' : 'hover:bg-raised active:translate-y-0.5'
+      className={`w-full min-h-[64px] py-2.5 px-5 rounded-xl text-left flex items-center justify-between gap-3 transition-transform duration-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        tone ? TONES[tone] : ''
+      } ${tone === 'picked' ? '' : 'bg-panel'} ${
+        !disabled ? 'hover:bg-raised active:translate-y-0.5' : tone ? 'cursor-default' : 'opacity-55 cursor-not-allowed'
       }`}
     >
-      <span className="flex items-center gap-3 min-w-0">
-        <LetterTop index={index} size={46} dimmed={disabled} />
-        <span className="text-[1.0625rem] font-bold text-fg leading-snug">{text}</span>
-      </span>
+      <span className="min-w-0 text-[1.0625rem] font-bold text-fg leading-snug">{text}</span>
       {badgeText && (
         <span className="text-xs font-semibold text-muted shrink-0 whitespace-nowrap">{badgeText}</span>
       )}

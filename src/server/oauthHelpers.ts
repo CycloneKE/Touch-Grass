@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../shared/brand.ts';
 import crypto from 'node:crypto';
 
 export type SocialProviderId = 'discord' | 'twitch' | 'github';
@@ -87,9 +88,22 @@ const sessions = (globalStore.__oauthSessions ??= new Map());
 export const STATE_COOKIE_NAME = 'oauth_state_nonce';
 export const SESSION_COOKIE_NAME = 'oauth_session';
 
+/** APP_URL as a full address, or null when it is missing or not a web address. "https://" may be left out. */
+export function configuredAppUrl(): string | null {
+  const raw = (process.env['APP_URL'] ?? '').trim().replace(/\/+$/, '');
+  if (!raw) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    // "MY_APP_URL" from the example file is not an address.
+    if (!url.hostname.includes('.') && url.hostname !== 'localhost') return null;
+    return url.href.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
 export function getAppUrl(): string {
-  const raw = process.env['APP_URL'] || 'http://localhost:3000';
-  return raw.replace(/\/+$/, '');
+  return configuredAppUrl() ?? 'http://localhost:3000';
 }
 
 export function getExpectedOrigin(): string {
@@ -310,8 +324,8 @@ export function renderOAuthCallbackHtml(success: boolean, errorMessage?: string)
 
   return `<!doctype html>
 <html>
-  <head><meta charset="utf-8" /><title>Touch Grass Sign-In</title></head>
-  <body style="background:#13110f;color:#f6f2ea;font-family:system-ui,sans-serif;padding:2rem;text-align:center;">
+  <head><meta charset="utf-8" /><title>${BRAND_NAME} sign-in</title></head>
+  <body style="background:#0a1c30;color:#ffffff;font-family:Archivo,system-ui,sans-serif;padding:2rem;text-align:center;">
     <script>
       (function () {
         var msg = ${safeJson};
