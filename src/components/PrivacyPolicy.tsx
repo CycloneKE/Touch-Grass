@@ -204,7 +204,8 @@ export function PrivacyPolicy() {
         <Section title="10. What stays on your device">
           <p>
             Your browser remembers things such as your nickname and animal, your place in a
-            room for up to 12 hours, daily streak, recent
+            room for up to 12 hours, daily streak, which
+            questions you got right in each topic and the titles that earned you, recent
             results, your weekly board nickname and its private key, friends you have played in a duel (you can remove each one),
             saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that

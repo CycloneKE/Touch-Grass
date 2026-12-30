@@ -22,7 +22,16 @@ const SMALL = 'min-h-[48px] px-3 rounded-xl bg-well text-sm font-semibold text-f
  */
 export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsProps) {
   const sw = normalizeLanguageMix(room.languageMix) === 'swahili';
-  const step = `${room.phase}:${room.roundIndex}`;
+  const podiumShown = room.podium?.shown.length;
+  const step = `${room.phase}:${room.roundIndex}:${podiumShown ?? ''}`;
+  // The podium is tapped through on one button: a double tap must not skip a place or start a new game.
+  const guarded = room.phase === 'PODIUM' || room.phase === 'GAME_OVER';
+  const [settledStep, setSettledStep] = useState<string | null>(null);
+  useEffect(() => {
+    if (!guarded) return;
+    const id = window.setTimeout(() => setSettledStep(step), 1200);
+    return () => window.clearTimeout(id);
+  }, [guarded, step]);
   const [armedStep, setArmedStep] = useState<string | null>(null);
   const [handingOver, setHandingOver] = useState(false);
   const armed = armedStep === step;
@@ -66,6 +75,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       action,
       phase: room.phase,
       roundIndex: room.roundIndex,
+      podiumShown,
       ...extra,
     });
 
@@ -164,7 +174,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       )}
       <button
         type="button"
-        disabled={alone}
+        disabled={alone || (guarded && settledStep !== step)}
         onClick={() => send(main.action)}
         className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform disabled:opacity-60"
       >

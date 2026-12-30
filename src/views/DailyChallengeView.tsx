@@ -16,6 +16,7 @@ import {
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { NewTitles } from '../components/NewTitles';
 import { InstallCard } from '../components/PWAInstallButton';
 import { DayCompared, WeeklyBoardPanel } from '../components/WeeklyBoardPanel';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
@@ -31,6 +32,7 @@ import {
   getEffectiveStreak,
   getLocalDateKey,
   getLocalizedDailyQuestion,
+  isStreakForgiven,
   loadDailyStorage,
   pointsForAnswer,
   pointsForEasiness,
@@ -44,6 +46,7 @@ import { renderDailyCard } from '../lib/dailyCard';
 import { soundFx } from '../lib/soundFx';
 import { useMood } from '../lib/mood';
 import { useWeeklyBoard } from '../lib/weeklyBoard';
+import { recordTopicAnswer, topicOf } from '../lib/topicTitles';
 import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import {
   CURATED_DECK,
@@ -221,6 +224,9 @@ export function DailyChallengeView({
     } else {
       soundFx.playWrong();
     }
+
+    const topic = topicOf(currentQ.sourcePrompt);
+    if (topic) recordTopicAnswer({ topic, questionId: currentQ.id, right: isCorrect });
 
     setRunCombo(nextCombo);
     setRunScore((prev) => prev + earned);
@@ -491,7 +497,7 @@ export function DailyChallengeView({
               </div>
             )}
 
-            <div className="flex items-center gap-1.5" title="Consecutive days played">
+            <div className="flex items-center gap-1.5" title={isSwahili ? 'Siku ulizocheza bila kukosa mbili mfululizo' : 'Days played without missing two in a row'}>
               <Flame className="w-4 h-4 text-hot" />
               <span className="font-mono-tabular font-bold text-fg">
                 {effectiveStreak}
@@ -525,6 +531,18 @@ export function DailyChallengeView({
             </div>
           </div>
         </section>
+
+        {activeTab === 'daily' && !isBonusPractice && effectiveStreak > 0 && (savedToday || isStreakForgiven(storage, todayKey)) && (
+          <p className="text-base text-soft">
+            {savedToday
+              ? isSwahili
+                ? 'Ukikosa siku moja, mfululizo wako unabaki. Unaanza upya ukikosa siku mbili mfululizo.'
+                : 'Your streak survives a missed day. It only starts again after two in a row.'
+              : isSwahili
+              ? `Hukucheza jana, na ni sawa. Mfululizo wako wa ${effectiveStreak} unaendelea ukicheza leo.`
+              : `You missed yesterday, and that is fine. Your streak of ${effectiveStreak} carries on when you play today.`}
+          </p>
+        )}
 
         {activeTab === 'daily' ? (
           activeAttempt ? (
@@ -662,6 +680,8 @@ export function DailyChallengeView({
 
                 {shareNote && <p className="text-xs text-accent">{shareNote}</p>}
               </div>
+
+              <NewTitles key={isBonusPractice ? 'practice' : 'daily'} lang={lang} />
 
               <InstallCard lang={lang} />
 

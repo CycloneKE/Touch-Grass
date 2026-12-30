@@ -4,6 +4,7 @@
  */
 import type { PhoneAction, PlayerPublic, PublicRoomState, RoundRevealSummary } from '../shared/types';
 import { coupleRoundTitle, roundResultLine, type CoupleRoundState } from '../shared/coupleRounds';
+import { showPlaceLabel } from './podiumText';
 import { rankByScore } from './tvControls';
 
 /** Couples: "Round 2 of 6 · question 3 of 4", so nobody has to count. */
@@ -34,7 +35,7 @@ export function coupleRoundEnding(
 
 /** The one button the phone in control needs on this screen, worded as on the shared screen. */
 export function phoneMainAction(
-  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'> & Partial<Pick<PublicRoomState, 'coupleRound'>>,
+  room: Pick<PublicRoomState, 'phase' | 'roundIndex' | 'totalRounds'> & Partial<Pick<PublicRoomState, 'coupleRound' | 'podium'>>,
   sw: boolean
 ): { action: PhoneAction; label: string } {
   switch (room.phase) {
@@ -67,6 +68,8 @@ export function phoneMainAction(
             : sw ? `Raundi ${next}` : `Round ${next}`,
       };
     }
+    case 'PODIUM':
+      return { action: 'next_step', label: showPlaceLabel(room.podium?.next ?? 1, sw) };
     case 'GAME_OVER':
       return { action: 'play_again', label: sw ? 'Cheza tena' : 'Play again' };
   }

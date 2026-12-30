@@ -6,6 +6,7 @@ import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo, BrandSymbol } from '../components/BrandMark';
+import { NewTitles } from '../components/NewTitles';
 import { ScoreMoments } from '../components/ScoreMoments';
 import { scoreMoments, scoreMomentText } from '../lib/scoreMoments';
 import { NumberPlate } from '../components/kit/NumberPlate';
@@ -14,6 +15,7 @@ import { PartnerReveals } from '../components/PartnerReveals';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { RankedNightNote } from '../components/RankedNight';
 import { PhoneHostControls } from '../components/PhoneHostControls';
+import { PhonePodium } from '../components/PhonePodium';
 import { PhoneRoomInvite } from '../components/PhoneRoomInvite';
 import { PhoneRoundResults } from '../components/PhoneRoundResults';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -40,6 +42,7 @@ import {
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
+import { recordTopicAnswer, roomTopicAnswer } from '../lib/topicTitles';
 import { getUiCopy, type UiCopy } from '../lib/uiCopy';
 import { rankByScore } from '../lib/tvControls';
 import {
@@ -103,6 +106,9 @@ function PhoneTimer({ endsAt, durationMs }: { endsAt: number | null; durationMs:
     </div>
   );
 }
+
+/** How long the phones let the TV go first with the winner. */
+const RESULT_AFTER_TV_MS = 1500;
 
 /** Shown between the tap and the moment the game says it has the answer. */
 function SendingCard({ pick, offline, copy }: { pick: string | null; offline: boolean; copy: UiCopy }) {
@@ -250,6 +256,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const shown = me ? roomState?.currentPrompt : null;
   useRememberShown(shown && !shown.ownCategory && !shown.isAiGenerated ? shown.id : null, roomState?.partnerPrompt?.id);
 
+  // What this player knows counts towards the titles kept on their own phone.
+  const answered = roomTopicAnswer(roomState, me?.id);
+  useEffect(() => {
+    if (answered) recordTopicAnswer(answered);
+    // The same answer comes back as a new object with every message from the room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered?.questionId, answered?.right]);
+
   // The room turned this join down, so the next press of the button must try again.
   useEffect(() => {
     if (errorMsg && !me) setHasSubmittedJoin(false);
@@ -294,10 +308,29 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     setOwnChoice(null);
   }, [pickScope]);
 
+  // Everyone watches the TV for the winner, so the phones follow a moment after it.
+  const over = roomState?.phase === 'GAME_OVER';
+  const sawGameRef = useRef(false);
+  const [resultOpen, setResultOpen] = useState(false);
+  const loaded = Boolean(roomState && me);
+  const noTv = roomState?.onPhones ?? false;
+  useEffect(() => {
+    if (!loaded) return;
+    if (!over) {
+      sawGameRef.current = true;
+      setResultOpen(false);
+      return;
+    }
+    const id = window.setTimeout(() => setResultOpen(true), noTv || !sawGameRef.current ? 0 : RESULT_AFTER_TV_MS);
+    return () => window.clearTimeout(id);
+  }, [loaded, over, noTv]);
+  /** The TV is naming the winner right now. */
+  const waitingForTv = over && !noTv && !resultOpen;
+
   const lastPhaseCueRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!roomState || !me) return;
-    const key = `${roomState.roundIndex}:${roomState.phase}`;
+    if (!roomState || !me || waitingForTv) return;
+    const key = `${roomState.roundIndex}:${roomState.phase}:${roomState.podium?.shown.length ?? ''}`;
     if (lastPhaseCueRef.current === key) return;
     const prev = lastPhaseCueRef.current;
     lastPhaseCueRef.current = key;
@@ -320,6 +353,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       } else {
         soundFx.playWrong();
       }
+    } else if (roomState.phase === 'PODIUM') {
+      if (roomState.onPhones) soundFx.playScoreboardFanfare();
     } else if (roomState.phase === 'GAME_OVER') {
       const rank = rankByScore(roomState.players).find((r) => r.player.id === me.id)?.rank ?? 2;
       if (rank === 1) {
@@ -328,7 +363,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         soundFx.playScoreboardFanfare();
       }
     }
-  }, [roomState, me]);
+  }, [roomState, me, waitingForTv]);
 
   const onPhones = roomState?.onPhones ?? false;
   const copy = getUiCopy(roomState?.languageMix, onPhones);
@@ -639,6 +674,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     );
   }
 
+  /** Comparing points on two phones would give the winner away. */
+  const scoresHidden = roomState?.phase === 'PODIUM' || waitingForTv;
   const prompt = roomState?.currentPrompt;
   const formatMeta = prompt ? FORMAT_META[prompt.format] : null;
   const isClosestGuess = prompt?.format === 'una_uhakika' && prompt.twistKind === 'closest_guess';
@@ -698,9 +735,11 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         <div className="flex flex-1 items-center justify-end gap-3">
           <span className="text-xs text-muted">{roomCode}</span>
-          <span className="font-mono-tabular text-sm font-bold text-accent">
-            {me.score} {copy.ptsUnit}
-          </span>
+          {!scoresHidden && (
+            <span className="font-mono-tabular text-sm font-bold text-accent">
+              {me.score} {copy.ptsUnit}
+            </span>
+          )}
         </div>
       </header>
 
@@ -743,7 +782,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               }`}
             >
               <span>{myTeamName}</span>
-              <span className="font-mono-tabular text-fg">{myTeamScore} pts</span>
+              {!scoresHidden && <span className="font-mono-tabular text-fg">{myTeamScore} pts</span>}
             </div>
           );
         })()}
@@ -1319,8 +1358,13 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </div>
         )}
 
+        {/* PODIUM, and the moment in which the TV names the winner */}
+        {roomState && scoresHidden && (
+          <PhonePodium podium={roomState.podium} meId={me.id} onPhones={onPhones} sw={copy.lang === 'swahili'} ptsUnit={copy.ptsUnit} />
+        )}
+
         {/* GAME OVER */}
-        {roomState?.phase === 'GAME_OVER' && (
+        {roomState?.phase === 'GAME_OVER' && !waitingForTv && (
           <div className="flex-1 flex flex-col justify-between gap-4 py-2">
             <div
               className={`p-5 rounded-2xl border text-center space-y-2 ${
@@ -1340,6 +1384,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {me.score} {copy.ptsUnit}
               </p>
             </div>
+
+            <NewTitles lang={roomState.languageMix} />
 
             {roomState.ranked && (
               <RankedNightNote ranked={roomState.ranked} sw={copy.lang === 'swahili'} withLink className="p-4 rounded-2xl bg-panel text-base text-center" />
@@ -1375,7 +1421,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             />
           </div>
         )}
-        {roomState && <PhoneHostControls room={roomState} me={me} sendMessage={sendMessage} />}
+        {roomState && !waitingForTv && <PhoneHostControls room={roomState} me={me} sendMessage={sendMessage} />}
       </main>
 
       {/* Bottom Sheet for Submitting Community Riddle */}
