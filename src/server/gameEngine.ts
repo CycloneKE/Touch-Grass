@@ -50,7 +50,7 @@ import {
 import { formatGuess, parseGuess, scoreClosestGuesses } from '../shared/twistScoring.ts';
 import { FirestoreStore } from './firestoreStore.ts';
 import { sameAnswer } from '../shared/answerMatch.ts';
-import { RANKED_FORMATS, RANKED_ROUNDS, type RankedOutcome, type RankedRoom } from '../shared/groups.ts';
+import { RANKED_FORMATS, RANKED_ROUNDS, type NightResult, type RankedOutcome, type RankedRoom } from '../shared/groups.ts';
 import { containsProfanity } from './moderation.ts';
 import {
   normalizeOwnCategory,
@@ -253,11 +253,11 @@ interface InternalRoom {
 }
 
 /** A Ranked night as it is played. Forgotten with the room; only the totals reach the group. */
-interface RankedGame extends RankedRoom {
-  right: number;
-  asked: number;
+interface RankedGame extends RankedRoom, Omit<NightResult, 'players'> {
   answersBy: Map<string, number>;
 }
+
+const freshRankedGame = () => ({ outcome: null, right: 0, asked: 0, categories: {}, answersBy: new Map<string, number>() });
 
 type PhoneGame = Pick<InternalRoom, 'mode' | 'occasion' | 'formats' | 'totalRounds'>;
 
@@ -366,7 +366,7 @@ export class GameEngine {
    */
   public lobbyGhostGraceMs = 45_000;
   /** Adds a finished Ranked night to its group. Set by the server. */
-  public onRankedNight: (groupId: string, result: { players: number; right: number; asked: number }) => RankedOutcome | null =
+  public onRankedNight: (groupId: string, result: NightResult) => RankedOutcome | null =
     () => null;
   private contributors = new Map<string, ContributorProfile>();
   private songs: SongCatalogItem[] = MUSIC_CATALOG.map((s) => ({
@@ -599,7 +599,7 @@ export class GameEngine {
     if (params?.group) {
       Object.assign(room, RANKED_SETTINGS, {
         eventName: params.group.name,
-        ranked: { groupId: params.group.id, name: params.group.name, outcome: null, right: 0, asked: 0, answersBy: new Map() },
+        ranked: { groupId: params.group.id, name: params.group.name, ...freshRankedGame() },
       });
     } else if (room.onPhones) {
       const chosen: PhoneGame = { mode, occasion, formats: room.formats, totalRounds };
@@ -2081,7 +2081,7 @@ export class GameEngine {
       p.hasResponded = false;
     }
     room.roundIndex = 0;
-    if (room.ranked) Object.assign(room.ranked, { outcome: null, right: 0, asked: 0, answersBy: new Map() });
+    if (room.ranked) Object.assign(room.ranked, freshRankedGame());
     this.settleRatings(room);
     room.recentIds = mergeSeen(room.recentIds, room.phoneSeen).slice(-RECENT_PROMPT_MEMORY);
     room.performerTurns.clear();
@@ -2724,7 +2724,7 @@ export class GameEngine {
       if (best.length === 1) best[0].stats.roundsWon = (best[0].stats.roundsWon ?? 0) + 1;
     }
 
-    if (room.ranked) this.countRankedRound(room, room.ranked, correctResponders);
+    if (room.ranked) this.countRankedRound(room, room.ranked, prompt.format, correctResponders);
     this.learnFromRound(room, prompt, correctResponders);
 
     room.phase = 'ROUND_REVEAL';
@@ -2746,16 +2746,20 @@ export class GameEngine {
   }
 
   /** Everybody in the room counts, so passing or saying nothing cannot raise a group's score. */
-  private countRankedRound(room: InternalRoom, ranked: RankedGame, right: number) {
-    ranked.right += right;
+  private countRankedRound(room: InternalRoom, ranked: RankedGame, format: RoundFormat, right: number) {
+    let asked = 0;
     for (const p of room.players.values()) {
       const sub = room.submissions.get(p.id);
-      if (sub || p.connected) ranked.asked += 1;
+      if (sub || p.connected) asked += 1;
       if (sub && !sub.skipped) ranked.answersBy.set(p.id, (ranked.answersBy.get(p.id) ?? 0) + 1);
     }
+    ranked.right += right;
+    ranked.asked += asked;
+    const before = ranked.categories[format] ?? { right: 0, asked: 0 };
+    ranked.categories[format] = { right: before.right + right, asked: before.asked + asked };
     if (room.roundIndex + 1 < room.deck.length) return;
     const players = [...ranked.answersBy.values()].filter((n) => n >= room.deck.length / 2).length;
-    ranked.outcome = this.onRankedNight(ranked.groupId, { players, right: ranked.right, asked: ranked.asked });
+    ranked.outcome = this.onRankedNight(ranked.groupId, { players, right: ranked.right, asked: ranked.asked, categories: ranked.categories });
   }
 
   /** A pause belongs to the question it was pressed on. */
