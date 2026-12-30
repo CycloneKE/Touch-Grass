@@ -21,7 +21,7 @@ import {
   type NightResult,
   type RankedOutcome,
 } from '../shared/groups.ts';
-import { containsProfanity } from './moderation.ts';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords.ts';
 
 /** The whole record of a group. There is nothing in it about any person. */
 export interface GroupRecord {
@@ -207,7 +207,7 @@ export class Groups {
   public create(rawName: unknown): { id: string; key: string } | { error: string } {
     const name = normalizeGroupName(rawName);
     if (name.length < GROUP_NAME_MIN) return { error: `Give the group a name of at least ${GROUP_NAME_MIN} letters.` };
-    if (containsProfanity(name)) return { error: 'That name contains a word we do not allow. Choose another one.' };
+    if (isRudeName(name)) return { error: RUDE_NAME_MESSAGE };
     if (this.groups.size >= MAX_GROUPS) return { error: 'No new groups can be made right now. Try again later.' };
     let id: string;
     do id = Array.from({ length: 10 }, () => ID_CHARS[crypto.randomInt(ID_CHARS.length)]).join('');

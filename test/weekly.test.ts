@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { buildDailyChallenge } from '../src/lib/dailyChallenge.ts';
 import { ALL_EAST_AFRICAN_NICKNAMES } from '../src/lib/nicknameGenerator.ts';
-import { isRudeName } from '../src/server/moderation.ts';
+import { isRudeName } from '../src/shared/rudeWords.ts';
 import { markDay, WeeklyPlayers, type DayTotals, type WeeklyPlayer } from '../src/server/weeklyPlayers.ts';
 import { BEST_DAYS, betterThan, FIRST_SPLIT, LEAGUE_FULL, nicknameFault, weekCloses, weekOf, weekPoints } from '../src/shared/weekly.ts';
 

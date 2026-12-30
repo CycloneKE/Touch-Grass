@@ -57,6 +57,7 @@ import {
 } from '../shared/curatedPacks';
 import { buildCupSnapshot, type CupCommand, type CupTvScreen } from '../shared/cupLink';
 import type { PromptItem } from '../shared/types';
+import { isRudeName, RUDE_NAME_MESSAGE, RUDE_NAME_MESSAGE_SW } from '../shared/rudeWords';
 
 const ReferencePhoto = lazy(() =>
   import('../components/art/ReferencePhoto').then((m) => ({ default: m.ReferencePhoto }))
@@ -240,6 +241,12 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
     soundFx.playTap();
   };
 
+  /** What to correct before the cup can start: the cup's name or a team's place in the list. */
+  const rudeTeam = draftTeams.findIndex(isRudeName);
+  const rudeName = isRudeName(draftTitle)
+    ? localeMode === 'swahili' ? 'Jina la Mashindano' : 'Tournament Name'
+    : rudeTeam >= 0 ? `#${rudeTeam + 1}` : undefined;
+
   const randomizeOneName = (index: number) => {
     setDraftTeams((prev) => {
       const name = generateEastAfricanNickname({ exclude: prev });
@@ -249,6 +256,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
   };
 
   const handleLaunchTournament = () => {
+    if (rudeName) return;
     const tournament = createBracketTournament({
       title: draftTitle,
       teamNames: draftTeams,
@@ -946,10 +954,16 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                   ))}
                 </div>
 
+                {rudeName !== undefined && (
+                  <p role="alert" className="text-base font-semibold text-bad">
+                    {rudeName}: {localeMode === 'swahili' ? RUDE_NAME_MESSAGE_SW : RUDE_NAME_MESSAGE}
+                  </p>
+                )}
                 <button
                   type="button"
                   data-tv-primary="launch"
                   onClick={handleLaunchTournament}
+                  disabled={rudeName !== undefined}
                   className="w-full min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base hover:bg-gold-hi transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Play className="w-5 h-5 fill-current" />

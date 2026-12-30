@@ -3,7 +3,6 @@ import { DUEL_HOUR_PATH } from '../shared/duelHour.ts';
 import { pageTitle, publicPageAt } from '../shared/pages.ts';
 import { decodeDuelResult, duelResultHeadline } from '../lib/duelResult.ts';
 import { pageAddress, structuredData } from './findable.ts';
-import { containsProfanity } from './moderation.ts';
 import { pageText } from './pageText.tsx';
 
 /**
@@ -51,8 +50,7 @@ function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
   }
   if (path === '/duel') {
     const duel = decodeDuelResult(url.searchParams.get('d'));
-    // Anyone can put any name in a link, so a rude one gets the general preview.
-    if (duel?.opponent && ![duel.creatorName, duel.opponent.name].some((n) => containsProfanity(n))) {
+    if (duel?.opponent) {
       // The headline names the winner first, so the higher score goes first too.
       const scores = [duel.creatorScore, duel.opponent.score].sort((a, b) => b - a);
       return {

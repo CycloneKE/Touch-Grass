@@ -26,6 +26,7 @@ import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD } from '../shared/moods';
 import { getPackPrompts } from '../shared/curatedPacks';
 import { DIFFICULTY_LABELS, formatLabel, type DifficultyPreference, type LanguageMix, type RoundFormat } from '../shared/types';
+import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
 interface EventSetupViewProps {
   /** Start with only this category chosen. */
@@ -230,6 +231,10 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
   };
 
   const handleSave = async () => {
+    if (isRudeName(name)) {
+      setNotice({ text: RUDE_NAME_MESSAGE, isError: true });
+      return;
+    }
     setSaving(true);
     const others = saved.filter((e) => e.id !== savedId).map((e) => e.name);
     const event = {
