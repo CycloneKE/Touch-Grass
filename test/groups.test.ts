@@ -178,6 +178,8 @@ for (const onPhones of [true, false]) {
   assert.deepEqual(room.deck.map((p: any) => p.id), dealt, 'the questions are not changed to suit the room');
   assert.deepEqual(got, [{ groupId: 'abcdefghjk', players: 2, right: RANKED_ROUNDS + 2, asked: RANKED_ROUNDS * 4 }]);
   send(host, { type: 'host:next_step' });
+  assert.equal(room.phase, 'PODIUM', 'a Ranked night also names second place before the winner');
+  send(host, { type: 'host:next_step' });
   assert.equal(room.phase, 'GAME_OVER');
   const { ranked } = players[1].sent.at(-1).state;
   assert.deepEqual(ranked, { groupId: 'abcdefghjk', name: 'Table 5', outcome: { points: 50, players: 2, status: 'saved' } });
