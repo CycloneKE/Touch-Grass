@@ -1,7 +1,7 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { ENERGY_LABELS, MODE_LABELS, isBluffFormat, tierLabel } from '../shared/types';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Crown, Dices, Heart, PlusCircle, Send, Share2, UserCircle2, WifiOff } from '../components/icons';
+import { ArrowLeft, Check, Crown, Dices, Flag, Heart, PlusCircle, Send, Share2, UserCircle2, WifiOff } from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
@@ -14,6 +14,8 @@ import { PartnerReveals } from '../components/PartnerReveals';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { PhoneHostControls } from '../components/PhoneHostControls';
 import { PhoneRoomInvite } from '../components/PhoneRoomInvite';
+import { PhoneRoundResults } from '../components/PhoneRoundResults';
+import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
@@ -197,6 +199,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const [guessInput, setGuessInput] = useState('');
   const [guessError, setGuessError] = useState<string | null>(null);
   const [recapOpen, setRecapOpen] = useState(false);
+  /** The question being reported. Kept here so the form stays put when the game moves on. */
+  const [reporting, setReporting] = useState<{ id: string; format: string; prompt: string } | null>(null);
+  const [reportedIds, setReportedIds] = useState<string[]>([]);
   // What this player picked or typed this round, so the locked-in and reveal screens can echo it back.
   const [myPick, setMyPick] = useState<string | null>(null);
   /** Guess my answer: the player's own choice, held here until they have guessed their partner's. */
@@ -746,8 +751,13 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
           <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-bar">
             {roomState.isPaused ? (
-              <div className="py-1 text-center text-xs font-semibold text-accent">
-                Paused by Host
+              <div role="status" className="py-1.5 px-3 rounded-xl bg-gold text-ink text-center">
+                <p className="text-lg font-bold">{copy.pausedTitle}</p>
+                <p className="text-sm font-medium">
+                  {roomState.controllerId === me.id
+                    ? copy.pausedYou
+                    : copy.pausedOther(roomState.players.find((p) => p.id === roomState.controllerId)?.name)}
+                </p>
               </div>
             ) : (
               <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
@@ -891,7 +901,12 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <h2 className="text-xl font-question">{prompt.prompt}</h2>
             </div>
 
-            {sending ? (
+            {me.isAudience ? (
+              <div className="my-auto p-6 rounded-2xl bg-panel text-center space-y-2">
+                <p className="font-semibold text-lg">{copy.bluffAudienceTitle}</p>
+                <p className="text-sm text-muted">{copy.bluffAudienceLine}</p>
+              </div>
+            ) : sending ? (
               <SendingCard pick={myPick} offline={connectionStatus !== 'connected'} copy={copy} />
             ) : me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-panel border-3 border-good text-center space-y-2">
@@ -1250,16 +1265,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               </div>
             )}
 
-            {/* With no TV, this is the only place that says how the others did. */}
-            {onPhones && !roomState.reveal?.partners && (roomState.reveal?.winners.length ?? 0) > 0 && (
-              <ul className="p-4 rounded-2xl bg-panel space-y-2">
-                {roomState.reveal!.winners.map((w, i) => (
-                  <li key={`${w.playerId}-${i}`} className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate font-semibold">{w.name}</span>
-                    <span className="shrink-0 font-mono-tabular font-bold text-good">+{w.points}</span>
-                  </li>
-                ))}
-              </ul>
+            {onPhones && roomState.reveal && (
+              <PhoneRoundResults
+                reveal={roomState.reveal}
+                players={roomState.players}
+                meId={me.id}
+                sw={copy.lang === 'swahili'}
+                guesses={isClosestGuess}
+              />
             )}
 
             {roomState.reveal?.partners && (
@@ -1268,6 +1281,19 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
             {!roomState.reveal?.partners && roomState.reveal?.culturalNote && (
               <p className="text-sm text-muted leading-relaxed px-1">{roomState.reveal.culturalNote}</p>
+            )}
+
+            {/* Reports go to the game's makers, who have no business reading a host's own questions. */}
+            {onPhones && prompt && !prompt.ownCategory && (
+              <button
+                type="button"
+                disabled={reportedIds.includes(prompt.id)}
+                onClick={() => setReporting({ id: prompt.id, format: prompt.format, prompt: prompt.prompt })}
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 text-sm font-semibold text-muted"
+              >
+                <Flag className="w-4 h-4" />
+                {reportedIds.includes(prompt.id) ? copy.reportedLabel : copy.reportLabel}
+              </button>
             )}
           </div>
         )}
@@ -1470,6 +1496,19 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             </button>
           </form>
         </div>
+      )}
+
+      {reporting && (
+        <ReportQuestionModal
+          open
+          questionId={reporting.id}
+          format={reporting.format}
+          promptText={reporting.prompt}
+          source="phone"
+          roomCode={roomState?.code}
+          onClose={() => setReporting(null)}
+          onReported={() => setReportedIds((ids) => [...ids, reporting.id])}
+        />
       )}
 
       <AgeGateModal

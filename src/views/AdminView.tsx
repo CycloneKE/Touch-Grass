@@ -948,7 +948,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
                           <span>·</span>
                           <span>{rep.format}</span>
                           <span>·</span>
-                          <span>{rep.source === 'tv_host' ? 'TV Reveal' : 'Pass & Play'}</span>
+                          <span>{rep.source === 'tv_host' ? 'TV Reveal' : rep.source === 'phone' ? 'Player’s phone' : 'Pass & Play'}</span>
                         </div>
                         <p className="text-sm font-semibold text-fg">{rep.promptText}</p>
                         <p className="text-xs text-bad font-medium">Reason: {rep.reason}</p>

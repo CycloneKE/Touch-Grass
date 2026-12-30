@@ -900,7 +900,7 @@ export class GameEngine {
     format: string;
     promptText: string;
     reason: string;
-    source: 'tv_host' | 'pass_and_play';
+    source: 'tv_host' | 'pass_and_play' | 'phone';
     roomCode?: string;
   }): QuestionReportRecord {
     const record: QuestionReportRecord = {
