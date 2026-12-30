@@ -6,6 +6,7 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { FriendCalls } from '../components/FriendCalls';
+import { NewTitles } from '../components/NewTitles';
 import { useAuth } from '../lib/authContext';
 import {
   buildDuelResultUrl,
@@ -22,6 +23,7 @@ import { soundFx } from '../lib/soundFx';
 import { useDuel, type DuelClosed, type DuelMe, type LiveDuel } from '../lib/useDuel';
 import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { useScreenAwake } from '../lib/useScreenAwake';
+import { recordTopicAnswer } from '../lib/topicTitles';
 import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 import {
   DEFAULT_DUEL_LENGTH,
@@ -147,6 +149,7 @@ function DuelVisit({
   useDuelSounds(state);
   useSaveResult(state, languageMix);
   useRememberFriend(state);
+  useCountForTitles(state);
 
   if (closed) return <Closed reason={closed} say={say} onNew={onNew} />;
   if (state) {
@@ -1144,6 +1147,8 @@ function Final(props: StageProps) {
         </p>
       )}
 
+      <NewTitles lang={languageMix} />
+
       <div className="space-y-3">
         {other.wantsRematch && !me.wantsRematch && state.kind !== 'computer' && (
           <p role="status" className="text-center text-lg font-bold text-accent">
@@ -1332,6 +1337,19 @@ function useRememberFriend(state: DuelState | null) {
   useEffect(() => {
     if (pair && name && avatar) rememberDuelFriend({ pair, name, avatar });
   }, [pair, name, avatar]);
+}
+
+/** Every answer given counts towards this phone's titles, whoever the opponent is. */
+function useCountForTitles(state: DuelState | null) {
+  const question = state?.phase === 'reveal' ? state.question : null;
+  const choice = state ? sides(state).me.choice : null;
+  const correct = state?.reveal?.correct;
+  const id = question?.id;
+  const topic = question?.category;
+  useEffect(() => {
+    if (!id || !topic || choice === null || correct === undefined) return;
+    recordTopicAnswer({ topic, questionId: id, right: choice === correct });
+  }, [id, topic, choice, correct]);
 }
 
 const SAVED_KEY = 'tg_duel_saved_v1';

@@ -14,9 +14,11 @@ import {
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { NewTitles } from '../components/NewTitles';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import { soundFx } from '../lib/soundFx';
+import { recordTopicAnswer } from '../lib/topicTitles';
 import { useMood } from '../lib/mood';
 import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
 import { pickFresh } from '../shared/repeats';
@@ -179,6 +181,11 @@ export function ReferenceRoundView({
     const points = isCorrect ? TIER_POINTS[currentPrompt.tier] : 0;
 
     setSelectedIdx(idx);
+
+    // A phone that goes round the table cannot say whose answers these are.
+    if (playStyle === 'solo') {
+      recordTopicAnswer({ topic: 'guess_reference', questionId: currentPrompt.id, right: isCorrect });
+    }
 
     if (isCorrect) soundFx.playCorrect();
     else soundFx.playWrong();
@@ -659,6 +666,8 @@ export function ReferenceRoundView({
                 ))}
               </div>
             )}
+
+            {playStyle === 'solo' && <NewTitles lang={lang} />}
 
             {/* Breakdown rows */}
             <div className="bg-panel rounded-2xl divide-y divide-fg/8">

@@ -9,7 +9,7 @@ import { HeroScreens } from '../components/art/HeroScreens';
 import { FriendCalls } from '../components/FriendCalls';
 import { useDuelFriends } from '../lib/duelFriends';
 import { useAuth } from '../lib/authContext';
-import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
+import { getEffectiveStreak, getLocalDateKey, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
 
 const RoundFormatIllustration = lazy(() =>
@@ -79,6 +79,7 @@ export function LandingHub({
     const s = loadDailyStorage();
     return {
       streak: getEffectiveStreak(s, getLocalDateKey()),
+      forgiven: isStreakForgiven(s, getLocalDateKey()),
       completedToday: Boolean(s.history[getLocalDateKey()]),
     };
   });
@@ -316,7 +317,9 @@ export function LandingHub({
                 title: 'Daily quiz',
                 text:
                   dailyStreak.streak > 0
-                    ? `${dailyStreak.streak} day streak. Keep it going.`
+                    ? dailyStreak.forgiven
+                      ? `Your ${dailyStreak.streak} day streak is still on.`
+                      : `${dailyStreak.streak} day streak. Keep it going.`
                     : dailyStreak.completedToday
                     ? 'Done for today. New questions tomorrow.'
                     : 'Six new questions every day.',

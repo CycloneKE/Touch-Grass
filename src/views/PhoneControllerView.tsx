@@ -6,6 +6,7 @@ import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo, BrandSymbol } from '../components/BrandMark';
+import { NewTitles } from '../components/NewTitles';
 import { ScoreMoments } from '../components/ScoreMoments';
 import { scoreMoments, scoreMomentText } from '../lib/scoreMoments';
 import { NumberPlate } from '../components/kit/NumberPlate';
@@ -40,6 +41,7 @@ import {
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
+import { recordTopicAnswer, roomTopicAnswer } from '../lib/topicTitles';
 import { getUiCopy, type UiCopy } from '../lib/uiCopy';
 import { rankByScore } from '../lib/tvControls';
 import {
@@ -249,6 +251,14 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   // This player should not meet the same question again in another room.
   const shown = me ? roomState?.currentPrompt : null;
   useRememberShown(shown && !shown.ownCategory && !shown.isAiGenerated ? shown.id : null, roomState?.partnerPrompt?.id);
+
+  // What this player knows counts towards the titles kept on their own phone.
+  const answered = roomTopicAnswer(roomState, me?.id);
+  useEffect(() => {
+    if (answered) recordTopicAnswer(answered);
+    // The same answer comes back as a new object with every message from the room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered?.questionId, answered?.right]);
 
   // The room turned this join down, so the next press of the button must try again.
   useEffect(() => {
@@ -1340,6 +1350,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {me.score} {copy.ptsUnit}
               </p>
             </div>
+
+            <NewTitles lang={roomState.languageMix} />
 
             {roomState.ranked && (
               <RankedNightNote ranked={roomState.ranked} sw={copy.lang === 'swahili'} withLink className="p-4 rounded-2xl bg-panel text-base text-center" />
