@@ -141,9 +141,9 @@ async function bootstrap() {
   // Phones on one mobile network often share an address, so these are generous.
   const groupIpRateLimiter = new DailyDeviceRateLimiter(40, 40);
   const groupReportRateLimiter = new DailyDeviceRateLimiter(10, 10);
-  const weeklyJoinLimiter = new DailyDeviceRateLimiter(60, 60);
+  const weeklyJoinLimiter = new DailyDeviceRateLimiter(300, 300);
   const nicknameReportLimiter = new DailyDeviceRateLimiter(10, 10);
-  const dayTotalsLimiter = new DailyDeviceRateLimiter(40, 40);
+  const dayTotalsLimiter = new DailyDeviceRateLimiter(500, 500);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
