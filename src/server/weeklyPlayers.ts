@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { buildDailyChallenge, pointsForAnswer } from '../lib/dailyChallenge.ts';
+import { pointsForAnswer } from '../shared/daily.ts';
+import { buildDailyChallenge } from './dailyQuiz.ts';
 import {
   FIRST_SPLIT,
   kenyaDate,

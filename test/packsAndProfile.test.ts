@@ -5,14 +5,6 @@ import {
   resolvePromptForLocale,
 } from '../src/shared/curatedPacks.ts';
 import {
-  cachePackOffline,
-  formatBytesCompact,
-  getAllCachedPackIds,
-  getCachedPackItems,
-  isPackCached,
-  removeCachedPack,
-} from '../src/lib/offlinePackCache.ts';
-import {
   MAX_LOCAL_MATCH_HISTORY,
   computeProfileStats,
   loadLocalMatchHistory,
@@ -68,24 +60,7 @@ const enResolved = resolvePromptForLocale(riddleSample, 'english');
 assert.equal(enResolved.resolvedLocale, 'en');
 assert.deepEqual(enResolved.fallbackChainUsed, ['en']);
 
-// 3. Offline pack cache lifecycle using in-memory StorageLike mock
-const packStorage = createMemoryStorage();
-assert.equal(isPackCached('sports_classics', packStorage), false);
-const cacheRes = cachePackOffline('sports_classics', undefined, packStorage);
-assert.equal(cacheRes.ok, true);
-assert.equal(isPackCached('sports_classics', packStorage), true);
-const cachedItems = getCachedPackItems('sports_classics', packStorage);
-assert.ok(Array.isArray(cachedItems) && cachedItems.length > 0);
-assert.deepEqual(getAllCachedPackIds(packStorage), ['sports_classics']);
-assert.equal(formatBytesCompact(512), '512 B');
-assert.equal(formatBytesCompact(2048), '2 KB');
-assert.equal(formatBytesCompact(1024 * 1024 * 1.5), '1.5 MB');
-removeCachedPack('sports_classics', packStorage);
-assert.equal(isPackCached('sports_classics', packStorage), false);
-assert.equal(getCachedPackItems('sports_classics', packStorage), null);
-assert.deepEqual(getAllCachedPackIds(packStorage), []);
-
-// 4. Match history sanitization, local cap, and profile stats calculation
+// 3. Match history sanitization, local cap, and profile stats calculation
 const sanitized = sanitizeMatchInput({
   mode: 'daily_solo',
   packId: 'Sheng Street!',

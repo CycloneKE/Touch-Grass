@@ -152,6 +152,15 @@ After each question every phone shows who wrote which fake answer, who chose it 
 scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
 `test/onPhones.test.ts` checks them.
 
+## Keeping questions hidden
+
+Players meet a question only when a game asks it, and see its answer only once it is revealed. All questions stay on the server: no file that holds them may be imported by the app. `test/hiddenQuestions.test.ts` follows every import from `src/main.tsx` and fails if one does; it also plays every question through a room and reads what is sent.
+
+- **The daily quiz** arrives one question at a time from `POST /api/daily`, and each answer after the choice. It needs internet. A refresh carries on where the player was.
+- **Games on one device** ask `POST /api/deal` for one game's questions, scrambled (`src/shared/sealed.ts`).
+- **An installed game** keeps a small scrambled set for playing without internet, renewed every three days. Scrambling stops a curious player, not a determined programmer.
+- **A question shown in a picture or an example** on a public page must be taken out of its deck.
+
 ## Run locally
 
 ```bash
