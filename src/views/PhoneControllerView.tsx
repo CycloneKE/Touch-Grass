@@ -15,6 +15,7 @@ import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
 import { RankedNightNote } from '../components/RankedNight';
 import { PhoneHostControls } from '../components/PhoneHostControls';
 import { PhonePodium } from '../components/PhonePodium';
+import { carryingOnLine, gamesTogetherLine } from '../shared/playAgain';
 import { PhoneRoomInvite } from '../components/PhoneRoomInvite';
 import { PhoneRoundResults } from '../components/PhoneRoundResults';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
@@ -827,6 +828,11 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {copy.playersInRoom(roomState.players.length)}
                   {!onPhones && ` · ${MODE_LABELS[roomState.mode]} · ${ENERGY_LABELS[roomState.energy]}`}
                 </p>
+                {roomState.gamesInScores > 0 && (
+                  <p className="text-base font-semibold text-accent">
+                    {carryingOnLine(roomState.gamesInScores, copy.lang === 'swahili')}
+                  </p>
+                )}
                 <ul className="flex flex-wrap gap-2">
                   {roomState.players.map((p) => (
                     <li
@@ -837,6 +843,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     >
                       <AvatarMark avatarId={p.avatarId} size={24} />
                       <span className="max-w-[8rem] truncate">{p.name}</span>
+                      {roomState.gamesInScores > 0 && <span className="font-bold tabular-nums">{p.score}</span>}
                     </li>
                   ))}
                 </ul>
@@ -1373,6 +1380,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <p className="text-2xl font-mono-tabular font-bold text-good">
                 {me.score} {copy.ptsUnit}
               </p>
+              {roomState.gamesInScores > 0 && (
+                <p className="text-sm text-muted">{gamesTogetherLine(roomState.gamesInScores, copy.lang === 'swahili')}</p>
+              )}
             </div>
 
             {roomState.ranked && (
