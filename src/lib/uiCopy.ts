@@ -3,6 +3,8 @@ import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
 export interface UiCopy {
   lang: LanguageMix;
   reconnecting: string;
+  reconnectingSafe: string;
+  reconnectingSaved: string;
   syncing: string;
   ptsUnit: string;
   secondsSuffix: string;
@@ -32,6 +34,9 @@ export interface UiCopy {
   bluffYourOwnBadge: string;
   aiGeneratedTag: string;
   phaseBLabel: string;
+  sendingTitle: string;
+  sendingOffline: string;
+  answerMissed: string;
   lockedTitle: string;
   lockedChosePrefix: string;
   lockedLookUp: string;
@@ -107,6 +112,8 @@ export interface UiCopy {
 const ENGLISH_COPY: UiCopy = {
   lang: 'english',
   reconnecting: 'Reconnecting...',
+  reconnectingSafe: 'Reconnecting. Your answer is safe.',
+  reconnectingSaved: 'Reconnecting. Your answer is saved.',
   syncing: 'Syncing room state...',
   ptsUnit: 'pts',
   secondsSuffix: 's',
@@ -136,6 +143,9 @@ const ENGLISH_COPY: UiCopy = {
   bluffYourOwnBadge: 'Yours',
   aiGeneratedTag: 'AI generated',
   phaseBLabel: 'Which one is the real answer?',
+  sendingTitle: 'Sending your answer...',
+  sendingOffline: 'Your connection dropped. Keep this page open and your answer will go by itself.',
+  answerMissed: 'This did not reach the game before time ran out, so it was not counted.',
   lockedTitle: 'Answer sent',
   lockedChosePrefix: 'You chose',
   lockedLookUp: 'Watch the TV for the answer.',
@@ -210,6 +220,8 @@ const ENGLISH_COPY: UiCopy = {
 const SWAHILI_COPY: UiCopy = {
   lang: 'swahili',
   reconnecting: 'Inaunganisha tena...',
+  reconnectingSafe: 'Inaunganisha tena. Jibu lako liko salama.',
+  reconnectingSaved: 'Inaunganisha tena. Jibu lako limehifadhiwa.',
   syncing: 'Inasawazisha chumba...',
   ptsUnit: 'alama',
   secondsSuffix: 's',
@@ -239,6 +251,9 @@ const SWAHILI_COPY: UiCopy = {
   bluffYourOwnBadge: 'Uongo wako',
   aiGeneratedTag: 'Imeundwa na AI',
   phaseBLabel: 'Jibu la kweli ni lipi?',
+  sendingTitle: 'Jibu lako linatumwa...',
+  sendingOffline: 'Mtandao umekatika. Usifunge ukurasa huu, jibu litaenda lenyewe.',
+  answerMissed: 'Jibu hili halikufika kabla ya muda kuisha, kwa hivyo halikuhesabiwa.',
   lockedTitle: 'Jibu limefungwa!',
   lockedChosePrefix: 'Umechagua',
   lockedLookUp: 'Tazama skrini kuu kuona jibu sahihi.',

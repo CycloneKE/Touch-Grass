@@ -1,6 +1,6 @@
-import { BRAND_NAME } from '../shared/brand';
 import { MOODS } from '../shared/moods';
 import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
+import { drawLogo } from './drawLogo';
 import { getDailyQuip, type DailyAttemptResult } from './dailyChallenge';
 
 const WIDTH = 1080;
@@ -9,7 +9,6 @@ const MARGIN = 76;
 const INNER = WIDTH - MARGIN * 2;
 
 const GOLD = '#ff8247';
-const LOGO = '#ffd0b6';
 const INK = '#1a1420';
 const TEXT = '#ffffff';
 const SOFT = 'rgba(255, 255, 255, 0.93)';
@@ -161,9 +160,7 @@ export async function renderDailyCard({
   disc(ctx, WIDTH - 130, HEIGHT + 90, 440, lights[0], 0.34);
 
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = LOGO;
-  fitted(ctx, BRAND_NAME, title, 54, 520);
-  ctx.fillText(BRAND_NAME, MARGIN, 132);
+  drawLogo(ctx, MARGIN, 132, 54, 560);
 
   const date = readableDate(attempt.dateKey, isSwahili);
   ctx.textAlign = 'right';
@@ -216,8 +213,11 @@ export async function renderDailyCard({
   ctx.fillText(
     isSwahili ? 'Zamu yako: maswali sita mapya kila siku.' : 'Your turn: six new questions every day.',
     MARGIN,
-    HEIGHT - 84
+    HEIGHT - 112
   );
+  ctx.fillStyle = TEXT;
+  fitted(ctx, window.location.host, (size) => `800 ${size}px "Archivo", sans-serif`, 40, INNER);
+  ctx.fillText(window.location.host, MARGIN, HEIGHT - 58);
 
   return canvas;
 }

@@ -425,6 +425,16 @@ input.number-plate-input:focus-visible {
     0 1.5rem 2.5rem -0.7rem rgb(0 0 0 / 0.8);
 }
 
+/* Held back for a moment, so that a blink in the connection shows nothing. */
+@keyframes reconnectNote {
+  from {
+    opacity: 0;
+  }
+}
+.reconnect-note {
+  animation: reconnectNote 200ms 700ms ease-out backwards;
+}
+
 /* Objects cut out of photographs sit just above the painted card. */
 .cutout {
   filter: drop-shadow(0 0.3rem 0.35rem rgb(0 0 0 / 0.28));

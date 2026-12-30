@@ -223,9 +223,10 @@ export function LandingHub({
               </>
             )}
           </button>
+          {/* Left out on a phone, where the same button is just below and the logo needs the room. */}
           <button
             onClick={() => onOpenEvents()}
-            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gold text-ink text-sm font-semibold hover:bg-gold-hi transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
+            className="max-sm:hidden px-4 py-2.5 min-h-[44px] rounded-xl bg-gold text-ink text-sm font-semibold hover:bg-gold-hi transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
           >
             Host a game
           </button>
@@ -319,7 +320,7 @@ export function LandingHub({
                 open: () => onOpenReference(),
               },
               { title: 'Friend duel', text: 'Send a link. You both get the same questions at the same time.', open: onOpenDuel },
-              { title: 'Pub bracket', text: 'A knockout for 4 or 8 teams.', open: onOpenBrackets },
+              { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
             ].map((m) => (
               <button
                 key={m.title}

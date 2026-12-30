@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PublicRoomState } from '../shared/types';
-import { SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
+import { LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 import { loadRecentPromptIds } from './recentPrompts';
 import { clearSeat, loadSeat, saveSeat } from './roomSeat';
+import { deliveryStatus, type DeliveryStatus, type SentAnswer } from './answerDelivery';
+import { SILENT_TOO_LONG_MS } from '../shared/connection';
 
 /** Away longer than this, a phone may hold a connection that only looks open. */
 const STALE_AFTER_HIDDEN_MS = 5_000;
+/** A connection attempt that takes longer than this is given up and tried again. */
+const CONNECT_TIMEOUT_MS = 10_000;
+/** How long to wait for the game to say it has an answer before trying a new connection. */
+const ANSWER_WAIT_MS = 4_000;
 
 interface UseRoomSocketOptions {
   roomCode: string;
@@ -34,7 +40,11 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
   const [nameMatch, setNameMatch] = useState<NameMatch | null>(null);
   /** Set when the player has said the dropped player of that name is them. */
   const claimSeatRef = useRef(false);
-  const reopenRef = useRef<() => void>(() => {});
+  const reopenRef = useRef<(leaving?: boolean) => void>(() => {});
+  /** The last answer from this phone, and whether the game has it. */
+  const [delivery, setDelivery] = useState<{ promptId: string; kind: SentAnswer['kind']; status: DeliveryStatus } | null>(null);
+  const sentRef = useRef<SentAnswer | null>(null);
+  const answerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectAttemptRef = useRef(0);
@@ -95,11 +105,44 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     return false;
   }, [roomCode, role]);
 
+  /** Stops waiting for an answer to arrive. */
+  const settleAnswer = useCallback((status: DeliveryStatus | null) => {
+    const sent = sentRef.current;
+    if (!sent) return;
+    sentRef.current = null;
+    if (answerTimerRef.current) clearTimeout(answerTimerRef.current);
+    setDelivery(status && { promptId: sent.promptId, kind: sent.kind, status });
+  }, []);
+
+  /**
+   * Sends an answer and keeps it until the game says it has it. If the connection has dropped, or
+   * only looks open, a new one is made and the answer goes again.
+   */
+  const submitAnswer = useCallback((sent: SentAnswer) => {
+    sentRef.current = { ...sent, payload: { ...sent.payload, promptId: sent.promptId } };
+    setDelivery({ promptId: sent.promptId, kind: sent.kind, status: 'sending' });
+    // While a connection is being made, the answer goes as soon as this phone has its seat back.
+    if (!sendMessage(sentRef.current.payload) && wsRef.current?.readyState !== WebSocket.CONNECTING) reopenRef.current();
+
+    if (answerTimerRef.current) clearTimeout(answerTimerRef.current);
+    const waitFor = (ms: number) => {
+      answerTimerRef.current = setTimeout(() => {
+        if (!sentRef.current) return;
+        if (wsRef.current?.readyState === WebSocket.OPEN) reopenRef.current();
+        waitFor(ms * 2);
+      }, ms);
+    };
+    waitFor(ANSWER_WAIT_MS);
+  }, [sendMessage]);
+
   useEffect(() => {
     unmountedRef.current = false;
     if (!roomCode) return;
 
     const upperCode = roomCode.toUpperCase();
+    let lastHeard = Date.now();
+    let lastOpened = 0;
+    let moved = false;
 
     const connect = () => {
       if (unmountedRef.current) return;
@@ -107,8 +150,15 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       const wsUrl = `${protocol}//${window.location.host}/ws`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
+      lastOpened = Date.now();
+      let seated = false;
+      const giveUp = setTimeout(() => {
+        if (ws.readyState === WebSocket.CONNECTING) ws.close();
+      }, CONNECT_TIMEOUT_MS);
 
       ws.onopen = () => {
+        clearTimeout(giveUp);
+        lastHeard = Date.now();
         reconnectAttemptRef.current = 0;
         setConnectionStatus('connected');
         setErrorMsg(null);
@@ -127,6 +177,7 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       };
 
       ws.onmessage = (event) => {
+        lastHeard = Date.now();
         try {
           const msg = JSON.parse(event.data as string);
           if (msg.type === 'room:state') {
@@ -138,8 +189,17 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
               setErrorMsg(null);
             }
             setRoomState(next);
+            const sent = sentRef.current;
+            if (sent) {
+              const status = deliveryStatus(sent, next);
+              if (status !== 'sending') settleAnswer(status);
+              else if (seated) sendMessage(sent.payload);
+            }
+            seated = false;
           } else if (msg.type === 'player:assigned' && typeof msg.playerId === 'string') {
             setPlayerId(msg.playerId);
+            // The state that follows shows whether an answer still has to be sent on this connection.
+            seated = true;
             claimSeatRef.current = false;
             if (typeof msg.reconnectToken === 'string' && msg.reconnectToken) {
               setReconnectToken(msg.reconnectToken);
@@ -152,6 +212,8 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
           } else if (msg.type === 'error') {
             const text = typeof msg.message === 'string' ? msg.message : 'Connection error';
             setErrorMsg(text);
+            // The game turned the answer down, so the player gets to choose again.
+            settleAnswer(null);
             if (msg.nameMatch) {
               claimSeatRef.current = false;
               setNameMatch(msg.nameMatch as NameMatch);
@@ -169,9 +231,11 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       };
 
       ws.onclose = (event) => {
+        clearTimeout(giveUp);
         if (unmountedRef.current) return;
         if (event.code === SEAT_MOVED_CLOSE_CODE) {
           // Taking the seat straight back would make the two pages fight over it.
+          moved = true;
           setConnectionStatus('moved');
           return;
         }
@@ -188,13 +252,16 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       };
     };
 
-    const reopen = () => {
+    const reopen = (leaving = false) => {
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       const old = wsRef.current;
       if (old) {
         old.onopen = old.onmessage = old.onerror = old.onclose = null;
-        old.close();
+        if (leaving) old.close(LEFT_ROOM_CLOSE_CODE);
+        else old.close();
       }
+      moved = false;
+      lastHeard = Date.now();
       reconnectAttemptRef.current = 0;
       setConnectionStatus('reconnecting');
       connect();
@@ -212,28 +279,44 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       const wasAway = hiddenAt > 0 && Date.now() - hiddenAt > STALE_AFTER_HIDDEN_MS;
       hiddenAt = 0;
       const state = wsRef.current?.readyState;
-      if (state === WebSocket.CLOSED || state === WebSocket.CLOSING || wasAway) reopen();
+      const justOpened = Date.now() - lastOpened < 1000;
+      if (!moved && (state === WebSocket.CLOSED || state === WebSocket.CLOSING || (wasAway && !justOpened))) reopen();
     };
     if (role === 'player') document.addEventListener('visibilitychange', onVisibility);
+
+    // The network is back: do not sit out the wait before the next try.
+    const onOnline = () => {
+      if (!moved && wsRef.current?.readyState !== WebSocket.OPEN) reopen();
+    };
+    window.addEventListener('online', onOnline);
+
+    // A connection can die without either end being told. The server's heartbeat gives it away.
+    const heartbeatCheck = setInterval(() => {
+      if (wsRef.current?.readyState === WebSocket.OPEN && Date.now() - lastHeard > SILENT_TOO_LONG_MS) reopen();
+    }, 4_000);
 
     connect();
 
     return () => {
       unmountedRef.current = true;
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+      clearInterval(heartbeatCheck);
+      if (answerTimerRef.current) clearTimeout(answerTimerRef.current);
+      sentRef.current = null;
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       const ws = wsRef.current;
       if (ws) {
         ws.onerror = null;
         ws.onclose = null;
         if (ws.readyState === WebSocket.CONNECTING) {
-          ws.onopen = () => ws.close();
+          ws.onopen = () => ws.close(LEFT_ROOM_CLOSE_CODE);
         } else if (ws.readyState === WebSocket.OPEN) {
-          ws.close();
+          ws.close(LEFT_ROOM_CLOSE_CODE);
         }
       }
     };
-  }, [roomCode, role, hostSecret, sendPlayerJoin]);
+  }, [roomCode, role, hostSecret, sendPlayerJoin, sendMessage, settleAnswer]);
 
   // The player pressed "Enter Room" (autoJoin flipped to true). If the socket is
   // already open, join on it now; if it is still connecting, onopen will join.
@@ -268,8 +351,10 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       setReconnectToken(null);
       reconnectTokenRef.current = null;
       autoJoinRef.current = false;
-      reopenRef.current();
+      reopenRef.current(true);
     },
     sendMessage,
+    submitAnswer,
+    delivery,
   };
 }
