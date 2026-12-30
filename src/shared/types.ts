@@ -434,6 +434,8 @@ export interface PublicRoomState {
   /** Whose question is whose: the first partner, then the second. */
   promptOwners: string[] | null;
   bluffChoices: BluffOptionPublic[];
+  /** Sent to a phone only: what the game has received from it this round. The phone trusts this, not the tap. */
+  received?: { bluff: boolean; answer: boolean };
   reveal: RoundRevealSummary | null;
   customDeckCount: number;
   communityRiddlesCount: number;

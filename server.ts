@@ -34,6 +34,7 @@ import {
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
+import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
 import { Duels } from './src/server/duels.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
@@ -1176,8 +1177,8 @@ async function bootstrap() {
     ws.on('message', (data) => {
       engine.handleSocketMessage(ws, data.toString());
     });
-    ws.on('close', () => {
-      engine.handleSocketClose(ws);
+    ws.on('close', (closeCode) => {
+      engine.handleSocketClose(ws, closeCode);
     });
   });
 
@@ -1204,6 +1205,14 @@ async function bootstrap() {
       else ws.ping();
     }
   }, 10_000).unref();
+
+  // A browser cannot see the check above, so phones and TVs also get a message at a steady pace.
+  // When it stops coming, the page knows its connection is dead and opens a new one.
+  setInterval(() => {
+    for (const ws of wss.clients) {
+      if (ws.readyState === ws.OPEN) ws.send(HEARTBEAT);
+    }
+  }, HEARTBEAT_EVERY_MS).unref();
 
   const PORT = Number(process.env.PORT || 3000);
   server.listen(PORT, '0.0.0.0', () => {

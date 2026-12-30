@@ -92,7 +92,7 @@ import {
   type SongCatalogItem,
   type RoundFormat,
 } from '../shared/types.ts';
-import { nameKey, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
+import { nameKey, LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 
 export function validateContributorContact(raw: string): {
   valid: boolean;
@@ -144,6 +144,8 @@ interface InternalPlayer extends PlayerPublic {
   missesInARow?: number;
   /** When this player's socket last closed; cleared on reconnect. */
   disconnectedAt?: number;
+  /** They pressed a button to leave, rather than losing the connection. */
+  leftOnPurpose?: boolean;
 }
 
 interface SubmissionRecord {
@@ -224,11 +226,18 @@ interface InternalRoom {
   lastActivityAt: number;
   isPaused: boolean;
   pausedRemainingMs: number | null;
+  /** While paused: when the pause began. */
+  pausedAt: number | null;
+  /** How long this question has been paused in all, so that a pause never costs speed points. */
+  pausedTotalMs: number;
   teamModeEnabled: boolean;
   teamNames: { A: string; B: string };
   teamAssignments: Map<string, 'A' | 'B'>;
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
 }
+
+/** Long enough to unlock a phone. Past this, the room stops waiting for a player who has gone. */
+const DROPPED_PHONE_WAIT_MS = 60_000;
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -509,6 +518,8 @@ export class GameEngine {
       lastActivityAt: Date.now(),
       isPaused: false,
       pausedRemainingMs: null,
+      pausedAt: null,
+      pausedTotalMs: 0,
       teamModeEnabled: false,
       teamNames: { A: 'Team Simba', B: 'Team Nyati' },
       teamAssignments: new Map(),
@@ -1455,7 +1466,7 @@ export class GameEngine {
       }
 
       case 'player:submit_bluff': {
-        if (room.phase !== 'BLUFF_WRITE') return;
+        if (room.phase !== 'BLUFF_WRITE' || this.isForAnotherQuestion(room, msg)) return;
         const player = this.findVerifiedPlayer(
           room,
           ws,
@@ -1482,8 +1493,7 @@ export class GameEngine {
         room.bluffTexts.set(player.id, bluffText);
         player.hasResponded = true;
 
-        const activeNonAudience = this.getActivePlayers(room).filter((p) => !p.isAudience);
-        if (activeNonAudience.every((p) => p.hasResponded)) {
+        if (this.everyoneResponded(room)) {
           this.buildBluffChoicesAndStartVote(room);
         } else {
           this.broadcastRoomState(room);
@@ -1492,7 +1502,7 @@ export class GameEngine {
       }
 
       case 'player:submit_answer': {
-        if (room.phase !== 'QUESTION_ACTIVE') return;
+        if (room.phase !== 'QUESTION_ACTIVE' || this.isForAnotherQuestion(room, msg)) return;
         const player = this.findVerifiedPlayer(
           room,
           ws,
@@ -1556,13 +1566,12 @@ export class GameEngine {
           partnerGuess: guessing && isChoice(msg.partnerGuess, partners) ? msg.partnerGuess : undefined,
           bluffOptionId: typeof msg.bluffOptionId === 'string' ? msg.bluffOptionId : undefined,
           skipped: Boolean(msg.skipped),
-          submittedAt: Date.now(),
+          submittedAt: this.playClock(room),
         });
         player.hasResponded = true;
 
-        const activePlayers = this.getActivePlayers(room);
         const performerPassed = isPerformer && Boolean(msg.skipped);
-        if (performerPassed || (activePlayers.length > 0 && activePlayers.every((p) => p.hasResponded))) {
+        if (performerPassed || this.everyoneResponded(room)) {
           this.resolveActiveRound(room);
         } else {
           this.broadcastRoomState(room);
@@ -1624,8 +1633,7 @@ export class GameEngine {
         room.roundIndex = 0;
         this.settleRatings(room);
         room.reveal = null;
-        room.isPaused = false;
-        room.pausedRemainingMs = null;
+        this.endPause(room);
         room.phase = 'LOBBY';
         this.broadcastRoomState(room);
         break;
@@ -1684,14 +1692,14 @@ export class GameEngine {
         if (room.phase !== 'QUESTION_ACTIVE' && room.phase !== 'BLUFF_WRITE') return;
         if (!room.isPaused) {
           room.isPaused = true;
+          room.pausedAt = Date.now();
           room.pausedRemainingMs = room.timerEndsAt ? Math.max(1000, room.timerEndsAt - Date.now()) : 10000;
           this.clearRoomTimer(room);
           room.timerEndsAt = null;
           this.broadcastRoomState(room);
         } else {
           const remainingMs = Math.max(1500, room.pausedRemainingMs ?? 10000);
-          room.isPaused = false;
-          room.pausedRemainingMs = null;
+          this.endPause(room);
           this.scheduleActiveTimer(room, remainingMs);
           this.broadcastRoomState(room);
         }
@@ -1775,7 +1783,8 @@ export class GameEngine {
     return name;
   }
 
-  public handleSocketClose(ws: WebSocket) {
+  public handleSocketClose(ws: WebSocket, closeCode?: number) {
+    const leftOnPurpose = closeCode === LEFT_ROOM_CLOSE_CODE;
     for (const room of this.rooms.values()) {
       if (room.hostSocket === ws) {
         room.hostSocket = null;
@@ -1786,6 +1795,7 @@ export class GameEngine {
           player.socket = null;
           player.connected = false;
           player.disconnectedAt = Date.now();
+          player.leftOnPurpose = leftOnPurpose;
           changed = true;
           if (room.phase === 'LOBBY') {
             const timer = setTimeout(
@@ -1796,7 +1806,13 @@ export class GameEngine {
           }
         }
       }
-      if (changed) {
+      if (!changed) continue;
+      if (leftOnPurpose && this.everyoneResponded(room)) {
+        // They were the last one the room was waiting for.
+        if (room.phase === 'BLUFF_WRITE') this.buildBluffChoicesAndStartVote(room);
+        else if (room.phase === 'QUESTION_ACTIVE') this.resolveActiveRound(room);
+        else this.broadcastRoomState(room);
+      } else {
         this.broadcastRoomState(room);
       }
     }
@@ -1884,6 +1900,27 @@ export class GameEngine {
 
   private getActivePlayers(room: InternalRoom): InternalPlayer[] {
     return Array.from(room.players.values()).filter((p) => p.connected);
+  }
+
+  /**
+   * Whether the round can move on before its time is up. A phone that dropped out a moment
+   * ago is usually locked or changing network, so it is still waited for.
+   */
+  private everyoneResponded(room: InternalRoom): boolean {
+    const mayAnswer = (p: InternalPlayer) => room.phase !== 'BLUFF_WRITE' || !p.isAudience;
+    if (!this.getActivePlayers(room).some(mayAnswer)) return false;
+    return Array.from(room.players.values()).every((p) => {
+      if (!mayAnswer(p) || p.hasResponded) return true;
+      if (p.connected) return false;
+      if (p.leftOnPurpose) return true;
+      return Date.now() - (p.disconnectedAt ?? 0) >= DROPPED_PHONE_WAIT_MS;
+    });
+  }
+
+  /** An answer that was held up on its way must not count for a later question. */
+  private isForAnotherQuestion(room: InternalRoom, msg: Record<string, unknown>): boolean {
+    if (typeof msg.promptId !== 'string') return false;
+    return msg.promptId !== room.deck[room.roundIndex]?.id && msg.promptId !== room.twin?.prompt.id;
   }
 
   private isSpiceEnabled(room: InternalRoom): boolean {
@@ -2121,6 +2158,7 @@ export class GameEngine {
 
   private startRound(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     const prompt = room.deck[room.roundIndex];
     if (this.coupleRound(room)?.question === 1) {
       room.scoreBeforeRound = new Map(Array.from(room.players.values()).map((p) => [p.id, p.score]));
@@ -2206,12 +2244,14 @@ export class GameEngine {
 
   private enterQuestionActive(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     for (const p of room.players.values()) {
       p.hasResponded = false;
     }
     room.submissions.clear();
     room.phase = 'QUESTION_ACTIVE';
     room.roundStartedAt = Date.now();
+    room.pausedTotalMs = 0;
     const prompt = room.deck[room.roundIndex];
     if (icebreakerKind(prompt) === 'dare_story') {
       const performer = pickPerformer(
@@ -2303,6 +2343,7 @@ export class GameEngine {
 
   private resolveActiveRound(room: InternalRoom) {
     this.clearRoomTimer(room);
+    this.endPause(room);
     const prompt = room.deck[room.roundIndex];
     if (!prompt) return;
 
@@ -2558,6 +2599,19 @@ export class GameEngine {
     this.broadcastRoomState(room);
   }
 
+  /** A pause belongs to the question it was pressed on. */
+  private endPause(room: InternalRoom) {
+    if (room.pausedAt !== null) room.pausedTotalMs += Date.now() - room.pausedAt;
+    room.isPaused = false;
+    room.pausedRemainingMs = null;
+    room.pausedAt = null;
+  }
+
+  /** The time now, with the pauses taken out: it stands still while the question is paused. */
+  private playClock(room: InternalRoom): number {
+    return (room.pausedAt ?? Date.now()) - room.pausedTotalMs;
+  }
+
   private clearRoomTimer(room: InternalRoom) {
     if (room.phaseTimeout) {
       clearTimeout(room.phaseTimeout);
@@ -2692,6 +2746,9 @@ export class GameEngine {
           : null,
       promptOwners: room.twin ? [room.twin.firstId, room.twin.ownerId] : null,
       bluffChoices,
+      received: viewerPlayerId
+        ? { bluff: room.bluffTexts.has(viewerPlayerId), answer: room.submissions.has(viewerPlayerId) }
+        : undefined,
       reveal: room.phase === 'ROUND_REVEAL' ? room.reveal : null,
       customDeckCount: room.customDeck.length,
       communityRiddlesCount: this.communityRiddles.filter((r) => r.status === 'approved').length,

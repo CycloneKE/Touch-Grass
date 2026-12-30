@@ -34,7 +34,7 @@ import {
   mark18PlusConfirmed,
 } from '../lib/deviceConsent';
 import { soundFx } from '../lib/soundFx';
-import { getUiCopy } from '../lib/uiCopy';
+import { getUiCopy, type UiCopy } from '../lib/uiCopy';
 import { rankByScore } from '../lib/tvControls';
 import {
   myRoundOutcome,
@@ -93,6 +93,18 @@ function PhoneTimer({ endsAt, durationMs }: { endsAt: number | null; durationMs:
       >
         {left}s
       </span>
+    </div>
+  );
+}
+
+/** Shown between the tap and the moment the game says it has the answer. */
+function SendingCard({ pick, offline, copy }: { pick: string | null; offline: boolean; copy: UiCopy }) {
+  return (
+    <div role="status" className="my-auto p-6 rounded-2xl bg-panel border-3 border-transparent text-center space-y-2">
+      <Send className="w-7 h-7 text-accent mx-auto" />
+      <p className="font-semibold text-lg">{copy.sendingTitle}</p>
+      {pick && <p className="text-base font-bold text-fg">{pick}</p>}
+      {offline && <p className="text-sm text-muted">{copy.sendingOffline}</p>}
     </div>
   );
 }
@@ -209,6 +221,8 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     resumeHere,
     leaveSeat,
     sendMessage,
+    submitAnswer,
+    delivery,
   } = useRoomSocket({
     roomCode,
     role: 'player',
@@ -305,6 +319,17 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
   const copy = getUiCopy(roomState?.languageMix);
 
+  const submit = (kind: 'answer' | 'bluff', choice: Record<string, unknown>) => {
+    const promptId = roomState?.currentPrompt?.id;
+    if (!me || !promptId) return;
+    submitAnswer({ kind, promptId, payload: { type: `player:submit_${kind}`, playerId: me.id, ...choice } });
+  };
+  /** Tapped here, but the game has not said that it has it. */
+  const sending =
+    delivery?.status === 'sending' &&
+    delivery.promptId === roomState?.currentPrompt?.id &&
+    delivery.kind === (roomState?.phase === 'BLUFF_WRITE' ? 'bluff' : 'answer');
+
   const handleSubmitGuess = (e: React.FormEvent) => {
     e.preventDefault();
     if (!me) return;
@@ -316,7 +341,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     setGuessError(null);
     tap();
     setMyPick(`${guessInput.trim()}${roomState?.currentPrompt?.unit ? ` ${roomState.currentPrompt.unit}` : ''}`);
-    sendMessage({ type: 'player:submit_answer', playerId: me.id, numericGuess: parsed });
+    submit('answer', { numericGuess: parsed });
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -816,7 +841,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               <h2 className="text-xl font-question">{prompt.prompt}</h2>
             </div>
 
-            {me.hasResponded ? (
+            {sending ? (
+              <SendingCard pick={myPick} offline={connectionStatus !== 'connected'} copy={copy} />
+            ) : me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-panel border-3 border-good text-center space-y-2">
                 <Check className="w-7 h-7 text-good mx-auto" />
                 <p className="font-semibold text-lg">{copy.bluffSubmittedTitle}</p>
@@ -830,11 +857,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   if (!bluffInput.trim()) return;
                   tap();
                   setMyPick(bluffInput.trim());
-                  sendMessage({
-                    type: 'player:submit_bluff',
-                    playerId: me.id,
-                    text: bluffInput.trim(),
-                  });
+                  submit('bluff', { text: bluffInput.trim() });
                 }}
                 className="mt-auto space-y-3"
               >
@@ -966,13 +989,15 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 <button
                   onClick={() => {
                     tap();
-                    sendMessage({ type: 'player:submit_answer', playerId: me.id, skipped: true });
+                    submit('answer', { skipped: true });
                   }}
                   className="w-full min-h-[44px] rounded-xl text-sm font-semibold text-muted hover:text-fg"
                 >
                   {copy.passDareBtn}
                 </button>
               </div>
+            ) : sending ? (
+              <SendingCard pick={myPick} offline={connectionStatus !== 'connected'} copy={copy} />
             ) : me.hasResponded ? (
               <div className="my-auto p-6 rounded-2xl bg-panel border-3 border-good text-center space-y-2">
                 <Check className="w-7 h-7 text-good mx-auto" />
@@ -1031,11 +1056,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                           if (b.isOwn) return;
                           tap();
                           setMyPick(b.text);
-                          sendMessage({
-                            type: 'player:submit_answer',
-                            playerId: me.id,
-                            bluffOptionId: b.id,
-                          });
+                          submit('answer', { bluffOptionId: b.id });
                         }}
                       />
                     ))}
@@ -1055,12 +1076,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       tap();
                       const options = prompt.options ?? [];
                       setMyPick(copy.couplePick(options[ownChoice], partner, (roomState.partnerPrompt?.options ?? options)[guess]));
-                      sendMessage({
-                        type: 'player:submit_answer',
-                        playerId: me.id,
-                        optionIndex: ownChoice,
-                        partnerGuess: guess,
-                      });
+                      submit('answer', { optionIndex: ownChoice, partnerGuess: guess });
                     }}
                     languageMix={roomState.languageMix}
                   />
@@ -1074,11 +1090,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                         onClick={() => {
                           tap();
                           setMyPick(p.name);
-                          sendMessage({
-                            type: 'player:submit_answer',
-                            playerId: me.id,
-                            targetPlayerId: p.id,
-                          });
+                          submit('answer', { targetPlayerId: p.id });
                         }}
                         className="min-h-[54px] px-3 py-2.5 rounded-xl bg-panel flex items-center gap-2.5 active:scale-[0.98] transition-transform hover:border-accent"
                       >
@@ -1098,11 +1110,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                       onClick={() => {
                         tap();
                         setMyPick(opt);
-                        sendMessage({
-                          type: 'player:submit_answer',
-                          playerId: me.id,
-                          optionIndex: idx,
-                        });
+                        submit('answer', { optionIndex: idx });
                       }}
                     />
                   ))
@@ -1114,11 +1122,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                     onClick={() => {
                       tap();
                       setMyPick(copy.skippedLabel);
-                      sendMessage({
-                        type: 'player:submit_answer',
-                        playerId: me.id,
-                        skipped: true,
-                      });
+                      submit('answer', { skipped: true });
                     }}
                     className="w-full min-h-[44px] rounded-xl text-sm font-semibold text-muted hover:text-fg"
                   >
@@ -1188,6 +1192,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   <p className="text-sm text-muted">
                     {copy.youChoseRevealLabel}{' '}
                     <span className="text-fg font-semibold">{myPick}</span>
+                    {!roomState.received?.answer && (
+                      <span className="block mt-1 font-semibold text-bad">{copy.answerMissed}</span>
+                    )}
                   </p>
                 )}
               </div>

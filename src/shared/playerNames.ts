@@ -22,3 +22,6 @@ export interface NameMatch {
 
 /** The socket was closed because the same player opened the game on another page. */
 export const SEAT_MOVED_CLOSE_CODE = 4001;
+
+/** The player pressed a button to leave, so the game need not wait for them to come back. */
+export const LEFT_ROOM_CLOSE_CODE = 4002;
