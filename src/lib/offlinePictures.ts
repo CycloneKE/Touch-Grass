@@ -1,10 +1,11 @@
 import { PLACE_PHOTOS_LIST } from '../shared/placePhotos';
-import { REFERENCE_PHOTOS } from '../shared/referenceDeck';
+import { REFERENCE_PHOTOS } from '../shared/referencePhotos';
+import { clearOldOfflinePacks, keepOfflineSet } from './questions';
 import { isRunningInstalled } from './usePWAInstall';
 
 /**
- * Saves the small copy of every question picture (about 2.6 MB in all) once the game is installed,
- * so that picture questions work without internet. Someone who only opened a link pays for none of
+ * Saves a small set of questions and the small copy of every question picture (about 2.6 MB in all)
+ * once the game is installed, so that it can be played without internet. Someone who only opened a link pays for none of
  * it. The service worker does the storing: see runtimeCaching in vite.config.ts.
  */
 
@@ -19,6 +20,7 @@ async function savePictures(): Promise<void> {
   if (saving || !navigator.onLine || !('serviceWorker' in navigator) || !('caches' in window)) return;
   saving = true;
   try {
+    await keepOfflineSet();
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
       await new Promise((resolve) =>
@@ -39,6 +41,7 @@ async function savePictures(): Promise<void> {
 }
 
 export function startOfflinePictures(): void {
+  clearOldOfflinePacks();
   const saveIfInstalled = () => {
     if (isRunningInstalled()) void savePictures();
   };

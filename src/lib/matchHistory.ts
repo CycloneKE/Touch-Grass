@@ -1,5 +1,5 @@
 import { BRAND_NAME } from '../shared/brand';
-import type { PackId } from '../shared/curatedPacks';
+import type { PackId } from '../shared/packList';
 
 export type MatchMode =
   | 'tv_room'
@@ -287,8 +287,8 @@ export function computeProfileStats(
     },
     {
       id: 'sports_legend',
-      titleEn: 'Sports Legend',
-      titleSw: 'Gwiji wa Michezo',
+      titleEn: 'Game Day',
+      titleSw: 'Siku ya Mechi',
       descriptionEn: 'Play Kenyan Sports Classics.',
       unlocked: sportsMatches >= 1,
     },

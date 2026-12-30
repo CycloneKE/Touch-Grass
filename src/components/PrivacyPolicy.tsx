@@ -44,7 +44,7 @@ export function PrivacyPolicy() {
         <Section title="1. The short version">
           <p>
             {BRAND_NAME} is run by <Term>{OPERATOR_NAME}</Term>. You can join a game with
-            only a nickname. We save more about you only if you post to the daily leaderboard, start
+            only a nickname. We save more about you only if you join the weekly board, start
             a group, sign in, send us a riddle or buy a pass. We show no adverts and use no advertising or
             visitor-tracking tools.
           </p>
@@ -70,19 +70,27 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="3. The daily leaderboard is public">
+        <Section title="3. The weekly board is public">
           <p>
-            Playing the daily quiz does not put you on the leaderboard. If you choose to post your
-            score, we save these in our database, and{' '}
-            <Term>anyone who opens the leaderboard can see them</Term>:
+            Playing the daily quiz does not put you on the weekly board. If you say that you are 18 or
+            over and choose to join, we save these in our database, and{' '}
+            <Term>anyone who opens the board can see your nickname and points</Term>:
           </p>
           <List>
-            <li>the name you typed and the animal you chose;</li>
-            <li>the county, city or diaspora region you chose;</li>
-            <li>your streaks, days played, latest score and the date you last played;</li>
-            <li>a friend code, so that friends can find you.</li>
+            <li>the nickname you choose, which should not be your full name;</li>
+            <li>your points for each day of this week, and which small league you are in;</li>
+            <li>a random number for your entry and a scrambled copy of a key held in your browser;</li>
+            <li>how many people reported the nickname, and whether we have checked or removed it.</li>
           </List>
-          <p>You do not have to use your real name, and we suggest that you do not.</p>
+          <p>
+            <Term>All of this is deleted when the week closes</Term>, on Sunday at midnight in Kenya.
+            You can delete your entry sooner on the board itself. We do not save who sent a report.
+          </p>
+          <p>
+            When anybody finishes the daily quiz, your browser sends us the answers so that we can tell
+            you how you did next to others. We only add one to that day&rsquo;s total of people with the same
+            number right, and do not save who it was. Those totals are deleted after about a week.
+          </p>
         </Section>
 
         <Section title="4. If you sign in">
@@ -199,8 +207,9 @@ export function PrivacyPolicy() {
         <Section title="10. What stays on your device">
           <p>
             Your browser remembers things such as your nickname and animal, your place in a
-            room for up to 12 hours, daily streak, recent
-            results, saved friend codes, friends you have played in a duel (you can remove each one) and
+            room for up to 12 hours, daily streak, which
+            questions you got right in each topic and the titles that earned you, recent
+            results, your weekly board nickname and its private key, friends you have played in a duel (you can remove each one) and
             whether they can see that you are here,
             saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that
@@ -239,20 +248,21 @@ export function PrivacyPolicy() {
         <Section title="12. Children">
           <p>
             Family games can be played with nicknames only. If you are under 18, please ask a parent
-            or guardian before you post to the leaderboard, sign in or send a riddle, and do not use
-            your full name. We do not check ages. A parent or guardian can ask us to remove a
+            or guardian before you sign in or send a riddle, and do not use
+            your full name. The weekly board is only for people aged 18 or over, but we rely on
+            what you tell us and do not check ages. A parent or guardian can ask us to remove a
             child&rsquo;s details using the contact below.
           </p>
         </Section>
 
         <Section title="13. How long we keep it">
           <p>
-            Leaderboard entries, accounts, game results, riddles, reports and payment records do not
+            Accounts, game results, riddles, reports and payment records do not
             have an automatic end date today. They stay until they are removed. You can delete a saved
             event yourself. For anything else, ask us.
           </p>
           <p>
-            Groups are different. Each Ranked night is deleted after 400 days, about 13 months, so that
+            The weekly board is deleted every week, as section 3 says. Groups are different too. Each Ranked night is deleted after 400 days, about 13 months, so that
             a group can look back on its whole year in January. A group is deleted after 90 days
             without a Ranked night, or sooner if its keeper deletes it. A group in the Hall of Fame has
             no end date while it is on the public board. It stays until its keeper deletes it, asks us
@@ -264,7 +274,7 @@ export function PrivacyPolicy() {
           <p>
             Under Kenya&rsquo;s Data Protection Act, 2019, you can ask what we hold about you, ask for a
             copy, object to how it is used, and ask us to correct or delete information that is false
-            or misleading. You can also ask us to take down your leaderboard entry, account or riddle, or a
+            or misleading. You can also ask us to take down your weekly board entry, account or riddle, or a
             group that names you.
           </p>
           <p>
@@ -276,7 +286,7 @@ export function PrivacyPolicy() {
               {PRIVACY_CONTACT}
             </a>
             . For a
-            leaderboard entry, include your friend code so that we can find the right one.
+            weekly board entry, include the nickname so that we can find the right one.
           </p>
           <p>
             If you are not satisfied, you can complain to the{' '}

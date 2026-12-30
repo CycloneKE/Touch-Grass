@@ -28,8 +28,9 @@ import { TvHostView } from './views/TvHostView';
 import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
 import { GROUP_ID } from './shared/groups';
+import { DUEL_HOUR_PATH } from './shared/duelHour';
 import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
-import type { PackId } from './shared/curatedPacks';
+import type { PackId } from './shared/packList';
 import type {
   DifficultyPreference,
   EnergyLevel,
@@ -58,8 +59,7 @@ type RouteState =
   | {
       view: 'daily';
       initialLang?: LanguageMix;
-      initialTab?: 'daily' | 'leaderboard' | 'kamusi';
-      initialFriendCode?: string;
+      initialTab?: 'daily' | 'leaderboard';
     }
   | {
       view: 'reference';
@@ -72,8 +72,14 @@ type RouteState =
       /** Everyone plays on their own phone, with no shared screen. */
       onPhones?: boolean;
     }
-  /** `invite`: calls this friend at once. */
-  | { view: 'duel'; code?: string; invite?: DuelFriend }
+  | {
+      view: 'duel';
+      code?: string;
+      /** Start on "Anyone online" instead of "A friend". */
+      anyone?: boolean;
+      /** Calls this friend at once. */
+      invite?: DuelFriend;
+    }
   | { view: 'brackets' }
   | { view: 'groups'; id?: string }
   | { view: 'profile' }
@@ -109,24 +115,20 @@ function resolveInitialRoute(): RouteState {
   if (joinParam && joinParam.length >= 4) {
     return { view: 'play', roomCode: joinParam };
   }
-  const rawTab = params.get('tab');
-  const initialTab: 'daily' | 'leaderboard' | 'kamusi' | undefined =
-    rawTab === 'leaderboard' || rawTab === 'kamusi' || rawTab === 'daily' ? rawTab : undefined;
-  const rawFriend = params.get('friend')?.trim().toUpperCase();
-  const initialFriendCode =
-    rawFriend && /^TG-[A-Z0-9]{4}$/.test(rawFriend) ? rawFriend : undefined;
+  const initialTab = params.get('tab') === 'leaderboard' ? 'leaderboard' : undefined;
 
   if (params.get('daily') === '1') {
-    return { view: 'daily', initialTab, initialFriendCode };
+    return { view: 'daily', initialTab };
   }
 
   const path = window.location.pathname;
-  if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
+  if (path === '/daily') return { view: 'daily', initialTab };
   // /tile-reveal is the old address of this page, kept for links already shared.
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
   if (path === '/host') return { view: 'where' };
   if (path === '/events') return { view: 'events', onPhones: params.get('on') === 'phones' };
   if (path === '/duel') return { view: 'duel' };
+  if (path === DUEL_HOUR_PATH) return { view: 'duel', anyone: true };
   if (path.startsWith('/duel/')) {
     return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
   }
@@ -336,7 +338,6 @@ export default function App() {
         <DailyChallengeView
           initialLang={route.initialLang}
           initialTab={route.initialTab}
-          initialFriendCode={route.initialFriendCode}
           onExitHome={navigateHome}
         />
       );
@@ -354,7 +355,13 @@ export default function App() {
     if (route.view === 'duel') {
       return (
         // A friend's call can lead from one duel to the next.
-        <FriendDuelView key={route.code} initialCode={route.code} invite={route.invite} onBack={navigateHome} />
+        <FriendDuelView
+          key={route.code}
+          initialCode={route.code}
+          anyone={route.anyone}
+          invite={route.invite}
+          onBack={navigateHome}
+        />
       );
     }
 
@@ -405,6 +412,7 @@ export default function App() {
         onOpenDuel={(invite) => {
           navigatePath('/duel', { view: 'duel', invite });
         }}
+        onOpenDuelHour={() => navigatePath(DUEL_HOUR_PATH, { view: 'duel', anyone: true })}
         onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         onOpenBrackets={() => {
           navigatePath('/brackets', { view: 'brackets' });

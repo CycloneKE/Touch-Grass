@@ -1,4 +1,5 @@
 import type { RankedRoom } from './groups.ts';
+import type { PodiumState } from './podium.ts';
 import type { CoupleRoundState } from './coupleRounds.ts';
 
 export type PlayMode = 'couples' | 'squad' | 'big_room';
@@ -216,6 +217,8 @@ export interface PromptItem {
   /** 1 (Hardcore) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
   easinessScore?: 1 | 2 | 3 | 4 | 5;
   mood?: QuestionMood;
+  /** sheng_bluff only: the word being asked about, when the prompt does not have it in quotes. */
+  slangWord?: string;
   category?: string;
   countyName?: string;
   /** guess_reference only: the photo hint, a key of REFERENCE_PHOTOS. */
@@ -271,6 +274,9 @@ export interface CommunityRiddlePublic {
   createdAt: number;
 }
 
+/** Whom to thank for a riddle, without the riddle. */
+export type RiddleCredit = Pick<CommunityRiddlePublic, 'id' | 'authorName' | 'county' | 'originCommunity'>;
+
 export interface AdminCommunityRiddleView extends CommunityRiddleRecord {
   contributor: ContributorProfile | null;
   duplicateWarning: string | null;
@@ -295,6 +301,8 @@ export type GamePhase =
   | 'QUESTION_ACTIVE'
   | 'ROUND_REVEAL'
   | 'SCOREBOARD'
+  /** Third place, then second. The winner comes with GAME_OVER. */
+  | 'PODIUM'
   | 'GAME_OVER';
 
 export interface PlayerPublic {
@@ -367,6 +375,7 @@ export const PHONE_ACTIONS = [
   'skip_prompt',
   'next_step',
   'play_again',
+  'clear_scores',
   'pause_timer',
   'extend_timer',
   'update_config',
@@ -405,6 +414,10 @@ export interface PublicRoomState {
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
+  /** How many earlier games the scores already include. 0 when this game started from zero. */
+  gamesInScores: number;
+  /** Set only during PODIUM. */
+  podium: PodiumState | null;
   isDoublePoints: boolean;
   /** Couples only: which round this question belongs to. Null in every other game. */
   coupleRound: CoupleRoundState | null;

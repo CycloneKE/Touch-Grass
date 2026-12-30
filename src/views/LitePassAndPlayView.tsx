@@ -1,4 +1,7 @@
 import { isBluffFormat } from '../shared/types';
+import { podiumBuildUp, podiumPlaces } from '../shared/podium';
+import { carryingOnLine, gamesTogetherLine, keepScoresLabel, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
+import { joinNames, placeName, showPlaceLabel } from '../lib/podiumText';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -37,12 +40,12 @@ import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
 import { getUiCopy } from '../lib/uiCopy';
 import {
-  buildCuratedDeck,
+  countyInQuestion,
   formatPromptAnswer,
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-} from '../shared/decks';
+} from '../shared/promptText';
 import { coupleRoundEnding, coupleRoundProgress } from '../lib/phoneHelpers';
 import { DEFAULT_ROUNDS, MAX_ROUNDS } from '../shared/events';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions';
@@ -90,7 +93,6 @@ import {
   TIER_POINTS,
   normalizeLanguageMix,
   type BluffOptionPublic,
-  type CountyFactItem,
   DIFFICULTY_LABELS,
   ENERGY_LABELS,
   tierLabel,
@@ -104,23 +106,22 @@ import {
   type PartnerReveal,
   type PlayerPublic,
   type PromptItem,
-  type SongCatalogItem,
 } from '../shared/types';
 
-import { getCachedPackItems } from '../lib/offlinePackCache';
+import { getQuestions, noQuestionsMessage } from '../lib/questions';
+import { seal, unseal } from '../shared/sealed';
 import { sameAnswer } from '../shared/answerMatch';
 import { useMood } from '../lib/mood';
-import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
+import { useRememberShown } from '../lib/recentPrompts';
 import { ROUND_MOOD } from '../shared/moods';
 import {
   CURATED_PACKS,
   DEFAULT_PACK_ID,
   getCuratedPackMeta,
-  getPackPrompts,
   packForMode,
   isValidPackId,
   type PackId,
-} from '../shared/curatedPacks';
+} from '../shared/packList';
 
 interface LitePassAndPlayViewProps {
   initialConfig: {
@@ -142,6 +143,7 @@ type LocalStage =
   | 'PASS_CURTAIN'
   | 'PLAYER_TURN'
   | 'ROUND_REVEAL'
+  | 'PODIUM'
   | 'GAME_OVER';
 
 type BluffSubPhase = 'write' | 'vote' | null;
@@ -206,15 +208,22 @@ interface SavedLiteGame {
   scoreBeforeRound?: Record<string, number>;
   /** Couples only: the second partner's choices, when they have a question of their own. */
   twinChoices?: { options: string[]; correctIndex: number } | null;
+  carried?: CarriedScores | null;
+}
+
+/** Points brought from earlier games in this sitting, in the order of the players' names. */
+interface CarriedScores {
+  games: number;
+  scores: number[];
 }
 
 function loadSavedGame(): SavedLiteGame | null {
   try {
     const raw = window.sessionStorage.getItem(SAVED_GAME_KEY);
     if (!raw) return null;
-    const g = JSON.parse(raw) as SavedLiteGame;
+    const g = unseal<SavedLiteGame>(raw);
     if (!g || typeof g.savedAt !== 'number' || Date.now() - g.savedAt > SAVED_GAME_MAX_AGE_MS) return null;
-    if (g.stage === 'SETUP' || g.stage === 'GAME_OVER') return null;
+    if ((g.stage === 'SETUP' && !g.carried) || g.stage === 'GAME_OVER') return null;
     if (!Array.isArray(g.players) || !Array.isArray(g.deck) || g.deck.length === 0) return null;
     // A refresh in the middle of a private turn must not show the prompt to whoever is holding the screen.
     if (g.stage === 'PLAYER_TURN') g.stage = 'PASS_CURTAIN';
@@ -266,8 +275,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   );
   const [musicTheme, setMusicTheme] = useState<MusicThemeFilter>(saved?.musicTheme ?? initialConfig.musicTheme ?? DEFAULT_MUSIC_THEME);
   const [musicEra, setMusicEra] = useState<MusicEraFilter>(saved?.musicEra ?? initialConfig.musicEra ?? 'all');
-  const [liveSongs, setLiveSongs] = useState<SongCatalogItem[] | undefined>(undefined);
-  const [liveCountyFacts, setLiveCountyFacts] = useState<CountyFactItem[] | undefined>(undefined);
   const [spiceConsent, setSpiceConsent] = useState(saved?.spiceConsent ?? false);
 
   const [packId, setPackId] = useState<PackId>(
@@ -281,6 +288,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   );
   const [newName, setNewName] = useState('');
   const [setupError, setSetupError] = useState<string | null>(null);
+  const [dealing, setDealing] = useState(false);
   const [bluffError, setBluffError] = useState<string | null>(null);
 
   // Optional AI custom round (preview + host approval required)
@@ -310,6 +318,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean; guessIndex?: number }>
   >(saved?.turnPicks ?? {});
 
+  /** Set when the players chose to go on with their scores. Null when a game starts from zero. */
+  const [carried, setCarried] = useState<CarriedScores | null>(saved?.carried ?? null);
+
   /** Couples only: how many questions the next game has. */
   const [coupleQuestions, setCoupleQuestions] = useState(DEFAULT_COUPLE_QUESTIONS);
   /** Friends: how many questions the next game has. */
@@ -324,6 +335,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const [localBluffChoices, setLocalBluffChoices] = useState<BluffOptionPublic[]>(saved?.localBluffChoices ?? []);
   const [localBluffReveal, setLocalBluffReveal] = useState<BluffOptionPublic[] | null>(saved?.localBluffReveal ?? null);
 
+  /** How many places of the podium are out. The winner comes with the last screen. */
+  const [podiumShown, setPodiumShown] = useState(1);
+  const podiumPressedAt = useRef(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundFx.isMuted());
   const [beatEnabled, setBeatEnabled] = useState(() => soundFx.isPartyBeatEnabled());
@@ -331,13 +345,6 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const localRoomCredsRef = useRef<{ roomCode: string; hostSecret: string } | null>(null);
 
   useEffect(() => {
-    fetch('/api/content/catalog')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.songs) setLiveSongs(data.songs);
-        if (data?.countyFacts) setLiveCountyFacts(data.countyFacts);
-      })
-      .catch(() => {});
     return () => {
       aiAbortRef.current?.abort();
       soundFx.stopPartyBeat();
@@ -348,7 +355,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   const currentPrompt = deck[roundIdx] ?? null;
   useRememberShown(stage !== 'SETUP' ? currentPrompt?.id : null, currentPrompt?.twin?.id);
   useMood(
-    stage === 'GAME_OVER' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
+    stage === 'GAME_OVER' || stage === 'PODIUM' ? 'win' : stage !== 'SETUP' && currentPrompt ? ROUND_MOOD[currentPrompt.format] : 'dusk'
   );
 
   const coupleGame = coupleRoundsOf(deck, mode);
@@ -366,7 +373,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   // Keep the game in this tab's session storage so a refresh resumes it.
   useEffect(() => {
     try {
-      if (stage === 'SETUP' || stage === 'GAME_OVER') {
+      if ((stage === 'SETUP' && !carried) || stage === 'GAME_OVER') {
         window.sessionStorage.removeItem(SAVED_GAME_KEY);
         return;
       }
@@ -394,16 +401,33 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         localBluffReveal,
         scoreBeforeRound,
         twinChoices,
+        carried,
       };
-      window.sessionStorage.setItem(SAVED_GAME_KEY, JSON.stringify(snapshot));
+      window.sessionStorage.setItem(SAVED_GAME_KEY, seal(snapshot));
     } catch {
       // Storage full or blocked: the game still works, it just cannot resume after a refresh.
     }
   }, [
     stage, mode, occasion, energy, languageMix, musicTheme, musicEra, spiceConsent, playerNames, players, deck,
     roundIdx, turnPlayerIdx, shuffledOpts, shuffledCorrect, turnPicks, bluffSubPhase, localBluffTexts,
-    localBluffChoices, localBluffReveal, scoreBeforeRound, twinChoices,
+    localBluffChoices, localBluffReveal, scoreBeforeRound, twinChoices, carried,
   ]);
+
+  const podiumSteps = stage === 'ROUND_REVEAL' || stage === 'PODIUM' ? podiumBuildUp(players, mode) : [];
+  /** After the last question the scores would give the winner away. */
+  const totalsHidden = roundIdx + 1 >= deck.length && podiumSteps.length > 0;
+  const showNextPlace = () => {
+    // A double tap must not skip a place.
+    if (Date.now() - podiumPressedAt.current < 1000) return;
+    podiumPressedAt.current = Date.now();
+    if (podiumShown < podiumSteps.length) {
+      soundFx.playScoreboardFanfare();
+      setPodiumShown(podiumShown + 1);
+    } else {
+      soundFx.playVictory();
+      setStage('GAME_OVER');
+    }
+  };
 
   const handleExit = () => {
     soundFx.stopPartyBeat();
@@ -430,6 +454,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
     setSetupError(null);
     setPlayerNames((prev) => [...prev, clean]);
+    setCarried((prev) => prev && { ...prev, scores: [...prev.scores, 0] });
     setNewName('');
   };
 
@@ -550,10 +575,19 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   ) => {
     const item = nextDeck[idx];
     if (!item) {
-      soundFx.playVictory();
-      setStage('GAME_OVER');
-      const ranked = [...currentPlayers].sort((a, b) => b.score - a.score);
-      const top = ranked[0];
+      if (podiumBuildUp(currentPlayers, mode).length > 0) {
+        soundFx.playScoreboardFanfare();
+        podiumPressedAt.current = Date.now();
+        setPodiumShown(1);
+        setStage('PODIUM');
+      } else {
+        soundFx.playVictory();
+        setStage('GAME_OVER');
+      }
+      // The profile keeps single games, so points from earlier ones are left out.
+      const top = currentPlayers
+        .map((p, i) => ({ stats: p.stats, score: p.score - (carried?.scores[i] ?? 0) }))
+        .sort((a, b) => b.score - a.score)[0];
       void recordCompletedMatch({
         mode: 'pass_and_play',
         packId,
@@ -609,7 +643,15 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
   };
 
-  const handleStartLocalGame = () => {
+  const playAgain = (keepScores: boolean) => {
+    setSetupError(null);
+    setResumedNotice(false);
+    setCarried(keepScores ? { games: (carried?.games ?? 0) + 1, scores: players.map((p) => p.score) } : null);
+    setStage('SETUP');
+  };
+
+  const handleStartLocalGame = async () => {
+    if (dealing) return;
     const problem = validatePlayerNames(playerNames, MIN_PLAYERS[mode]);
     if (problem) {
       setSetupError(problem);
@@ -621,7 +663,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       id: `local-${i}`,
       name: name.trim(),
       avatarId: AVATAR_OPTIONS[i % AVATAR_OPTIONS.length].id,
-      score: 0,
+      score: carried?.scores[i] ?? 0,
       streak: 0,
       connected: true,
       spiceOptIn: spiceConsent,
@@ -636,26 +678,28 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       },
     }));
 
-    const offlinePackItems =
-      packId !== 'all_star'
-        ? (packForMode(packId, mode) === packId ? getCachedPackItems(packId) : null) ?? getPackPrompts(packForMode(packId, mode))
-        : getCachedPackItems('all_star') ?? undefined;
-
-    const generatedDeck = buildCuratedDeck({
-      mode,
-      occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
-      energy,
-      difficulty,
-      totalRounds: mode === 'couples' ? coupleQuestions : questionCount,
-      spiceEnabled: spiceConsent,
-      extraPrompts: aiCustomPrompts,
-      musicTheme,
-      musicEra,
-      songCatalog: liveSongs,
-      countyFacts: liveCountyFacts,
-      packItems: offlinePackItems,
-      recentIds: loadRecentPromptIds(),
-    });
+    setDealing(true);
+    let generatedDeck: PromptItem[];
+    try {
+      generatedDeck = await getQuestions({
+        game: 'party',
+        packId,
+        mode,
+        occasion: mode === 'couples' ? 'couples' : occasion === 'couples' ? 'squad' : occasion,
+        energy,
+        difficulty,
+        totalRounds: mode === 'couples' ? coupleQuestions : questionCount,
+        spiceEnabled: spiceConsent,
+        extraPrompts: aiCustomPrompts,
+        musicTheme,
+        musicEra,
+      });
+    } catch {
+      setSetupError(noQuestionsMessage(languageMix === 'swahili'));
+      return;
+    } finally {
+      setDealing(false);
+    }
 
     soundFx.playJoin();
     soundFx.startPartyBeat();
@@ -1002,6 +1046,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => {
                       setMode(m.id);
+                      // Another mode has other players, so their points do not belong to it.
+                      if (m.id !== mode) setCarried(null);
                       setPackId((id) => packForMode(id, m.id));
                       setSetupError(null);
                       if (m.id === 'couples') {
@@ -1235,12 +1281,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     }}
                     className="flex-1 min-w-0 bg-transparent text-sm font-medium focus:outline-none"
                   />
+                  {carried && <span className="text-sm font-bold tabular-nums shrink-0">{carried.scores[idx] ?? 0}</span>}
                   {playerNames.length > MIN_PLAYERS[mode] && (
                     <button
                       type="button"
                       onClick={() => {
                         setSetupError(null);
                         setPlayerNames((prev) => prev.filter((_, i) => i !== idx));
+                        setCarried((prev) => prev && { ...prev, scores: prev.scores.filter((_, i) => i !== idx) });
                       }}
                       className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-muted hover:text-bad"
                       aria-label={`Remove ${name.trim() || 'player'}`}
@@ -1415,10 +1463,24 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             </p>
           )}
 
+          {carried && (
+            <div className="p-4 rounded-2xl bg-panel flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold">{carryingOnLine(carried.games, languageMix === 'swahili')}</p>
+              <button
+                type="button"
+                onClick={() => setCarried(null)}
+                className="min-h-[44px] px-4 rounded-xl bg-well text-sm font-semibold text-fg"
+              >
+                {startFreshLabel(languageMix === 'swahili')}
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
-              onClick={handleStartLocalGame}
+              disabled={dealing}
+              onClick={() => void handleStartLocalGame()}
               className="flex-1 min-h-[54px] rounded-xl bg-gold text-ink font-bold text-base"
             >
               {mode === 'couples'
@@ -1542,7 +1604,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             {(currentPrompt.format === 'county_clash' || currentPrompt.format === 'name_the_jam') && (() => {
               const landmark =
                 currentPrompt.format === 'county_clash'
-                  ? matchCountyLandmark(turnPrompt.countyName, turnPrompt.id)
+                  ? matchCountyLandmark(countyInQuestion(turnPrompt), turnPrompt.id)
                   : null;
               return (
                 <Suspense fallback={null}>
@@ -1823,8 +1885,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           )}
 
           <div className="space-y-2">
-            {[...players]
-              .sort((a, b) => b.score - a.score)
+            {(totalsHidden ? players : [...players].sort((a, b) => b.score - a.score))
               .map((p) => (
                 <div
                   key={p.id}
@@ -1835,9 +1896,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     <span className="text-sm font-semibold">{p.name}</span>
                   </div>
                   <div className="font-mono-tabular text-sm">
-                    <span className="font-bold">{p.score} {copy.ptsUnit}</span>
-                    {p.lastPointsDelta > 0 && (
-                      <span className="text-good ml-2">+{p.lastPointsDelta}</span>
+                    {!totalsHidden && <span className="font-bold">{p.score} {copy.ptsUnit}</span>}
+                    {(p.lastPointsDelta > 0 || totalsHidden) && (
+                      <span className={`ml-2 ${p.lastPointsDelta > 0 ? 'text-good' : 'text-muted'}`}>+{p.lastPointsDelta}</span>
                     )}
                   </div>
                 </div>
@@ -1884,6 +1945,32 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         </main>
       )}
 
+      {/* PODIUM: third, then second. The next press shows the winner. */}
+      {stage === 'PODIUM' && podiumSteps.length > 0 && (() => {
+        const shown = podiumSteps.slice(0, podiumShown);
+        const latest = shown[shown.length - 1];
+        const sw = languageMix === 'swahili';
+        return (
+          <main className="my-auto space-y-6">
+            <div key={latest.place} role="status" className="text-center space-y-1">
+              <p className="text-lg font-semibold text-muted">{placeName(latest.place, sw)}</p>
+              <h1 className="text-4xl font-display score-pop-anim">{joinNames(latest.players.map((p) => p.name), sw)}</h1>
+            </div>
+            <Suspense fallback={null}>
+              <PodiumIllustration places={shown} revealing sw={languageMix === 'swahili'} />
+            </Suspense>
+            <button
+              type="button"
+              data-tv-primary={`podium-${podiumShown}`}
+              onClick={showNextPlace}
+              className="w-full min-h-[52px] rounded-xl bg-gold text-ink font-bold text-base"
+            >
+              {showPlaceLabel(podiumSteps[podiumShown]?.place ?? 1, sw)}
+            </button>
+          </main>
+        );
+      })()}
+
       {/* GAME OVER */}
       {stage === 'GAME_OVER' && (() => {
         const { champions, sorted, ranks, awards } = computeAwards(players);
@@ -1896,10 +1983,11 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               <h1 className="text-4xl font-display">
                 {championHeadline(champions)}
               </h1>
+              {carried && <p className="text-sm text-muted">{gamesTogetherLine(carried.games, languageMix === 'swahili')}</p>}
             </div>
 
             <Suspense fallback={null}>
-              <PodiumIllustration players={players} />
+              <PodiumIllustration places={podiumPlaces(players)} sw={languageMix === 'swahili'} />
             </Suspense>
 
             {awards.length > 0 && (
@@ -1955,16 +2043,20 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 {copy.downloadRecapBtn}
               </button>
               <button
-                onClick={() => {
-                  setSetupError(null);
-                  setResumedNotice(false);
-                  setStage('SETUP');
-                }}
+                onClick={() => playAgain(offersScoreChoice({ players }))}
                 className="min-h-[48px] rounded-xl bg-gold text-ink font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                {copy.playAgainBtn}
+                {offersScoreChoice({ players }) ? keepScoresLabel(languageMix === 'swahili') : copy.playAgainBtn}
               </button>
+              {offersScoreChoice({ players }) && (
+                <button
+                  onClick={() => playAgain(false)}
+                  className="sm:col-span-2 min-h-[48px] rounded-xl bg-well text-sm font-semibold text-fg"
+                >
+                  {startFreshLabel(languageMix === 'swahili')}
+                </button>
+              )}
             </div>
 
             <RecapCardModal

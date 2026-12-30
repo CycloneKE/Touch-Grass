@@ -1,5 +1,5 @@
 import { BRAND_NAME } from './brand';
-import type { PackId } from './curatedPacks';
+import type { PackId } from './packList';
 
 export type BracketSize = 4 | 6 | 8 | 16;
 export type SeedingMode = 'seeded' | 'random' | 'manual';

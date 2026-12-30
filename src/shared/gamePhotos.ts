@@ -1,4 +1,4 @@
-import { REFERENCE_PHOTOS } from './referenceDeck';
+import { REFERENCE_PHOTOS } from './referencePhotos';
 import type { RoundFormat } from './types';
 
 /**

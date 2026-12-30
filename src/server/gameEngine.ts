@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { COUNTY_FACTS, mergeStoredCountyFacts } from '../shared/countyFacts.ts';
 import {
   buildCuratedDeck,
+  countyInQuestion,
   HELD_BACK,
   CURATED_DECK,
   formatPromptAnswer,
@@ -31,13 +32,6 @@ import {
 } from '../shared/questionRating.ts';
 import { QuestionRatings } from './questionRatings.ts';
 import { MUSIC_CATALOG, mergeStoredSongs, songWording } from '../shared/musicCatalog.ts';
-import {
-  buildFriendCode,
-  normalizeRegionGroup,
-  normalizeRegionLabel,
-  sortLeaderboardEntries,
-  type DailyLeaderboardEntry,
-} from '../shared/leaderboard.ts';
 import {
   DARE_TIMER_MS,
   guessesPartner,
@@ -73,6 +67,7 @@ import {
   type AdminCommunityRiddleView,
   type BluffOptionPublic,
   type CommunityRiddlePublic,
+  type RiddleCredit,
   type CommunityRiddleRecord,
   type ContributorProfile,
   type CountyFactItem,
@@ -95,6 +90,7 @@ import {
   type SongCatalogItem,
   type RoundFormat,
 } from '../shared/types.ts';
+import { podiumBuildUp, type PodiumStep } from '../shared/podium.ts';
 import { nameKey, LEFT_ROOM_CLOSE_CODE, SEAT_MOVED_CLOSE_CODE, type NameMatch } from '../shared/playerNames';
 
 export function validateContributorContact(raw: string): {
@@ -196,6 +192,9 @@ interface InternalRoom {
   totalRounds: number;
   roundIndex: number;
   phase: GamePhase;
+  /** The places to reveal before the winner, lowest first, and how many are out. Fixed when the game ends. */
+  podiumSteps: PodiumStep[];
+  podiumShown: number;
   deck: PromptItem[];
   customDeck: PromptItem[];
   shuffledOptions: string[];
@@ -246,6 +245,8 @@ interface InternalRoom {
   teamAssignments: Map<string, 'A' | 'B'>;
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
   ranked: RankedGame | null;
+  /** How many earlier games the scores already include. 0 when this game starts from zero. */
+  gamesInScores: number;
 }
 
 /** A Ranked night as it is played. Forgotten with the room; only the totals reach the group. */
@@ -404,7 +405,6 @@ export class GameEngine {
     },
   ];
   private questionReports: QuestionReportRecord[] = [];
-  private dailyLeaderboard = new Map<string, DailyLeaderboardEntry>();
 
   constructor() {
     this.contributors.set('contrib-seed-1', {
@@ -477,14 +477,6 @@ export class GameEngine {
     if (loaded.questionReports) {
       this.questionReports = loaded.questionReports;
     }
-    if (loaded.dailyLeaderboard) {
-      this.dailyLeaderboard.clear();
-      for (const entry of loaded.dailyLeaderboard) {
-        if (entry?.id) {
-          this.dailyLeaderboard.set(entry.id, entry);
-        }
-      }
-    }
   }
 
   public getPersistenceStatus() {
@@ -549,6 +541,8 @@ export class GameEngine {
       totalRounds,
       roundIndex: 0,
       phase: 'LOBBY',
+      podiumSteps: [],
+      podiumShown: 0,
       deck: [],
       customDeck: [],
       shuffledOptions: [],
@@ -589,6 +583,7 @@ export class GameEngine {
       pairGame: mode === 'couples' ? 'couples' : 'quiz',
       phoneGames: null,
       ranked: null,
+      gamesInScores: 0,
     };
     if (params?.group) {
       Object.assign(room, RANKED_SETTINGS, {
@@ -781,17 +776,15 @@ export class GameEngine {
     contributor.updatedAt = Date.now();
   }
 
-  public listCommunityRiddles(): CommunityRiddlePublic[] {
+  /** Who sent in the riddles that are played. The riddles themselves are for the game. */
+  public listRiddleCredits(): RiddleCredit[] {
     return this.communityRiddles
       .filter((r) => r.status === 'approved')
       .map((r) => ({
         id: r.id,
-        riddle: r.riddle,
-        culturalNote: r.culturalNote,
         authorName: r.authorName,
         county: r.county,
         originCommunity: r.originCommunity,
-        createdAt: r.createdAt,
       }));
   }
 
@@ -990,111 +983,6 @@ export class GameEngine {
     return found;
   }
 
-  public listDailyLeaderboard(todayKey?: string): DailyLeaderboardEntry[] {
-    const effectiveToday =
-      todayKey && /^\d{4}-\d{2}-\d{2}$/.test(todayKey)
-        ? todayKey
-        : new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date());
-    return sortLeaderboardEntries(
-      Array.from(this.dailyLeaderboard.values()),
-      'streak',
-      effectiveToday
-    );
-  }
-
-  public upsertDailyLeaderboardEntry(input: {
-    ownerKey: string;
-    displayName: unknown;
-    avatarId: unknown;
-    regionGroup: unknown;
-    regionLabel: unknown;
-    currentStreak: unknown;
-    bestStreak: unknown;
-    totalDaysPlayed: unknown;
-    lastCompletedDate: unknown;
-    lastScore: unknown;
-    lastCorrectCount: unknown;
-    lastTotalQuestions: unknown;
-  }): { entry?: DailyLeaderboardEntry; error?: string } {
-    const rawName = typeof input.displayName === 'string' ? input.displayName.trim().slice(0, 24) : '';
-    if (rawName.length < 2) {
-      return { error: 'Enter a display name of at least 2 characters.' };
-    }
-
-    const regionLabel = normalizeRegionLabel(input.regionLabel, normalizeRegionGroup(input.regionGroup));
-    const regionGroup = normalizeRegionGroup(input.regionGroup, regionLabel);
-
-    if (containsProfanity(rawName, regionLabel)) {
-      return { error: 'Please keep leaderboard names and regions clean and respectful.' };
-    }
-
-    const dateStr = typeof input.lastCompletedDate === 'string' ? input.lastCompletedDate.trim() : '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-      return { error: 'Complete today’s Daily Challenge before posting to the leaderboard.' };
-    }
-
-    const totalQuestionsRaw = Number(input.lastTotalQuestions);
-    const lastTotalQuestions = Number.isFinite(totalQuestionsRaw)
-      ? Math.min(12, Math.max(1, Math.round(totalQuestionsRaw)))
-      : 6;
-
-    const correctRaw = Number(input.lastCorrectCount);
-    const lastCorrectCount = Number.isFinite(correctRaw)
-      ? Math.min(lastTotalQuestions, Math.max(0, Math.round(correctRaw)))
-      : 0;
-
-    const scoreRaw = Number(input.lastScore);
-    const lastScore = Number.isFinite(scoreRaw)
-      ? Math.min(2000, Math.max(0, Math.round(scoreRaw)))
-      : 0;
-
-    const streakRaw = Number(input.currentStreak);
-    const currentStreak = Number.isFinite(streakRaw)
-      ? Math.min(3650, Math.max(0, Math.round(streakRaw)))
-      : 0;
-
-    const bestRaw = Number(input.bestStreak);
-    const bestStreak = Math.max(
-      currentStreak,
-      Number.isFinite(bestRaw) ? Math.min(3650, Math.max(0, Math.round(bestRaw))) : currentStreak
-    );
-
-    const daysRaw = Number(input.totalDaysPlayed);
-    const totalDaysPlayed = Number.isFinite(daysRaw)
-      ? Math.min(3650, Math.max(1, Math.round(daysRaw)))
-      : 1;
-
-    const avatarId =
-      typeof input.avatarId === 'string' && AVATAR_OPTIONS.some((a) => a.id === input.avatarId)
-        ? input.avatarId
-        : 'simba';
-
-    const id = `dl_${crypto.createHash('sha256').update(input.ownerKey).digest('hex').slice(0, 20)}`;
-    const existing = this.dailyLeaderboard.get(id);
-    const friendCode = existing?.friendCode || buildFriendCode(id);
-
-    const entry: DailyLeaderboardEntry = {
-      id,
-      friendCode,
-      displayName: rawName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate: dateStr,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-      updatedAt: Date.now(),
-    };
-
-    this.dailyLeaderboard.set(id, entry);
-    void this.firestore.saveDailyLeaderboardEntry(entry);
-    return { entry };
-  }
-
   public listAdminContent() {
     const byTheme: Record<string, number> = {};
     for (const t of MUSIC_THEMES) byTheme[t] = 0;
@@ -1127,13 +1015,9 @@ export class GameEngine {
     };
   }
 
-  public getPublicCatalogs() {
-    return {
-      songs: this.songs.map(({ reviewerNote: _rn, source: _src, reviewed: _rev, ...gameplay }) => gameplay),
-      countyFacts: this.countyFacts.map(
-        ({ reviewerNote: _rn, source: _src, confidence: _conf, reviewed: _rev, ...gameplay }) => gameplay
-      ),
-    };
+  /** The songs and county facts as last corrected on the admin page. For dealing, never to be sent whole. */
+  public liveContent() {
+    return { songs: this.songs, countyFacts: this.countyFacts };
   }
 
   public updateSongAdmin(
@@ -1303,6 +1187,8 @@ export class GameEngine {
             type: `host:${action}`,
             roomCode: room.code,
             hostSecret: room.hostSecret,
+            podiumShown: msg.podiumShown,
+            keepScores: msg.keepScores,
             // Only these settings can be changed from a phone.
             ...(action === 'update_config'
               ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
@@ -1534,12 +1420,13 @@ export class GameEngine {
         }
         // Leave dropped guests behind. Without this a guest who left during the
         // lobby grace period would sit in the game's roster and scoreboard.
+        // Somebody whose points carry on keeps their place, unless they pressed Leave.
         // Lobby only: once a game is under way nobody is removed, so scores
         // survive a reconnect. A guest whose phone merely slept can still
         // rejoin mid-game, as a new player.
         if (room.phase === 'LOBBY') {
           for (const [id, p] of Array.from(room.players.entries())) {
-            if (!p.connected && id !== room.ownerId) {
+            if (!p.connected && !this.keepsPlaceInLobby(room, p)) {
               room.players.delete(id);
               room.tegaReadyIds.delete(id);
             }
@@ -1706,6 +1593,8 @@ export class GameEngine {
 
       case 'host:next_step': {
         if (msg.hostSecret !== room.hostSecret) return;
+        // The TV and a phone pressed together: the second press must not skip a place.
+        if (room.phase === 'PODIUM' && typeof msg.podiumShown === 'number' && msg.podiumShown !== room.podiumShown) return;
         if (room.phase === 'ROUND_REVEAL') {
           const round = this.coupleRound(room);
           if (round && round.question < round.questions) {
@@ -1715,7 +1604,9 @@ export class GameEngine {
           } else if (room.roundIndex + 1 >= room.deck.length) {
             this.clearRoomTimer(room);
             this.settleRatings(room);
-            room.phase = 'GAME_OVER';
+            room.podiumSteps = podiumBuildUp(Array.from(room.players.values()), room.mode);
+            room.podiumShown = Math.min(1, room.podiumSteps.length);
+            room.phase = room.podiumShown > 0 ? 'PODIUM' : 'GAME_OVER';
             this.broadcastRoomState(room);
           } else {
             this.clearRoomTimer(room);
@@ -1725,15 +1616,23 @@ export class GameEngine {
         } else if (room.phase === 'SCOREBOARD') {
           room.roundIndex += 1;
           this.startRound(room);
+        } else if (room.phase === 'PODIUM') {
+          if (room.podiumShown < room.podiumSteps.length) room.podiumShown += 1;
+          else room.phase = 'GAME_OVER';
+          this.broadcastRoomState(room);
         }
         break;
       }
 
       case 'host:play_again': {
-        if (msg.hostSecret !== room.hostSecret) return;
+        // Only from the final screen: a second press must not count the same game twice.
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'GAME_OVER') return;
         this.clearRoomTimer(room);
+        // A Ranked night never carries points over, whatever the screen asks for.
+        const keepScores = msg.keepScores === true && !room.ranked;
+        room.gamesInScores = keepScores ? room.gamesInScores + 1 : 0;
         for (const p of room.players.values()) {
-          p.score = 0;
+          if (!keepScores) p.score = 0;
           p.streak = 0;
           p.hasResponded = false;
           p.lastPointsDelta = 0;
@@ -1750,6 +1649,15 @@ export class GameEngine {
         room.reveal = null;
         this.endPause(room);
         room.phase = 'LOBBY';
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'host:clear_scores': {
+        // A change of mind after choosing to carry on with the scores.
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
+        room.gamesInScores = 0;
+        for (const p of room.players.values()) p.score = 0;
         this.broadcastRoomState(room);
         break;
       }
@@ -1941,14 +1849,21 @@ export class GameEngine {
   private pruneLobbyGhost(roomCode: string, playerId: string) {
     const room = this.rooms.get(roomCode);
     if (!room || room.phase !== 'LOBBY') return;
-    // Whoever made the room leaves this page to send the link, so their place is kept.
-    if (playerId === room.ownerId) return;
     const player = room.players.get(playerId);
-    if (!player || player.connected || player.disconnectedAt === undefined) return;
+    if (!player || this.keepsPlaceInLobby(room, player) || player.connected || player.disconnectedAt === undefined) return;
     if (Date.now() - player.disconnectedAt < this.lobbyGhostGraceMs) return;
     room.players.delete(playerId);
     room.tegaReadyIds.delete(playerId);
     this.broadcastRoomState(room);
+  }
+
+  /** Who is not cleared away when their phone drops out between games. */
+  private keepsPlaceInLobby(room: InternalRoom, player: InternalPlayer): boolean {
+    // Whoever made the room leaves this page to send the link.
+    if (player.id === room.ownerId) return true;
+    if (room.gamesInScores === 0 || player.score === 0 || player.leftOnPurpose) return false;
+    // A couple is two people: a new partner takes the place of one who has gone.
+    return room.mode !== 'couples' || room.players.size <= 2;
   }
 
   private findVerifiedPlayer(
@@ -2060,7 +1975,7 @@ export class GameEngine {
   private startNewGame(room: InternalRoom) {
     this.clearRoomTimer(room);
     for (const p of room.players.values()) {
-      p.score = 0;
+      if (room.gamesInScores === 0) p.score = 0;
       p.streak = 0;
       p.lastPointsDelta = 0;
       p.hasResponded = false;
@@ -2847,6 +2762,14 @@ export class GameEngine {
       totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
+      gamesInScores: room.gamesInScores,
+      podium:
+        room.phase === 'PODIUM'
+          ? {
+              shown: room.podiumSteps.slice(0, room.podiumShown),
+              next: room.podiumSteps[room.podiumShown]?.place ?? 1,
+            }
+          : null,
       isDoublePoints: room.phase !== 'LOBBY' && this.isDouble(room),
       coupleRound: room.phase === 'LOBBY' ? null : this.coupleRound(room),
       roundWinners:
@@ -2873,7 +2796,8 @@ export class GameEngine {
             credit: prompt.credit,
             isAiGenerated: prompt.isAiGenerated,
             category: prompt.category,
-            countyName: prompt.countyName,
+            // In "Which county is this?" the county is the answer.
+            countyName: room.phase === 'ROUND_REVEAL' ? prompt.countyName : countyInQuestion(prompt),
             pictureId: prompt.pictureId,
             ownCategory: prompt.ownCategory,
             musicTheme: prompt.musicTheme,

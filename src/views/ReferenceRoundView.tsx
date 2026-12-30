@@ -14,28 +14,27 @@ import {
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
+import { NewTitles } from '../components/NewTitles';
 import { ReferencePhoto } from '../components/art/ReferencePhoto';
 import { useAuth } from '../lib/authContext';
 import { soundFx } from '../lib/soundFx';
+import { recordTopicAnswer } from '../lib/topicTitles';
 import { useMood } from '../lib/mood';
-import { loadRecentPromptIds, useRememberShown } from '../lib/recentPrompts';
-import { pickFresh } from '../shared/repeats';
-import { REFERENCE_DECK } from '../shared/referenceDeck';
+import { getQuestions, noQuestionsMessage } from '../lib/questions';
+import { useRememberShown } from '../lib/recentPrompts';
+import { REFERENCE_QUESTIONS as QUESTIONS_PER_GAME } from '../shared/onePhone';
 import {
   formatPromptAnswer,
   formatPromptCulturalNote,
   formatPromptOptions,
   formatPromptText,
-} from '../shared/decks';
+} from '../shared/promptText';
 import {
   AVATAR_OPTIONS,
   TIER_POINTS,
   type LanguageMix,
   type PromptItem,
 } from '../shared/types';
-
-/** Questions in one sitting. The rest turn up in the next game. */
-const QUESTIONS_PER_GAME = 10;
 
 type PlayStyle = 'solo' | 'hotseat';
 type Stage = 'setup' | 'playing' | 'summary';
@@ -159,9 +158,22 @@ export function ReferenceRoundView({
     };
   }, [currentPrompt, lang, sessionSeed]);
 
-  const handleStartGame = () => {
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+
+  const handleStartGame = async () => {
+    if (loading) return;
     soundFx.playTap();
-    setDeck(pickFresh(REFERENCE_DECK, QUESTIONS_PER_GAME, loadRecentPromptIds()));
+    setLoading(true);
+    setLoadError(false);
+    try {
+      setDeck(await getQuestions({ game: 'reference' }));
+    } catch {
+      setLoadError(true);
+      return;
+    } finally {
+      setLoading(false);
+    }
     setSessionSeed(`tr-${Date.now()}-${Math.floor(Math.random() * 10000)}`);
     setSeats((prev) =>
       prev.map((p) => ({ ...p, score: 0, correct: 0, streak: 0 }))
@@ -179,6 +191,11 @@ export function ReferenceRoundView({
     const points = isCorrect ? TIER_POINTS[currentPrompt.tier] : 0;
 
     setSelectedIdx(idx);
+
+    // A phone that goes round the table cannot say whose answers these are.
+    if (playStyle === 'solo') {
+      recordTopicAnswer({ topic: 'guess_reference', questionId: currentPrompt.id, right: isCorrect });
+    }
 
     if (isCorrect) soundFx.playCorrect();
     else soundFx.playWrong();
@@ -444,9 +461,12 @@ export function ReferenceRoundView({
 
             </div>
 
+            {loadError && <p role="alert" className="text-sm font-semibold text-bad">{noQuestionsMessage(isSw)}</p>}
+
             <button
               type="button"
-              onClick={handleStartGame}
+              disabled={loading}
+              onClick={() => void handleStartGame()}
               className="w-full min-h-[54px] px-6 rounded-xl bg-gold hover:bg-gold-hi text-ink font-extrabold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play className="w-5 h-5" />
@@ -660,6 +680,8 @@ export function ReferenceRoundView({
               </div>
             )}
 
+            {playStyle === 'solo' && <NewTitles lang={lang} />}
+
             {/* Breakdown rows */}
             <div className="bg-panel rounded-2xl divide-y divide-fg/8">
               {history.map((entry, idx) => (
@@ -690,11 +712,14 @@ export function ReferenceRoundView({
               ))}
             </div>
 
+            {loadError && <p role="alert" className="text-sm font-semibold text-bad">{noQuestionsMessage(isSw)}</p>}
+
             {/* Actions */}
             <div className="grid sm:grid-cols-3 gap-3">
               <button
                 type="button"
-                onClick={handleStartGame}
+                disabled={loading}
+                onClick={() => void handleStartGame()}
                 className="min-h-[48px] px-5 rounded-xl bg-gold hover:bg-gold-hi text-ink font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />

@@ -1,30 +1,77 @@
+/**
+ * The questions. For the server only: anything the app imports is downloaded by every player, and
+ * test/hiddenQuestions.test.ts fails if this file gets into it.
+ */
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
+import { dealFrom, suitableFrom, type DeckParams, type QuestionSource } from './dealing';
 import { EXTRA_DECKS } from './extraDecks';
-import { coupleRoundKind, planCoupleRounds } from './coupleRounds';
-import { guessesPartner, icebreakerKind } from './icebreakerRules';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
-import { isAllowed } from './questionRating';
-import { sameQuestion, withSameQuestions } from './repeats';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
 import {
-  normalizeLanguageMix,
-  type CountyFactItem,
-  type DifficultyPreference,
-  type EnergyLevel,
-  type LanguageMix,
-  type MusicEraFilter,
   DEFAULT_MUSIC_THEME,
+  type MusicEraFilter,
   type MusicThemeFilter,
-  type OccasionType,
-  type PlayMode,
   type PromptItem,
-  type RoundFormat,
   type SongCatalogItem,
 } from './types';
 
-export const CURATED_DECK: PromptItem[] = [
+export * from './dealing';
+export * from './promptText';
+
+/** What each of these cards asks about. The others have the word in quotes. */
+const SHENG_WORD_BY_ID: Record<string, string> = {
+  'sh-1': 'Jirongo',
+  'sh-2': 'Ruabe',
+  'sh-3': 'Kudonjo',
+  'sh-4': 'Kugwaya',
+  'sh-5': 'Umoroto',
+  'sh-6': 'Oteroh',
+  'sh-7': 'Uduu',
+  'sh-8': 'Kusiaka',
+  'sh-9': 'Diglo',
+  'sh-10': 'Chaji',
+  'sh-11': 'Kuzoza',
+  'sh-12': 'Mchaka',
+  'sh-13': 'Chwaka',
+  'sh-14': 'Gwangi',
+  'sh-15': 'Riswa!',
+  'sh-16': 'Ordinare',
+  'sh-18': 'Vako',
+  'sh-20': 'Arbesa',
+  'sh-21': 'Usambwenya',
+  'sh-22': 'Ondole',
+  'sh-23': "Ng'edhia",
+  'sh-24': 'Achwiti',
+  'sh-25': 'Kiblanda',
+  'sh-26': 'Wangora',
+  'sh-27': 'Ndao',
+  'sh-28': 'Mbogi',
+  'sh-29': 'Ocha',
+  'sh-30': 'Tei',
+  'sh-31': 'Sanse',
+  'sh-32': 'Hao',
+  'sh-33': 'Ubao',
+  'sh-34': 'Bazu',
+  'sh-35': 'Doba',
+  'sh-36': 'Mwakenya',
+  'sh-37': 'Ngepa',
+  'sh-38': 'Banjuka',
+  'sh-39': 'Ngori',
+  'sh-40': 'Kulenga',
+  'sh-41': 'Rieng',
+  'sh-42': 'Shavaa',
+  'sh-43': 'Wera',
+  'sh-44': 'Njaro',
+  'sh-45': 'Packe',
+  'sh-46': 'Pandisia',
+  'sh-48': 'Mchengo',
+  'sh-49': 'Fyam',
+  'sh-50': 'Kugunaguna',
+};
+
+const CARDS: PromptItem[] = [
   // ========================
   // 1. KITENDAWILI & METHALI (Advanced Riddles & Proverbs)
   // ========================
@@ -302,11 +349,11 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Kitendawili! "Akivaa nguo hapendezi, akiwa uchi apendeza."',
     englishPrompt: 'Swahili Riddle: "Dressed in its robes it looks rough, but stripped bare it delights everyone." What is it?',
     swahiliPrompt: 'Kitendawili! "Akivaa nguo hapendezi, akiwa uchi apendeza." Ni nini?',
-    options: ['Mgomba / Ndizi (Banana)', 'Mhindi (Maize cob)', 'Nazi (Coconut)', 'Nanasi (Pineapple)'],
-    swahiliOptions: ['Ndizi / Mgomba', 'Mhindi', 'Nazi', 'Nanasi'],
+    options: ['Ndizi (Banana)', 'Mhindi (Maize cob)', 'Nazi (Coconut)', 'Nanasi (Pineapple)'],
+    swahiliOptions: ['Ndizi', 'Mhindi', 'Nazi', 'Nanasi'],
     correctIndex: 0,
-    answer: 'Mgomba / Ndizi (Banana)',
-    swahiliAnswer: 'Ndizi / Mgomba',
+    answer: 'Ndizi (Banana)',
+    swahiliAnswer: 'Ndizi',
     acceptedKeywords: ['ndizi', 'mgomba', 'banana'],
     culturalNote: 'Both the ragged dry leaves of a banana stem and a ripe banana peeled out of its skin capture this classic Kenyan riddle.',
     swahiliCulturalNote: 'Ndizi ikiwa na maganda au mgomba ukiwa na majani makavu haupendezi kama tunda likishamenywa.',
@@ -544,11 +591,11 @@ export const CURATED_DECK: PromptItem[] = [
     prompt: 'Define the authentic Eastlands Sheng noun "Umoroto":',
     englishPrompt: 'What does the deep Kenyan Sheng word "Umoroto" describe?',
     swahiliPrompt: 'Kwenye Sheng halisi ya Eastlands, neno "Umoroto" linamaanisha nini?',
-    options: ['Hard work and hustle', 'Street gossip', 'Bad luck', 'Empty promises'],
-    swahiliOptions: ['Kazi ngumu na bidii', 'Umbea wa mtaani', 'Bahati mbaya', 'Ahadi za uongo'],
+    options: ['Hard work', 'Street gossip', 'Bad luck', 'Empty promises'],
+    swahiliOptions: ['Kazi ngumu', 'Umbea wa mtaani', 'Bahati mbaya', 'Ahadi za uongo'],
     correctIndex: 0,
-    answer: 'Hard work and hustle',
-    swahiliAnswer: 'Kazi ngumu na bidii',
+    answer: 'Hard work',
+    swahiliAnswer: 'Kazi ngumu',
     culturalNote: 'Derived playfully from "moto" (fire/heat)—someone staying on their "umoroto" is working nonstop to change their situation.',
     swahiliCulturalNote: 'Limetokana na "moto"—mtu aliye kwenye umoroto anachapa kazi bila kupumzika.',
     reviewed: false,
@@ -1407,10 +1454,10 @@ export const CURATED_DECK: PromptItem[] = [
     englishPrompt: 'What does "Kugunaguna" mean?',
     swahiliPrompt: '"Kugunaguna" maana yake ni nini?',
     options: ['To snitch', 'To chew loudly', 'To beg', 'To sulk'],
-    swahiliOptions: ['Kusengenya na kuripoti wengine', 'Kutafuna kwa kelele', 'Kuombaomba', 'Kununa'],
+    swahiliOptions: ['Kuwachongea wengine', 'Kutafuna kwa kelele', 'Kuombaomba', 'Kununa'],
     correctIndex: 0,
     answer: 'To snitch',
-    swahiliAnswer: 'Kusengenya na kuripoti wengine',
+    swahiliAnswer: 'Kuwachongea wengine',
     culturalNote: 'From the Swahili "kuguna" (to mutter). A "kugunaguna" habit is snitching, and nobody trusts it.',
     swahiliCulturalNote: 'Tabia ya umbea na kuchongea wengine kwa wakubwa.',
     reviewed: false,
@@ -1645,20 +1692,20 @@ export const CURATED_DECK: PromptItem[] = [
     englishPrompt: 'CBD Stage Lore: Matatus boarding passengers at Ambassador stage on Moi Avenue mainly serve which routes?',
     swahiliPrompt: 'Kituo cha Mabasi CBD: Matatu zinazopakia abiria katika kituo cha Ambassador (Moi Avenue) huelekea maeneo yapi?',
     options: [
-      'South B, South C, Mombasa Road & Kitengela / Embakasi',
+      'South B, South C, Mombasa Road & Kitengela',
       'Thika Road, Roysambu, Kahawa & Githurai',
       'Kawangware, Lavington, Uthiru & Kikuyu',
       'Eastleigh, Huruma, Kariobangi & Dandora',
     ],
     swahiliOptions: [
-      'South B, South C, Mombasa Road, Embakasi na Kitengela',
+      'South B, South C, Mombasa Road na Kitengela',
       'Thika Road, Roysambu, Kahawa na Githurai',
       'Kawangware, Lavington, Uthiru na Kikuyu',
       'Eastleigh, Huruma, Kariobangi na Dandora',
     ],
     correctIndex: 0,
-    answer: 'South B, South C, Mombasa Road & Kitengela / Embakasi',
-    swahiliAnswer: 'South B, South C, Mombasa Road, Embakasi na Kitengela',
+    answer: 'South B, South C, Mombasa Road & Kitengela',
+    swahiliAnswer: 'South B, South C, Mombasa Road na Kitengela',
     culturalNote: 'Wait five minutes outside Ambassador at 6 PM and you’ll hear South B, South C, Fedha, and Kitengela conductors competing at full lung capacity.',
     swahiliCulturalNote: 'Kituo cha Ambassador ndicho lango kuu la magari ya Mombasa Road, South B, South C, Embakasi na Kitengela.',
     reviewed: false,
@@ -1750,19 +1797,19 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliPrompt: 'Mapishi ya Pwani: Katika chakula maarufu cha "Mbaazi za Nazi", mbaazi halisi ni mbegu zipi kwa Kiingereza?',
     options: [
       'Pigeon peas',
-      'Green grams (Ndengu)',
-      'Cowpeas (Kunde)',
-      'Black-eyed beans',
+      'Green grams',
+      'Cowpeas',
+      'Chickpeas',
     ],
     swahiliOptions: [
-      'Pigeon peas (Mbaazi)',
-      'Green grams (Ndengu / Pojo)',
-      'Cowpeas (Kunde)',
-      'Black-eyed beans (Kunde nyeupe)',
+      'Pigeon peas',
+      'Green grams',
+      'Cowpeas',
+      'Chickpeas',
     ],
     correctIndex: 0,
     answer: 'Pigeon peas',
-    swahiliAnswer: 'Pigeon peas (Mbaazi)',
+    swahiliAnswer: 'Pigeon peas',
     culturalNote: 'Simmered gently in thick tui la nazi with onions and cardamom, mbaazi za nazi paired with hot mahamri is pure coastal Sunday morning.',
     swahiliCulturalNote: 'Mbaazi zikipikwa kwa tui zito la nazi na iliki kisha zikaliwa na mahamri moto ni kifungua kinywa cha hadhi ya Pwani.',
     reviewed: false,
@@ -1779,22 +1826,22 @@ export const CURATED_DECK: PromptItem[] = [
     englishPrompt: 'Kenyan Food Trap: Although often casually called "black beans", what is Kenyan "Njahi" actually?',
     swahiliPrompt: 'Mtego wa Jikoni: Ingawa wengi huita "black beans", mbegu halisi za "Njahi" zinajulikana kwa jina lipi la kitaalamu?',
     options: [
-      'Lablab / Hyacinth beans',
+      'Hyacinth beans',
       'Black turtle beans',
       'Bambara groundnuts',
       'Pigeon peas',
     ],
     swahiliOptions: [
-      'Lablab / Hyacinth beans',
+      'Hyacinth beans',
       'Black turtle beans',
-      'Njugu mawe (Bambara groundnuts)',
-      'Mbaazi (Pigeon peas)',
+      'Bambara groundnuts',
+      'Pigeon peas',
     ],
     correctIndex: 0,
-    answer: 'Lablab / Hyacinth beans',
-    swahiliAnswer: 'Lablab / Hyacinth beans',
-    culturalNote: 'Notice that white ridge along the dark bean—njahi are lablab (dolichos) beans, prized for nutrition and fiercely defended in Kenyan food Twitter debates!',
-    swahiliCulturalNote: 'Ule mstari mweupe pembeni unazitofautisha njahi (lablab beans) na maharagwe ya kawaida meusi.',
+    answer: 'Hyacinth beans',
+    swahiliAnswer: 'Hyacinth beans',
+    culturalNote: 'Notice that white ridge along the dark bean—njahi are hyacinth beans, also called lablab or dolichos beans, prized for nutrition and fiercely defended in Kenyan food Twitter debates!',
+    swahiliCulturalNote: 'Ule mstari mweupe pembeni unazitofautisha njahi (hyacinth beans au lablab) na maharagwe ya kawaida meusi.',
     reviewed: false,
     reviewerNote: 'Web-checked December 2026: nation.africa/kenya/business/seeds-of-gold/cowpeas-and-dolichos-the-crops-colonialists-overlooked-646878',
   },
@@ -1805,9 +1852,9 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['squad', 'family', 'pub', 'couples'],
     energies: ['chill', 'lit', 'savage'],
-    prompt: 'At Kisumu’s Dunga Beach or Kibuye market, what local Dholuo name refers specifically to Nile Perch (NOT tilapia)?',
-    englishPrompt: 'Lakeside Market Check: On Lake Victoria, what local name specifically means Nile Perch (as opposed to tilapia / ngege)?',
-    swahiliPrompt: 'Soko la Ziwa Victoria: Kwa Dholuo, samaki mkubwa wa Nile Perch (asiye ngege) anaitwaje?',
+    prompt: 'At Kisumu’s Dunga Beach or Kibuye market, what local Dholuo name refers specifically to Nile Perch?',
+    englishPrompt: 'Lakeside Market Check: On Lake Victoria, what local name specifically means Nile Perch?',
+    swahiliPrompt: 'Soko la Ziwa Victoria: Kwa Dholuo, samaki mkubwa wa Nile Perch anaitwaje?',
     options: [
       'Mbuta',
       'Kamongo',
@@ -1840,19 +1887,19 @@ export const CURATED_DECK: PromptItem[] = [
     swahiliPrompt: 'Viungo vya Jikoni: Katika upishi wa chai ya viungo na pilau, jina la Kiingereza la kiungo cha "iliki" ni lipi?',
     options: [
       'Cardamom',
-      'Cloves (Karafuu)',
-      'Cinnamon (Mdalasini)',
-      'Cumin (Binzari nyembamba)',
+      'Cloves',
+      'Cinnamon',
+      'Cumin',
     ],
     swahiliOptions: [
-      'Cardamom (Iliki)',
-      'Cloves (Karafuu)',
-      'Cinnamon (Mdalasini)',
-      'Cumin (Binzari nyembamba)',
+      'Cardamom',
+      'Cloves',
+      'Cinnamon',
+      'Cumin',
     ],
     correctIndex: 0,
     answer: 'Cardamom',
-    swahiliAnswer: 'Cardamom (Iliki)',
+    swahiliAnswer: 'Cardamom',
     culturalNote: 'Crush two green cardamom pods into boiling milk tea and the whole house smells like a coastal tea stall—while cloves are karafuu and cinnamon is mdalasini.',
     swahiliCulturalNote: 'Punje mbili za iliki hupamba harufu ya chai ya maziwa, huku karafuu ikiwa cloves na mdalasini ikiwa cinnamon.',
     reviewed: false,
@@ -2032,14 +2079,14 @@ export const CURATED_DECK: PromptItem[] = [
       'Solar farms (Garissa & Rift Valley)',
     ],
     swahiliOptions: [
-      'Nishati ya mvuke wa ardhi (Geothermal)',
-      'Mabwawa ya maji (Hydroelectric)',
-      'Umeme wa upepo (Lake Turkana na Ngong)',
-      'Nguvu za jua (Solar)',
+      'Nishati ya mvuke wa ardhi',
+      'Mabwawa ya maji',
+      'Umeme wa upepo',
+      'Nguvu za jua',
     ],
     correctIndex: 0,
     answer: 'Geothermal steam power (Rift Valley)',
-    swahiliAnswer: 'Nishati ya mvuke wa ardhi (Geothermal)',
+    swahiliAnswer: 'Nishati ya mvuke wa ardhi',
     culturalNote: 'Olkaria and Menengai geothermal steam produced 5,551 GWh in 2024—beating hydro (3,631 GWh) and wind (1,798 GWh) to keep Kenya’s grid mostly green.',
     swahiliCulturalNote: 'Mvuke wa Olkaria na Menengai ulizalisha GWh 5,551 mwaka 2024, ukishinda maji na upepo na kufanya umeme wa Kenya kuwa kijani.',
     credit: 'KNBS Kenya Facts & Figures 2025',
@@ -2102,20 +2149,20 @@ export const CURATED_DECK: PromptItem[] = [
     englishPrompt: 'Which public institution employs the largest share of Kenya’s public-sector workforce (~410,700 staff in 2024)?',
     swahiliPrompt: 'Ni taasisi ipi ya umma inayoajiri wafanyakazi wengi zaidi nchini Kenya (zaidi ya 410,700 mwaka 2024)?',
     options: [
-      'Teachers Service Commission (TSC)',
-      'County Governments combined',
-      'All National Ministries combined',
-      'Parastatal State Corporations',
+      'Teachers Service Commission',
+      'National Police Service',
+      'Kenya Defence Forces',
+      'Ministry of Health',
     ],
     swahiliOptions: [
-      'Tume ya Huduma kwa Walimu (TSC)',
-      'Serikali za Kaunti zote kwa pamoja',
-      'Wizara zote za Serikali Kuu',
-      'Mashirika ya Umma (Parastatals)',
+      'Tume ya Huduma kwa Walimu',
+      'Huduma ya Taifa ya Polisi',
+      'Jeshi la Ulinzi la Kenya',
+      'Wizara ya Afya',
     ],
     correctIndex: 0,
-    answer: 'Teachers Service Commission (TSC)',
-    swahiliAnswer: 'Tume ya Huduma kwa Walimu (TSC)',
+    answer: 'Teachers Service Commission',
+    swahiliAnswer: 'Tume ya Huduma kwa Walimu',
     culturalNote: 'Out of 1.02 million public-sector workers in KNBS 2025, 410,700 serve under TSC—nearly double the entire County Governments workforce (226,500).',
     swahiliCulturalNote: 'Kati ya watumishi milioni 1.02 wa umma, walimu chini ya TSC ni 410,700—karibu mara mbili ya wafanyakazi wa serikali za kaunti.',
     credit: 'KNBS Kenya Facts & Figures 2025',
@@ -2370,9 +2417,9 @@ export const CURATED_DECK: PromptItem[] = [
     modes: ['couples', 'squad', 'big_room'],
     occasions: ['squad', 'pub', 'family'],
     energies: ['chill', 'lit'],
-    prompt: 'Between June and September, over 1 million wildebeest and zebras storm into Kenya’s Maasai Mara across which famous river?',
-    englishPrompt: 'During the Great Migration (June–Sept), over a million wildebeest cross which river into Kenya’s Maasai Mara?',
-    swahiliPrompt: 'Wakati wa uhamaji mkubwa wa nyumbu (Juni–Septemba), zaidi ya nyumbu milioni moja huvuka mto gani kuingia Maasai Mara?',
+    prompt: 'Between June and September, over 1 million wildebeest and zebras storm from the Serengeti into Kenya across which famous river?',
+    englishPrompt: 'During the Great Migration (June–Sept), over a million wildebeest cross which river from the Serengeti into Kenya?',
+    swahiliPrompt: 'Wakati wa uhamaji mkubwa wa nyumbu (Juni–Septemba), zaidi ya nyumbu milioni moja huvuka mto gani kutoka Serengeti kuingia Kenya?',
     options: [
       'Mara River',
       'Tana River',
@@ -2441,112 +2488,10 @@ export const CURATED_DECK: PromptItem[] = [
   },
 ];
 
-/**
- * The question for a slang card, worded the way people actually ask it.
- * The stored prompts lean on dictionary names and staged example sentences
- * ("According to Go Sheng Kamusi...", "In deep Nairobi Sheng..."), which no one
- * says out loud. Asking plainly also keeps the word itself front and centre.
- * Cards written by the AI tool or the community keep their own wording.
- */
-export function plainSlangQuestion(item: PromptItem, mix: LanguageMix): string | null {
-  if (item.format !== 'sheng_bluff' || item.isAiGenerated || item.credit?.includes('·')) return null;
-  const word = getShengWordLabel(item);
-  if (!word || word === 'Sheng') return null;
-  return normalizeLanguageMix(mix) === 'swahili'
-    ? `“${word}” maana yake ni nini?`
-    : `What does “${word}” mean?`;
-}
+export const CURATED_DECK: PromptItem[] = CARDS.map((card) =>
+  SHENG_WORD_BY_ID[card.id] ? { ...card, slangWord: SHENG_WORD_BY_ID[card.id] } : card
+);
 
-/** Slang words people actually use. Rare dictionary finds (rated 1 or 2 of 5) stay out of party games. */
-export function isEverydaySlang(item: PromptItem): boolean {
-  if (item.format !== 'sheng_bluff' || item.isAiGenerated) return true;
-  return getPromptEasiness(item).score >= 3;
-}
-
-export function formatPromptText(item: PromptItem, mix: LanguageMix): string {
-  const lang = normalizeLanguageMix(mix);
-  const slang = plainSlangQuestion(item, lang);
-  if (slang) return slang;
-  if (lang === 'swahili') {
-    return item.swahiliPrompt || item.prompt;
-  }
-  return item.englishPrompt || item.prompt;
-}
-
-export function formatPromptOptions(item: PromptItem, mix: LanguageMix): string[] | undefined {
-  const lang = normalizeLanguageMix(mix);
-  if (lang === 'swahili' && item.swahiliOptions && item.swahiliOptions.length > 0) {
-    return item.swahiliOptions;
-  }
-  return item.options;
-}
-
-export function formatPromptAnswer(item: PromptItem, mix: LanguageMix): string {
-  const lang = normalizeLanguageMix(mix);
-  if (lang === 'swahili') {
-    if (item.swahiliAnswer) return item.swahiliAnswer;
-    if (item.swahiliOptions && typeof item.correctIndex === 'number' && item.swahiliOptions[item.correctIndex]) {
-      return item.swahiliOptions[item.correctIndex];
-    }
-  }
-  return item.answer;
-}
-
-export function formatPromptCulturalNote(item: PromptItem, mix: LanguageMix): string {
-  const lang = normalizeLanguageMix(mix);
-  if (lang === 'swahili' && item.swahiliCulturalNote) {
-    return item.swahiliCulturalNote;
-  }
-  return item.culturalNote;
-}
-
-const MODE_ENABLED_FORMATS: Record<PlayMode, PromptItem['format'][]> = {
-  couples: ['icebreaker', 'kitendawili', 'name_the_jam', 'sheng_bluff', 'mama_mboga', 'una_uhakika', 'music_history', 'roots', 'made_in_africa', 'think_twice', 'bluff_facts', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
-  squad: [
-    'icebreaker',
-    'name_the_jam',
-    'kitendawili',
-    'sheng_bluff',
-    'kcpe_revenge',
-    'matatu_madness',
-    'mama_mboga',
-    'county_clash',
-    'una_uhakika',
-    'music_history',
-    'roots',
-    'made_in_africa',
-    'think_twice',
-    'bluff_facts',
-    'pub_nostalgia',
-    'guess_reference',
-    'football',
-    'movies',
-    'pop_culture',
-    'online_life',
-  ],
-  big_room: [
-    'icebreaker',
-    'name_the_jam',
-    'kitendawili',
-    'sheng_bluff',
-    'kcpe_revenge',
-    'matatu_madness',
-    'mama_mboga',
-    'county_clash',
-    'una_uhakika',
-    'music_history',
-    'roots',
-    'made_in_africa',
-    'think_twice',
-    'bluff_facts',
-    'pub_nostalgia',
-    'guess_reference',
-    'football',
-    'movies',
-    'pop_culture',
-    'online_life',
-  ],
-};
 
 function matchesMusicTheme(song: SongCatalogItem, filter: MusicThemeFilter): boolean {
   if (filter === 'all') return true;
@@ -2576,579 +2521,28 @@ export function filterSongCatalog(
   return songs;
 }
 
-/**
- * How much likelier a question of each tier is to be dealt. These are odds, not a ranking:
- * every question that suits the game keeps a real chance, so none stays hidden for good.
- * Zero means never, unless a small pack has nothing else. Icebreakers have no right answer
- * and are left alone.
- */
-const TIER_ODDS: Record<DifficultyPreference, Record<PromptItem['tier'], number>> = {
-  easy: { rahisi: 4, kati: 1, ngumu: 0 },
-  mixed: { rahisi: 1, kati: 1.3, ngumu: 1.3 },
-  hard: { rahisi: 0, kati: 1, ngumu: 4 },
-};
-
-const TIER_RANK: Record<PromptItem['tier'], number> = { rahisi: 0, kati: 1, ngumu: 2 };
-
-/** How many dealt questions a screen remembers: more than there are, so all get a turn. */
-export const RECENT_PROMPT_MEMORY = 1500;
-/** Once everything has been shown, the latest of those are still held back the longest. */
-export const HELD_BACK = 360;
-
-export interface DeckParams {
-  mode: PlayMode;
-  occasion: OccasionType;
-  energy: EnergyLevel;
-  totalRounds: number;
-  spiceEnabled: boolean;
-  /** How hard the questions should be. Defaults to mixed. */
-  difficulty?: DifficultyPreference;
-  extraPrompts?: PromptItem[];
-  musicTheme?: MusicThemeFilter;
-  musicEra?: MusicEraFilter;
-  songCatalog?: SongCatalogItem[];
-  countyFacts?: CountyFactItem[];
-  /** Optional curated/offline pack items to build this game exclusively from. */
-  packItems?: PromptItem[];
-  /** The host's own choice of categories. Takes the place of a pack, and only these are played. */
-  formats?: RoundFormat[] | null;
-  /** The host's own questions. All of them are played; the rest of the deck fills up around them. */
-  ownPrompts?: PromptItem[];
-  /** Ids dealt in recent games, oldest first. The oldest come back first when nothing fresh is left. */
-  recentIds?: Iterable<string>;
-  /** How hard players have found a question. Defaults to the mark its writer gave it. */
-  tierOf?: (item: PromptItem) => PromptItem['tier'];
-  /** A last check on each question, for games that cannot use every kind. */
-  accept?: (item: PromptItem) => boolean;
-}
-
-/** Every question that suits this game, before any are chosen. */
-export function suitablePrompts(params: DeckParams): PromptItem[] {
-  const allExtras = params.extraPrompts ?? [];
-  const enabledFormats = [...MODE_ENABLED_FORMATS[params.mode]];
-  if (params.occasion === 'pub' && !enabledFormats.includes('pub_nostalgia')) {
-    enabledFormats.push('pub_nostalgia');
-  }
-  const enabledFormatSet = new Set(enabledFormats);
-
-  const mix = params.formats && params.formats.length > 0 ? new Set(params.formats) : null;
-  const hasCustomPack = !mix && Array.isArray(params.packItems) && params.packItems.length > 0;
-  const activeSongs = filterSongCatalog(
+function sourceFor(params: DeckParams): QuestionSource {
+  const songs = filterSongCatalog(
     params.songCatalog ?? MUSIC_CATALOG,
     params.musicTheme ?? DEFAULT_MUSIC_THEME,
     params.musicEra ?? 'all'
   );
-  const musicPrompts = activeSongs.map(songToPromptItem);
-  const countyPrompts = buildCountyClashPrompts(params.countyFacts ?? COUNTY_FACTS);
-
-  // Packs carry every song, so the music setting has to be applied to them here.
-  const activeSongIds = new Set(activeSongs.map((song) => song.id));
-
-  const everything = () => [
-    ...allExtras,
-    ...CURATED_DECK,
-    ...PUB_NOSTALGIA_DECK,
-    ...SPORTS_CLASSICS_DECK,
-    ...TWIST_DECK,
-    ...EXTRA_DECKS,
-    ...musicPrompts,
-    ...countyPrompts,
-  ];
-
-  const suitable = mix || hasCustomPack
-    ? (mix ? everything() : [...allExtras, ...params.packItems!]).filter((item) => {
-        if (mix && !item.isAiGenerated && !mix.has(item.format)) return false;
-        if (item.format === 'name_the_jam' && !item.isAiGenerated && !activeSongIds.has(item.id)) return false;
-        if (item.isSpicy && !params.spiceEnabled) return false;
-        if (!isEverydaySlang(item)) return false;
-        // Questions for a group and questions for two people who are together never mix.
-        if (item.format === 'icebreaker') return item.modes.includes(params.mode);
-        return true;
-      })
-    : everything().filter((item) => {
-        if (item.isSpicy && !params.spiceEnabled) return false;
-        if (!isEverydaySlang(item)) return false;
-        if (!item.modes.includes(params.mode)) return false;
-        if (!item.isAiGenerated && !enabledFormatSet.has(item.format)) return false;
-        return true;
-      });
-  return params.accept ? suitable.filter(params.accept) : suitable;
-}
-
-export function buildCuratedDeck(params: DeckParams): PromptItem[] {
-  const own = params.ownPrompts ?? [];
-  if (own.length > 0) {
-    const rest = params.totalRounds - own.length;
-    const onlyOwn = params.formats?.length === 0;
-    const others = rest > 0 && !onlyOwn
-      ? buildCuratedDeck({ ...params, ownPrompts: undefined, totalRounds: rest })
-      : [];
-    // A couples game keeps its rounds, with the host's own questions as the last but one.
-    if (params.mode === 'couples' && others.some(isForTwo)) {
-      const lastKind = coupleRoundKind(others[others.length - 1]);
-      let decider = others.length - 1;
-      while (decider > 0 && coupleRoundKind(others[decider - 1]) === lastKind) decider -= 1;
-      return [...others.slice(0, decider), ...own, ...others.slice(decider)];
-    }
-    return orderRounds([...own, ...others], params.difficulty ?? 'mixed', params.tierOf);
-  }
-
-  // Later positions were dealt more recently.
-  const shown = withSameQuestions(params.recentIds ?? []);
-  const seenBefore = new Set(shown);
-  const recent = new Map(shown.slice(-HELD_BACK).map((id, i) => [id, i]));
-  const difficulty = params.difficulty ?? 'mixed';
-  const tierOf = params.tierOf ?? ((item: PromptItem) => item.tier);
-  const allowed = (it: PromptItem) => isAllowed(it, difficulty, tierOf(it));
-  const mix = params.formats && params.formats.length > 0 ? new Set(params.formats) : null;
-  const pool = suitablePrompts(params);
-
-  // Draw lots. Questions written for this occasion and energy hold more tickets, but every
-  // suitable question holds one. (The double log turns odds into a random order.)
-  const scored = pool
-    .map((item) => {
-      let odds = 1;
-      if (item.occasions.includes(params.occasion)) odds *= 2;
-      if (item.energies.includes(params.energy)) odds *= 1.5;
-      if (item.format !== 'icebreaker' && !item.isAiGenerated) odds *= TIER_ODDS[difficulty][tierOf(item)] || 1;
-      let order = Math.log(odds) - Math.log(-Math.log(Math.random() || Number.MIN_VALUE));
-      // The host asked for these.
-      if (item.isAiGenerated) order += 1000;
-      // Seen lately: behind every fresh question, the longest ago first.
-      const seen = recent.get(item.id);
-      if (seen !== undefined) order -= 1000 + seen;
-      // Seen long ago: still behind every question never shown here.
-      else if (seenBefore.has(item.id)) order -= 500;
-      // Against the host's difficulty: only when there is truly nothing else.
-      if (!allowed(item)) order -= 100_000;
-      return { item, order };
-    })
-    .sort((a, b) => b.order - a.order)
-    .map((s) => s.item);
-
-  const selected: PromptItem[] = [];
-  const usedIds = new Set<string>();
-  const usedFormats = new Set<PromptItem['format']>();
-
-  const pickItem = (predicate: (it: PromptItem) => boolean): PromptItem | null => {
-    const found = scored.find((it) => !usedIds.has(it.id) && predicate(it));
-    if (!found) return null;
-    usedIds.add(found.id);
-    const partner = sameQuestion(found.id);
-    if (partner) usedIds.add(partner);
-    usedFormats.add(found.format);
-    selected.push(found);
-    return found;
+  return {
+    songIds: new Set(songs.map((song) => song.id)),
+    questions: () => [
+      ...(params.extraPrompts ?? []),
+      ...CURATED_DECK,
+      ...PUB_NOSTALGIA_DECK,
+      ...SPORTS_CLASSICS_DECK,
+      ...TWIST_DECK,
+      ...EXTRA_DECKS,
+      ...songs.map(songToPromptItem),
+      ...buildCountyClashPrompts(params.countyFacts ?? COUNTY_FACTS),
+    ],
   };
-
-  const isNew = (it: PromptItem) => !seenBefore.has(it.id) && allowed(it);
-  const newLeft = () => scored.filter((it) => !usedIds.has(it.id) && isNew(it));
-  /** For favourites: a question never shown here, or none at all while other new ones are left. */
-  const pickNew = (predicate: (it: PromptItem) => boolean): PromptItem | null =>
-    pickItem((it) => isNew(it) && predicate(it)) ?? (newLeft().length > 0 ? null : pickItem(predicate));
-
-  /** Quiz questions for Head to head: every category once before any comes back. */
-  const pickQuiz = (played: PromptItem['format'][], easy: boolean): PromptItem | null => {
-    // Each partner gets a different question, so both must have choices: "closest guess" needs a shared one.
-    const quiz = scored.filter(
-      (it) => it.format !== 'icebreaker' && !usedIds.has(it.id) && allowed(it) && it.twistKind !== 'closest_guess'
-    );
-    const asked = quiz.find((it) => it.isAiGenerated);
-    if (asked) return pickItem((it) => it === asked);
-    const fresh = quiz.filter(isNew);
-    const rested = quiz.filter((it) => !recent.has(it.id));
-    const open = fresh.length > 0 ? fresh : rested.length > 0 ? rested : quiz;
-    const times = (f: PromptItem['format']) => played.filter((p) => p === f).length;
-    const formats = [...new Set(open.map((it) => it.format))];
-    const fewest = Math.min(...formats.map(times));
-    const waiting = formats.filter((f) => times(f) === fewest);
-    const format = !mix && played.length === 0 && waiting.includes('name_the_jam')
-      ? 'name_the_jam'
-      : waiting[Math.floor(Math.random() * waiting.length)];
-    const from = open.filter((it) => it.format === format);
-    const chosen = (easy ? from.find((it) => tierOf(it) === 'rahisi') : undefined) ?? from[0];
-    return chosen ? pickItem((it) => it === chosen) : null;
-  };
-
-  /** The other partner's question: the same kind and just as hard, so neither has it easier. */
-  const withTwin = (item: PromptItem): PromptItem => {
-    const kind = icebreakerKind(item);
-    if (item.format === 'icebreaker' ? !guessesPartner(kind, true) : item.twistKind === 'closest_guess') return item;
-    const alike = (it: PromptItem) =>
-      it.format === item.format &&
-      icebreakerKind(it) === kind &&
-      it.twistKind === item.twistKind &&
-      it.options?.length === item.options?.length &&
-      Boolean(it.isSpicy) === Boolean(item.isSpicy);
-    const asHard = (it: PromptItem) => alike(it) && tierOf(it) === tierOf(item);
-    const twin =
-      pickItem((it) => asHard(it) && isNew(it)) ??
-      (kind ? pickItem((it) => alike(it) && isNew(it)) : null) ??
-      // Nothing new: one from long ago, even if it is not quite as hard, before a recent one.
-      pickItem((it) => asHard(it) && !recent.has(it.id)) ??
-      pickItem((it) => alike(it) && allowed(it) && !recent.has(it.id)) ??
-      pickItem((it) => alike(it) && allowed(it));
-    return twin ? { ...item, twin } : item;
-  };
-
-  function dealCoupleRounds(): PromptItem[] {
-    const withQuiz = scored.some((it) => it.format !== 'icebreaker' && allowed(it));
-    const plan = planCoupleRounds(params.totalRounds, withQuiz);
-    // Flirty questions, only when both asked for them: one in a round, in up to half the rounds.
-    let spicyLeft = params.spiceEnabled ? Math.max(2, Math.floor(plan.length / 2)) : 0;
-    const quizFormats: PromptItem['format'][] = [];
-    const pickCouple = (kind: string, spicyFirst: boolean): PromptItem | null => {
-      const fits = (it: PromptItem) => it.format === 'icebreaker' && coupleRoundKind(it) === kind;
-      const spicy = spicyFirst ? pickItem((it) => fits(it) && isNew(it) && Boolean(it.isSpicy)) : null;
-      return spicy ?? pickItem((it) => fits(it) && isNew(it) && !it.isSpicy) ?? pickItem(fits);
-    };
-    // The deciding round chooses first, so it always has the newest questions.
-    const rounds = [...plan].reverse().map(({ kind, size }) => {
-      const items: PromptItem[] = [];
-      while (items.length < size) {
-        const spicyFirst = spicyLeft > 0 && !items.some((it) => it.isSpicy);
-        const next = kind === 'quiz'
-          ? pickQuiz(quizFormats, difficulty === 'mixed' && items.length === 0)
-          : pickCouple(kind, spicyFirst);
-        if (!next) break;
-        if (next.isSpicy) spicyLeft -= 1;
-        if (kind === 'quiz') quizFormats.push(next.format);
-        items.push(withTwin(next));
-      }
-      return { kind, items };
-    }).reverse();
-    // A small pack can run dry. Any other kind then makes up the length.
-    let missing = params.totalRounds - rounds.reduce((n, r) => n + r.items.length, 0);
-    for (const r of rounds) {
-      while (missing > 0) {
-        const extra = r.kind === 'quiz' ? pickQuiz(quizFormats, false) : pickCouple(r.kind, false);
-        if (!extra) break;
-        r.items.push(withTwin(extra));
-        missing -= 1;
-      }
-    }
-    // Every round climbs from light to personal, or from easy to hard.
-    const rank = (it: PromptItem) => TIER_RANK[it.format === 'icebreaker' ? it.tier : tierOf(it)] + Math.random() * 0.8;
-    return rounds.flatMap((r) => r.items.map((it) => ({ it, at: rank(it) })).sort((x, y) => x.at - y.at).map((x) => x.it));
-  }
-
-  // 0. A couples game is played in rounds, each a different kind of challenge.
-  if (params.mode === 'couples' && (!mix || mix.has('icebreaker')) && scored.some(isForTwo)) {
-    return dealCoupleRounds();
-  }
-
-  // 1. Always guarantee at least 1 Vibe Check & Thubutu (icebreaker) and 1 Name the Jam
-  // (A host's own mix has no favourites: every chosen category gets the same chance.)
-  if (!mix) {
-    // (Icebreakers have no answer to remember, so an old one is better than none.)
-    if (!usedFormats.has('icebreaker')) pickItem((it) => it.format === 'icebreaker');
-    pickNew((it) => it.format === 'name_the_jam');
-  }
-
-  // Pub nights and big rooms always get a throwback question and a photo to shout at.
-  if (!mix && (params.occasion === 'pub' || params.mode === 'big_room')) {
-    pickNew((it) => it.format === 'pub_nostalgia');
-    pickNew((it) => it.format === 'guess_reference');
-  }
-
-  // 2. Include any custom AI prompts without repeating formats prematurely
-  for (const aiItem of scored.filter((it) => it.isAiGenerated)) {
-    if (selected.length >= params.totalRounds) break;
-    if (!usedIds.has(aiItem.id) && !usedFormats.has(aiItem.format)) {
-      usedIds.add(aiItem.id);
-      usedFormats.add(aiItem.format);
-      selected.push(aiItem);
-    }
-  }
-
-  // A host's own mix: every chosen category gets a round first, in random order. The rest go
-  // where the most questions are still new to this screen, so a small category is not used up
-  // while a large one has hundreds waiting. The cap stops the largest from taking over.
-  if (mix) {
-    const tally = (items: PromptItem[]) => {
-      const n = new Map<PromptItem['format'], number>();
-      for (const it of items) n.set(it.format, (n.get(it.format) ?? 0) + 1);
-      return n;
-    };
-    const played = tally(selected);
-    const count = (f: PromptItem['format']) => played.get(f) ?? 0;
-    const cap = Math.ceil(params.totalRounds / mix.size) + 1;
-    let easyLeft = difficulty === 'mixed' ? Math.max(1, Math.round(params.totalRounds / 7)) : 0;
-    const sizes = tally(scored.filter(allowed));
-    let left = [...mix];
-    while (selected.length < params.totalRounds && left.length > 0) {
-      const waiting = left.filter((f) => count(f) === 0);
-      const roomFor = waiting.length > 0 ? waiting : left.filter((f) => count(f) < cap);
-      const open = roomFor.length > 0 ? roomFor : left;
-      // New questions first. Once they run out, larger categories still go further.
-      const fresh = tally(newLeft());
-      const withNew = open.filter((f) => fresh.has(f));
-      const next = withNew.length > 0 ? withNew : open;
-      const supply = withNew.length > 0 ? fresh : sizes;
-      const share = (f: PromptItem['format']) =>
-        waiting.length > 0 ? Math.random() : ((supply.get(f) ?? 1) / (count(f) + 1)) * (0.7 + Math.random() * 0.6);
-      const format = next.map((f) => ({ f, at: share(f) })).sort((x, y) => y.at - x.at)[0].f;
-      const easy = easyLeft > 0 && format !== 'icebreaker'
-        ? pickItem((it) => it.format === format && tierOf(it) === 'rahisi' && isNew(it))
-        : null;
-      if (easy) easyLeft -= 1;
-      if (easy ?? pickItem((it) => it.format === format)) played.set(format, count(format) + 1);
-      else left = left.filter((f) => f !== format);
-    }
-  }
-
-  // Mixed games always keep one easy round per seven, so everybody scores early on.
-  if (difficulty === 'mixed') {
-    const already = selected.filter((it) => it.format !== 'icebreaker' && tierOf(it) === 'rahisi').length;
-    for (let left = Math.max(1, Math.round(params.totalRounds / 7)) - already; left > 0 && selected.length < params.totalRounds; left--) {
-      if (!pickNew((it) => tierOf(it) === 'rahisi' && it.format !== 'icebreaker' && !usedFormats.has(it.format))) break;
-    }
-  }
-
-  // A longer game gets one question that goes quiet or proud and one that gets a laugh, so the
-  // room does not stay on one note. The difficulty setting still decides which are allowed.
-  if (params.totalRounds >= 5) {
-    for (const moods of [['moving', 'proud'], ['funny']]) {
-      if (selected.length >= params.totalRounds) break;
-      if (selected.some((it) => it.mood !== undefined && moods.includes(it.mood))) continue;
-      pickNew((it) => it.mood !== undefined && moods.includes(it.mood) && allowed(it) && !usedFormats.has(it.format));
-    }
-  }
-
-  // 3. Fill up to totalRounds using ONLY unused enabled formats until ALL enabled formats are used
-  const availableFormats = Array.from(new Set(scored.map((it) => it.format)));
-  while (selected.length < params.totalRounds) {
-    const unusedFormats = availableFormats.filter((fmt) => !usedFormats.has(fmt));
-    if (unusedFormats.length === 0) break;
-    const picked = pickNew((it) => !usedFormats.has(it.format));
-    if (!picked) break;
-  }
-
-  // 4. More rounds than kinds of round: fill up, never two of the same kind in a row
-  while (selected.length < params.totalRounds) {
-    const lastFmt = selected[selected.length - 1]?.format;
-    if (!(pickNew((it) => it.format !== lastFmt) ?? pickItem(() => true))) break;
-  }
-
-  return orderRounds(selected, difficulty, tierOf);
 }
 
-/** Written for two people who are together, not for a group. */
-function isForTwo(it: PromptItem | undefined): boolean {
-  return it?.format === 'icebreaker' && it.modes.length === 1 && it.modes[0] === 'couples';
-}
+/** Every question that suits this game, before any are chosen. */
+export const suitablePrompts = (params: DeckParams): PromptItem[] => suitableFrom(sourceFor(params), params);
 
-/** Orders rounds so no two of the same kind sit back to back where that can be avoided. */
-function orderRounds(
-  selected: PromptItem[],
-  difficulty: DifficultyPreference,
-  tierOf: (item: PromptItem) => PromptItem['tier'] = (item) => item.tier
-): PromptItem[] {
-  const kind = (it: PromptItem | undefined) => (it?.ownCategory ? 'own' : it?.format);
-  const ordered: PromptItem[] = [];
-  // Mixed games climb: gentle openers first, the hardest questions near the double-points
-  // finale. The random part keeps the order from feeling mechanical.
-  const climb = (it: PromptItem) =>
-    difficulty === 'mixed' && it.format !== 'icebreaker'
-      ? TIER_RANK[tierOf(it)] + Math.random() * 0.8
-      : Math.random() * 2.8;
-  const remaining = selected
-    .map((item) => ({ item, at: climb(item) }))
-    .sort((a, b) => a.at - b.at)
-    .map((x) => x.item);
-  while (remaining.length > 0) {
-    const lastKind = kind(ordered[ordered.length - 1]);
-    const lastMood = ordered[ordered.length - 1]?.mood;
-    const freshIdx = remaining.findIndex((it) => kind(it) !== lastKind && (!lastMood || it.mood !== lastMood));
-    const diffIdx = freshIdx >= 0 ? freshIdx : remaining.findIndex((it) => kind(it) !== lastKind);
-    const next = remaining.splice(Math.max(diffIdx, 0), 1)[0];
-    // Only this kind is left: put it back at the latest place where it has no neighbour of its kind.
-    let at = ordered.length;
-    if (diffIdx < 0) {
-      while (at > 0 && (kind(ordered[at - 1]) === kind(next) || kind(ordered[at]) === kind(next))) at -= 1;
-      if (at === 0 && kind(ordered[0]) === kind(next)) at = ordered.length;
-    }
-    ordered.splice(at, 0, next);
-  }
-
-  return ordered;
-}
-
-export interface EasinessRatingInfo {
-  /** 5 is the easiest. Stored with questions and saved results; players see `difficulty`. */
-  score: 1 | 2 | 3 | 4 | 5;
-  /** The same rating the way players read it: 5 is the hardest and pays the most. */
-  difficulty: 1 | 2 | 3 | 4 | 5;
-  labelEn: string;
-  labelSw: string;
-  hintEn: string;
-  hintSw: string;
-}
-
-export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo> = {
-  5: {
-    score: 5,
-    difficulty: 1,
-    labelEn: 'Very Easy',
-    labelSw: 'Rahisi Sana',
-    hintEn: 'Everyday Kenyan staple almost everyone gets right',
-    hintSw: 'Neno au swali la kila siku linalojulikana na wengi',
-  },
-  4: {
-    score: 4,
-    difficulty: 2,
-    labelEn: 'Easy',
-    labelSw: 'Rahisi',
-    hintEn: 'Common urban slang or well-known local knowledge',
-    hintSw: 'Sheng au maarifa ya kawaida mjini',
-  },
-  3: {
-    score: 3,
-    difficulty: 3,
-    labelEn: 'Moderate',
-    labelSw: 'Wastani',
-    hintEn: 'Conversational Sheng or mid-level Kenyan trivia',
-    hintSw: 'Kiwango cha kati kinachohitaji uelewa wa mtaa',
-  },
-  2: {
-    score: 2,
-    difficulty: 4,
-    labelEn: 'Tricky',
-    labelSw: 'Ngumu Kiasi',
-    hintEn: 'Deep neighborhood slang or razor-close distractors',
-    hintSw: 'Sheng ya ndani au machaguo yanayokaribiana sana',
-  },
-  1: {
-    score: 1,
-    difficulty: 5,
-    labelEn: 'Hardcore',
-    labelSw: 'Ngumu Sana',
-    hintEn: 'Rare word or deep local trivia',
-    hintSw: 'Mtihani mzito kwa wataalamu wa mitaa tu',
-  },
-};
-
-const SHENG_EASINESS_BY_ID: Record<string, 1 | 2 | 3 | 4 | 5> = {
-  'sh-1': 3,
-  'sh-2': 3,
-  'sh-3': 2,
-  'sh-4': 4,
-  'sh-5': 2,
-  'sh-6': 2,
-  'sh-7': 3,
-  'sh-8': 4,
-  'sh-9': 3,
-  'sh-10': 3,
-  'sh-11': 3,
-  'sh-12': 3,
-  'sh-13': 2,
-  'sh-14': 2,
-  'sh-15': 3,
-  'sh-16': 2,
-  'sh-18': 4,
-  'sh-20': 2,
-  'sh-21': 1,
-  'sh-22': 2,
-  'sh-23': 1,
-  'sh-24': 2,
-  'sh-25': 3,
-  'sh-26': 3,
-  'sh-27': 3,
-};
-
-/**
- * Rates any prompt item on a 1 (Hardcore) to 5 (Very Easy) "easiness to get correct" scale.
- */
-export function getPromptEasiness(item: Pick<PromptItem, 'id' | 'tier' | 'easinessScore'>): EasinessRatingInfo {
-  const mappedScore = item.easinessScore ?? SHENG_EASINESS_BY_ID[item.id];
-  if (mappedScore) {
-    return EASINESS_RATING_META[mappedScore];
-  }
-  const fallbackScore: 1 | 2 | 3 | 4 | 5 =
-    item.tier === 'rahisi' ? 5 : item.tier === 'kati' ? 3 : 2;
-  return EASINESS_RATING_META[fallbackScore];
-}
-
-export interface ShengDictionaryWord {
-  id: string;
-  word: string;
-  meaningEn: string;
-  meaningSw: string;
-  noteEn: string;
-  noteSw: string;
-  source: string;
-  easiness: EasinessRatingInfo;
-  prompt: PromptItem;
-}
-
-const SHENG_WORD_BY_ID: Record<string, string> = {
-  'sh-1': 'Jirongo',
-  'sh-2': 'Ruabe',
-  'sh-3': 'Kudonjo',
-  'sh-4': 'Kugwaya',
-  'sh-5': 'Umoroto',
-  'sh-6': 'Oteroh',
-  'sh-7': 'Uduu',
-  'sh-8': 'Kusiaka',
-  'sh-9': 'Diglo',
-  'sh-10': 'Chaji',
-  'sh-11': 'Kuzoza',
-  'sh-12': 'Mchaka',
-  'sh-13': 'Chwaka',
-  'sh-14': 'Gwangi',
-  'sh-15': 'Riswa!',
-  'sh-16': 'Ordinare',
-  'sh-18': 'Vako',
-  'sh-20': 'Arbesa',
-  'sh-21': 'Usambwenya',
-  'sh-22': 'Ondole',
-  'sh-23': "Ng'edhia",
-  'sh-24': 'Achwiti',
-  'sh-25': 'Kiblanda',
-  'sh-26': 'Wangora',
-  'sh-27': 'Ndao',
-  'sh-28': 'Mbogi',
-  'sh-29': 'Ocha',
-  'sh-30': 'Tei',
-  'sh-31': 'Sanse',
-  'sh-32': 'Hao',
-  'sh-33': 'Ubao',
-  'sh-34': 'Bazu',
-  'sh-35': 'Doba',
-  'sh-36': 'Mwakenya',
-  'sh-37': 'Ngepa',
-  'sh-38': 'Banjuka',
-  'sh-39': 'Ngori',
-  'sh-40': 'Kulenga',
-  'sh-41': 'Rieng',
-  'sh-42': 'Shavaa',
-  'sh-43': 'Wera',
-  'sh-44': 'Njaro',
-  'sh-45': 'Packe',
-  'sh-46': 'Pandisia',
-  'sh-48': 'Mchengo',
-  'sh-49': 'Fyam',
-  'sh-50': 'Kugunaguna',
-};
-
-export function getShengWordLabel(item: PromptItem): string {
-  if (SHENG_WORD_BY_ID[item.id]) return SHENG_WORD_BY_ID[item.id];
-  const quoteMatch = item.prompt.match(/"([^"]{2,24})"/);
-  return quoteMatch?.[1] ?? 'Sheng';
-}
-
-/** Returns all curated Sheng Dictionary cards paired with their word label, meaning, source, and easiness rating. */
-export function getShengDictionaryWords(): ShengDictionaryWord[] {
-  return CURATED_DECK.filter((item) => item.format === 'sheng_bluff').map((item) => ({
-    id: item.id,
-    word: getShengWordLabel(item),
-    meaningEn: item.answer,
-    meaningSw: item.swahiliAnswer || item.answer,
-    noteEn: item.culturalNote,
-    noteSw: item.swahiliCulturalNote || item.culturalNote,
-    source: item.credit || 'Kenyan Street Canon',
-    easiness: getPromptEasiness(item),
-    prompt: item,
-  }));
-}
-
+export const buildCuratedDeck = (params: DeckParams): PromptItem[] => dealFrom(sourceFor(params), params);

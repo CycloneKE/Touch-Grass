@@ -8,8 +8,9 @@ import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
 import { FriendsHere } from '../components/FriendsHere';
 import type { DuelFriend } from '../lib/duelFriends';
+import { useDuelHour } from '../lib/useDuelHour';
 import { useAuth } from '../lib/authContext';
-import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
+import { getEffectiveStreak, getQuizDay, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
 
 const RoundFormatIllustration = lazy(() =>
@@ -18,11 +19,12 @@ const RoundFormatIllustration = lazy(() =>
   }))
 );
 import { CATEGORY_GROUPS } from '../shared/categoryGroups';
+import { describeWait } from '../shared/duelHour';
 import { ABOUT_PATH } from '../shared/pages';
 import {
   FORMAT_META,
   RIDDLE_ORIGIN_OPTIONS,
-  type CommunityRiddlePublic,
+  type RiddleCredit,
   type RoundFormat,
 } from '../shared/types';
 
@@ -35,6 +37,7 @@ interface LandingHubProps {
   onOpenReference: () => void;
   /** With a friend, invites them at once. */
   onOpenDuel: (invite?: DuelFriend) => void;
+  onOpenDuelHour: () => void;
   onOpenBrackets: () => void;
   onOpenGroups: () => void;
   onOpenProfile: () => void;
@@ -50,6 +53,7 @@ export function LandingHub({
   onOpenDailyChallenge,
   onOpenReference,
   onOpenDuel,
+  onOpenDuelHour,
   onOpenBrackets,
   onOpenGroups,
   onOpenProfile,
@@ -61,7 +65,7 @@ export function LandingHub({
   const [joinError, setJoinError] = useState<string | null>(null);
   const [checkingJoin, setCheckingJoin] = useState(false);
 
-  const [communityRiddles, setCommunityRiddles] = useState<CommunityRiddlePublic[]>([]);
+  const [riddleCredits, setRiddleCredits] = useState<RiddleCredit[]>([]);
   const [riddleText, setRiddleText] = useState('');
   const [riddleAnswer, setRiddleAnswer] = useState('');
   const [riddleAuthor, setRiddleAuthor] = useState('');
@@ -73,12 +77,14 @@ export function LandingHub({
   const [riddleNotice, setRiddleNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
+  const duelHour = useDuelHour();
   const { activeUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
     return {
-      streak: getEffectiveStreak(s, getLocalDateKey()),
-      completedToday: Boolean(s.history[getLocalDateKey()]),
+      streak: getEffectiveStreak(s, getQuizDay()),
+      forgiven: isStreakForgiven(s, getQuizDay()),
+      completedToday: Boolean(s.history[getQuizDay()]),
     };
   });
 
@@ -96,7 +102,7 @@ export function LandingHub({
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.riddles)) {
-          setCommunityRiddles(data.riddles);
+          setRiddleCredits(data.riddles);
         }
       })
       .catch(() => {});
@@ -244,6 +250,16 @@ export function LandingHub({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
           <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
             <FriendsHere onInvite={onOpenDuel} />
+            {duelHour.on && (
+              <button
+                type="button"
+                onClick={onOpenDuelHour}
+                className="w-full max-w-xl min-h-[48px] py-1.5 pl-4 pr-1.5 rounded-xl bg-pick ring-3 ring-gold flex items-center justify-between gap-3 text-left text-base font-bold cursor-pointer"
+              >
+                Duel hour is on: {describeWait(duelHour.msLeft, false)} left
+                <span className="px-4 py-1.5 rounded-lg bg-gold text-ink">Play</span>
+              </button>
+            )}
             <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
               Game night, on a TV or just your phones.
             </h1>
@@ -315,7 +331,9 @@ export function LandingHub({
                 title: 'Daily quiz',
                 text:
                   dailyStreak.streak > 0
-                    ? `${dailyStreak.streak} day streak. Keep it going.`
+                    ? dailyStreak.forgiven
+                      ? `Your ${dailyStreak.streak} day streak is still on.`
+                      : `${dailyStreak.streak} day streak. Keep it going.`
                     : dailyStreak.completedToday
                     ? 'Done for today. New questions tomorrow.'
                     : 'Six new questions every day.',
@@ -328,8 +346,10 @@ export function LandingHub({
               },
               {
                 title: 'Quiz duel',
-                text: 'A friend or anyone online. The same questions at the same time.',
-                open: () => onOpenDuel(),
+                text: duelHour.on
+                  ? 'Duel hour is on. Find somebody to play now.'
+                  : 'A friend or anyone online. Duel hour is every night at 9.',
+                open: () => (duelHour.on ? onOpenDuelHour() : onOpenDuel()),
               },
               { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
               { title: 'Group boards', text: 'Your chama, office or WhatsApp group against the others.', open: onOpenGroups },
@@ -413,7 +433,7 @@ export function LandingHub({
                   required
                   value={riddleText}
                   onChange={(e) => setRiddleText(e.target.value)}
-                  placeholder='e.g. Nyumba yangu ina nguzo moja tu...'
+                  placeholder="Write the riddle in any language"
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                 />
               </div>
@@ -425,7 +445,7 @@ export function LandingHub({
                     required
                     value={riddleAnswer}
                     onChange={(e) => setRiddleAnswer(e.target.value)}
-                    placeholder="e.g. Uyoga (Mushroom)"
+                    placeholder="What is it?"
                     className="w-full min-h-[44px] px-3.5 rounded-xl bg-well border border-fg/15 text-sm text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
@@ -536,23 +556,22 @@ export function LandingHub({
             </form>
           </div>
 
-          <div className="lg:col-span-6 space-y-4">
-            <h3 className="text-sm font-semibold text-muted">Recently Credited Riddles</h3>
-            <div className="space-y-3">
-              {communityRiddles.slice(0, 4).map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-panel rounded-2xl p-5 space-y-2"
-                >
-                  <p className="text-base font-semibold text-fg">{item.riddle}</p>
-                  <div className="text-xs text-muted">
-                    {item.authorName} · {item.county}
-                    {item.originCommunity ? ` · ${item.originCommunity}` : ''}
+          {riddleCredits.length > 0 && (
+            <div className="lg:col-span-6 space-y-4">
+              <h3 className="text-sm font-semibold text-muted">Thank you for the riddles in the game</h3>
+              <div className="space-y-3">
+                {riddleCredits.slice(0, 4).map((item) => (
+                  <div key={item.id} className="bg-panel rounded-2xl p-5">
+                    <p className="text-base font-semibold text-fg">{item.authorName}</p>
+                    <p className="text-xs text-muted">
+                      {item.county}
+                      {item.originCommunity ? ` · ${item.originCommunity}` : ''}
+                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
       </main>
 

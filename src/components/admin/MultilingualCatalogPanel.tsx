@@ -42,8 +42,8 @@ import {
   type ContentTranslationDoc,
   type TranslationStatus,
 } from '../../shared/contentSchema';
-import { CURATED_PACKS, getPackPrompts } from '../../shared/curatedPacks';
-import type { DifficultyTier, PlayMode, RoundFormat } from '../../shared/types';
+import { CURATED_PACKS } from '../../shared/packList';
+import type { DifficultyTier, PlayMode, PromptItem, RoundFormat } from '../../shared/types';
 
 type CatalogSource = 'firestore_admin' | 'firestore_public' | 'local_preview';
 
@@ -115,8 +115,18 @@ function slugToSafeId(raw: string, prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}`;
 }
 
-function buildLocalPreviewCatalog(): CatalogItemRecord[] {
-  const sample = getPackPrompts('all_star').slice(0, 24);
+/** The app holds no questions, so the server is asked for a few and for the size of each pack. */
+async function loadQuestionBank(token: string): Promise<{ sample: PromptItem[]; packSizes: Record<string, number> }> {
+  try {
+    const res = await fetch('/api/admin/question-bank', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) return await res.json();
+  } catch {
+    // The panel still opens, without the preview.
+  }
+  return { sample: [], packSizes: {} };
+}
+
+function buildLocalPreviewCatalog(sample: PromptItem[]): CatalogItemRecord[] {
   const now = new Date().toISOString();
   return sample.map((p) => {
     const kind: ContentKind =
@@ -309,7 +319,7 @@ function createEmptyTranslationDraft(locale: string, baseLocale?: string): Conte
   };
 }
 
-export function MultilingualCatalogPanel() {
+export function MultilingualCatalogPanel({ token }: { token: string }) {
   const { firebaseUser, openAuthModal } = useAuth();
 
   const [records, setRecords] = useState<CatalogItemRecord[]>([]);
@@ -349,7 +359,8 @@ export function MultilingualCatalogPanel() {
     setErrorMsg(null);
     setNotice(null);
 
-    const previewFallback = buildLocalPreviewCatalog();
+    const bank = await loadQuestionBank(token);
+    const previewFallback = buildLocalPreviewCatalog(bank.sample);
     const previewPacks: ContentPackDoc[] = CURATED_PACKS.map((p, idx) => ({
       id: p.id,
       slug: p.slug,
@@ -362,7 +373,7 @@ export function MultilingualCatalogPanel() {
       isFeatured: p.isFeatured,
       isSeasonal: false,
       displayOrder: idx,
-      itemCount: getPackPrompts(p.id).length,
+      itemCount: bank.packSizes[p.id] ?? 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }));
@@ -475,7 +486,7 @@ export function MultilingualCatalogPanel() {
     setSource(detectedSource);
     setRecords(hydrated);
     setLoading(false);
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     void loadCatalog();

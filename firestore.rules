@@ -895,6 +895,12 @@ service cloud.firestore {
     match /daily_leaderboard/{entryId} {
       allow read, write: if false;
     }
+    match /weekly_players/{playerId} {
+      allow read, write: if false;
+    }
+    match /daily_totals/{day} {
+      allow read, write: if false;
+    }
     match /groups/{groupId} {
       allow read, write: if false;
     }

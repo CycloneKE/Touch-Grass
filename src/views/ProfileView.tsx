@@ -5,17 +5,16 @@ import {
   CheckCircle2,
   Cloud,
   Flame,
-  HardDrive,
   History,
   LogIn,
-  Trash2,
+  Share2,
   Trophy,
   WifiOff,
 } from '../components/icons';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { useAuth } from '../lib/authContext';
-import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
+import { getEffectiveStreak, getQuizDay, loadDailyStorage } from '../lib/dailyChallenge';
 import { loadUserMatchHistory } from '../lib/firebase';
 import {
   computeProfileStats,
@@ -23,13 +22,8 @@ import {
   loadLocalMatchHistory,
   type MatchRecordView,
 } from '../lib/matchHistory';
-import {
-  formatBytesCompact,
-  getAllCachedPackSummaries,
-  removeCachedPack,
-  type CachedPackSummary,
-} from '../lib/offlinePackCache';
-import { getCuratedPackMeta } from '../shared/curatedPacks';
+import { titleShareText, titleText, topicProgress } from '../lib/topicTitles';
+import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 
 interface ProfileViewProps {
   onExitHome: () => void;
@@ -41,14 +35,10 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
   const [matches, setMatches] = useState<MatchRecordView[]>(() => loadLocalMatchHistory());
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
-  const [cachedPacks, setCachedPacks] = useState<CachedPackSummary[]>(() =>
-    getAllCachedPackSummaries()
-  );
-
   const dailyStreak = useMemo(() => {
     const s = loadDailyStorage();
     return {
-      current: getEffectiveStreak(s, getLocalDateKey()),
+      current: getEffectiveStreak(s, getQuizDay()),
       best: s.bestStreak,
     };
   }, []);
@@ -93,10 +83,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
     [matches, activeUser, dailyStreak]
   );
 
-  const totalCachedBytes = useMemo(
-    () => cachedPacks.reduce((sum, entry) => sum + entry.byteSize, 0),
-    [cachedPacks]
-  );
+  const [topics] = useState(() => topicProgress());
 
   const unlockedBadgeCount = stats.badges.filter((b) => b.unlocked).length;
 
@@ -108,11 +95,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
     activeUser?.avatarId ||
     (typeof window !== 'undefined' ? window.localStorage.getItem('tg_avatar') : null) ||
     'simba';
-
-  const handleRemoveCachedPack = (packId: CachedPackSummary['packId']) => {
-    removeCachedPack(packId);
-    setCachedPacks(getAllCachedPackSummaries());
-  };
 
   return (
     <div className="min-h-screen text-fg flex flex-col">
@@ -227,6 +209,53 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
           </div>
         </section>
 
+        {/* Titles by topic */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-accent" />
+              <h2 className="text-xl font-display">Your titles</h2>
+            </div>
+            <p className="text-base text-muted">
+              {topics.length === 0
+                ? 'Answer questions on your own phone to become a fan, then an expert, then a legend of a topic.'
+                : 'Titles are for keeps. They stay on this phone, and nobody else sees one unless you share it.'}{' '}
+              Games where one phone goes round do not count.
+            </p>
+          </div>
+          {topics.length > 0 && (
+            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {topics.map((t) => (
+                <li key={t.topic} className="p-4 rounded-2xl bg-panel space-y-3">
+                  <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                    <div className="min-w-0">
+                      <p className={`text-lg leading-tight ${t.level > 0 ? 'font-display text-fg' : 'font-semibold text-muted'}`}>
+                        {t.level > 0 ? titleText(t, 'english') : t.name}
+                      </p>
+                      {t.level > 0 && <p className="text-sm text-accent">{titleText(t, 'swahili')}</p>}
+                    </div>
+                    {t.level > 0 && (
+                      <a
+                        href={buildWhatsAppChatHref(titleShareText(t, window.location.origin, 'english'))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Share ${titleText(t, 'english')} on WhatsApp`}
+                        className="min-h-[44px] min-w-[44px] rounded-xl bg-raised text-fg flex items-center justify-center shrink-0"
+                      >
+                        <Share2 className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                  <div className="h-2 rounded-full bg-well overflow-hidden" aria-hidden="true">
+                    <div className="h-full rounded-full bg-gold" style={{ width: `${Math.max(4, t.progress * 100)}%` }} />
+                  </div>
+                  <p className="text-sm text-muted">{t.next}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {/* Badges */}
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
@@ -264,9 +293,9 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
           </div>
         </section>
 
-        {/* Pack Breakdown + Offline Packs */}
-        <section className="grid lg:grid-cols-12 gap-6 items-start">
-          <div className={`${cachedPacks.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} bg-panel rounded-2xl p-6 space-y-4`}>
+        {/* Pack Breakdown */}
+        <section>
+          <div className="bg-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-accent" />
               <h2 className="text-lg font-display">Pack Performance</h2>
@@ -299,49 +328,6 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
             )}
           </div>
 
-          {/* Packs saved before the whole game worked offline. Nothing saves new ones. */}
-          {cachedPacks.length > 0 && (
-          <div className="lg:col-span-5 bg-panel rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-good" />
-                <h2 className="text-lg font-display">Offline Packs</h2>
-              </div>
-              <span className="text-xs font-mono-tabular text-muted">
-                {formatBytesCompact(totalCachedBytes)}
-              </span>
-            </div>
-
-              <div className="space-y-2.5">
-                {cachedPacks.map((entry) => {
-                  const meta = getCuratedPackMeta(entry.packId);
-                  return (
-                    <div
-                      key={entry.packId}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-well border border-fg/10"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-fg truncate">
-                          {meta.titleEn}
-                        </p>
-                        <p className="text-xs text-muted font-mono-tabular">
-                          {entry.itemCount} cards · {formatBytesCompact(entry.byteSize)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCachedPack(entry.packId)}
-                        className="min-h-[38px] min-w-[38px] rounded-lg bg-panel text-muted hover:text-bad flex items-center justify-center cursor-pointer"
-                        aria-label={`Remove ${meta.titleEn} from offline storage`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-          </div>
-          )}
         </section>
 
         {/* Recent Match History */}

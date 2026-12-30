@@ -1,44 +1,10 @@
 import { BRAND_NAME } from '../shared/brand';
-import { COUNTY_FACTS, countyFactToPromptItem } from '../shared/countyFacts';
-import {
-  CURATED_DECK,
-  formatPromptAnswer,
-  formatPromptCulturalNote,
-  formatPromptOptions,
-  formatPromptText,
-  getPromptEasiness,
-  getShengWordLabel,
-  type EasinessRatingInfo,
-} from '../shared/decks';
-import { EXTRA_DECKS } from '../shared/extraDecks';
-import { MUSIC_CATALOG, songToPromptItem } from '../shared/musicCatalog';
-import { PUB_NOSTALGIA_DECK } from '../shared/pubNostalgiaDeck';
-import { SPORTS_CLASSICS_DECK } from '../shared/sportsDeck';
-import { TWIST_DECK } from '../shared/twistDeck';
-import {
-  FORMAT_META,
-  normalizeLanguageMix,
-  type LanguageMix,
-  type PromptItem,
-  type RoundFormat,
-} from '../shared/types';
+import { pointsForAnswer, type DailyQuestion, type DailyTurn } from '../shared/daily';
+import { normalizeLanguageMix, type LanguageMix } from '../shared/types';
+import { kenyaDate } from '../shared/weekly';
 
 export const DAILY_STORAGE_KEY = 'tg_daily_challenge_v1';
 const DAILY_EPOCH_UTC = Date.UTC(2026, 11, 1); // 2026-12-01 -> Challenge #1
-
-export interface DailyQuestionItem {
-  id: string;
-  orderIndex: number;
-  kind: 'sheng' | 'trivia';
-  formatLabel: string;
-  wordTag?: string;
-  easiness: EasinessRatingInfo;
-  pointsWorth: number;
-  sourcePrompt: PromptItem;
-  optionOrder: number[];
-  correctDisplayIndex: number;
-  credit?: string;
-}
 
 export interface DailyAnswerRecord {
   questionId: string;
@@ -90,6 +56,16 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * The day of the quiz: the date where the player is. East of Kenya it is tomorrow already, and
+ * there the new questions wait until the day has begun in Kenya.
+ */
+export function getQuizDay(now: Date = new Date()): string {
+  const here = getLocalDateKey(now);
+  const kenya = kenyaDate(now.getTime());
+  return here < kenya ? here : kenya;
+}
+
 export function getPreviousDateKey(dateKey: string): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
@@ -106,163 +82,59 @@ export function getChallengeNumber(dateKey: string): number {
   return Math.max(1, diffDays + 1);
 }
 
-function hashString(str: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+/** The record of a run, worked out from the choices made. Only revealed questions can be marked. */
+export function answersFor(questions: readonly DailyQuestion[], picks: readonly number[]): DailyAnswerRecord[] {
+  let inARow = 0;
+  return picks.flatMap((pick, i) => {
+    const q = questions[i];
+    if (!q?.reveal) return [];
+    const isCorrect = pick === q.reveal.correct;
+    inARow = isCorrect ? inARow + 1 : 0;
+    return [{
+      questionId: q.id,
+      kind: q.kind,
+      wordTag: q.wordTag,
+      easinessScore: q.easiness,
+      selectedIndex: pick,
+      correctIndex: q.reveal.correct,
+      isCorrect,
+      pointsEarned: isCorrect ? pointsForAnswer(q.pointsWorth, inARow) : 0,
+    }];
+  });
 }
 
-function createSeededRng(seedStr: string): () => number {
-  let state = hashString(seedStr) || 1;
-  return () => {
-    state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const RUN_KEY = 'tg_daily_run_v1';
 
-function seededShuffle<T>(items: readonly T[], rng: () => number): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
-export function pointsForEasiness(score: 1 | 2 | 3 | 4 | 5): number {
-  switch (score) {
-    case 5:
-      return 100;
-    case 4:
-      return 125;
-    case 3:
-      return 150;
-    case 2:
-      return 200;
-    case 1:
-      return 250;
+/** The choices of today's unfinished run, so closing the page does not give a second try. */
+export function loadDailyRun(day: string): number[] {
+  try {
+    const run = JSON.parse(window.localStorage.getItem(RUN_KEY) ?? 'null');
+    return run?.day === day && Array.isArray(run.picks) ? run.picks.filter(Number.isInteger) : [];
+  } catch {
+    return [];
   }
 }
 
-/**
- * The daily quiz asks one question from each of these groups. The bigger a group, the longer
- * before any of its questions comes back.
- */
-const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
-  ['sheng_bluff'],
-  ['county_clash'],
-  ['name_the_jam', 'music_history'],
-  ['pub_nostalgia', 'guess_reference', 'football', 'movies', 'pop_culture', 'online_life'],
-  ['kitendawili', 'think_twice', 'una_uhakika', 'bluff_facts'],
-  ['kcpe_revenge', 'matatu_madness', 'mama_mboga', 'roots', 'made_in_africa'],
-];
-
-let cachedDecks: PromptItem[][] | null = null;
-
-/** Each group in one fixed, mixed-up order that is the same on every phone. */
-function getDailyDecks(): PromptItem[][] {
-  if (cachedDecks) return cachedDecks;
-  const playable = [
-    ...CURATED_DECK,
-    ...PUB_NOSTALGIA_DECK,
-    ...SPORTS_CLASSICS_DECK,
-    ...TWIST_DECK,
-    ...EXTRA_DECKS,
-    ...MUSIC_CATALOG.map(songToPromptItem),
-    ...COUNTY_FACTS.map((fact) =>
-      countyFactToPromptItem(fact, createSeededRng(`daily-county:${fact.id}`))
-    ),
-  ].filter(
-    (item) =>
-      item.twistKind !== 'closest_guess' &&
-      typeof item.correctIndex === 'number' &&
-      (item.options?.length ?? 0) >= 2 &&
-      Boolean(item.swahiliPrompt)
-  );
-  cachedDecks = DAILY_GROUPS.map((formats) =>
-    playable
-      .filter((item) => formats.includes(item.format))
-      .sort((a, b) => hashString(`daily:${a.id}`) - hashString(`daily:${b.id}`))
-  );
-  return cachedDecks;
+export function saveDailyRun(day: string, picks: readonly number[]): void {
+  try {
+    window.localStorage.setItem(RUN_KEY, JSON.stringify({ day, picks }));
+  } catch {
+    // Private browsing: a refresh starts the run again.
+  }
 }
 
-function toDailyQuestion(
-  prompt: PromptItem,
-  orderIndex: number,
-  dateKey: string
-): DailyQuestionItem {
-  const rawOptions = prompt.options ?? [];
-  const baseCorrectIdx = typeof prompt.correctIndex === 'number' ? prompt.correctIndex : 0;
-  const rng = createSeededRng(`${dateKey}:${prompt.id}:opts`);
+/** The server is there but does not accept this day or these choices. */
+export const QUIZ_REFUSED = 'Quiz refused';
 
-  // Keep Kweli above Uongo on myth_fact twists cleanly, shuffle all others deterministically
-  const indices = rawOptions.map((_, idx) => idx);
-  const optionOrder =
-    prompt.twistKind === 'myth_fact' ? indices : seededShuffle(indices, rng);
-  const correctDisplayIndex = Math.max(0, optionOrder.indexOf(baseCorrectIdx));
-
-  const easiness = getPromptEasiness(prompt);
-  const isSheng = prompt.format === 'sheng_bluff';
-
-  return {
-    id: prompt.id,
-    orderIndex,
-    kind: isSheng ? 'sheng' : 'trivia',
-    formatLabel: FORMAT_META[prompt.format]?.label ?? prompt.format,
-    wordTag: isSheng ? getShengWordLabel(prompt) : undefined,
-    easiness,
-    pointsWorth: pointsForEasiness(easiness.score),
-    sourcePrompt: prompt,
-    optionOrder,
-    correctDisplayIndex,
-    credit: prompt.credit,
-  };
-}
-
-/**
- * The six questions for a day, the same for every player on that date, easiest first.
- *
- * Each group is dealt in order, one question a day, and starts again only when it runs out,
- * so a question comes back after as many days as its group has questions. Adding or removing
- * questions moves that group to a new place in its order.
- */
-export function buildDailyChallenge(dateKey: string = getLocalDateKey()): DailyQuestionItem[] {
-  const day = getChallengeNumber(dateKey) - 1;
-  return getDailyDecks()
-    .map((deck) => deck[day % deck.length])
-    .sort((a, b) => getPromptEasiness(b).score - getPromptEasiness(a).score)
-    .map((item, idx) => toDailyQuestion(item, idx, dateKey));
-}
-
-export function getLocalizedDailyQuestion(
-  q: DailyQuestionItem,
-  mix: LanguageMix
-): {
-  prompt: string;
-  options: string[];
-  answer: string;
-  culturalNote: string;
-  easinessLabel: string;
-  easinessHint: string;
-} {
-  const lang = normalizeLanguageMix(mix);
-  const baseOptions = formatPromptOptions(q.sourcePrompt, lang) ?? q.sourcePrompt.options ?? [];
-  const options = q.optionOrder.map((origIdx) => baseOptions[origIdx] ?? '').filter(Boolean);
-  return {
-    prompt: formatPromptText(q.sourcePrompt, lang),
-    options,
-    answer: formatPromptAnswer(q.sourcePrompt, lang),
-    culturalNote: formatPromptCulturalNote(q.sourcePrompt, lang),
-    easinessLabel: lang === 'swahili' ? q.easiness.labelSw : q.easiness.labelEn,
-    easinessHint: lang === 'swahili' ? q.easiness.hintSw : q.easiness.hintEn,
-  };
+/** Sends the choices so far. The server answers with what they were worth and the next question. */
+export async function fetchDailyTurn(day: string, picks: readonly number[]): Promise<DailyTurn> {
+  const res = await fetch('/api/daily', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day, picks }),
+  });
+  if (!res.ok) throw new Error(res.status === 400 ? QUIZ_REFUSED : 'No daily quiz');
+  return res.json();
 }
 
 export function loadDailyStorage(): DailyChallengeStorage {
@@ -295,19 +167,34 @@ export function saveDailyStorage(storage: DailyChallengeStorage): void {
   }
 }
 
+/**
+ * A streak counts the days played and forgives one missed day at a time. Two missed days in a
+ * row end it. True when `lastKey` is yesterday or the day before.
+ */
+function streakReaches(lastKey: string | null, dateKey: string): boolean {
+  const yesterdayKey = getPreviousDateKey(dateKey);
+  return lastKey === yesterdayKey || lastKey === getPreviousDateKey(yesterdayKey);
+}
+
 export function getEffectiveStreak(
   storage: DailyChallengeStorage,
-  todayKey: string = getLocalDateKey()
+  todayKey: string = getQuizDay()
 ): number {
-  if (!storage.lastCompletedDate || storage.currentStreak <= 0) return 0;
-  const yesterdayKey = getPreviousDateKey(todayKey);
-  if (
-    storage.lastCompletedDate === todayKey ||
-    storage.lastCompletedDate === yesterdayKey
-  ) {
-    return storage.currentStreak;
-  }
-  return 0;
+  if (storage.currentStreak <= 0) return 0;
+  return storage.lastCompletedDate === todayKey || streakReaches(storage.lastCompletedDate, todayKey)
+    ? storage.currentStreak
+    : 0;
+}
+
+/** Yesterday was missed and the streak is still alive, so a returning player can be told it is fine. */
+export function isStreakForgiven(
+  storage: DailyChallengeStorage,
+  todayKey: string = getQuizDay()
+): boolean {
+  return (
+    getEffectiveStreak(storage, todayKey) > 0 &&
+    storage.lastCompletedDate === getPreviousDateKey(getPreviousDateKey(todayKey))
+  );
 }
 
 export function applyCompletedDailyAttempt(
@@ -319,9 +206,8 @@ export function applyCompletedDailyAttempt(
     return prev;
   }
 
-  const yesterdayKey = getPreviousDateKey(attempt.dateKey);
   const nextStreak =
-    prev.lastCompletedDate === yesterdayKey
+    streakReaches(prev.lastCompletedDate, attempt.dateKey)
       ? prev.currentStreak + 1
       : prev.lastCompletedDate === attempt.dateKey
       ? Math.max(1, prev.currentStreak)

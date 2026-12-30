@@ -33,6 +33,7 @@ The host picks Easy, Mixed or Hard, separately from the mood (Relaxed, Lively, N
 
 One friend picks categories and a length (7, 12 or 20 questions) and gets a six-number code and a link. When the other joins with either, both phones get the same question at the same moment, with 20 seconds to answer. The server deals, keeps the clock and marks the answers (`src/server/duels.ts`); the rules both sides share are in `src/shared/duel.ts`. The deal avoids questions either phone has shown before. If somebody loses connection, the duel waits for them before the next question. Duels are held in memory, so restarting the server ends them. `test/duels.test.ts` covers all of this.
 
+- **Duel hour:** every day from 9 to 10 PM Kenyan time, everybody looking for a stranger is asked to come at once (`src/shared/duelHour.ts`). It is kept in UTC, so it is the same moment in every time zone. It changes no rules: "Anyone online" works all day. `/9pm` opens it, "Remind me" adds a daily event to the player's own calendar (Google Calendar, or `/api/duel-hour.ics` on an iPhone), and "Invite others" writes a WhatsApp message.
 - **Playing a friend again:** once two phones have duelled, each remembers the other's name and animal in its own storage, with a shared id worked out from both phones' secret keys. Both phones see "Here now" while the other has the game open and is not playing (`src/lib/duelFriends.tsx`, pages in `FREE_FOR_DUELS` in `src/App.tsx`), unless either has turned it off or removed the other. "Invite" shows a card over whatever page the friend has open, with Play and Not now. There are no notifications to closed phones, and the server forgets a phone as soon as it leaves.
 - **Strangers:** "Anyone online" matches two waiting phones at once, for seven mixed questions without 18+ ones. They see an animal and a name from our own list (`src/lib/nicknameGenerator.ts`), never anything typed, and there is no chat. Whoever leaves and is not back in 20 seconds loses.
 - **Nobody waiting:** the page says so and offers the computer, which is always named as the computer. While somebody plays it, they are told when a real person starts looking.
@@ -40,6 +41,8 @@ One friend picks categories and a length (7, 12 or 20 questions) and gets a six-
 ### Group boards and Ranked nights
 
 A group (`/groups/<id>`) is a name and its results; who is in it is never saved. Whoever starts one gets a private key in that browser, which is the only way to start its Ranked nights or delete it. A Ranked night is one question from each category in `RANKED_FORMATS`, never fitted to the room. Its points are the share of right answers from everyone present, and the best three nights of a month are added up. The first complete game of an evening counts, with at least three players. A group joins the public board only after its name is approved under Groups on the admin page. Each month is a season: the group on top of the public board when the month ends (05:00 on the 1st, Kenyan time) is fixed as its champion in the `group_seasons` collection, which holds ids and points but no names. The Hall of Fame shows champions that are still on the public board. A group with at least three nights in a year gets a recap with a picture to share; in January it shows the year before. Records are in the `groups` collection, nights are deleted after 400 days and quiet groups after 90 days, except champions on the public board. The rules are in `src/shared/groups.ts` and `src/server/groups.ts`, and `test/groups.test.ts` covers them.
+
+The weekly board on the daily quiz is for single players who are 18 or over. A player is a nickname, a private key held by the browser and points for each day, all deleted when the week closes (Sunday midnight in Kenya). The server marks the answers; the best five days count. Nicknames the game gives out, rude ones and look-alikes of taken ones are refused, three reports hide one, and the Players tab on the admin page takes one down. One list splits into leagues at 60 players. The rules are in `src/shared/weekly.ts` and `src/server/weeklyPlayers.ts`, and `test/weekly.test.ts` covers them.
 
 ### How the game learns
 
@@ -117,6 +120,18 @@ at the end of the address (`?tv=0` turns it off).
 A new screen must mark its next step with `data-tv-primary`. Leave the mark off
 anything that wipes results, such as a cup's rematch.
 
+### Another game in the same room
+
+The final screen asks whether to carry on with the scores or start from zero.
+OK on the remote carries on, because that can still be undone before the next
+game with **Start from zero**; wiping the points always takes its own press.
+Points add up from game to game, while awards and streaks are for one game only.
+Somebody new starts at zero. A player whose phone drops out between games keeps
+their points; one who presses Leave does not. A Ranked night always starts from
+zero, and the server enforces it. A pub cup is a knockout, so a rematch is a new
+cup. Rooms and scores are held in memory, so restarting or redeploying the
+server ends every room. `test/playAgain.test.ts` covers this.
+
 ### Running the game from a phone
 
 Some TV browsers send nothing at all while their cursor moves, so the remote stays
@@ -136,6 +151,15 @@ is kept while they send the link, and they can take the controls back after a dr
 After each question every phone shows who wrote which fake answer, who chose it and who
 scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
 `test/onPhones.test.ts` checks them.
+
+## Keeping questions hidden
+
+Players meet a question only when a game asks it, and see its answer only once it is revealed. All questions stay on the server: no file that holds them may be imported by the app. `test/hiddenQuestions.test.ts` follows every import from `src/main.tsx` and fails if one does; it also plays every question through a room and reads what is sent.
+
+- **The daily quiz** arrives one question at a time from `POST /api/daily`, and each answer after the choice. It needs internet. A refresh carries on where the player was.
+- **Games on one device** ask `POST /api/deal` for one game's questions, scrambled (`src/shared/sealed.ts`).
+- **An installed game** keeps a small scrambled set for playing without internet, renewed every three days. Scrambling stops a curious player, not a determined programmer.
+- **A question shown in a picture or an example** on a public page must be taken out of its deck.
 
 ## Run locally
 

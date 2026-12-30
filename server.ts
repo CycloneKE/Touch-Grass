@@ -35,10 +35,12 @@ import { GameEngine, validateContributorContact } from './src/server/gameEngine.
 import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { Groups } from './src/server/groups.ts';
+import { WeeklyPlayers } from './src/server/weeklyPlayers.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
 import { Duels } from './src/server/duels.ts';
+import { DUEL_HOUR_CALENDAR_PATH, DUEL_HOUR_PATH, duelHourCalendar } from './src/shared/duelHour.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -60,6 +62,10 @@ import {
   saveSocialSession,
   type SocialProviderId,
 } from './src/server/oauthHelpers.ts';
+import { dailyTurn } from './src/server/dailyQuiz.ts';
+import { dealOnePhone, offlineSet, questionCounts } from './src/server/onePhoneGames.ts';
+import { CURATED_PACKS, getPackPrompts } from './src/shared/curatedPacks.ts';
+import { seal } from './src/shared/sealed.ts';
 import { normalizeLanguageMix, RIDDLE_ORIGIN_OPTIONS } from './src/shared/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -92,6 +98,14 @@ async function bootstrap() {
   ]);
   setInterval(() => void groups.sync().catch(() => undefined), 5 * 60 * 1000);
 
+  // The weekly board for single players. Checked every minute, so that a closed week goes at once.
+  const weekly = new WeeklyPlayers(engine.getStore());
+  await Promise.race([
+    weekly.sync().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+  ]);
+  setInterval(() => void weekly.sync().catch(() => undefined), 60 * 1000);
+
   // Question ratings: read once, then save every five minutes and when the server stops.
   await Promise.race([
     engine.syncRatings().catch(() => undefined),
@@ -100,7 +114,7 @@ async function bootstrap() {
   setInterval(() => void engine.syncRatings().catch(() => undefined), 5 * 60 * 1000);
   const stop = async () => {
     await Promise.race([
-      Promise.all([engine.saveRatingsNow(), groups.sync()]).catch(() => undefined),
+      Promise.all([engine.saveRatingsNow(), groups.sync(), weekly.sync()]).catch(() => undefined),
       new Promise<void>((resolve) => setTimeout(resolve, 5000)),
     ]);
     process.exit(0);
@@ -128,10 +142,14 @@ async function bootstrap() {
   const riddleRateLimiter = new DailyDeviceRateLimiter(3, 15);
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
-  const dailyLeaderboardLimiter = new DailyDeviceRateLimiter(30, 40);
   // Phones on one mobile network often share an address, so these are generous.
   const groupIpRateLimiter = new DailyDeviceRateLimiter(40, 40);
   const groupReportRateLimiter = new DailyDeviceRateLimiter(10, 10);
+  const weeklyJoinLimiter = new DailyDeviceRateLimiter(300, 300);
+  const nicknameReportLimiter = new DailyDeviceRateLimiter(10, 10);
+  const dayTotalsLimiter = new DailyDeviceRateLimiter(500, 500);
+  const dealLimiter = new DailyDeviceRateLimiter(3000, 3000);
+  const offlineSetLimiter = new DailyDeviceRateLimiter(200, 200);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
@@ -642,97 +660,89 @@ async function bootstrap() {
     res.json({ ok: true });
   });
 
-  app.get('/api/content/catalog', (_req, res) => {
-    res.json(engine.getPublicCatalogs());
+  // Games that run on one device. Each answer holds one game's questions, scrambled.
+  app.post('/api/deal', (req, res) => {
+    const questions = dealLimiter.checkAndRecord(undefined, getClientIp(req)).allowed
+      ? dealOnePhone(req.body, engine.liveContent())
+      : [];
+    if (!questions) return void res.status(400).json({ error: 'Unknown game.' });
+    if (questions.length === 0) return void res.status(429).json({ error: 'Too many games today. Try again tomorrow.' });
+    res.json({ sealed: seal(questions) });
+  });
+
+  // For installed games, so that they can be played without internet.
+  app.get('/api/offline-set', (req, res) => {
+    if (!offlineSetLimiter.checkAndRecord(undefined, getClientIp(req)).allowed) {
+      return void res.status(429).json({ error: 'Try again tomorrow.' });
+    }
+    res.set('Cache-Control', 'no-store').json({ sealed: seal(offlineSet()) });
+  });
+
+  app.post('/api/daily', (req, res) => {
+    const turn = dailyTurn(req.body?.day, req.body?.picks);
+    if (!turn) return void res.status(400).json({ error: 'That quiz is not open.' });
+    res.json(turn);
+  });
+
+  app.get('/api/question-counts', (_req, res) => {
+    res.json(questionCounts());
   });
 
   app.get('/api/community-riddles', (_req, res) => {
-    res.json({ riddles: engine.listCommunityRiddles() });
+    res.json({ riddles: engine.listRiddleCredits() });
   });
 
-  app.get('/api/daily-leaderboard', (req, res) => {
-    const todayParam = typeof req.query['today'] === 'string' ? req.query['today'] : undefined;
-    const persistence = engine.getPersistenceStatus();
-    res.json({
-      entries: engine.listDailyLeaderboard(todayParam),
-      persistence: {
-        connected: persistence.connected,
-        mode: persistence.mode,
-      },
-    });
+  // The weekly board for single players. As with groups, the key travels in a header.
+  const playerKey = (req: Request) => req.get('x-player-key');
+  const weeklyFor = (req: Request, id: unknown = req.query['id'], key: unknown = playerKey(req)) => ({
+    ...weekly.board(req.query['league'], id, key),
+    today: weekly.countsFor(req.query['day']),
+  });
+  const noPlayer = (res: Response) => res.status(404).json({ error: 'That entry is not on this week\u2019s board.' });
+
+  app.get('/api/weekly', (req, res) => {
+    res.json(weeklyFor(req));
   });
 
-  app.post('/api/daily-leaderboard', (req, res) => {
+  app.post('/api/weekly', (req, res) => {
+    if (req.body?.adult !== true) {
+      return void res.status(400).json({ error: 'The board is for people aged 18 or over.' });
+    }
+    if (!weeklyJoinLimiter.checkAndRecord(undefined, getClientIp(req)).allowed) {
+      return void res.status(429).json({ error: 'Too many nicknames were tried today. Try again tomorrow.' });
+    }
+    const made = weekly.join(req.body.name, req.body.results);
+    if ('error' in made) return void res.status(400).json(made);
+    res.status(201).json({ ...made, board: weeklyFor(req, made.id, made.key) });
+  });
+
+  app.post('/api/weekly/:id/results', (req, res) => {
+    const player = weekly.owned(req.params.id, playerKey(req));
+    if (!player) return void noPlayer(res);
+    weekly.addResults(player, req.body?.results);
+    res.json(weeklyFor(req, player.id));
+  });
+
+  app.delete('/api/weekly/:id', (req, res) => {
+    const player = weekly.owned(req.params.id, playerKey(req));
+    if (!player) return void noPlayer(res);
+    weekly.remove(player.id);
+    res.json(weeklyFor(req, null));
+  });
+
+  app.post('/api/weekly/:id/report', (req, res) => {
     const ip = getClientIp(req);
-    const {
-      clientToken,
-      displayName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-    } = req.body ?? {};
-
-    const cleanClientToken =
-      typeof clientToken === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(clientToken.trim())
-        ? clientToken.trim()
-        : '';
-
-    const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
-    const socialProfile = getSocialSession(sid);
-
-    if (!socialProfile && !cleanClientToken) {
-      res.status(400).json({ error: 'Valid client leaderboard token is required.' });
-      return;
+    if (!nicknameReportLimiter.checkAndRecord(undefined, ip).allowed) {
+      return void res.status(429).json({ error: 'Too many reports today. Try again tomorrow.' });
     }
+    if (!weekly.report(req.params.id, ip)) return void noPlayer(res);
+    res.json({ ok: true });
+  });
 
-    const rate = dailyLeaderboardLimiter.checkAndRecord(cleanClientToken || ip, ip);
-    if (!rate.allowed) {
-      res.status(429).json({
-        error: 'Daily leaderboard update limit reached for today. Try again tomorrow.',
-      });
-      return;
-    }
-
-    const ownerKey = socialProfile
-      ? `social:${socialProfile.provider}:${socialProfile.id}`
-      : `client:${cleanClientToken}`;
-
-    const result = engine.upsertDailyLeaderboardEntry({
-      ownerKey,
-      displayName,
-      avatarId,
-      regionGroup,
-      regionLabel,
-      currentStreak,
-      bestStreak,
-      totalDaysPlayed,
-      lastCompletedDate,
-      lastScore,
-      lastCorrectCount,
-      lastTotalQuestions,
-    });
-
-    if (result.error || !result.entry) {
-      res.status(400).json({ error: result.error || 'Could not update leaderboard entry.' });
-      return;
-    }
-
-    const persistence = engine.getPersistenceStatus();
-    res.json({
-      entry: result.entry,
-      entries: engine.listDailyLeaderboard(result.entry.lastCompletedDate),
-      persistence: {
-        connected: persistence.connected,
-        mode: persistence.mode,
-      },
-    });
+  // Every finished daily quiz, on the board or not: one more in the day's totals, and nothing about who.
+  app.post('/api/daily-totals', (req, res) => {
+    const ok = dayTotalsLimiter.checkAndRecord(undefined, getClientIp(req)).allowed && weekly.countDay(req.body);
+    res.json({ ok, today: weekly.countsFor(req.body?.day) });
   });
 
   app.post('/api/community-riddles', (req, res) => {
@@ -1074,6 +1084,18 @@ async function bootstrap() {
     res.json(engine.getRatingsReport());
   });
 
+  // Nicknames on this week's board. They appear straight away, so this is where a bad one is taken down.
+  app.get('/api/admin/weekly', requireAdmin, (_req, res) => {
+    res.json({ players: weekly.forAdmin() });
+  });
+
+  app.post('/api/admin/weekly/:id/:action', requireAdmin, (req, res) => {
+    const { id, action } = req.params;
+    const done = (action === 'fine' || action === 'remove') && weekly.decide(id, action === 'fine');
+    if (!done) return void res.status(404).json({ error: 'Player not found.' });
+    res.json({ players: weekly.forAdmin() });
+  });
+
   // Names that groups want on the public board. Nothing is public until somebody approves it here.
   app.get('/api/admin/groups', requireAdmin, (_req, res) => {
     res.json({ groups: groups.forAdmin() });
@@ -1142,6 +1164,13 @@ async function bootstrap() {
     });
   });
 
+  app.get('/api/admin/question-bank', requireAdmin, (_req, res) => {
+    res.json({
+      sample: getPackPrompts('all_star').slice(0, 24),
+      packSizes: Object.fromEntries(CURATED_PACKS.map((p) => [p.id, getPackPrompts(p.id).length])),
+    });
+  });
+
   app.get('/api/admin/content', requireAdmin, (_req, res) => {
     res.json(engine.listAdminContent());
   });
@@ -1183,6 +1212,20 @@ async function bootstrap() {
   if (process.env['APP_URL'] && !configuredAppUrl()) {
     console.warn('[config] APP_URL is not a web address, so it is ignored. Example: https://play.example.com');
   }
+  const siteAddress = (req: express.Request) => {
+    const host = req.get('host') ?? '';
+    return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+      ? `${req.protocol}://${host}`
+      : getExpectedOrigin();
+  };
+  app.get(DUEL_HOUR_CALENDAR_PATH, (req, res) => {
+    res
+      .set('Cache-Control', 'no-cache')
+      .set('Content-Disposition', 'inline; filename="duel-hour.ics"')
+      .type('text/calendar')
+      .send(duelHourCalendar(Date.now(), `${siteAddress(req)}${DUEL_HOUR_PATH}`));
+  });
+
   if (!isProd) {
     process.env.DISABLE_HMR = 'true';
     const { createServer: createViteServer } = await import('vite');
@@ -1209,14 +1252,8 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|groups(?:\/[^/]+)?|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:9pm|about|host|admin|privacy|terms|credits|local|daily|profile|events|groups(?:\/[^/]+)?|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
-    const siteAddress = (req: express.Request) => {
-      const host = req.get('host') ?? '';
-      return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
-        ? `${req.protocol}://${host}`
-        : getExpectedOrigin();
-    };
     app.get('/robots.txt', (req, res) => {
       res.type('text/plain').send(robotsTxt(siteAddress(req)));
     });

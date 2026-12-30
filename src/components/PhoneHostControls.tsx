@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { phoneMainAction } from '../lib/phoneHelpers';
+import { offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import {
   DIFFICULTY_LABELS,
   normalizeLanguageMix,
@@ -22,7 +23,16 @@ const SMALL = 'min-h-[48px] px-3 rounded-xl bg-well text-sm font-semibold text-f
  */
 export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsProps) {
   const sw = normalizeLanguageMix(room.languageMix) === 'swahili';
-  const step = `${room.phase}:${room.roundIndex}`;
+  const podiumShown = room.podium?.shown.length;
+  const step = `${room.phase}:${room.roundIndex}:${podiumShown ?? ''}`;
+  // The podium is tapped through on one button: a double tap must not skip a place or start a new game.
+  const guarded = room.phase === 'PODIUM' || room.phase === 'GAME_OVER';
+  const [settledStep, setSettledStep] = useState<string | null>(null);
+  useEffect(() => {
+    if (!guarded) return;
+    const id = window.setTimeout(() => setSettledStep(step), 1200);
+    return () => window.clearTimeout(id);
+  }, [guarded, step]);
   const [armedStep, setArmedStep] = useState<string | null>(null);
   const [handingOver, setHandingOver] = useState(false);
   const armed = armedStep === step;
@@ -66,6 +76,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       action,
       phase: room.phase,
       roundIndex: room.roundIndex,
+      podiumShown,
       ...extra,
     });
 
@@ -110,6 +121,11 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
     >
       {room.phase === 'LOBBY' && (
         <>
+          {room.gamesInScores > 0 && (
+            <button type="button" onClick={() => send('clear_scores')} className={`${SMALL} w-full`}>
+              {startFreshLabel(sw)}
+            </button>
+          )}
           {room.onPhones && !room.ranked && others.length <= 1 && (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Mchezo wa wawili' : 'Game for two'}>
               {([
@@ -164,12 +180,22 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       )}
       <button
         type="button"
-        disabled={alone}
-        onClick={() => send(main.action)}
+        disabled={alone || (guarded && settledStep !== step)}
+        onClick={() => send(main.action, main.action === 'play_again' ? { keepScores: offersScoreChoice(room) } : {})}
         className="w-full min-h-[56px] rounded-xl bg-gold text-ink font-bold text-lg active:scale-[0.98] transition-transform disabled:opacity-60"
       >
         {alone ? (sw ? 'Subiri mtu mmoja zaidi' : 'Waiting for one more person') : main.label}
       </button>
+      {room.phase === 'GAME_OVER' && offersScoreChoice(room) && (
+        <button
+          type="button"
+          disabled={settledStep !== step}
+          onClick={() => send('play_again', { keepScores: false })}
+          className={`${SMALL} w-full`}
+        >
+          {startFreshLabel(sw)}
+        </button>
+      )}
       {room.phase === 'LOBBY' && others.length > 0 && !handingOver && (
         <button
           type="button"
