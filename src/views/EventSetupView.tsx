@@ -34,8 +34,6 @@ interface EventSetupViewProps {
   onExitHome: () => void;
 }
 
-/** The marathon plays every category, so it leads the list. */
-const GAMES = [...EVENT_TEMPLATES].sort((a, b) => Number(b.id === 'marathon') - Number(a.id === 'marathon'));
 /** Stand for "any category you like" on the card that starts empty. */
 const MIX_PICTURES: RoundFormat[] = ['guess_reference', 'football', 'movies'];
 
@@ -188,7 +186,7 @@ export function EventSetupView({ only, onHostCreated, onExitHome }: EventSetupVi
         )}
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {GAMES.map((t, i) =>
+          {EVENT_TEMPLATES.map((t, i) =>
             gameCard({
               key: t.id,
               title: t.name,
