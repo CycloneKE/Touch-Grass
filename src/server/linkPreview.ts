@@ -1,6 +1,9 @@
 import { BRAND_TAGLINE } from '../shared/brand.ts';
+import { pageTitle, publicPageAt } from '../shared/pages.ts';
 import { decodeDuelResult, duelResultHeadline } from '../lib/duelResult.ts';
+import { pageAddress, structuredData } from './findable.ts';
 import { containsProfanity } from './moderation.ts';
+import { pageText } from './pageText.tsx';
 
 /**
  * The title, line of text and picture that WhatsApp and other apps show for a shared link.
@@ -85,12 +88,16 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Replaces everything between the link-preview markers in index.html. */
+/**
+ * Fills in the page for its address: everything between the link-preview markers in index.html,
+ * and the page's words inside the app's empty container.
+ */
 export function withLinkPreview(
   html: string,
   origin: string,
   requestUrl: string,
-  findDuelHost?: FindDuelHost
+  findDuelHost?: FindDuelHost,
+  found = true
 ): string {
   let url: URL;
   try {
@@ -99,7 +106,18 @@ export function withLinkPreview(
     url = new URL(origin);
   }
   const { title, description, image } = previewFor(url, findDuelHost);
-  const tags = [
+  const page = found ? publicPageAt(url) : null;
+  const forSearch = page
+    ? [
+        `<meta name="description" content="${escapeHtml(page.description)}" />`,
+        `<link rel="canonical" href="${escapeHtml(pageAddress(origin, page))}" />`,
+        structuredData(origin, page),
+      ].filter(Boolean)
+    : [
+        `<meta name="description" content="${escapeHtml(description)}" />`,
+        '<meta name="robots" content="noindex" />',
+      ];
+  const preview = [
     ['og:title', title],
     ['og:description', description],
     ['og:type', 'website'],
@@ -108,10 +126,17 @@ export function withLinkPreview(
     ['og:image:width', '1200'],
     ['og:image:height', '630'],
   ].map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`);
-  tags.push('<meta name="twitter:card" content="summary_large_image" />');
-  return html.replace(
+  const tags = [
+    `<title>${escapeHtml(pageTitle(page))}</title>`,
+    ...forSearch,
+    ...preview,
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ];
+  const withTags = html.replace(
     /<!-- link-preview -->[\s\S]*<!-- \/link-preview -->/,
     // A function, so that "$" in a player's name is not read as a replacement pattern.
     () => tags.join('\n    ')
   );
+  if (!page) return withTags;
+  return withTags.replace('<div id="root"></div>', () => `<div id="root">${pageText(page)}</div>`);
 }

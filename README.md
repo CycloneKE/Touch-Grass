@@ -151,6 +151,16 @@ This is a long-running Node server with WebSockets, not a static site.
 | Health check path | `/api/health` |
 | HTTPS | Required for phones |
 
+### Being found by search engines and AI assistants
+
+AI assistants, and some search engines, read a page without running it. So the server writes each public page's title, description, address and words into the HTML it sends.
+
+- **Public pages** are listed in `src/shared/pages.ts`, with the title and description each shows in search results. Add a new page there and it joins `/sitemap.xml` by itself. Every other address (rooms, duels, question sheets, admin) is marked `noindex`.
+- **"How it works"** (`/about`) and `/llms.txt` take their facts from `src/shared/aboutGame.ts`. Correct that file when player limits, languages or prices change.
+- **The game's name** comes from `src/shared/brand.ts`. The web address comes from `APP_URL`; if the address changes, the old one should redirect to the new one.
+
+`test/findable.test.ts` checks all of this.
+
 ### Deploy with Docker (Coolify, Murzak, or any container host)
 
 The repository includes a `Dockerfile`, so a host can build from it instead of guessing

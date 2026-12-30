@@ -5,6 +5,7 @@ import { updateBetweenGames } from './lib/appUpdate';
 import { finishBootScreen, fontsLoaded } from './lib/bootScreen';
 import { startRemoteNavigation } from './lib/remoteNavigation';
 import { AuthProvider, useAuth } from './lib/authContext';
+import { AboutView } from './views/AboutView';
 import { AdminView } from './views/AdminView';
 import { LandingHub } from './views/LandingHub';
 import { LegalView } from './views/LegalView';
@@ -23,6 +24,7 @@ import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
 import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
+import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
 import type { PackId } from './shared/curatedPacks';
 import type {
   DifficultyPreference,
@@ -43,6 +45,7 @@ type RouteState =
   | { view: 'play'; roomCode: string }
   | { view: 'write'; linkId: string }
   | { view: 'moderate'; linkId: string }
+  | { view: 'about' }
   | { view: 'admin' }
   | { view: 'privacy' }
   | { view: 'terms' }
@@ -123,6 +126,7 @@ function resolveInitialRoute(): RouteState {
   }
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
+  if (path === ABOUT_PATH) return { view: 'about' };
   if (path === '/admin') return { view: 'admin' };
   if (path === '/privacy') return { view: 'privacy' };
   if (path === '/terms') return { view: 'terms' };
@@ -205,6 +209,11 @@ export default function App() {
     if (route.view === 'landing') updateBetweenGames();
   }, [route.view]);
 
+  // The server names the first page; moving around inside the app has to rename the tab.
+  useEffect(() => {
+    document.title = pageTitle(publicPageAt(new URL(window.location.href)));
+  }, [route]);
+
   // TV remote: arrows jump between buttons on every page.
   useEffect(() => startRemoteNavigation(), []);
 
@@ -231,6 +240,8 @@ export default function App() {
   };
 
   const renderRoute = () => {
+    if (route.view === 'about') return <AboutView />;
+
     if (route.view === 'admin') {
       return <AdminView onExitHome={navigateHome} />;
     }

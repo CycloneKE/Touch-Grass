@@ -32,6 +32,7 @@ import {
   type PaymentRecord,
 } from './src/server/mpesa.ts';
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
+import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
@@ -1132,20 +1133,30 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:admin|privacy|terms|credits|local|daily|profile|events|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    const siteAddress = (req: express.Request) => {
+      const host = req.get('host') ?? '';
+      return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+        ? `${req.protocol}://${host}`
+        : getExpectedOrigin();
+    };
+    app.get('/robots.txt', (req, res) => {
+      res.type('text/plain').send(robotsTxt(siteAddress(req)));
+    });
+    app.get('/sitemap.xml', (req, res) => {
+      res.type('application/xml').send(sitemapXml(siteAddress(req)));
+    });
+    app.get('/llms.txt', (req, res) => {
+      res.type('text/plain').send(llmsTxt(siteAddress(req)));
+    });
     app.get('*', (req, res) => {
       const known = req.path === '/' || SPA_PATHS.test(req.path);
-      const host = req.get('host') ?? '';
-      const origin =
-        !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
-          ? `${req.protocol}://${host}`
-          : getExpectedOrigin();
       res
         .status(known ? 200 : 404)
         .set('Cache-Control', 'no-cache')
         .type('html')
-        .send(withLinkPreview(shell, origin, req.originalUrl, (code) => duels.hostName(code)));
+        .send(withLinkPreview(shell, siteAddress(req), req.originalUrl, (code) => duels.hostName(code), known));
     });
   }
 
