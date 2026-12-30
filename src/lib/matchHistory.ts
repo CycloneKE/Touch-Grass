@@ -287,8 +287,8 @@ export function computeProfileStats(
     },
     {
       id: 'sports_legend',
-      titleEn: 'Sports Legend',
-      titleSw: 'Gwiji wa Michezo',
+      titleEn: 'Game Day',
+      titleSw: 'Siku ya Mechi',
       descriptionEn: 'Play Kenyan Sports Classics.',
       unlocked: sportsMatches >= 1,
     },

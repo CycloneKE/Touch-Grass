@@ -295,19 +295,34 @@ export function saveDailyStorage(storage: DailyChallengeStorage): void {
   }
 }
 
+/**
+ * A streak counts the days played and forgives one missed day at a time. Two missed days in a
+ * row end it. True when `lastKey` is yesterday or the day before.
+ */
+function streakReaches(lastKey: string | null, dateKey: string): boolean {
+  const yesterdayKey = getPreviousDateKey(dateKey);
+  return lastKey === yesterdayKey || lastKey === getPreviousDateKey(yesterdayKey);
+}
+
 export function getEffectiveStreak(
   storage: DailyChallengeStorage,
   todayKey: string = getLocalDateKey()
 ): number {
-  if (!storage.lastCompletedDate || storage.currentStreak <= 0) return 0;
-  const yesterdayKey = getPreviousDateKey(todayKey);
-  if (
-    storage.lastCompletedDate === todayKey ||
-    storage.lastCompletedDate === yesterdayKey
-  ) {
-    return storage.currentStreak;
-  }
-  return 0;
+  if (storage.currentStreak <= 0) return 0;
+  return storage.lastCompletedDate === todayKey || streakReaches(storage.lastCompletedDate, todayKey)
+    ? storage.currentStreak
+    : 0;
+}
+
+/** Yesterday was missed and the streak is still alive, so a returning player can be told it is fine. */
+export function isStreakForgiven(
+  storage: DailyChallengeStorage,
+  todayKey: string = getLocalDateKey()
+): boolean {
+  return (
+    getEffectiveStreak(storage, todayKey) > 0 &&
+    storage.lastCompletedDate === getPreviousDateKey(getPreviousDateKey(todayKey))
+  );
 }
 
 export function applyCompletedDailyAttempt(
@@ -319,9 +334,8 @@ export function applyCompletedDailyAttempt(
     return prev;
   }
 
-  const yesterdayKey = getPreviousDateKey(attempt.dateKey);
   const nextStreak =
-    prev.lastCompletedDate === yesterdayKey
+    streakReaches(prev.lastCompletedDate, attempt.dateKey)
       ? prev.currentStreak + 1
       : prev.lastCompletedDate === attempt.dateKey
       ? Math.max(1, prev.currentStreak)
