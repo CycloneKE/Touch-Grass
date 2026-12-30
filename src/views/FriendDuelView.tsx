@@ -5,7 +5,6 @@ import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
-import { FriendCalls } from '../components/FriendCalls';
 import { useAuth } from '../lib/authContext';
 import {
   buildDuelResultUrl,
@@ -15,7 +14,7 @@ import {
   formatDuelResultText,
   type DuelResultPayload,
 } from '../lib/duelResult';
-import { loadDuelFriends, rememberDuelFriend, useDuelFriends, type DuelFriend } from '../lib/duelFriends';
+import { useBusyInDuel, useDuelFriends, type DuelFriend } from '../lib/duelFriends';
 import { moodVars, useMood } from '../lib/mood';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { soundFx } from '../lib/soundFx';
@@ -61,13 +60,16 @@ type Say = (en: string, sw: string) => string;
 interface FriendDuelViewProps {
   /** From a duel link. Without one, the person here is starting a duel. */
   initialCode?: string;
+  /** A friend to call straight away. */
+  invite?: DuelFriend;
   onBack: () => void;
 }
 
-export function FriendDuelView({ initialCode, onBack }: FriendDuelViewProps) {
+export function FriendDuelView({ initialCode, invite, onBack }: FriendDuelViewProps) {
   const [languageMix, setLanguageMix] = useState<LanguageMix>('english');
   const [code, setCode] = useState<string | null>(initialCode ?? null);
   const [visit, setVisit] = useState(0);
+  const [callFirst, setCallFirst] = useState(invite);
   const [way, setWay] = useState<Way>('friend');
   const showCode = (next: string | null) => {
     window.history.replaceState(window.history.state, '', next ? `/duel/${next}` : '/duel');
@@ -106,7 +108,9 @@ export function FriendDuelView({ initialCode, onBack }: FriendDuelViewProps) {
           languageMix={languageMix}
           way={way}
           onWay={setWay}
+          callFirst={callFirst}
           onNew={() => {
+            setCallFirst(undefined);
             showCode(null);
             setVisit((v) => v + 1);
           }}
@@ -131,6 +135,7 @@ function DuelVisit({
   languageMix,
   way,
   onWay,
+  callFirst,
 }: {
   code: string | null;
   onCode: (code: string | null) => void;
@@ -138,6 +143,7 @@ function DuelVisit({
   languageMix: LanguageMix;
   way: Way;
   onWay: (way: Way) => void;
+  callFirst?: DuelFriend;
 }) {
   const say: Say = (en, sw) => (languageMix === 'swahili' ? sw : en);
   const duel = useDuel(code, onCode);
@@ -147,6 +153,7 @@ function DuelVisit({
   useDuelSounds(state);
   useSaveResult(state, languageMix);
   useRememberFriend(state);
+  useBusyInDuel(!closed && (duel.waiting !== null || (state !== null && state.phase !== 'final')));
 
   if (closed) return <Closed reason={closed} say={say} onNew={onNew} />;
   if (state) {
@@ -185,7 +192,7 @@ function DuelVisit({
   }
   // Whoever opened a friend's invitation has only that to answer.
   if (way === 'online' && !invite) return <OnlineSetup duel={duel} say={say} onWay={onWay} />;
-  return <Setup duel={duel} say={say} languageMix={languageMix} onWay={onWay} onCode={onCode} />;
+  return <Setup duel={duel} say={say} languageMix={languageMix} onWay={onWay} onCode={onCode} callFirst={callFirst} />;
 }
 
 /** The name this phone last played under, shared with the party game. */
@@ -355,7 +362,7 @@ function Waiting({
           {say('Play the computer meanwhile', 'Cheza na kompyuta kwa sasa')}
         </button>
         <button type="button" onClick={onFriend} className={SECOND}>
-          {say('Call a friend instead', 'Mwite rafiki badala yake')}
+          {say('Invite a friend instead', 'Mwalike rafiki badala yake')}
         </button>
       </div>
     </div>
@@ -400,40 +407,48 @@ function CodeEntry({ onCode, say }: { onCode: (code: string) => void; say: Say }
 }
 
 function EarlierFriends({
-  friends,
   disabled,
   onPlay,
-  onForget,
   say,
 }: {
-  friends: DuelFriend[];
   disabled: boolean;
   onPlay: (friend: DuelFriend) => void;
-  onForget: (pair: string) => void;
   say: Say;
 }) {
+  const { friends, here, forget, hidden, setHidden } = useDuelFriends();
   if (friends.length === 0) return null;
+  const free = (f: DuelFriend) => here.has(f.pair);
   return (
-    <section className="p-5 rounded-2xl bg-panel space-y-3">
-      <h2 className="text-base font-bold">{say('Play again with', 'Cheza tena na')}</h2>
-      <ul className="space-y-2">
-        {friends.map((f) => (
+    <section className="p-5 rounded-2xl bg-panel space-y-4">
+      <h2 className="text-base font-bold">{say('Your friends', 'Rafiki zako')}</h2>
+      <ul className="space-y-3">
+        {[...friends.filter(free), ...friends.filter((f) => !free(f))].map((f) => (
           <li key={f.pair} className="flex items-center gap-3">
             <AvatarMark avatarId={f.avatar} size={44} />
-            <span className="flex-1 min-w-0 truncate text-lg font-bold">{f.name}</span>
+            <div className="flex-1 min-w-0">
+              <p className="truncate text-lg font-bold leading-tight">{f.name}</p>
+              {!hidden && (
+                <p className="text-sm text-soft flex items-center gap-1.5">
+                  {free(f) && <span className="w-2.5 h-2.5 rounded-full bg-good" />}
+                  {free(f) ? say('Here now', 'Yupo sasa') : say('Not here now', 'Hayupo sasa')}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onPlay(f)}
-              aria-label={say(`Call ${f.name}`, `Mwite ${f.name}`)}
-              className="min-h-[48px] px-5 rounded-xl bg-gold text-ink font-bold cursor-pointer disabled:opacity-40"
+              aria-label={say(`Invite ${f.name}`, `Mwalike ${f.name}`)}
+              className={`min-h-[48px] px-5 rounded-xl font-bold cursor-pointer disabled:opacity-40 ${
+                free(f) ? 'bg-gold text-ink' : 'bg-raised'
+              }`}
             >
-              {say('Call', 'Mwite')}
+              {say('Invite', 'Mwalike')}
             </button>
             <button
               type="button"
-              onClick={() => onForget(f.pair)}
-              aria-label={say(`Remove ${f.name} from this phone`, `Ondoa ${f.name} kwenye simu hii`)}
+              onClick={() => forget(f.pair)}
+              aria-label={say(`Remove ${f.name}`, `Ondoa ${f.name}`)}
               className="min-h-[48px] min-w-[44px] flex items-center justify-center rounded-xl text-muted cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -441,9 +456,23 @@ function EarlierFriends({
           </li>
         ))}
       </ul>
-      <p className="text-sm text-soft">
-        {say('This list is only on this phone.', 'Orodha hii iko kwenye simu hii tu.')}
-      </p>
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={!hidden}
+          onChange={(e) => setHidden(!e.target.checked)}
+          className="mt-1 w-5 h-5 shrink-0 accent-gold"
+        />
+        <span className="text-base">
+          <span className="block font-bold">{say('Show friends when I am here', 'Waonyeshe rafiki nikiwa hapa')}</span>
+          <span className="block text-sm text-soft">
+            {say(
+              'Only people on this list, and only if you are on theirs. When this is off, you do not see them either.',
+              'Walio kwenye orodha hii tu, na ambao wewe uko kwenye yao. Ukizima, wewe pia hutawaona.'
+            )}
+          </span>
+        </span>
+      </label>
     </section>
   );
 }
@@ -454,12 +483,14 @@ function Setup({
   languageMix,
   onWay,
   onCode,
+  callFirst,
 }: {
   duel: LiveDuel;
   say: Say;
   languageMix: LanguageMix;
   onWay: (way: Way) => void;
   onCode: (code: string) => void;
+  callFirst?: DuelFriend;
 }) {
   const { invite } = duel;
   const [earlier, setEarlier] = useState<DuelResultPayload | null>(() =>
@@ -468,7 +499,6 @@ function Setup({
   const [name, setName] = useState(savedName);
   const online = useOnlineStatus();
   const [avatar, setAvatar] = useState(() => randomAnimal(invite?.hostAvatar));
-  const { friends, calls, forget } = useDuelFriends();
   const [categories, setCategories] = useState<DuelCategory[]>([]);
   const [length, setLength] = useState<number>(DEFAULT_DUEL_LENGTH);
   const [sent, setSent] = useState(false);
@@ -479,23 +509,31 @@ function Setup({
     if (!duel.connected && invite) setSent(false);
   }, [duel.connected, invite]);
 
+  const called = useRef(false);
+  useEffect(() => {
+    if (!callFirst || invite || called.current) return;
+    called.current = true;
+    go(callFirst);
+    // Only once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (earlier?.opponent) {
     return <EarlierResult result={earlier} say={say} languageMix={languageMix} onNew={() => setEarlier(null)} />;
   }
 
-  const go = (friend?: DuelFriend) => {
+  function go(friend?: DuelFriend) {
     const me: DuelMe = { name: name.trim() || generateEastAfricanNickname(), avatar };
     if (name.trim()) saveName(name.trim());
     setSent(true);
     soundFx.playTap();
     if (invite) duel.join(me);
     else duel.create(me, categories, length, friend?.pair);
-  };
+  }
 
   return (
     <div className="space-y-6 my-auto">
       {!invite && <WayPicker way="friend" onWay={onWay} say={say} />}
-      {!invite && <FriendCalls calls={calls} onJoin={onCode} swahili={languageMix === 'swahili'} />}
       <div className="space-y-2 text-center">
         {invite && <AvatarMark avatarId={invite.hostAvatar} size={72} className="mx-auto" />}
         {invite && (
@@ -526,7 +564,7 @@ function Setup({
 
       {!invite && (
         <>
-          <EarlierFriends friends={friends} disabled={sent || !online} onPlay={go} onForget={forget} say={say} />
+          <EarlierFriends disabled={sent || !online} onPlay={go} say={say} />
           <CodeEntry onCode={onCode} say={say} />
         </>
       )}
@@ -746,7 +784,7 @@ function Lobby(props: StageProps) {
   const mix = describeDuelMix(state.categories, languageMix);
   const ready = Boolean(other?.online);
   // Set when this duel calls an earlier friend.
-  const called = useMemo(() => loadDuelFriends().find((f) => f.pair === state.pair)?.name, [state.pair]);
+  const called = useDuelFriends().friends.find((f) => f.pair === state.pair)?.name;
 
   return (
     <div className="space-y-5 my-auto">
@@ -755,7 +793,9 @@ function Lobby(props: StageProps) {
           ? ready
             ? say(`${other!.name} is here`, `${other!.name} amefika`)
             : called
-              ? say(`Calling ${called}`, `Tunamwita ${called}`)
+              ? state.declined
+                ? say(`${called} cannot play now`, `${called} hawezi kucheza sasa`)
+                : say(`Inviting ${called}`, `Tunamwalika ${called}`)
               : say('Give your friend this code', 'Mpe rafiki yako nambari hii')
           : say(`${other?.name} starts the duel`, `${other?.name} ataanzisha pambano`)}
       </h1>
@@ -776,11 +816,11 @@ function Lobby(props: StageProps) {
             </button>
           ) : (
             <section className="p-5 rounded-2xl bg-panel space-y-4">
-              {called && (
+              {called && !state.declined && (
                 <p className="text-lg font-bold">
                   {say(
-                    `${called} sees your call on the Touch Grass home page or the duel page. Not there now? Tell them to open it.`,
-                    `${called} ataona mwito wako kwenye ukurasa wa kwanza wa Touch Grass au wa pambano. Hayupo? Mwambie aufungue.`
+                    `${called} sees your invitation if Touch Grass is open on their phone. If not, send a message.`,
+                    `${called} ataona mwaliko wako kama amefungua Touch Grass kwenye simu yake. Kama hajafungua, mtumie ujumbe.`
                   )}
                 </p>
               )}
@@ -1325,13 +1365,14 @@ function useDuelSounds(state: DuelState | null) {
 
 /** Keeps a friend on this phone once a duel with them has begun. Strangers are never kept. */
 function useRememberFriend(state: DuelState | null) {
+  const { remember } = useDuelFriends();
   const other = state && sides(state).other;
   const pair = state?.kind === 'friend' && state.game > 0 ? state.pair : null;
   const name = other?.name;
   const avatar = other?.avatar;
   useEffect(() => {
-    if (pair && name && avatar) rememberDuelFriend({ pair, name, avatar });
-  }, [pair, name, avatar]);
+    if (pair && name && avatar) remember({ pair, name, avatar });
+  }, [pair, name, avatar, remember]);
 }
 
 const SAVED_KEY = 'tg_duel_saved_v1';

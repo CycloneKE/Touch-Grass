@@ -212,24 +212,24 @@ section('Calling a friend from an earlier duel');
   hub.handleClose(friend);
 
   const page = fakeSocket();
-  say(hub, page, { type: 'watch', key: FRIEND, pairs: [pair] });
+  say(hub, page, { type: 'watch', key: FRIEND, pairs: [pair], quiet: false });
   const spy = fakeSocket();
-  say(hub, spy, { type: 'watch', key: 'c'.repeat(32), pairs: [pair] });
-  ok(page.last('calls').calls.length === 0, 'nobody is calling at first');
+  say(hub, spy, { type: 'watch', key: 'c'.repeat(32), pairs: [pair], quiet: false });
+  ok(page.last('friends').calls.length === 0, 'nobody is calling at first');
   const { host: caller, code: next } = open(hub, { pair });
-  ok(page.last('calls').calls[0]?.code === next, 'a call shows on the friend\'s open page, with no link sent');
-  ok(spy.last('calls').calls.length === 0, 'and on nobody else\'s');
+  ok(page.last('friends').calls[0]?.code === next, 'a call shows on the friend\'s open page, with no link sent');
+  ok(spy.last('friends').calls.length === 0, 'and on nobody else\'s');
   const late = fakeSocket();
-  say(hub, late, { type: 'watch', key: FRIEND, pairs: [pair] });
-  ok(late.last('calls').calls[0]?.code === next, 'a friend who opens the page later sees it too');
+  say(hub, late, { type: 'watch', key: FRIEND, pairs: [pair], quiet: false });
+  ok(late.last('friends').calls[0]?.code === next, 'a friend who opens the page later sees it too');
   hub.handleClose(caller);
-  ok(page.last('calls').calls.length === 0, 'it goes away when the caller leaves');
+  ok(page.last('friends').calls.length === 0, 'it goes away when the caller leaves');
 
   const { host: first } = open(hub, { pair });
   const second = fakeSocket();
   say(hub, second, { type: 'create', key: FRIEND, name: 'Wanjiku', avatar: 'chui', recent: [], categories: [], length: 7, pair });
   ok(second.state.code === first.state.code && second.state.you === 1, 'two friends calling each other land in one duel');
-  ok(page.last('calls').calls.length === 0, 'and the call ends when it is answered');
+  ok(page.last('friends').calls.length === 0, 'and the call ends when it is answered');
 }
 
 const seek = (hub: Duels, key: string, extra = {}, type = 'find') => {
@@ -237,6 +237,44 @@ const seek = (hub: Duels, key: string, extra = {}, type = 'find') => {
   say(hub, ws, { type, key, name: ALL_EAST_AFRICAN_NICKNAMES[0], avatar: 'simba', recent: [], ...extra });
   return ws;
 };
+
+section('Seeing which friends are here');
+{
+  const hub = new Duels();
+  const pair = pairOf(HOST, FRIEND);
+  const watch = (key: string, quiet = false, pairs = [pair], ws = fakeSocket()) => {
+    say(hub, ws, { type: 'watch', key, pairs, quiet });
+    return ws;
+  };
+  const seen = (ws: any) => ws.last('friends').here.length === 1;
+  const a = watch(HOST);
+  const twin = watch(HOST);
+  ok(!seen(a), 'a second page of the same phone is not a friend');
+  hub.handleClose(twin);
+  const b = watch(FRIEND);
+  ok(seen(a) && seen(b), 'two friends with the game open see each other');
+  ok(watch('c'.repeat(32)).last('friends').here.length === 0, 'somebody else who has got hold of the id sees nobody');
+  watch(FRIEND, true, [pair], b);
+  ok(!seen(a) && !seen(b), 'a friend who hides is not seen, and does not see');
+  const { host } = open(hub, { pair });
+  ok(b.last('friends').calls.length === 1, 'but can still be invited');
+  say(hub, a, { type: 'decline', pair });
+  say(hub, fakeSocket(), { type: 'decline', pair });
+  ok(!host.state.declined, 'nobody but the invited friend can answer');
+  say(hub, b, { type: 'decline', pair });
+  ok(host.state.declined && b.last('friends').calls.length === 0, '"Not now" reaches the one who asked and ends the invitation');
+  watch(FRIEND, false, [pair], b);
+  ok(seen(a), 'they can show themselves again');
+  watch(FRIEND, false, [], b);
+  ok(!seen(a), 'removing a friend ends it for both');
+  watch(FRIEND, false, [pair], b);
+  hub.handleClose(b);
+  ok(!seen(a), 'a friend who leaves is gone at once');
+  hub.handleClose(a);
+  const left = JSON.stringify([...(hub as any).watchers.values(), ...(hub as any).watchersOf.keys()]);
+  ok(!left.includes(HOST) && !left.includes(FRIEND), 'and nothing about them stays on the server');
+  for (const msg of [{ type: 'decline' }, { type: 'decline', pair: {} }, { type: 'watch', key: HOST, pairs: null }]) say(hub, a, msg);
+}
 
 section('Playing a stranger');
 {

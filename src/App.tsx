@@ -15,6 +15,8 @@ import { PhoneControllerView } from './views/PhoneControllerView';
 import { PhotoCreditsView } from './views/PhotoCreditsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { DailyChallengeView } from './views/DailyChallengeView';
+import { FriendCalls } from './components/FriendCalls';
+import { DuelFriendsProvider, type DuelFriend } from './lib/duelFriends';
 import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
 import { CupModeratorView } from './views/CupModeratorView';
@@ -70,7 +72,8 @@ type RouteState =
       /** Everyone plays on their own phone, with no shared screen. */
       onPhones?: boolean;
     }
-  | { view: 'duel'; code?: string }
+  /** `invite`: calls this friend at once. */
+  | { view: 'duel'; code?: string; invite?: DuelFriend }
   | { view: 'brackets' }
   | { view: 'groups'; id?: string }
   | { view: 'profile' }
@@ -181,6 +184,11 @@ function resolveInitialRoute(): RouteState {
 
 /** Live games, which say so themselves when the connection drops. */
 const NEEDS_INTERNET: RouteState['view'][] = ['host', 'play', 'moderate', 'duel'];
+
+/** Pages where a friend's invitation may appear, and where friends see that this phone is free. */
+const FREE_FOR_DUELS: RouteState['view'][] = [
+  'landing', 'duel', 'daily', 'reference', 'groups', 'profile', 'about', 'credits', 'privacy', 'terms',
+];
 
 /** Longest wait for sign-in and lettering. Neither is needed to play, so a slow one is not waited for. */
 const BOOT_WAIT_MS = 2500;
@@ -344,7 +352,10 @@ export default function App() {
     }
 
     if (route.view === 'duel') {
-      return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
+      return (
+        // A friend's call can lead from one duel to the next.
+        <FriendDuelView key={route.code} initialCode={route.code} invite={route.invite} onBack={navigateHome} />
+      );
     }
 
     if (route.view === 'groups') {
@@ -391,8 +402,8 @@ export default function App() {
         onOpenReference={() => {
           navigatePath('/reference', { view: 'reference' });
         }}
-        onOpenDuel={(code) => {
-          navigatePath(code ? `/duel/${code}` : '/duel', { view: 'duel', code });
+        onOpenDuel={(invite) => {
+          navigatePath('/duel', { view: 'duel', invite });
         }}
         onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         onOpenBrackets={() => {
@@ -416,11 +427,14 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <DuelFriendsProvider free={FREE_FOR_DUELS.includes(route.view)}>
       <MoodBackdrop />
       {!NEEDS_INTERNET.includes(route.view) && <OfflineIndicator />}
       {renderRoute()}
+      <FriendCalls onJoin={(code) => navigatePath(`/duel/${code}`, { view: 'duel', code })} />
       <AuthModal />
       <BootScreenCloser />
+      </DuelFriendsProvider>
     </AuthProvider>
   );
 }

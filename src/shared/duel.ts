@@ -135,6 +135,8 @@ export interface DuelState {
   pair: string | null;
   /** Only against the computer: a real person is looking for somebody to play. */
   personWaiting: boolean;
+  /** The invited friend pressed "Not now". */
+  declined: boolean;
   /** Set at the end. Null is a tie. Against a stranger, whoever leaves loses, whatever the score. */
   winner: 0 | 1 | null;
   /** Which of the two players this phone is. The host is 0. */
@@ -185,8 +187,13 @@ export type DuelToServer =
   | ({ type: 'computer' } & DuelSeat)
   /** The page is hidden, so nobody should be matched with it. */
   | { type: 'leave' }
-  /** Asks to be told when one of these friends calls. */
-  | { type: 'watch'; key: string; pairs: string[] }
+  /**
+   * Asks which of these friends are here, and to be told when one of them calls. A quiet phone
+   * still gets calls, but is not shown to its friends and is not told about them.
+   */
+  | { type: 'watch'; key: string; pairs: string[]; quiet: boolean }
+  /** "Not now" to the friend who is calling. */
+  | { type: 'decline'; pair: string }
   | { type: 'hello'; code: string; key: string }
   | ({ type: 'join'; code: string } & DuelSeat)
   | { type: 'settings'; categories: DuelCategory[]; length: number }
@@ -201,7 +208,8 @@ export type DuelToPhone =
   | { type: 'invite'; invite: DuelInvite }
   /** Looking for a stranger, and nobody else is. */
   | { type: 'waiting' }
-  | { type: 'calls'; calls: DuelCall[] }
+  /** `here`: the friends who have the game open and are free to play. */
+  | { type: 'friends'; calls: DuelCall[]; here: string[] }
   /**
    * gone: no such duel. full: two other people are in it. moved: opened in another tab. busy: no space.
    * nocode: no duel has that short code. slow: too many wrong codes.

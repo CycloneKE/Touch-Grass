@@ -69,6 +69,13 @@ interface Player {
   computer: boolean;
 }
 
+/** A phone with the game open that is not playing, and the earlier friends it knows. */
+interface Watcher {
+  key: string;
+  pairs: Set<string>;
+  quiet: boolean;
+}
+
 /** Somebody looking for a stranger to play. */
 interface Seeker {
   ws: WebSocket;
@@ -88,6 +95,7 @@ interface Duel {
   pin: string | null;
   /** The earlier friend this duel was started for. */
   forPair: string | null;
+  declined: boolean;
   winner: 0 | 1 | null;
   players: [Player, Player | null];
   categories: DuelCategory[];
@@ -166,8 +174,9 @@ export class Duels {
   private pins = new Map<string, Duel>();
   /** People looking for a stranger. Two are matched at once, so more than one never waits for long. */
   private seekers: Seeker[] = [];
-  /** Phones that want to know when an earlier friend calls. */
-  private watchers = new Map<WebSocket, { key: string; pairs: Set<string> }>();
+  /** Forgotten as soon as the phone leaves. */
+  private watchers = new Map<WebSocket, Watcher>();
+  private watchersOf = new Map<string, Set<WebSocket>>();
   /** Duels whose host is waiting for one particular earlier friend. */
   private calling = new Map<string, Duel>();
   private wrongPins = { minute: 0, byAddress: new Map<string, number>() };
@@ -198,6 +207,7 @@ export class Duels {
     if (msg.type === 'computer') return this.playComputer(ws, msg);
     if (msg.type === 'leave') return this.stopSeeking(ws);
     if (msg.type === 'watch') return this.watch(ws, msg);
+    if (msg.type === 'decline') return this.decline(ws, msg.pair);
 
     const at = this.seats.get(ws);
     if (!at) return;
@@ -243,7 +253,7 @@ export class Duels {
   }
 
   handleClose(ws: WebSocket): void {
-    this.watchers.delete(ws);
+    this.stopWatching(ws);
     this.stopSeeking(ws);
     const at = this.seats.get(ws);
     this.seats.delete(ws);
@@ -282,7 +292,7 @@ export class Duels {
     while (this.duels.has(code));
     const duel: Duel = {
       code, kind, players, categories, length,
-      pin: null, forPair: null, winner: null,
+      pin: null, forPair: null, declined: false, winner: null,
       phase: 'lobby', game: 0, index: 0, deck: [], endsAt: null, phaseMs: null, timer: null, lastUsed: Date.now(),
     };
     this.duels.set(code, duel);
@@ -365,19 +375,67 @@ export class Duels {
 
   private watch(ws: WebSocket, msg: Extract<DuelToServer, { type: 'watch' }>): void {
     if (!isKey(msg.key) || !Array.isArray(msg.pairs)) return;
-    this.watchers.set(ws, { key: msg.key, pairs: new Set(msg.pairs.slice(0, MAX_DUEL_FRIENDS).filter(isKey)) });
-    this.tellCalls(ws);
+    const pairs = new Set(msg.pairs.slice(0, MAX_DUEL_FRIENDS).filter(isKey));
+    const before = this.watchers.get(ws);
+    // A page that is looked at again asks the same thing again: only it needs the answer.
+    const same = before?.key === msg.key && before.quiet === Boolean(msg.quiet) &&
+      before.pairs.size === pairs.size && [...pairs].every((p) => before.pairs.has(p));
+    if (same) return this.tellWatcher(ws);
+    this.stopWatching(ws);
+    this.watchers.set(ws, { key: msg.key, pairs, quiet: Boolean(msg.quiet) });
+    for (const pair of pairs) {
+      const phones = this.watchersOf.get(pair) ?? new Set();
+      this.watchersOf.set(pair, phones.add(ws));
+    }
+    if (pairs.size === 0) this.tellWatcher(ws);
+    else this.tellFriends(pairs);
   }
 
-  private tellCalls(ws: WebSocket): void {
-    const { key, pairs } = this.watchers.get(ws)!;
+  private stopWatching(ws: WebSocket): void {
+    const watcher = this.watchers.get(ws);
+    if (!watcher) return;
+    this.watchers.delete(ws);
+    for (const pair of watcher.pairs) {
+      const phones = this.watchersOf.get(pair)!;
+      phones.delete(ws);
+      if (phones.size === 0) this.watchersOf.delete(pair);
+    }
+    this.tellFriends(watcher.pairs);
+  }
+
+  private tellFriends(pairs: Iterable<string>): void {
+    const phones = new Set<WebSocket>();
+    for (const pair of pairs) {
+      for (const ws of this.watchersOf.get(pair) ?? []) phones.add(ws);
+    }
+    for (const ws of phones) this.tellWatcher(ws);
+  }
+
+  private tellWatcher(ws: WebSocket): void {
+    const { key, pairs, quiet } = this.watchers.get(ws)!;
     const calls: DuelCall[] = [];
+    const here: string[] = [];
+    // Only the two phones that make up a pair can produce it, so nobody else can listen in.
+    const isFriend = (other: string, pair: string) => other !== key && pairOf(other, key) === pair;
     for (const pair of pairs) {
       const duel = this.calling.get(pair);
-      // Only the two phones that make up the pair can produce it, so nobody else can listen in.
-      if (duel && duel.players[0].key !== key && pairOf(duel.players[0].key, key) === pair) calls.push({ pair, code: duel.code });
+      if (duel && isFriend(duel.players[0].key, pair)) calls.push({ pair, code: duel.code });
+      if (quiet) continue;
+      const free = [...this.watchersOf.get(pair)!].some((other) => {
+        const friend = this.watchers.get(other)!;
+        return !friend.quiet && isFriend(friend.key, pair);
+      });
+      if (free) here.push(pair);
     }
-    this.send(ws, { type: 'calls', calls });
+    this.send(ws, { type: 'friends', calls, here });
+  }
+
+  private decline(ws: WebSocket, pair: unknown): void {
+    const watcher = this.watchers.get(ws);
+    const duel = isKey(pair) ? this.calling.get(pair) : undefined;
+    if (!watcher || !duel || watcher.key === duel.players[0].key || pairOf(duel.players[0].key, watcher.key) !== pair) return;
+    duel.declined = true;
+    this.tell(duel);
   }
 
   /** Starts or stops ringing the friend this duel is for. */
@@ -385,13 +443,11 @@ export class Duels {
     const pair = duel.forPair;
     if (!pair) return;
     const [host, friend] = duel.players;
-    const rings = duel.phase === 'lobby' && host.socket !== null && !friend?.socket;
+    const rings = duel.phase === 'lobby' && host.socket !== null && !friend?.socket && !duel.declined;
     if (rings === (this.calling.get(pair) === duel)) return;
     if (rings) this.calling.set(pair, duel);
     else this.calling.delete(pair);
-    for (const [ws, { pairs }] of this.watchers) {
-      if (pairs.has(pair)) this.tellCalls(ws);
-    }
+    this.tellFriends([pair]);
   }
 
   /** Finds a duel by the code in its link or by its short code. Says why and returns null if there is none. */
@@ -619,6 +675,7 @@ export class Duels {
         kind: duel.kind,
         pin: seat === 0 ? duel.pin : null,
         pair: duel.kind !== 'friend' ? null : friend ? pairOf(host.key, friend.key) : duel.forPair,
+        declined: duel.declined,
         personWaiting: duel.kind === 'computer' && this.seekers.length > 0,
         winner: duel.winner,
         you: seat,

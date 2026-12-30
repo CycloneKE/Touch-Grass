@@ -6,8 +6,8 @@ import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
 import { HeroScreens } from '../components/art/HeroScreens';
-import { FriendCalls } from '../components/FriendCalls';
-import { useDuelFriends } from '../lib/duelFriends';
+import { FriendsHere } from '../components/FriendsHere';
+import type { DuelFriend } from '../lib/duelFriends';
 import { useAuth } from '../lib/authContext';
 import { getEffectiveStreak, getLocalDateKey, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
@@ -33,8 +33,8 @@ interface LandingHubProps {
   onJoinRoom: (code: string) => void;
   onOpenDailyChallenge: () => void;
   onOpenReference: () => void;
-  /** With a code, joins the friend who is waiting there. */
-  onOpenDuel: (code?: string) => void;
+  /** With a friend, invites them at once. */
+  onOpenDuel: (invite?: DuelFriend) => void;
   onOpenBrackets: () => void;
   onOpenGroups: () => void;
   onOpenProfile: () => void;
@@ -73,7 +73,6 @@ export function LandingHub({
   const [riddleNotice, setRiddleNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
-  const { calls } = useDuelFriends();
   const { activeUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
@@ -244,7 +243,7 @@ export function LandingHub({
       <section className="overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
           <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
-            <FriendCalls calls={calls} onJoin={onOpenDuel} />
+            <FriendsHere onInvite={onOpenDuel} />
             <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
               Game night, on a TV or just your phones.
             </h1>
