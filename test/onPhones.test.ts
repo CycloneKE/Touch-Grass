@@ -165,5 +165,33 @@ section('6. a game on a TV is as before');
   ok(g.room.phase !== 'LOBBY', 'and one player can still start it');
 }
 
+section('7. a fake-answer round with four and with eight phones');
+for (const size of [4, 8]) {
+  const g = setup({ formats: ['sheng_bluff'] });
+  const host = g.join('Asha', { hostSecret: g.hostSecret });
+  const all = [host, ...['Brian', 'Cate', 'Dan', 'Eve', 'Fay', 'Gus', 'Hawa'].slice(0, size - 1).map((n) => g.join(n))];
+  g.control(host, 'start_game');
+  ok(g.room.phase === 'BLUFF_WRITE', `${size}: everyone writes a fake answer first`);
+  // The host's phone locks while the others are writing.
+  all.slice(1).forEach((p, i) => g.as(p, { type: 'player:submit_bluff', text: `Made up thing number ${i + 1}` }));
+  ok(g.room.phase === 'BLUFF_WRITE', `${size}: the game waits for the last phone`);
+  g.drop(host);
+  ok(g.room.phase === 'BLUFF_WRITE', `${size}: also when that phone has just locked`);
+  g.back(host);
+  g.as(host, { type: 'player:submit_bluff', text: 'Made up by the host' });
+  ok(g.room.phase === 'QUESTION_ACTIVE', `${size}: then everyone chooses`);
+  const options = g.room.bluffOptionsInternal;
+  const real = options.find((o: any) => o.isReal);
+  const byHost = options.find((o: any) => o.authorId === host.id);
+  ok(all.every((p) => !JSON.stringify(g.stateOf(p).bluffChoices).includes('authorName')), `${size}: no phone is told early who wrote what`);
+  all.forEach((p, i) => g.as(p, { type: 'player:submit_answer', bluffOptionId: i === 1 || i === 2 ? byHost.id : real.id }));
+  ok(g.room.phase === 'ROUND_REVEAL', `${size}: the results show once all have chosen`);
+  const reveals = all.map((p) => JSON.stringify(g.stateOf(p).reveal));
+  ok(new Set(reveals).size === 1, `${size}: every phone gets the same results`);
+  const card = JSON.parse(reveals[0]).bluffOptions.find((o: any) => o.id === byHost.id);
+  ok(card.authorName === 'Asha' && card.voterIds.join() === [all[1].id, all[2].id].join(), `${size}: with who wrote the fake and who fell for it`);
+  ok(new Set(all.map((p) => JSON.stringify(g.stateOf(p).players.map((x: any) => [x.name, x.score])))).size === 1, `${size}: and the same scores`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

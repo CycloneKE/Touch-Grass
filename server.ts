@@ -873,7 +873,7 @@ async function bootstrap() {
       format: String(format || 'unknown'),
       promptText: String(promptText || ''),
       reason: String(reason).trim(),
-      source: source === 'pass_and_play' ? 'pass_and_play' : 'tv_host',
+      source: source === 'pass_and_play' || source === 'phone' ? source : 'tv_host',
       roomCode: typeof roomCode === 'string' ? roomCode : undefined,
     });
     res.status(201).json({ report: record });
