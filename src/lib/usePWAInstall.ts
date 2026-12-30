@@ -45,7 +45,7 @@ if (typeof window !== 'undefined') {
 }
 
 // iPhones and iPads have no install offer, only a menu item. An iPad calls itself a Mac.
-const isIOS =
+export const isIOS =
   typeof navigator !== 'undefined' &&
   (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));

@@ -1,4 +1,5 @@
 import { BRAND_TAGLINE } from '../shared/brand.ts';
+import { DUEL_HOUR_PATH } from '../shared/duelHour.ts';
 import { pageTitle, publicPageAt } from '../shared/pages.ts';
 import { decodeDuelResult, duelResultHeadline } from '../lib/duelResult.ts';
 import { pageAddress, structuredData } from './findable.ts';
@@ -38,6 +39,13 @@ function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
     return {
       title: host ? `${host} challenges you to a duel` : 'You are challenged to a duel',
       description: 'Open the link and answer the same questions at the same time. No app to install.',
+      image: 'duel',
+    };
+  }
+  if (path === DUEL_HOUR_PATH) {
+    return {
+      title: 'Duel hour: every night at 9 PM, Kenyan time',
+      description: 'Come when the others come, and play 7 questions against whoever is online.',
       image: 'duel',
     };
   }
