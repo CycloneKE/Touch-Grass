@@ -34,6 +34,7 @@ import {
 import { GameEngine, validateContributorContact } from './src/server/gameEngine.ts';
 import { llmsTxt, robotsTxt, sitemapXml } from './src/server/findable.ts';
 import { withLinkPreview } from './src/server/linkPreview.ts';
+import { Groups } from './src/server/groups.ts';
 import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './src/server/moderation.ts';
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
@@ -82,6 +83,15 @@ async function bootstrap() {
   ]);
   const aiAllowance = new AiAllowance();
 
+  // Group boards: a name and its results. Read once, then saved as they change.
+  const groups = new Groups(engine.getStore());
+  engine.onRankedNight = (groupId, result) => groups.addNight(groupId, result);
+  await Promise.race([
+    groups.sync().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+  ]);
+  setInterval(() => void groups.sync().catch(() => undefined), 5 * 60 * 1000);
+
   // Question ratings: read once, then save every five minutes and when the server stops.
   await Promise.race([
     engine.syncRatings().catch(() => undefined),
@@ -90,7 +100,7 @@ async function bootstrap() {
   setInterval(() => void engine.syncRatings().catch(() => undefined), 5 * 60 * 1000);
   const stop = async () => {
     await Promise.race([
-      engine.saveRatingsNow().catch(() => undefined),
+      Promise.all([engine.saveRatingsNow(), groups.sync()]).catch(() => undefined),
       new Promise<void>((resolve) => setTimeout(resolve, 5000)),
     ]);
     process.exit(0);
@@ -119,6 +129,9 @@ async function bootstrap() {
   const aiIpRateLimiter = new DailyDeviceRateLimiter(20, 20);
   const reportIpRateLimiter = new DailyDeviceRateLimiter(10, 10);
   const dailyLeaderboardLimiter = new DailyDeviceRateLimiter(30, 40);
+  // Phones on one mobile network often share an address, so these are generous.
+  const groupIpRateLimiter = new DailyDeviceRateLimiter(40, 40);
+  const groupReportRateLimiter = new DailyDeviceRateLimiter(10, 10);
   const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
   const adminSessions = new Map<string, number>();
 
@@ -551,6 +564,11 @@ async function bootstrap() {
       req.body ?? {};
     const own = normalizeOwnCategory(req.body?.own);
     if (refuseOwnWords(own, res)) return;
+    const group = req.body?.group ? groups.kept(req.body.group.id, req.body.group.key) : null;
+    if (req.body?.group && !group) {
+      res.status(400).json({ error: 'This device cannot start a Ranked night for that group.' });
+      return;
+    }
     const room = engine.createRoom({
       mode,
       occasion,
@@ -565,6 +583,7 @@ async function bootstrap() {
       eventName,
       totalRounds,
       onPhones,
+      group,
     });
     res.status(201).json(room);
   });
@@ -576,6 +595,51 @@ async function bootstrap() {
       return;
     }
     res.json(summary);
+  });
+
+  // Group boards. The key travels in a header, so it never ends up in an address or a log of addresses.
+  const groupKey = (req: Request) => req.get('x-group-key');
+  const noGroup = (res: Response) => res.status(404).json({ error: 'There is no group at this link. It may have been deleted.' });
+
+  app.get('/api/groups', (_req, res) => {
+    res.json(groups.board());
+  });
+
+  app.post('/api/groups', (req, res) => {
+    const ip = getClientIp(req);
+    if (!groupIpRateLimiter.checkAndRecord(undefined, ip).allowed) {
+      res.status(429).json({ error: 'Too many new groups today. Try again tomorrow.' });
+      return;
+    }
+    const made = groups.create(req.body?.name);
+    res.status('error' in made ? 400 : 201).json(made);
+  });
+
+  app.get('/api/groups/:id', (req, res) => {
+    const view = groups.view(req.params.id, groupKey(req));
+    if (view) res.json(view);
+    else noGroup(res);
+  });
+
+  app.post('/api/groups/:id/public', (req, res) => {
+    const group = groups.kept(req.params.id, groupKey(req));
+    if (!group) return void noGroup(res);
+    groups.setPublic(group, req.body?.wanted === true);
+    res.json(groups.view(group.id, groupKey(req)));
+  });
+
+  app.delete('/api/groups/:id', (req, res) => {
+    const group = groups.kept(req.params.id, groupKey(req));
+    if (!group) return void noGroup(res);
+    groups.remove(group.id);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/groups/:id/report', (req, res) => {
+    const allowed = groupReportRateLimiter.checkAndRecord(undefined, getClientIp(req)).allowed;
+    if (!allowed) return void res.status(429).json({ error: 'Too many reports today. Try again tomorrow.' });
+    if (!groups.report(req.params.id)) return void noGroup(res);
+    res.json({ ok: true });
   });
 
   app.get('/api/content/catalog', (_req, res) => {
@@ -1010,6 +1074,18 @@ async function bootstrap() {
     res.json(engine.getRatingsReport());
   });
 
+  // Names that groups want on the public board. Nothing is public until somebody approves it here.
+  app.get('/api/admin/groups', requireAdmin, (_req, res) => {
+    res.json({ groups: groups.forAdmin() });
+  });
+
+  app.post('/api/admin/groups/:id/:action', requireAdmin, (req, res) => {
+    const { id, action } = req.params;
+    const done = action === 'delete' ? groups.remove(id) : (action === 'approve' || action === 'refuse') && groups.decide(id, action === 'approve');
+    if (!done) return void res.status(404).json({ error: 'Group not found.' });
+    res.json({ groups: groups.forAdmin() });
+  });
+
   // Host accounts: see who hosts, and give passes by hand until M-Pesa payments arrive.
   app.get('/api/admin/host-accounts', requireAdmin, (_req, res) => {
     const now = Date.now();
@@ -1133,7 +1209,7 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|groups(?:\/[^/]+)?|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
     const siteAddress = (req: express.Request) => {
       const host = req.get('host') ?? '';

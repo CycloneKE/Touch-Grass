@@ -12,6 +12,7 @@ import { NumberPlate } from '../components/kit/NumberPlate';
 import { PartnerGuessChoices } from '../components/PartnerGuessChoices';
 import { PartnerReveals } from '../components/PartnerReveals';
 import { IcebreakerRuleCard } from '../components/IcebreakerRuleCard';
+import { RankedNightNote } from '../components/RankedNight';
 import { PhoneHostControls } from '../components/PhoneHostControls';
 import { PhoneRoomInvite } from '../components/PhoneRoomInvite';
 import { PhoneRoundResults } from '../components/PhoneRoundResults';
@@ -1339,6 +1340,10 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 {me.score} {copy.ptsUnit}
               </p>
             </div>
+
+            {roomState.ranked && (
+              <RankedNightNote ranked={roomState.ranked} sw={copy.lang === 'swahili'} withLink className="p-4 rounded-2xl bg-panel text-base text-center" />
+            )}
 
             <StandingsList
               players={roomState.players}

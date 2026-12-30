@@ -44,8 +44,8 @@ export function PrivacyPolicy() {
         <Section title="1. The short version">
           <p>
             {BRAND_NAME} is run by <Term>{OPERATOR_NAME}</Term>. You can join a game with
-            only a nickname. We save more about you only if you post to the daily leaderboard, sign
-            in, send us a riddle or buy a pass. We show no adverts and use no advertising or
+            only a nickname. We save more about you only if you post to the daily leaderboard, start
+            a group, sign in, send us a riddle or buy a pass. We show no adverts and use no advertising or
             visitor-tracking tools.
           </p>
         </Section>
@@ -171,11 +171,32 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="9. What stays on your device">
+        <Section title="9. Groups and Ranked nights">
+          <p>
+            If you start a group, we save its name in our database, with the dates it was started and
+            last played and whether it asked to be on the public board. For each Ranked night we save
+            the date, the number of players and how many answers were right. We do not save who is in
+            the group, who played or how any one person did.
+          </p>
+          <p>
+            <Term>Anyone with the group&rsquo;s link can see its name and results.</Term> It appears on
+            the public board only if the group asks and we approve the name. Please do not use a
+            person&rsquo;s full name. If somebody reports a group, we count the report and do not save
+            who sent it.
+          </p>
+          <p>
+            The browser that starts a group keeps a private key for it, and we save only a scrambled
+            copy. Anyone given the keeper&rsquo;s link can look after the group, and can delete it at
+            any time.
+          </p>
+        </Section>
+
+        <Section title="10. What stays on your device">
           <p>
             Your browser remembers things such as your nickname and animal, your place in a
             room for up to 12 hours, daily streak, recent
-            results, saved friend codes, friends you have played in a duel (you can remove each one), saved events, the questions shown lately,
+            results, saved friend codes, friends you have played in a duel (you can remove each one),
+            saved events, the groups you look after and their private keys, the questions shown lately,
             sound settings, whether you confirmed that
             everyone is 18 or over, and random numbers that recognise your device. Signing in also
             uses cookies or similar storage to keep you signed in. You can erase all of this by
@@ -184,7 +205,7 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="10. Other companies involved">
+        <Section title="11. Other companies involved">
           <List>
             <li>
               <Term>Google</Term> stores our database and runs Google sign-in. Your browser contacts Google when you open the game, so Google
@@ -209,7 +230,7 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="11. Children">
+        <Section title="12. Children">
           <p>
             Family games can be played with nicknames only. If you are under 18, please ask a parent
             or guardian before you post to the leaderboard, sign in or send a riddle, and do not use
@@ -218,19 +239,24 @@ export function PrivacyPolicy() {
           </p>
         </Section>
 
-        <Section title="12. How long we keep it">
+        <Section title="13. How long we keep it">
           <p>
             Leaderboard entries, accounts, game results, riddles, reports and payment records do not
             have an automatic end date today. They stay until they are removed. You can delete a saved
             event yourself. For anything else, ask us.
           </p>
+          <p>
+            Groups are different. Each Ranked night is deleted after a year, and a group is deleted
+            after 90 days without a Ranked night, or sooner if its keeper deletes it.
+          </p>
         </Section>
 
-        <Section title="13. Your rights and how to reach us">
+        <Section title="14. Your rights and how to reach us">
           <p>
             Under Kenya&rsquo;s Data Protection Act, 2019, you can ask what we hold about you, ask for a
             copy, object to how it is used, and ask us to correct or delete information that is false
-            or misleading. You can also ask us to take down your leaderboard entry, account or riddle.
+            or misleading. You can also ask us to take down your leaderboard entry, account or riddle, or a
+            group that names you.
           </p>
           <p>
             Write to{' '}

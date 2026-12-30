@@ -19,11 +19,13 @@ import { FriendDuelView } from './views/FriendDuelView';
 import { BracketTournamentView } from './views/BracketTournamentView';
 import { CupModeratorView } from './views/CupModeratorView';
 import { ReferenceRoundView } from './views/ReferenceRoundView';
+import { GroupsView } from './views/GroupsView';
 import { EventSetupView } from './views/EventSetupView';
 import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
 import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
+import { GROUP_ID } from './shared/groups';
 import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
 import type { PackId } from './shared/curatedPacks';
 import type {
@@ -70,6 +72,7 @@ type RouteState =
     }
   | { view: 'duel'; code?: string }
   | { view: 'brackets' }
+  | { view: 'groups'; id?: string }
   | { view: 'profile' }
   | {
       view: 'local';
@@ -123,6 +126,11 @@ function resolveInitialRoute(): RouteState {
   if (path === '/duel') return { view: 'duel' };
   if (path.startsWith('/duel/')) {
     return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
+  }
+  if (path === '/groups') return { view: 'groups' };
+  if (path.startsWith('/groups/')) {
+    const id = path.replace('/groups/', '').replace(/\/+$/, '').toLowerCase();
+    return GROUP_ID.test(id) ? { view: 'groups', id } : { view: 'not_found' };
   }
   if (path === '/brackets') return { view: 'brackets' };
   if (path === '/profile') return { view: 'profile' };
@@ -339,6 +347,18 @@ export default function App() {
       return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
     }
 
+    if (route.view === 'groups') {
+      return (
+        <GroupsView
+          id={route.id}
+          onOpenGroup={(id) => navigatePath(`/groups/${id}`, { view: 'groups', id })}
+          onOpenBoard={() => navigatePath('/groups', { view: 'groups' })}
+          onRoom={(where, code, secret) => (where === 'phones' ? openPhoneRoom : openHostRoom)(code, secret)}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
     if (route.view === 'brackets') {
       return <BracketTournamentView onBack={navigateHome} />;
     }
@@ -374,6 +394,7 @@ export default function App() {
         onOpenDuel={(code) => {
           navigatePath(code ? `/duel/${code}` : '/duel', { view: 'duel', code });
         }}
+        onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         onOpenBrackets={() => {
           navigatePath('/brackets', { view: 'brackets' });
         }}

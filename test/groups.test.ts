@@ -1,0 +1,194 @@
+/**
+ * Group boards and Ranked nights: scoring, who may do what, and what is kept.
+ *   npm test
+ */
+import assert from 'node:assert/strict';
+import { GameEngine } from '../src/server/gameEngine.ts';
+import { Groups, type GroupRecord } from '../src/server/groups.ts';
+import { monthPoints, nightOf, RANKED_FORMATS, RANKED_ROUNDS, type RankedOutcome } from '../src/shared/groups.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const settle = () => new Promise((r) => setTimeout(r, 5));
+
+/** A stand-in for the database, which can be switched off. */
+function fakeDb(rows: unknown[] = []) {
+  const saved = new Map<string, any>(rows.map((r: any) => [r.id, r]));
+  return {
+    saved,
+    up: true,
+    async loadGroups() { return this.up ? [...saved.values()] : null; },
+    async saveGroup(g: GroupRecord) { if (this.up) saved.set(g.id, structuredClone(g)); return this.up; },
+    async deleteGroup(id: string) { if (this.up) saved.delete(id); return this.up; },
+  };
+}
+
+let now = Date.parse('2026-12-10T18:00:00Z');
+const clock = () => now;
+const made = (r: ReturnType<Groups['create']>) => { assert.ok('id' in r, JSON.stringify(r)); return r; };
+const good = { players: 4, right: 30, asked: 48 };
+
+// A night after midnight belongs to the evening before, in Kenya's time.
+assert.equal(nightOf(Date.parse('2026-12-31T21:30:00Z')), '2026-12-31');
+assert.equal(nightOf(Date.parse('2027-01-01T02:30:00Z')), '2027-01-01');
+
+// Only the best three nights of the month count.
+const night = (day: string, right: number) => ({ day, players: 3, right, asked: 100 });
+assert.equal(monthPoints([night('2026-12-01', 50), night('2026-12-02', 80), night('2026-12-03', 60), night('2026-12-04', 70), night('2026-11-30', 100)], '2026-12'), 210);
+
+{ // Names
+  const groups = new Groups(fakeDb(), clock);
+  assert.ok('error' in groups.create('ab'));
+  assert.ok('error' in groups.create('M a l a y a'));
+  assert.ok('error' in groups.create(undefined));
+}
+
+{ // Who may do what, and what is kept
+  const db = fakeDb();
+  const groups = new Groups(db, clock);
+  const { id, key } = made(groups.create('  Table   5 Legends '));
+  await settle();
+  assert.equal(db.saved.get(id).name, 'Table 5 Legends');
+  assert.ok(!JSON.stringify(db.saved.get(id)).includes(key), 'the key itself is never stored');
+  assert.equal(groups.kept(id, 'wrong'), null);
+  assert.equal(groups.kept(id, undefined), null);
+  assert.ok(groups.kept(id, key));
+  assert.equal(groups.view(id)!.listing, undefined, 'a visitor is not told about requests');
+  assert.equal(groups.view(id, key)!.listing, 'private');
+
+  assert.equal(groups.addNight(id, { ...good, players: 2 }).status, 'too_few');
+  assert.deepEqual(groups.addNight(id, good), { points: 63, players: 4, status: 'saved' } satisfies RankedOutcome);
+  assert.equal(groups.addNight(id, { ...good, right: 48 }).status, 'played_today');
+  assert.equal(groups.addNight('gone', good).status, 'gone');
+  await settle();
+  assert.deepEqual(db.saved.get(id).nights, [{ day: '2026-12-10', ...good }], 'only the totals are kept');
+  assert.deepEqual(
+    Object.keys(db.saved.get(id)).sort(),
+    ['createdAt', 'id', 'keyHash', 'lastPlayedAt', 'listing', 'name', 'nights', 'reports'],
+    'a new field here may need a line on the privacy page'
+  );
+
+  // Nothing is public until an admin approves it.
+  assert.equal(groups.board().rows.length, 0);
+  assert.equal(groups.decide(id, true), false, 'a private group cannot be put on the board');
+  assert.equal(groups.report(id), false);
+  const group = groups.kept(id, key)!;
+  groups.setPublic(group, true);
+  assert.equal(groups.board().rows.length, 0);
+  assert.equal(groups.forAdmin()[0].listing, 'asked');
+  groups.decide(id, true);
+  assert.deepEqual(groups.board().rows.map((r) => [r.place, r.name, r.points]), [[1, 'Table 5 Legends', 63]]);
+  assert.equal(groups.view(id)!.place, 1);
+  assert.ok(groups.report(id));
+  assert.equal(groups.forAdmin()[0].reports, 1);
+  groups.decide(id, false);
+  assert.equal(groups.board().rows.length, 0);
+  groups.setPublic(group, false);
+  groups.setPublic(group, true);
+  assert.equal(group.listing, 'refused', 'a refused name cannot ask again');
+
+  assert.ok(groups.remove(id));
+  await settle();
+  assert.equal(db.saved.size, 0, 'deleting a group deletes it from the database');
+}
+
+{ // Old nights and quiet groups go, and a database that is down loses nothing
+  const db = fakeDb();
+  const groups = new Groups(db, clock);
+  const busy = made(groups.create('Busy group'));
+  const quiet = made(groups.create('Quiet group'));
+  await settle();
+  const start = now;
+  for (let i = 0; i < 7; i++) {
+    groups.addNight(busy.id, good);
+    now += 60 * DAY;
+  }
+  await settle();
+  await groups.sync();
+  assert.ok(!db.saved.has(quiet.id), 'gone after 90 quiet days');
+  assert.ok(db.saved.has(busy.id));
+  now += DAY;
+  groups.addNight(busy.id, good);
+  await settle();
+  await groups.sync();
+  assert.ok(db.saved.get(busy.id).nights.every((n: any) => n.day >= nightOf(now - 365 * DAY)), 'nights go after a year');
+  now = start;
+
+  const down = fakeDb([...db.saved.values()]);
+  down.up = false;
+  const again = new Groups(down, clock);
+  await again.sync();
+  const late = made(again.create('Made while offline'));
+  await settle();
+  assert.ok(!down.saved.has(late.id));
+  down.up = true;
+  await again.sync();
+  assert.ok(down.saved.has(late.id), 'saved once the database is back');
+  assert.ok(again.view(busy.id), 'and the earlier groups are read');
+}
+
+// ---- A Ranked night in a real room ----
+const engine: any = new GameEngine();
+const got: any[] = [];
+engine.onRankedNight = (groupId: string, result: any): RankedOutcome => {
+  got.push({ groupId, ...result });
+  return { points: 50, players: result.players, status: 'saved' };
+};
+const socket = () => ({ OPEN: 1, readyState: 1, sent: [] as any[], send(raw: string) { this.sent.push(JSON.parse(raw)); }, close() {} }) as any;
+
+for (const onPhones of [true, false]) {
+  got.length = 0;
+  const { code, hostSecret } = engine.createRoom({
+    group: { id: 'abcdefghjk', name: 'Table 5' }, onPhones, languageMix: 'swahili',
+    // All of this is ignored.
+    difficulty: 'easy', totalRounds: 3, formats: ['icebreaker'], mode: 'couples', own: { name: 'X', questions: [] },
+  });
+  const room = engine.rooms.get(code);
+  const send = (ws: any, msg: object) => engine.handleSocketMessage(ws, JSON.stringify({ roomCode: code, hostSecret, ...msg }));
+  const players = ['Asha', 'Brian', 'Cate', 'Dan'].map((name) => {
+    const ws = socket();
+    send(ws, { type: 'player:join', name });
+    return ws;
+  });
+  const host = players[0];
+  send(host, { type: 'host:update_config', difficulty: 'easy', totalRounds: 3, formats: ['icebreaker'], mode: 'couples', languageMix: 'english' });
+  assert.equal(room.languageMix, 'english');
+  assert.deepEqual([room.difficulty, room.totalRounds, room.mode], ['mixed', RANKED_ROUNDS, 'big_room']);
+  assert.equal(engine.checkAndRecordRoomAiGeneration(code, hostSecret).ok, false);
+  assert.equal(engine.approveAiPromptsForRoom(code, hostSecret, []).ok, false);
+
+  send(host, { type: 'host:start_game' });
+  assert.deepEqual(room.deck.map((p: any) => p.format).sort(), [...RANKED_FORMATS].sort(), 'one question from each category');
+  const dealt = room.deck.map((p: any) => p.id);
+  for (let i = 0; i < RANKED_ROUNDS; i++) {
+    if (room.phase === 'TEGA_RITUAL') send(host, { type: 'host:open_riddle' });
+    assert.equal(room.phase, 'QUESTION_ACTIVE', `question ${i + 1}`);
+    // Asha is always right, Brian always wrong, Cate always passes, Dan answers twice and then says nothing.
+    send(players[0], { type: 'player:submit_answer', optionIndex: room.shuffledCorrectIndex });
+    send(players[1], { type: 'player:submit_answer', optionIndex: (room.shuffledCorrectIndex + 1) % 3 });
+    send(players[2], { type: 'player:submit_answer', skipped: true });
+    if (i < 2) send(players[3], { type: 'player:submit_answer', optionIndex: room.shuffledCorrectIndex });
+    else send(host, { type: 'host:skip_prompt' });
+    assert.equal(room.phase, 'ROUND_REVEAL');
+    if (i < RANKED_ROUNDS - 1) {
+      assert.equal(got.length, 0, 'nothing is counted before the end');
+      send(host, { type: 'host:next_step' });
+      send(host, { type: 'host:next_step' });
+    }
+  }
+  assert.deepEqual(room.deck.map((p: any) => p.id), dealt, 'the questions are not changed to suit the room');
+  assert.deepEqual(got, [{ groupId: 'abcdefghjk', players: 2, right: RANKED_ROUNDS + 2, asked: RANKED_ROUNDS * 4 }]);
+  send(host, { type: 'host:next_step' });
+  assert.equal(room.phase, 'GAME_OVER');
+  const { ranked } = players[1].sent.at(-1).state;
+  assert.deepEqual(ranked, { groupId: 'abcdefghjk', name: 'Table 5', outcome: { points: 50, players: 2, status: 'saved' } });
+  send(host, { type: 'host:play_again' });
+  send(host, { type: 'host:start_game' });
+  assert.equal(room.ranked.asked + (room.ranked.outcome ? 1 : 0), 0, 'a second game starts from nothing');
+  engine.clearRoomTimer(room);
+}
+
+const plain = engine.createRoom({ mode: 'squad' });
+assert.equal(engine.rooms.get(plain.code).ranked, null);
+
+console.log('groups: all checks passed');
+process.exit(0);

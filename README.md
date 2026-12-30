@@ -37,6 +37,10 @@ One friend picks categories and a length (7, 12 or 20 questions) and gets a six-
 - **Strangers:** "Anyone online" matches two waiting phones at once, for seven mixed questions without 18+ ones. They see an animal and a name from our own list (`src/lib/nicknameGenerator.ts`), never anything typed, and there is no chat. Whoever leaves and is not back in 20 seconds loses.
 - **Nobody waiting:** the page says so and offers the computer, which is always named as the computer. While somebody plays it, they are told when a real person starts looking.
 
+### Group boards and Ranked nights
+
+A group (`/groups/<id>`) is a name and its results; who is in it is never saved. Whoever starts one gets a private key in that browser, which is the only way to start its Ranked nights or delete it. A Ranked night is one question from each category in `RANKED_FORMATS`, never fitted to the room. Its points are the share of right answers from everyone present, and the best three nights of a month are added up. The first complete game of an evening counts, with at least three players. A group joins the public board only after its name is approved under Groups on the admin page. Records are in the `groups` collection, nights are deleted after a year and quiet groups after 90 days. The rules are in `src/shared/groups.ts` and `src/server/groups.ts`, and `test/groups.test.ts` covers them.
+
 ### How the game learns
 
 It works like chess ratings, with the room playing against the question. A question that rooms keep missing gets tougher; a room that does better than expected gets harder questions. The sums are in `src/shared/questionRating.ts`.

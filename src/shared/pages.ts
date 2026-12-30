@@ -63,6 +63,12 @@ export const PUBLIC_PAGES: PublicPage[] = [
     description: 'Run a pub quiz as a knockout cup for 4 to 16 teams, with the questions and the bracket on one big screen.',
   },
   {
+    path: '/groups',
+    name: 'Group boards',
+    title: 'Quiz leaderboard for chamas, offices and groups of friends',
+    description: 'Start a group, play a Ranked night of 12 questions together, and see how your group compares with others this month. No account needed.',
+  },
+  {
     path: '/local',
     name: 'Pass one phone',
     title: 'Pass-the-phone party quiz for one phone',

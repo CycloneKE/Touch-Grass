@@ -36,6 +36,7 @@ interface LandingHubProps {
   /** With a code, joins the friend who is waiting there. */
   onOpenDuel: (code?: string) => void;
   onOpenBrackets: () => void;
+  onOpenGroups: () => void;
   onOpenProfile: () => void;
   onOpenLegal: (doc: 'privacy' | 'terms') => void;
   onOpenCredits: () => void;
@@ -50,6 +51,7 @@ export function LandingHub({
   onOpenReference,
   onOpenDuel,
   onOpenBrackets,
+  onOpenGroups,
   onOpenProfile,
   onOpenLegal,
   onOpenCredits,
@@ -308,7 +310,7 @@ export function LandingHub({
           <h2 id="quick-modes" className="text-3xl font-display">
             More ways to play
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
             {[
               {
                 title: 'Daily quiz',
@@ -331,12 +333,13 @@ export function LandingHub({
                 open: () => onOpenDuel(),
               },
               { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
+              { title: 'Group boards', text: 'Your chama, office or WhatsApp group against the others.', open: onOpenGroups },
             ].map((m) => (
               <button
                 key={m.title}
                 type="button"
                 onClick={m.open}
-                className="p-4 sm:p-5 rounded-xl bg-panel text-left flex flex-col cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
+                className="p-4 sm:p-5 rounded-xl bg-panel text-left flex flex-col cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5 max-lg:last:col-span-2"
               >
                 <span className="block text-lg sm:text-xl font-display leading-tight">{m.title}</span>
                 <span className="block text-sm sm:text-base text-muted mt-1.5 leading-snug">{m.text}</span>

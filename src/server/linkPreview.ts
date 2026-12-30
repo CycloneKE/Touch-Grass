@@ -66,6 +66,13 @@ function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
       image: 'reference',
     };
   }
+  if (path.startsWith('/groups/')) {
+    return {
+      title: 'See how our group is doing this month',
+      description: 'Our quiz nights and our points on the group board.',
+      image: 'home',
+    };
+  }
   if (/^\/(?:play|join)\//.test(path) || url.searchParams.has('join')) {
     return {
       title: 'Join the game',

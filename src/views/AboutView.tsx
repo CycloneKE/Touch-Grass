@@ -5,7 +5,7 @@ import { CATEGORY_GROUPS } from '../shared/categoryGroups';
 import { ABOUT_PATH, HOME_PAGE, PUBLIC_PAGES } from '../shared/pages';
 import { FORMAT_META } from '../shared/types';
 
-const WAYS_TO_PLAY = ['/host', '/daily', '/duel', '/reference', '/brackets', '/local'];
+const WAYS_TO_PLAY = ['/host', '/daily', '/duel', '/reference', '/brackets', '/groups', '/local'];
 
 /** Adds a full stop, unless the line already ends in a question mark. */
 const sentence = (text: string) => (text.endsWith('?') ? text : `${text}.`);
