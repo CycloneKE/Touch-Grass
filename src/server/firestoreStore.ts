@@ -3,6 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
 import type { HostAccount } from './hostAccounts.ts';
+import type { GroupRecord } from './groups.ts';
 import type { PaymentRecord } from './mpesa.ts';
 import type { QuestionTotals } from '../shared/questionRating.ts';
 import type {
@@ -32,6 +33,7 @@ const COLLECTIONS = {
   hostAccounts: 'host_accounts',
   payments: 'mpesa_payments',
   questionTotals: 'question_totals',
+  groups: 'groups',
   meta: 'system_meta',
 } as const;
 
@@ -388,6 +390,44 @@ export class FirestoreStore {
       return true;
     } catch {
       this.handleError('saveQuestionTotals');
+      return false;
+    }
+  }
+
+  /** Group boards: a name and its results, nothing about players. */
+  public async loadGroups(): Promise<unknown[] | null> {
+    const db = this.initDb();
+    if (!db) return null;
+    try {
+      const snap = await db.collection(COLLECTIONS.groups).get();
+      this.status = 'connected';
+      return snap.docs.map((d) => d.data());
+    } catch {
+      this.handleError('loadGroups');
+      return null;
+    }
+  }
+
+  public async saveGroup(group: GroupRecord): Promise<boolean> {
+    if (!this.db) return false;
+    try {
+      await this.db.collection(COLLECTIONS.groups).doc(group.id).set({ ...group });
+      this.status = 'connected';
+      return true;
+    } catch {
+      this.handleError('saveGroup');
+      return false;
+    }
+  }
+
+  public async deleteGroup(id: string): Promise<boolean> {
+    if (!this.db) return false;
+    try {
+      await this.db.collection(COLLECTIONS.groups).doc(id).delete();
+      this.status = 'connected';
+      return true;
+    } catch {
+      this.handleError('deleteGroup');
       return false;
     }
   }

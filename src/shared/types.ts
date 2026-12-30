@@ -1,3 +1,4 @@
+import type { RankedRoom } from './groups.ts';
 import type { CoupleRoundState } from './coupleRounds.ts';
 
 export type PlayMode = 'couples' | 'squad' | 'big_room';
@@ -380,6 +381,8 @@ export interface PublicRoomState {
   code: string;
   /** Everyone plays on their own phone and there is no shared screen. */
   onPhones: boolean;
+  /** A Ranked night for a group's board. Null in every other game. */
+  ranked: RankedRoom | null;
   /** Phones only: the player who made the room. */
   ownerId: string | null;
   pairGame: PairGame;

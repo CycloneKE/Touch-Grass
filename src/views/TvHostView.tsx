@@ -43,6 +43,7 @@ import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { NumberPlate } from '../components/kit/NumberPlate';
+import { RankedNightNote, RankedNightSettings } from '../components/RankedNight';
 import { RecapCardModal, championHeadline, computeAwards } from '../components/RecapCardModal';
 import { ReportQuestionModal } from '../components/ReportQuestionModal';
 import { hasConfirmed18Plus, mark18PlusConfirmed } from '../lib/deviceConsent';
@@ -1142,6 +1143,13 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </div>
               </div>
 
+              {roomState.ranked ? (
+                <RankedNightSettings
+                  languageMix={roomState.languageMix}
+                  onLanguage={(languageMix) => sendMessage({ type: 'host:update_config', hostSecret, languageMix })}
+                />
+              ) : (
+              <>
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center gap-1.5 sm:gap-3">
                 <span className="text-base text-muted">Categories</span>
                 <div className="flex items-center justify-between gap-3">
@@ -1564,6 +1572,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                   </div>
                 );
               })()}
+              </>
+              )}
               </>
               )}
             </div>
@@ -2172,6 +2182,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 </p>
               )}
             </div>
+
+            {roomState.ranked && <RankedNightNote ranked={roomState.ranked} sw={sw} className="text-xl text-center shrink-0" />}
 
             <FitToHeight>
               {/* Side by side, so nobody's score is below the edge. A small TV screen shows only the list. */}

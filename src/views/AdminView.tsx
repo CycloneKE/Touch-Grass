@@ -15,6 +15,7 @@ import {
 } from '../components/icons';
 import { BrandLogo } from '../components/BrandMark';
 import { MultilingualCatalogPanel } from '../components/admin/MultilingualCatalogPanel';
+import { GroupsPanel } from '../components/admin/GroupsPanel';
 import { HostAccountsPanel } from '../components/admin/HostAccountsPanel';
 import { QuestionRatingsPanel } from '../components/admin/QuestionRatingsPanel';
 import {
@@ -57,7 +58,7 @@ export function AdminView({ onExitHome }: AdminViewProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual' | 'hosts' | 'ratings'>('riddles');
+  const [activeTab, setActiveTab] = useState<'riddles' | 'content' | 'multilingual' | 'hosts' | 'ratings' | 'groups'>('riddles');
 
   const [riddles, setRiddles] = useState<AdminCommunityRiddleView[]>([]);
   const [reports, setReports] = useState<QuestionReportRecord[]>([]);
@@ -574,6 +575,17 @@ export function AdminView({ onExitHome }: AdminViewProps) {
               >
                 Question Check
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('groups')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  activeTab === 'groups'
+                    ? 'bg-gold text-ink'
+                    : 'text-muted hover:text-fg'
+                }`}
+              >
+                Groups
+              </button>
             </div>
             <button
               onClick={handleLogout}
@@ -974,6 +986,14 @@ export function AdminView({ onExitHome }: AdminViewProps) {
           </div>
         ) : activeTab === 'hosts' && token ? (
           <HostAccountsPanel
+            token={token}
+            onUnauthorized={() => {
+              setToken(null);
+              setAuthError('Session expired. Please sign in again.');
+            }}
+          />
+        ) : activeTab === 'groups' && token ? (
+          <GroupsPanel
             token={token}
             onUnauthorized={() => {
               setToken(null);

@@ -99,7 +99,18 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
                 approved riddles.
               </p>
 
-              <h2 className="text-base font-bold text-fg">4. Your Rights &amp; Data Deletion Under Kenyan Law</h2>
+              <h2 className="text-base font-bold text-fg">4. Group Boards</h2>
+              <p>
+                If you start a group, we save its <strong className="text-fg">name</strong> and, for each
+                Ranked night, the date, the number of players and how many answers were right. We do not save
+                who is in the group, who played or how any one person did. Anyone with the group's link can
+                see this. It appears on the public board only if the group asks and we approve the name. Please
+                do not use a person's full name. Your browser remembers which groups it looks after. Whoever
+                started the group can delete it at any time. Each night is deleted after a year, and a group is
+                deleted after 90 days without a Ranked night.
+              </p>
+
+              <h2 className="text-base font-bold text-fg">5. Your Rights &amp; Data Deletion Under Kenyan Law</h2>
               <p>
                 Under the Kenya Data Protection Act, 2019, you have the right to know how your
                 information is used, to request correction, or to ask for complete deletion of your
