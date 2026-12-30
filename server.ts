@@ -39,6 +39,7 @@ import { containsProfanity, DailyDeviceRateLimiter, findBlockedWord } from './sr
 import { HEARTBEAT, HEARTBEAT_EVERY_MS } from './src/shared/connection.ts';
 import { CupLinks } from './src/server/cupLinks.ts';
 import { Duels } from './src/server/duels.ts';
+import { DUEL_HOUR_CALENDAR_PATH, DUEL_HOUR_PATH, duelHourCalendar } from './src/shared/duelHour.ts';
 import { OWN_DRAFT_ID, OwnDraftStore } from './src/server/ownDrafts.ts';
 import { normalizeOwnCategory, type OwnCategory } from './src/shared/ownQuestions.ts';
 import {
@@ -1183,6 +1184,20 @@ async function bootstrap() {
   if (process.env['APP_URL'] && !configuredAppUrl()) {
     console.warn('[config] APP_URL is not a web address, so it is ignored. Example: https://play.example.com');
   }
+  const siteAddress = (req: express.Request) => {
+    const host = req.get('host') ?? '';
+    return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
+      ? `${req.protocol}://${host}`
+      : getExpectedOrigin();
+  };
+  app.get(DUEL_HOUR_CALENDAR_PATH, (req, res) => {
+    res
+      .set('Cache-Control', 'no-cache')
+      .set('Content-Disposition', 'inline; filename="duel-hour.ics"')
+      .type('text/calendar')
+      .send(duelHourCalendar(Date.now(), `${siteAddress(req)}${DUEL_HOUR_PATH}`));
+  });
+
   if (!isProd) {
     process.env.DISABLE_HMR = 'true';
     const { createServer: createViteServer } = await import('vite');
@@ -1209,14 +1224,8 @@ async function bootstrap() {
     });
     // Real pages get the app shell. Any other address gets the same shell with a 404 status,
     // and the app then shows its "page not found" screen.
-    const SPA_PATHS = /^\/(?:about|host|admin|privacy|terms|credits|local|daily|profile|events|groups(?:\/[^/]+)?|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
+    const SPA_PATHS = /^\/(?:9pm|about|host|admin|privacy|terms|credits|local|daily|profile|events|groups(?:\/[^/]+)?|duel(?:\/[^/]+)?|brackets|reference|tile-reveal|(?:host|play|join|write|moderate)\/[^/]+)\/?$/;
     const shell = readFileSync(path.join(distDir, 'index.html'), 'utf8');
-    const siteAddress = (req: express.Request) => {
-      const host = req.get('host') ?? '';
-      return !configuredAppUrl() && /^[a-z0-9.-]+(:\d+)?$/i.test(host)
-        ? `${req.protocol}://${host}`
-        : getExpectedOrigin();
-    };
     app.get('/robots.txt', (req, res) => {
       res.type('text/plain').send(robotsTxt(siteAddress(req)));
     });

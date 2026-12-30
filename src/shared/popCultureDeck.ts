@@ -126,7 +126,7 @@ const MUSIC_WORLD: QuestionRow[] = [
   ['pc-mu-4', 'kati', undefined,
     'What does the word “amapiano” mean in Zulu?',
     'Neno “amapiano” lina maana gani kwa Kizulu?',
-    ['The pianos', 'The dancers', 'The drums', 'The townships'], ['Piano nyingi', 'Wachezaji densi', 'Ngoma', 'Mitaa'],
+    ['The pianos', 'The piano players', 'The piano keys', 'The piano songs'], ['Piano nyingi', 'Wapiga piano', 'Vibonye vya piano', 'Nyimbo za piano'],
     'The deep knocking sound under it all is actually a log drum.',
     'Sauti nzito inayogonga chini yake ni ya ngoma iitwayo log drum.',
     'en.wikipedia.org/wiki/Amapiano'],

@@ -1,3 +1,4 @@
+import { evenBrackets } from '../shared/answerHints.ts';
 import { BRAND_NAME } from '../shared/brand.ts';
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import {
@@ -68,6 +69,7 @@ Write witty, challenging, authentic prompts rooted in Kenyan and East African ev
 STRICT RULES:
 - Aim at Kenyan natives and tipsy pub quiz squads: avoid beginner/tourist-level trivia or basic textbook riddles.
 - All 3 wrong options MUST be tempting, plausible, and from the same category/era (near-miss dates, rival shows, look-alike Sheng meanings, neighbouring regions)—never throwaway jokes.
+- The right option must not stand out: same length and style as the wrong ones, and no word from the question that only the right option repeats. Kenyans are multilingual, so NEVER add a translation or explanation in brackets to any option, and never translate the answer inside the question.
 - Never include political attacks, tribal stereotypes, or ethnic "versus" jokes.
 - For music clues (name_the_jam), NEVER quote song lyrics (copyright risk). Describe the song in your own words using release year/era, genre, artist hint, what the hook or story is about, and where it was famous, then ask for the song or artist.
 - Any question for sheng_bluff must feature genuine urban Kenyan Sheng slang used by locals, not standard dictionary Swahili.
@@ -193,7 +195,7 @@ STRICT RULES:
       ? (entry.tier as DifficultyTier)
       : 'kati';
     const options = Array.isArray(entry.options) && entry.options.length >= 2
-      ? entry.options.slice(0, 4)
+      ? evenBrackets(entry.options.slice(0, 4))
       : ['Option A', 'Option B', 'Option C', 'Option D'];
 
     return {

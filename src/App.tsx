@@ -26,6 +26,7 @@ import { TvHostView } from './views/TvHostView';
 import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
 import { GROUP_ID } from './shared/groups';
+import { DUEL_HOUR_PATH } from './shared/duelHour';
 import { ABOUT_PATH, pageTitle, publicPageAt } from './shared/pages';
 import type { PackId } from './shared/curatedPacks';
 import type {
@@ -70,7 +71,12 @@ type RouteState =
       /** Everyone plays on their own phone, with no shared screen. */
       onPhones?: boolean;
     }
-  | { view: 'duel'; code?: string }
+  | {
+      view: 'duel';
+      code?: string;
+      /** Start on "Anyone online" instead of "A friend". */
+      anyone?: boolean;
+    }
   | { view: 'brackets' }
   | { view: 'groups'; id?: string }
   | { view: 'profile' }
@@ -124,6 +130,7 @@ function resolveInitialRoute(): RouteState {
   if (path === '/host') return { view: 'where' };
   if (path === '/events') return { view: 'events', onPhones: params.get('on') === 'phones' };
   if (path === '/duel') return { view: 'duel' };
+  if (path === DUEL_HOUR_PATH) return { view: 'duel', anyone: true };
   if (path.startsWith('/duel/')) {
     return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
   }
@@ -344,7 +351,7 @@ export default function App() {
     }
 
     if (route.view === 'duel') {
-      return <FriendDuelView initialCode={route.code} onBack={navigateHome} />;
+      return <FriendDuelView initialCode={route.code} anyone={route.anyone} onBack={navigateHome} />;
     }
 
     if (route.view === 'groups') {
@@ -394,6 +401,7 @@ export default function App() {
         onOpenDuel={(code) => {
           navigatePath(code ? `/duel/${code}` : '/duel', { view: 'duel', code });
         }}
+        onOpenDuelHour={() => navigatePath(DUEL_HOUR_PATH, { view: 'duel', anyone: true })}
         onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         onOpenBrackets={() => {
           navigatePath('/brackets', { view: 'brackets' });

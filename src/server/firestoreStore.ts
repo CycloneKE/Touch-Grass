@@ -3,7 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import type { DailyLeaderboardEntry } from '../shared/leaderboard.ts';
 import type { HostAccount } from './hostAccounts.ts';
-import type { GroupRecord } from './groups.ts';
+import type { GroupRecord, SeasonRecord } from './groups.ts';
 import type { PaymentRecord } from './mpesa.ts';
 import type { QuestionTotals } from '../shared/questionRating.ts';
 import type {
@@ -34,6 +34,7 @@ const COLLECTIONS = {
   payments: 'mpesa_payments',
   questionTotals: 'question_totals',
   groups: 'groups',
+  groupSeasons: 'group_seasons',
   meta: 'system_meta',
 } as const;
 
@@ -428,6 +429,32 @@ export class FirestoreStore {
       return true;
     } catch {
       this.handleError('deleteGroup');
+      return false;
+    }
+  }
+
+  /** The champions of each finished month. */
+  public async loadSeasons(): Promise<unknown[] | null> {
+    const db = this.initDb();
+    if (!db) return null;
+    try {
+      const snap = await db.collection(COLLECTIONS.groupSeasons).get();
+      this.status = 'connected';
+      return snap.docs.map((d) => d.data());
+    } catch {
+      this.handleError('loadSeasons');
+      return null;
+    }
+  }
+
+  public async saveSeason(season: SeasonRecord): Promise<boolean> {
+    if (!this.db) return false;
+    try {
+      await this.db.collection(COLLECTIONS.groupSeasons).doc(season.month).set({ ...season });
+      this.status = 'connected';
+      return true;
+    } catch {
+      this.handleError('saveSeason');
       return false;
     }
   }
