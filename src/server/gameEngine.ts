@@ -250,6 +250,8 @@ interface InternalRoom {
   teamAssignments: Map<string, 'A' | 'B'>;
   hypeEvent: { id: number; kind: 'cheer' | 'horn' | 'buzzer'; label: string } | null;
   ranked: RankedGame | null;
+  /** How many earlier games the scores already include. 0 when this game starts from zero. */
+  gamesInScores: number;
 }
 
 /** A Ranked night as it is played. Forgotten with the room; only the totals reach the group. */
@@ -595,6 +597,7 @@ export class GameEngine {
       pairGame: mode === 'couples' ? 'couples' : 'quiz',
       phoneGames: null,
       ranked: null,
+      gamesInScores: 0,
     };
     if (params?.group) {
       Object.assign(room, RANKED_SETTINGS, {
@@ -1310,6 +1313,7 @@ export class GameEngine {
             roomCode: room.code,
             hostSecret: room.hostSecret,
             podiumShown: msg.podiumShown,
+            keepScores: msg.keepScores,
             // Only these settings can be changed from a phone.
             ...(action === 'update_config'
               ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
@@ -1541,12 +1545,13 @@ export class GameEngine {
         }
         // Leave dropped guests behind. Without this a guest who left during the
         // lobby grace period would sit in the game's roster and scoreboard.
+        // Somebody whose points carry on keeps their place, unless they pressed Leave.
         // Lobby only: once a game is under way nobody is removed, so scores
         // survive a reconnect. A guest whose phone merely slept can still
         // rejoin mid-game, as a new player.
         if (room.phase === 'LOBBY') {
           for (const [id, p] of Array.from(room.players.entries())) {
-            if (!p.connected && id !== room.ownerId) {
+            if (!p.connected && !this.keepsPlaceInLobby(room, p)) {
               room.players.delete(id);
               room.tegaReadyIds.delete(id);
             }
@@ -1745,10 +1750,14 @@ export class GameEngine {
       }
 
       case 'host:play_again': {
-        if (msg.hostSecret !== room.hostSecret) return;
+        // Only from the final screen: a second press must not count the same game twice.
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'GAME_OVER') return;
         this.clearRoomTimer(room);
+        // A Ranked night never carries points over, whatever the screen asks for.
+        const keepScores = msg.keepScores === true && !room.ranked;
+        room.gamesInScores = keepScores ? room.gamesInScores + 1 : 0;
         for (const p of room.players.values()) {
-          p.score = 0;
+          if (!keepScores) p.score = 0;
           p.streak = 0;
           p.hasResponded = false;
           p.lastPointsDelta = 0;
@@ -1765,6 +1774,15 @@ export class GameEngine {
         room.reveal = null;
         this.endPause(room);
         room.phase = 'LOBBY';
+        this.broadcastRoomState(room);
+        break;
+      }
+
+      case 'host:clear_scores': {
+        // A change of mind after choosing to carry on with the scores.
+        if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
+        room.gamesInScores = 0;
+        for (const p of room.players.values()) p.score = 0;
         this.broadcastRoomState(room);
         break;
       }
@@ -1956,14 +1974,21 @@ export class GameEngine {
   private pruneLobbyGhost(roomCode: string, playerId: string) {
     const room = this.rooms.get(roomCode);
     if (!room || room.phase !== 'LOBBY') return;
-    // Whoever made the room leaves this page to send the link, so their place is kept.
-    if (playerId === room.ownerId) return;
     const player = room.players.get(playerId);
-    if (!player || player.connected || player.disconnectedAt === undefined) return;
+    if (!player || this.keepsPlaceInLobby(room, player) || player.connected || player.disconnectedAt === undefined) return;
     if (Date.now() - player.disconnectedAt < this.lobbyGhostGraceMs) return;
     room.players.delete(playerId);
     room.tegaReadyIds.delete(playerId);
     this.broadcastRoomState(room);
+  }
+
+  /** Who is not cleared away when their phone drops out between games. */
+  private keepsPlaceInLobby(room: InternalRoom, player: InternalPlayer): boolean {
+    // Whoever made the room leaves this page to send the link.
+    if (player.id === room.ownerId) return true;
+    if (room.gamesInScores === 0 || player.score === 0 || player.leftOnPurpose) return false;
+    // A couple is two people: a new partner takes the place of one who has gone.
+    return room.mode !== 'couples' || room.players.size <= 2;
   }
 
   private findVerifiedPlayer(
@@ -2075,7 +2100,7 @@ export class GameEngine {
   private startNewGame(room: InternalRoom) {
     this.clearRoomTimer(room);
     for (const p of room.players.values()) {
-      p.score = 0;
+      if (room.gamesInScores === 0) p.score = 0;
       p.streak = 0;
       p.lastPointsDelta = 0;
       p.hasResponded = false;
@@ -2862,6 +2887,7 @@ export class GameEngine {
       totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
       roundIndex: room.roundIndex,
       phase: room.phase,
+      gamesInScores: room.gamesInScores,
       podium:
         room.phase === 'PODIUM'
           ? {

@@ -118,6 +118,18 @@ at the end of the address (`?tv=0` turns it off).
 A new screen must mark its next step with `data-tv-primary`. Leave the mark off
 anything that wipes results, such as a cup's rematch.
 
+### Another game in the same room
+
+The final screen asks whether to carry on with the scores or start from zero.
+OK on the remote carries on, because that can still be undone before the next
+game with **Start from zero**; wiping the points always takes its own press.
+Points add up from game to game, while awards and streaks are for one game only.
+Somebody new starts at zero. A player whose phone drops out between games keeps
+their points; one who presses Leave does not. A Ranked night always starts from
+zero, and the server enforces it. A pub cup is a knockout, so a rematch is a new
+cup. Rooms and scores are held in memory, so restarting or redeploying the
+server ends every room. `test/playAgain.test.ts` covers this.
+
 ### Running the game from a phone
 
 Some TV browsers send nothing at all while their cursor moves, so the remote stays

@@ -1,5 +1,6 @@
 import { isBluffFormat } from '../shared/types';
 import { podiumBuildUp, podiumPlaces } from '../shared/podium';
+import { carryingOnLine, gamesTogetherLine, keepScoresLabel, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import { joinNames, placeName, showPlaceLabel } from '../lib/podiumText';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
@@ -209,6 +210,13 @@ interface SavedLiteGame {
   scoreBeforeRound?: Record<string, number>;
   /** Couples only: the second partner's choices, when they have a question of their own. */
   twinChoices?: { options: string[]; correctIndex: number } | null;
+  carried?: CarriedScores | null;
+}
+
+/** Points brought from earlier games in this sitting, in the order of the players' names. */
+interface CarriedScores {
+  games: number;
+  scores: number[];
 }
 
 function loadSavedGame(): SavedLiteGame | null {
@@ -217,7 +225,7 @@ function loadSavedGame(): SavedLiteGame | null {
     if (!raw) return null;
     const g = JSON.parse(raw) as SavedLiteGame;
     if (!g || typeof g.savedAt !== 'number' || Date.now() - g.savedAt > SAVED_GAME_MAX_AGE_MS) return null;
-    if (g.stage === 'SETUP' || g.stage === 'GAME_OVER') return null;
+    if ((g.stage === 'SETUP' && !g.carried) || g.stage === 'GAME_OVER') return null;
     if (!Array.isArray(g.players) || !Array.isArray(g.deck) || g.deck.length === 0) return null;
     // A refresh in the middle of a private turn must not show the prompt to whoever is holding the screen.
     if (g.stage === 'PLAYER_TURN') g.stage = 'PASS_CURTAIN';
@@ -313,6 +321,9 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     Record<string, { optionIndex?: number; targetId?: string; bluffOptionId?: string; skipped?: boolean; guessIndex?: number }>
   >(saved?.turnPicks ?? {});
 
+  /** Set when the players chose to go on with their scores. Null when a game starts from zero. */
+  const [carried, setCarried] = useState<CarriedScores | null>(saved?.carried ?? null);
+
   /** Couples only: how many questions the next game has. */
   const [coupleQuestions, setCoupleQuestions] = useState(DEFAULT_COUPLE_QUESTIONS);
   /** Friends: how many questions the next game has. */
@@ -372,7 +383,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   // Keep the game in this tab's session storage so a refresh resumes it.
   useEffect(() => {
     try {
-      if (stage === 'SETUP' || stage === 'GAME_OVER') {
+      if ((stage === 'SETUP' && !carried) || stage === 'GAME_OVER') {
         window.sessionStorage.removeItem(SAVED_GAME_KEY);
         return;
       }
@@ -400,6 +411,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         localBluffReveal,
         scoreBeforeRound,
         twinChoices,
+        carried,
       };
       window.sessionStorage.setItem(SAVED_GAME_KEY, JSON.stringify(snapshot));
     } catch {
@@ -408,7 +420,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
   }, [
     stage, mode, occasion, energy, languageMix, musicTheme, musicEra, spiceConsent, playerNames, players, deck,
     roundIdx, turnPlayerIdx, shuffledOpts, shuffledCorrect, turnPicks, bluffSubPhase, localBluffTexts,
-    localBluffChoices, localBluffReveal, scoreBeforeRound, twinChoices,
+    localBluffChoices, localBluffReveal, scoreBeforeRound, twinChoices, carried,
   ]);
 
   const podiumSteps = stage === 'ROUND_REVEAL' || stage === 'PODIUM' ? podiumBuildUp(players, mode) : [];
@@ -452,6 +464,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
     setSetupError(null);
     setPlayerNames((prev) => [...prev, clean]);
+    setCarried((prev) => prev && { ...prev, scores: [...prev.scores, 0] });
     setNewName('');
   };
 
@@ -581,8 +594,10 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
         soundFx.playVictory();
         setStage('GAME_OVER');
       }
-      const ranked = [...currentPlayers].sort((a, b) => b.score - a.score);
-      const top = ranked[0];
+      // The profile keeps single games, so points from earlier ones are left out.
+      const top = currentPlayers
+        .map((p, i) => ({ stats: p.stats, score: p.score - (carried?.scores[i] ?? 0) }))
+        .sort((a, b) => b.score - a.score)[0];
       void recordCompletedMatch({
         mode: 'pass_and_play',
         packId,
@@ -638,6 +653,13 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     }
   };
 
+  const playAgain = (keepScores: boolean) => {
+    setSetupError(null);
+    setResumedNotice(false);
+    setCarried(keepScores ? { games: (carried?.games ?? 0) + 1, scores: players.map((p) => p.score) } : null);
+    setStage('SETUP');
+  };
+
   const handleStartLocalGame = () => {
     const problem = validatePlayerNames(playerNames, MIN_PLAYERS[mode]);
     if (problem) {
@@ -650,7 +672,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
       id: `local-${i}`,
       name: name.trim(),
       avatarId: AVATAR_OPTIONS[i % AVATAR_OPTIONS.length].id,
-      score: 0,
+      score: carried?.scores[i] ?? 0,
       streak: 0,
       connected: true,
       spiceOptIn: spiceConsent,
@@ -1031,6 +1053,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     type="button"
                     onClick={() => {
                       setMode(m.id);
+                      // Another mode has other players, so their points do not belong to it.
+                      if (m.id !== mode) setCarried(null);
                       setPackId((id) => packForMode(id, m.id));
                       setSetupError(null);
                       if (m.id === 'couples') {
@@ -1264,12 +1288,14 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                     }}
                     className="flex-1 min-w-0 bg-transparent text-sm font-medium focus:outline-none"
                   />
+                  {carried && <span className="text-sm font-bold tabular-nums shrink-0">{carried.scores[idx] ?? 0}</span>}
                   {playerNames.length > MIN_PLAYERS[mode] && (
                     <button
                       type="button"
                       onClick={() => {
                         setSetupError(null);
                         setPlayerNames((prev) => prev.filter((_, i) => i !== idx));
+                        setCarried((prev) => prev && { ...prev, scores: prev.scores.filter((_, i) => i !== idx) });
                       }}
                       className="-mr-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-muted hover:text-bad"
                       aria-label={`Remove ${name.trim() || 'player'}`}
@@ -1442,6 +1468,19 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
             >
               {setupError}
             </p>
+          )}
+
+          {carried && (
+            <div className="p-4 rounded-2xl bg-panel flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold">{carryingOnLine(carried.games, languageMix === 'swahili')}</p>
+              <button
+                type="button"
+                onClick={() => setCarried(null)}
+                className="min-h-[44px] px-4 rounded-xl bg-well text-sm font-semibold text-fg"
+              >
+                {startFreshLabel(languageMix === 'swahili')}
+              </button>
+            </div>
           )}
 
           <div className="flex flex-col sm:flex-row gap-3">
@@ -1950,6 +1989,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
               <h1 className="text-4xl font-display">
                 {championHeadline(champions)}
               </h1>
+              {carried && <p className="text-sm text-muted">{gamesTogetherLine(carried.games, languageMix === 'swahili')}</p>}
             </div>
 
             <Suspense fallback={null}>
@@ -2009,16 +2049,20 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
                 {copy.downloadRecapBtn}
               </button>
               <button
-                onClick={() => {
-                  setSetupError(null);
-                  setResumedNotice(false);
-                  setStage('SETUP');
-                }}
+                onClick={() => playAgain(offersScoreChoice({ players }))}
                 className="min-h-[48px] rounded-xl bg-gold text-ink font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                {copy.playAgainBtn}
+                {offersScoreChoice({ players }) ? keepScoresLabel(languageMix === 'swahili') : copy.playAgainBtn}
               </button>
+              {offersScoreChoice({ players }) && (
+                <button
+                  onClick={() => playAgain(false)}
+                  className="sm:col-span-2 min-h-[48px] rounded-xl bg-well text-sm font-semibold text-fg"
+                >
+                  {startFreshLabel(languageMix === 'swahili')}
+                </button>
+              )}
             </div>
 
             <RecapCardModal
