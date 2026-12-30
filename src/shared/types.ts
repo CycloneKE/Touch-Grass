@@ -373,8 +373,16 @@ export const PHONE_ACTIONS = [
 ] as const;
 export type PhoneAction = (typeof PHONE_ACTIONS)[number];
 
+/** What two people on their own phones can play. */
+export type PairGame = 'couples' | 'quiz';
+
 export interface PublicRoomState {
   code: string;
+  /** Everyone plays on their own phone and there is no shared screen. */
+  onPhones: boolean;
+  /** Phones only: the player who made the room. */
+  ownerId: string | null;
+  pairGame: PairGame;
   /** The player whose phone can run the game, or null when only the shared screen can. */
   controllerId: string | null;
   mode: PlayMode;

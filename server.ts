@@ -546,7 +546,7 @@ async function bootstrap() {
   });
 
   app.post('/api/rooms', (req, res) => {
-    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds } =
+    const { mode, occasion, energy, difficulty, languageMix, musicTheme, musicEra, packId, formats, eventName, totalRounds, onPhones } =
       req.body ?? {};
     const own = normalizeOwnCategory(req.body?.own);
     if (refuseOwnWords(own, res)) return;
@@ -563,6 +563,7 @@ async function bootstrap() {
       own,
       eventName,
       totalRounds,
+      onPhones,
     });
     res.status(201).json(room);
   });

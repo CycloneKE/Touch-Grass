@@ -21,6 +21,7 @@ import { ReferenceRoundView } from './views/ReferenceRoundView';
 import { EventSetupView } from './views/EventSetupView';
 import { WriteQuestionsView } from './views/WriteQuestionsView';
 import { TvHostView } from './views/TvHostView';
+import { WhereToPlayView } from './views/WhereToPlayView';
 import { ProfileView } from './views/ProfileView';
 import type { PackId } from './shared/curatedPacks';
 import type {
@@ -36,6 +37,8 @@ import type {
 
 type RouteState =
   | { view: 'landing'; initialJoinCode?: string }
+  /** "Where are you playing?", asked before a game is set up. */
+  | { view: 'where'; only?: RoundFormat }
   | { view: 'host'; roomCode: string; hostSecret: string }
   | { view: 'play'; roomCode: string }
   | { view: 'write'; linkId: string }
@@ -59,6 +62,8 @@ type RouteState =
       view: 'events';
       /** Start with only this category chosen. */
       only?: RoundFormat;
+      /** Everyone plays on their own phone, with no shared screen. */
+      onPhones?: boolean;
     }
   | { view: 'duel'; code?: string }
   | { view: 'brackets' }
@@ -110,7 +115,8 @@ function resolveInitialRoute(): RouteState {
   if (path === '/daily') return { view: 'daily', initialTab, initialFriendCode };
   // /tile-reveal is the old address of this page, kept for links already shared.
   if (path === '/reference' || path === '/tile-reveal') return { view: 'reference' };
-  if (path === '/events') return { view: 'events' };
+  if (path === '/host') return { view: 'where' };
+  if (path === '/events') return { view: 'events', onPhones: params.get('on') === 'phones' };
   if (path === '/duel') return { view: 'duel' };
   if (path.startsWith('/duel/')) {
     return { view: 'duel', code: path.replace('/duel/', '').replace(/\/+$/, '').toLowerCase() };
@@ -132,7 +138,7 @@ function resolveInitialRoute(): RouteState {
       view: 'not_found',
       title: 'Host link not available here',
       message:
-        'A host link only works in the browser that created the room. Open the home page and choose Host a game to start a new room. To join as a player, use the 4-letter room code or the QR code on the TV.',
+        'A host link only works in the browser that created the room. Open the home page and choose Host a game to start a new room. To join as a player, use the 4-letter room code or the QR code.',
     };
   }
   if (path.startsWith('/write/')) {
@@ -218,6 +224,12 @@ export default function App() {
     navigatePath(`/host/${code}`, { view: 'host', roomCode: code, hostSecret });
   };
 
+  /** The host plays too, so they join like everyone else. The secret is what gives them the controls. */
+  const openPhoneRoom = (code: string, hostSecret: string) => {
+    window.sessionStorage.setItem(`tg_host_secret_${code}`, hostSecret);
+    navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
+  };
+
   const renderRoute = () => {
     if (route.view === 'admin') {
       return <AdminView onExitHome={navigateHome} />;
@@ -257,11 +269,24 @@ export default function App() {
       );
     }
 
+    if (route.view === 'where') {
+      const { only } = route;
+      return (
+        <WhereToPlayView
+          onSharedScreen={() => navigatePath('/events', { view: 'events', only })}
+          onPhones={() => navigatePath('/events?on=phones', { view: 'events', only, onPhones: true })}
+          onOnePhone={() => navigatePath('/local', { view: 'local', config: LOCAL_GAME })}
+          onExitHome={navigateHome}
+        />
+      );
+    }
+
     if (route.view === 'events') {
       return (
         <EventSetupView
           only={route.only}
-          onHostCreated={openHostRoom}
+          onPhones={route.onPhones}
+          onHostCreated={route.onPhones ? openPhoneRoom : openHostRoom}
           onExitHome={navigateHome}
         />
       );
@@ -324,13 +349,10 @@ export default function App() {
       <LandingHub
         initialJoinCode={route.initialJoinCode}
         onOpenEvents={(only) => {
-          navigatePath('/events', { view: 'events', only });
+          navigatePath('/host', { view: 'where', only });
         }}
         onJoinRoom={(code) => {
           navigatePath(`/play/${code}`, { view: 'play', roomCode: code });
-        }}
-        onOpenLocalPlay={() => {
-          navigatePath('/local', { view: 'local', config: LOCAL_GAME });
         }}
         onOpenDailyChallenge={() => {
           navigatePath('/daily', { view: 'daily' });

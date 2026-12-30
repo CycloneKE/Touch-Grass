@@ -325,6 +325,25 @@ const SWAHILI_COPY: UiCopy = {
   bluffDuplicateError: 'Mchezaji mwingine tayari ameandika uongo huo. Andika mwingine.',
 };
 
-export function getUiCopy(mix?: LanguageMix | string): UiCopy {
-  return normalizeLanguageMix(mix) === 'swahili' ? SWAHILI_COPY : ENGLISH_COPY;
+/** Said differently when there is no shared screen to look at. */
+const ENGLISH_ON_PHONES: UiCopy = {
+  ...ENGLISH_COPY,
+  waitingForHost: 'The game starts here, on your phone, when the host is ready.',
+  youRunTheGame: 'You run this game and play in it too. Invite the others, then start.',
+  lockedLookUp: 'The answer shows here once everyone has answered.',
+  nextRoundScreenHint: 'The host starts the next round.',
+};
+
+const SWAHILI_ON_PHONES: UiCopy = {
+  ...SWAHILI_COPY,
+  waitingForHost: 'Mchezo utaanza hapa, kwenye simu yako, mwenyeji akiwa tayari.',
+  youRunTheGame: 'Wewe ndiye unaongoza mchezo huu, na unacheza pia. Waalike wengine, kisha uanze.',
+  lockedLookUp: 'Jibu litaonekana hapa wote wakishajibu.',
+  nextRoundScreenHint: 'Mwenyeji ataanzisha raundi inayofuata.',
+};
+
+export function getUiCopy(mix?: LanguageMix | string, onPhones = false): UiCopy {
+  const swahili = normalizeLanguageMix(mix) === 'swahili';
+  if (onPhones) return swahili ? SWAHILI_ON_PHONES : ENGLISH_ON_PHONES;
+  return swahili ? SWAHILI_COPY : ENGLISH_COPY;
 }
