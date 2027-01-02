@@ -86,7 +86,7 @@ export function LegalView({ doc, onExitHome, onSwitchDoc, onOpenCredits }: Legal
               <p>
                 By submitting a riddle, you confirm it is yours to share or from public oral tradition
                 and grant {BRAND_NAME} permission to review, edit lightly for clarity, and publish it with
-                your submitted name and county. Submissions are limited to 3 per device per day and must
+                your submitted name and county. You need to sign in to send one. Submissions are limited to 3 per account per day and must
                 pass review before going live.
               </p>
 
