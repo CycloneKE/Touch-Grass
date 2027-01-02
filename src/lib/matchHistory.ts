@@ -289,7 +289,7 @@ export function computeProfileStats(
       id: 'sports_legend',
       titleEn: 'Game Day',
       titleSw: 'Siku ya Mechi',
-      descriptionEn: 'Play Kenyan Sports Classics.',
+      descriptionEn: 'Play Sports Legends.',
       unlocked: sportsMatches >= 1,
     },
     {

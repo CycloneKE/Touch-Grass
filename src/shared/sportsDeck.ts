@@ -2,13 +2,12 @@ import type { PromptItem } from './types';
 
 /**
  * Verified Kenyan football, Olympics, rugby, athletics, motorsport, and sports classics.
- * Uses format 'pub_nostalgia' with category 'Kenyan Sports' so it integrates seamlessly
- * across live pub rounds, Daily Challenge, Async Friend Duels, and Pub Night Brackets.
+ * They are a category of their own, so they never turn up when a host chose only old TV.
  */
 export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   {
     id: 'sp-1',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -40,7 +39,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-2',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -72,7 +71,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-3',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -94,7 +93,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-4',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -126,7 +125,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-5',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -148,7 +147,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-6',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -180,7 +179,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-7',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -212,7 +211,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-8',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -234,7 +233,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-9',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -266,7 +265,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-10',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -298,7 +297,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-11',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'rahisi',
     category: 'Kenyan Sports',
     easinessScore: 5,
@@ -320,7 +319,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-12',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -352,7 +351,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-13',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'kati',
     category: 'Kenyan Sports',
     easinessScore: 4,
@@ -384,7 +383,7 @@ export const SPORTS_CLASSICS_DECK: PromptItem[] = [
   },
   {
     id: 'sp-14',
-    format: 'pub_nostalgia',
+    format: 'sports',
     tier: 'ngumu',
     category: 'Kenyan Sports',
     easinessScore: 3,

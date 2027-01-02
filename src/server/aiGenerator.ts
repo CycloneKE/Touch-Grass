@@ -62,7 +62,7 @@ export async function generateCustomAiRound(input: GenerateRoundInput): Promise<
   const formatGuidance =
     input.format && input.format !== 'mixed'
       ? `Focus all ${count} prompts on the "${input.format}" round style.`
-      : `Mix formats across trivia (kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, music_history, roots, made_in_africa, county_clash, pub_nostalgia, football, movies, pop_culture, online_life), kitendawili riddles/methali, sheng_bluff slang, and icebreaker challenges.`;
+      : `Mix formats across trivia (kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, music_history, roots, made_in_africa, county_clash, pub_nostalgia, football, sports, movies, pop_culture, online_life), kitendawili riddles/methali, sheng_bluff slang, and icebreaker challenges.`;
 
   const systemInstruction = `You are the lead cultural writer for "${BRAND_NAME}", a Kenyan TV and phone party game.
 Write witty, challenging, authentic prompts rooted in Kenyan and East African everyday life, plus 90s-2000s Kenyan TV and Cartoon Network / Disney Channel / Nickelodeon pub nostalgia when relevant.
@@ -108,7 +108,7 @@ STRICT RULES:
                 format: {
                   type: Type.STRING,
                   description:
-                    'One of: kitendawili, sheng_bluff, kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, music_history, roots, made_in_africa, county_clash, pub_nostalgia, football, movies, pop_culture, online_life, icebreaker',
+                    'One of: kitendawili, sheng_bluff, kcpe_revenge, matatu_madness, mama_mboga, name_the_jam, music_history, roots, made_in_africa, county_clash, pub_nostalgia, football, sports, movies, pop_culture, online_life, icebreaker',
                 },
                 tier: {
                   type: Type.STRING,
@@ -183,6 +183,7 @@ STRICT RULES:
     'movies',
     'pop_culture',
     'online_life',
+    'sports',
     'icebreaker',
   ];
   const validTiers: DifficultyTier[] = ['rahisi', 'kati', 'ngumu'];

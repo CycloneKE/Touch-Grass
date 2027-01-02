@@ -31,7 +31,7 @@ import {
 } from '../shared/duel.ts';
 import { nameKey } from '../shared/playerNames.ts';
 import { mergeSeen, noteSeen } from '../shared/repeats.ts';
-import { AVATAR_OPTIONS, type PromptItem, type RoundFormat } from '../shared/types.ts';
+import { AVATAR_OPTIONS, type PromptItem } from '../shared/types.ts';
 import { isRudeName } from '../shared/rudeWords.ts';
 
 const MAX_DUELS = 1000;
@@ -110,7 +110,6 @@ interface Duel {
   lastUsed: number;
 }
 
-const SPORTS_IDS = new Set(getPackPrompts('sports_classics').map((p) => p.id));
 /** Every question once. Ids from a phone are looked up here, so junk is dropped and nothing is stored twice. */
 const KNOWN_IDS = new Map(getPackPrompts('all_star').map((p) => [p.id, p.id]));
 
@@ -136,30 +135,16 @@ export function joinRecent(a: readonly string[], b: readonly string[]): string[]
 }
 
 export function dealDuel(categories: readonly DuelCategory[], length: number, recentIds: readonly string[]): PromptItem[] {
-  const chosen = new Set(categories.length > 0 ? categories : DUEL_CATEGORIES);
-  const formats = new Set<RoundFormat>();
-  for (const c of chosen) {
-    if (c !== 'sports') formats.add(c);
-  }
-  if (chosen.has('sports')) {
-    formats.add('pub_nostalgia');
-    formats.add('una_uhakika');
-  }
   return buildCuratedDeck({
     mode: 'squad',
     occasion: 'squad',
     energy: 'lit',
     totalRounds: length,
     spiceEnabled: false,
-    formats: [...formats],
+    formats: [...(categories.length > 0 ? categories : DUEL_CATEGORIES)],
     recentIds,
-    accept: (p) =>
-      hasChoices(p) && (chosen.has(p.format as DuelCategory) || (chosen.has('sports') && SPORTS_IDS.has(p.id))),
+    accept: hasChoices,
   });
-}
-
-function categoryOf(prompt: PromptItem): DuelCategory {
-  return SPORTS_IDS.has(prompt.id) ? 'sports' : (prompt.format as DuelCategory);
 }
 
 /**
@@ -643,7 +628,7 @@ export class Duels {
     };
     return {
       id: prompt.id,
-      category: categoryOf(prompt),
+      category: prompt.format as DuelCategory,
       ...(prompt.pictureId && { pictureId: prompt.pictureId }),
       text: { en: formatPromptText(prompt, 'english'), sw: formatPromptText(prompt, 'swahili') },
       options: { en: options('english'), sw: options('swahili') },

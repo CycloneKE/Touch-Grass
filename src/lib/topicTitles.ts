@@ -17,7 +17,7 @@ const STORE = 'tg_topic_titles_v1';
 /** The words that go before "expert" (English) or after "Mtaalamu wa" (Kiswahili). */
 const TOPIC_NAMES: Record<Topic, { en: string; sw: string }> = {
   football: { en: 'Football', sw: 'Soka' },
-  sports: { en: 'Kenyan sports', sw: 'Michezo ya Kenya' },
+  sports: { en: 'Sports', sw: 'Michezo' },
   name_the_jam: { en: 'Song', sw: 'Nyimbo' },
   movies: { en: 'Movie', sw: 'Filamu' },
   pop_culture: { en: 'Pop culture', sw: 'Mastaa na Mitindo' },
@@ -117,11 +117,9 @@ function save(storage: StorageLike | null, store: TitleStore): void {
   }
 }
 
-/** Kenyan sports questions sit inside two other rounds. Null for rounds without a right answer. */
-export function topicOf(prompt: Pick<PromptItem, 'id' | 'format' | 'category'>): Topic | null {
-  if (prompt.format === 'icebreaker') return null;
-  if (/^sp-\d+$/.test(prompt.id) || prompt.category === 'Kenyan Sports') return 'sports';
-  return prompt.format;
+/** Null for rounds without a right answer. */
+export function topicOf(prompt: Pick<PromptItem, 'format'>): Topic | null {
+  return prompt.format === 'icebreaker' ? null : prompt.format;
 }
 
 export interface TopicAnswer {
