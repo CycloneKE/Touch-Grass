@@ -711,6 +711,8 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
     soundFx.startPartyBeat();
     setPlayers(initialPlayers);
     setDeck(generatedDeck);
+    // Written for this game only. The next one may be about something else.
+    setAiCustomPrompts([]);
     prepareRound(generatedDeck, 0, initialPlayers);
   };
 

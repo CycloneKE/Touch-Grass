@@ -60,6 +60,7 @@ export const ROUND_MOOD: Record<RoundFormat, Mood> = {
   name_the_jam: 'music',
   music_history: 'music',
   football: 'rush',
+  sports: 'rush',
   movies: 'memory',
   pop_culture: 'music',
   online_life: 'trick',

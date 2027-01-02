@@ -749,6 +749,6 @@ export const EVERYDAY_DECK: PromptItem[] = [
   ...build(SCHOOL, 'kcpe_revenge'),
   ...build(NAMES, 'roots'),
   ...build(PUZZLES, 'think_twice'),
-  ...build(STARS.slice(0, 7), 'pub_nostalgia', 'Kenyan Sports'),
-  ...build(STARS.slice(7), 'pub_nostalgia', 'Stars'),
+  ...build(STARS.slice(0, 7), 'sports', 'Kenyan Sports'),
+  ...build(STARS.slice(7), 'pop_culture', 'Music'),
 ];

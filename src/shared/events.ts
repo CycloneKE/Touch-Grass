@@ -84,6 +84,7 @@ const CATEGORY_ORDER: RoundFormat[] = [
   'pub_nostalgia',
   'guess_reference',
   'football',
+  'sports',
   'movies',
   'pop_culture',
   'online_life',
@@ -151,9 +152,9 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     id: 'pub',
     name: 'Pub quiz',
-    line: 'Football, old TV, music and slang',
+    line: 'Sport, old TV, music and slang',
     picture: 'pub_nostalgia',
-    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash', 'football'],
+    formats: ['pub_nostalgia', 'guess_reference', 'name_the_jam', 'music_history', 'una_uhakika', 'sheng_bluff', 'matatu_madness', 'county_clash', 'football', 'sports'],
     totalRounds: 20,
     difficulty: 'hard',
     mode: 'big_room',
@@ -229,6 +230,14 @@ export const EMPTY_EVENT: EventSetup = {
   occasion: 'squad',
   energy: 'lit',
 };
+
+/** The chosen categories in words: "Football only", "Football and Riddles", or "7 categories". */
+export function nameCategories(formats: RoundFormat[], labelOf: (format: RoundFormat) => string = (f) => FORMAT_META[f].label): string {
+  const names = formats.map(labelOf);
+  if (names.length === 1) return `${names[0]} only`;
+  if (names.length > 3) return `${names.length} categories`;
+  return names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+}
 
 /** Keeps only real categories, once each. Returns null when none are left. */
 export function normalizeFormats(raw: unknown): RoundFormat[] | null {

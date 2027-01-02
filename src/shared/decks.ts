@@ -2041,7 +2041,7 @@ const CARDS: PromptItem[] = [
   },
   {
     id: 'ke-1',
-    format: 'mama_mboga',
+    format: 'kcpe_revenge',
     tier: 'kati',
     easinessScore: 4,
     modes: ['couples', 'squad', 'big_room'],
@@ -2225,7 +2225,7 @@ const CARDS: PromptItem[] = [
   },
   {
     id: 'ke-8',
-    format: 'matatu_madness',
+    format: 'kcpe_revenge',
     tier: 'ngumu',
     easinessScore: 3,
     modes: ['squad', 'big_room'],
@@ -2379,7 +2379,7 @@ const CARDS: PromptItem[] = [
   },
   {
     id: 'ke-15',
-    format: 'kcpe_revenge',
+    format: 'sports',
     tier: 'kati',
     easinessScore: 4,
     modes: ['squad', 'big_room', 'couples'],

@@ -49,6 +49,7 @@ export type RoundFormat =
   | 'pub_nostalgia'
   | 'guess_reference'
   | 'football'
+  | 'sports'
   | 'movies'
   | 'pop_culture'
   | 'online_life'
@@ -599,6 +600,12 @@ export const FORMAT_META: Record<
     labelSw: 'Soka',
     tagline: 'Harambee Stars, the Premier League, Champions League nights and the World Cup',
     shortTag: 'Football',
+  },
+  sports: {
+    label: 'Sports Legends',
+    labelSw: 'Magwiji wa Michezo',
+    tagline: 'Olympic champions, marathon records, rugby, boxing and the Safari Rally',
+    shortTag: 'Sports',
   },
   movies: {
     label: 'Movies & Series',

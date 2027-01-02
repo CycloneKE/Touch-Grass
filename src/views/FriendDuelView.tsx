@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, Award, Check, Copy, Dices, Globe2, RotateCcw, Search, Share2, Swords, Users, WifiOff, X } from '../components/icons';
+import { ArrowLeft, Check, Copy, Dices, Globe2, RotateCcw, Search, Share2, Swords, Users, WifiOff, X } from '../components/icons';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
@@ -54,7 +54,6 @@ const SECOND =
 const WHATSAPP =
   'min-h-[54px] px-5 rounded-xl bg-[#25D366] text-[#0b1f13] font-bold flex items-center justify-center gap-2 hover:brightness-105';
 
-const roundOf = (category: DuelCategory) => (category === 'sports' ? 'football' : category);
 const right = (marks: number[]) => marks.filter(Boolean).length;
 const squares = (marks: number[]) => marks.map((ok) => (ok ? '🟩' : '🟥')).join('');
 
@@ -131,7 +130,7 @@ type Way = 'friend' | 'online';
 
 function moodOf(state: DuelState | null): Mood {
   if (state?.phase === 'final') return 'win';
-  return state?.question ? ROUND_MOOD[roundOf(state.question.category)] : 'rush';
+  return state?.question ? ROUND_MOOD[state.question.category] : 'rush';
 }
 
 function DuelVisit({
@@ -699,20 +698,15 @@ function MixPicker({
               >
                 <span
                   className="mood-card block w-full h-14 rounded-lg overflow-hidden"
-                  style={moodVars(ROUND_MOOD[roundOf(c)])}
+                  style={moodVars(ROUND_MOOD[c])}
                 >
-                  {c === 'sports' ? (
-                    // It has no photograph of its own, because it is not a round of the party game.
-                    <Award className="w-full h-full p-2" />
-                  ) : (
-                    <img
-                      src={ROUND_PHOTOS[c].src}
-                      alt=""
-                      decoding="async"
-                      loading="lazy"
-                      className="cutout w-full h-full object-contain p-1"
-                    />
-                  )}
+                  <img
+                    src={ROUND_PHOTOS[c].src}
+                    alt=""
+                    decoding="async"
+                    loading="lazy"
+                    className="cutout w-full h-full object-contain p-1"
+                  />
                 </span>
                 <span className="flex-1 min-h-[2.6rem] flex items-center justify-center text-center text-sm font-bold leading-tight">
                   {duelCategoryLabel(c, languageMix)}

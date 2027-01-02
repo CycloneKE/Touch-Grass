@@ -72,6 +72,7 @@ const FORMAT_OPTIONS: RoundFormat[] = [
   'football',
   'movies',
   'pop_culture',
+  'sports',
   'online_life',
   'icebreaker',
 ];
