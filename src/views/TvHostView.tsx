@@ -62,7 +62,7 @@ import {
 import { focusForRemote, holdPresses, isDialogOpen } from '../lib/remoteNavigation';
 import { useTvTextSize } from '../lib/useTvTextSize';
 import { PhoneInControlDialog } from '../components/PhoneInControlDialog';
-import { CategoryDialog } from '../components/CategoryDialog';
+import { ChangeGameDialog } from '../components/ChangeGameDialog';
 import { getCuratedPackMeta } from '../shared/packList';
 import { useRoomSocket } from '../lib/useRoomSocket';
 import { picturesForFormat, preloadPictures } from '../lib/imagePreload';
@@ -105,7 +105,7 @@ import {
   type PublicRoomState,
 } from '../shared/types';
 import { podiumPlaces } from '../shared/podium';
-import { carryingOnLine, gamesTogetherLine, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
+import { carryingOnLine, changeGameLabel, gamesTogetherLine, nextGameLine, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import { joinNames, placeName } from '../lib/podiumText';
 import { coupleRoundEnding, coupleRoundProgress, phoneMainAction } from '../lib/phoneHelpers';
 import { coupleRoundCount } from '../shared/coupleRounds';
@@ -804,15 +804,11 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
         </div>
       )}
 
-      {categoriesOpen && roomState.phase === 'LOBBY' && (
-        <CategoryDialog
-          initial={roomState.formats ?? getCuratedPackMeta(roomState.packId).formats}
-          totalRounds={roomState.totalRounds}
-          ownCount={roomState.ownCategory?.count}
-          languageMix={roomState.languageMix}
-          mode={roomState.mode}
-          onSave={(formats) => {
-            sendMessage({ type: 'host:update_config', hostSecret, formats });
+      {categoriesOpen && (roomState.phase === 'LOBBY' || roomState.phase === 'GAME_OVER') && (
+        <ChangeGameDialog
+          room={roomState}
+          onSave={(change) => {
+            sendMessage({ type: 'host:update_config', hostSecret, ...change });
             setCategoriesOpen(false);
           }}
           onClose={() => setCategoriesOpen(false)}
@@ -1202,7 +1198,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                     onClick={() => setCategoriesOpen(true)}
                     className="min-h-[2.75rem] px-4 rounded-lg bg-well text-sm font-semibold text-soft hover:text-fg"
                   >
-                    Change categories
+                    {changeGameLabel(sw)}
                   </button>
                 </div>
               </div>
@@ -2302,6 +2298,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
             </FitToHeight>
 
+            {!roomState.ranked && <p className="text-lg text-center text-soft shrink-0">{nextGameLine(roomState, sw)}</p>}
+
             <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
               <button
                 onClick={() => setRecapOpen(true)}
@@ -2310,6 +2308,14 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                 <Share2 className="w-5 h-5" />
                 {sw ? 'Shiriki WhatsApp' : 'Share on WhatsApp'}
               </button>
+              {!roomState.ranked && (
+                <button
+                  onClick={() => setCategoriesOpen(true)}
+                  className="min-h-[3.25rem] px-7 py-3 rounded-xl bg-raised text-fg font-semibold text-lg whitespace-nowrap"
+                >
+                  {changeGameLabel(sw)}
+                </button>
+              )}
               {/* No default press here, because it wipes the points. */}
               {offersScoreChoice(roomState) && (
                 <button

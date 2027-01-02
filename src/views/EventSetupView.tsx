@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Pencil, Save, Trash2 } from '../components/icons
 import { OwnQuestionsDialog } from '../components/OwnQuestionsDialog';
 import { moodVars } from '../lib/mood';
 import { newOwnLinkId, useOwnLink } from '../lib/ownLink';
+import { questionsIn, useQuestionCounts } from '../lib/questionCounts';
 import { createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import { useSavedEvents, type StoredEvent } from '../lib/savedEvents';
 import { useTvTextSize } from '../lib/useTvTextSize';
@@ -24,7 +25,6 @@ import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundCount } from '../sh
 import type { OwnCategory } from '../shared/ownQuestions';
 import { ROUND_PHOTOS } from '../shared/gamePhotos';
 import { ROUND_MOOD } from '../shared/moods';
-import type { QuestionCounts } from '../shared/onePhone';
 import { DIFFICULTY_LABELS, formatLabel, type DifficultyPreference, type LanguageMix, type RoundFormat } from '../shared/types';
 import { isRudeName, RUDE_NAME_MESSAGE } from '../shared/rudeWords';
 
@@ -39,27 +39,6 @@ interface EventSetupViewProps {
 
 /** Stand for "any category you like" on the card that starts empty. */
 const MIX_PICTURES: RoundFormat[] = ['guess_reference', 'football', 'movies'];
-
-let questionCounts: QuestionCounts | null = null;
-
-/** How many questions each category has. Null until the server has said. */
-function useQuestionCounts(): QuestionCounts | null {
-  const [counts, setCounts] = useState(questionCounts);
-  useEffect(() => {
-    if (questionCounts) return;
-    fetch('/api/question-counts')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setCounts((questionCounts = data)))
-      .catch(() => {});
-  }, []);
-  return counts;
-}
-
-/** How many questions the chosen categories hold. Easy games never deal the hard ones. */
-function questionsIn(counts: QuestionCounts | null, formats: RoundFormat[], difficulty: DifficultyPreference): number {
-  if (!counts) return Infinity;
-  return formats.reduce((sum, f) => sum + (counts[f]?.[difficulty === 'easy' ? 'easy' : 'all'] ?? 0), 0);
-}
 
 function chipClass(on: boolean): string {
   return `min-h-[2.75rem] rounded-lg text-lg font-bold cursor-pointer ${

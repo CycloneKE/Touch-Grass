@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ChangeGameDialog } from './ChangeGameDialog';
 import { phoneMainAction } from '../lib/phoneHelpers';
-import { offersScoreChoice, startFreshLabel } from '../shared/playAgain';
+import { changeGameLabel, nextGameLine, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import {
   DIFFICULTY_LABELS,
   normalizeLanguageMix,
@@ -35,6 +37,7 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
   }, [guarded, step]);
   const [armedStep, setArmedStep] = useState<string | null>(null);
   const [handingOver, setHandingOver] = useState(false);
+  const [changing, setChanging] = useState(false);
   const armed = armedStep === step;
 
   useEffect(() => {
@@ -114,18 +117,41 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
     );
   }
 
+  const canChange = !room.ranked && (room.phase === 'LOBBY' || room.phase === 'GAME_OVER');
+  const changeButton = (
+    <button type="button" onClick={() => setChanging(true)} className={`${SMALL} w-full`}>
+      {changeGameLabel(sw)}
+    </button>
+  );
+
   return (
     <section
       aria-label={sw ? 'Ongoza mchezo' : 'Run the game'}
       className="sticky bottom-0 z-20 -mx-4 -mb-6 px-4 pt-3 pb-6 bg-bar border-t border-fg/10 space-y-3"
     >
+      {/* Outside this bar, which would otherwise hold it below the top of the page. */}
+      {changing && canChange && createPortal(
+        <ChangeGameDialog
+          room={room}
+          onSave={(change) => {
+            send('update_config', { ...change });
+            setChanging(false);
+          }}
+          onClose={() => setChanging(false)}
+        />,
+        document.body
+      )}
+      {canChange && <p className="text-sm text-center text-muted">{nextGameLine(room, sw)}</p>}
       {room.phase === 'LOBBY' && (
         <>
-          {room.gamesInScores > 0 && (
-            <button type="button" onClick={() => send('clear_scores')} className={`${SMALL} w-full`}>
-              {startFreshLabel(sw)}
-            </button>
-          )}
+          <div className="flex gap-2">
+            {canChange && changeButton}
+            {room.gamesInScores > 0 && (
+              <button type="button" onClick={() => send('clear_scores')} className={`${SMALL} w-full`}>
+                {startFreshLabel(sw)}
+              </button>
+            )}
+          </div>
           {room.onPhones && !room.ranked && others.length <= 1 && (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={sw ? 'Mchezo wa wawili' : 'Game for two'}>
               {([
@@ -186,15 +212,20 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
       >
         {alone ? (sw ? 'Subiri mtu mmoja zaidi' : 'Waiting for one more person') : main.label}
       </button>
-      {room.phase === 'GAME_OVER' && offersScoreChoice(room) && (
-        <button
-          type="button"
-          disabled={settledStep !== step}
-          onClick={() => send('play_again', { keepScores: false })}
-          className={`${SMALL} w-full`}
-        >
-          {startFreshLabel(sw)}
-        </button>
+      {room.phase === 'GAME_OVER' && (
+        <div className="flex gap-2">
+          {canChange && changeButton}
+          {offersScoreChoice(room) && (
+            <button
+              type="button"
+              disabled={settledStep !== step}
+              onClick={() => send('play_again', { keepScores: false })}
+              className={`${SMALL} w-full`}
+            >
+              {startFreshLabel(sw)}
+            </button>
+          )}
+        </div>
       )}
       {room.phase === 'LOBBY' && others.length > 0 && !handingOver && (
         <button

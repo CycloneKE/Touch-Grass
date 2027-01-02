@@ -9,6 +9,7 @@ import { COUPLE_ROUND_CHOICES, COUPLE_ROUND_SIZE, coupleRoundCount, coupleRoundT
 import { normalizeOwnCategory, roundsWithOwn, type OwnCategory } from './ownQuestions.ts';
 import {
   FORMAT_META,
+  formatLabel,
   normalizeDifficulty,
   type DifficultyPreference,
   type EnergyLevel,
@@ -196,6 +197,28 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     energy: 'lit',
   },
 ];
+
+/** What a host may change about the next game in a room that is already open. */
+export interface GameChange {
+  /** The id of a ready-made event, which also sets the group, the mood and the difficulty. */
+  event?: string;
+  formats: RoundFormat[];
+  totalRounds: number;
+}
+
+/**
+ * The name of an open room after its game was changed. A name the host typed stays; one that only
+ * said which game it was must not go on naming the old one.
+ */
+export function nameAfterChange(current: string, template: EventTemplate | undefined): string {
+  const fromGame =
+    !current ||
+    current === EMPTY_EVENT.name ||
+    EVENT_TEMPLATES.some((t) => t.name === current);
+  const fromCategory = ALL_FORMATS.some((f) => formatLabel(f) === current);
+  if (template) return fromGame || fromCategory ? template.name : current;
+  return fromCategory ? '' : current;
+}
 
 export const EMPTY_EVENT: EventSetup = {
   name: 'My event',
