@@ -184,6 +184,53 @@
     display: none;
   }
 
+  /*
+   * The band at the top of a screen: the mood of the round, a quiet pattern of things the game
+   * asks about, and rounded lower corners. It reaches both edges of the window even where the
+   * screen's own column is narrow.
+   */
+  .screen-head {
+    isolation: isolate;
+    color: var(--color-fg);
+  }
+  .screen-head:not(.sticky) {
+    position: relative;
+  }
+  .screen-head::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: var(--head-top, 0px);
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    border-radius: 0 0 1.75rem 1.75rem;
+    background:
+      url("./components/kit/header-pattern.svg") 0 0 / 16rem 16rem,
+      linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--mood-a) 88%, var(--mood-base)),
+        color-mix(in srgb, var(--mood-b) 74%, var(--mood-base))
+      );
+    box-shadow: 0 0.9rem 1.5rem -1.1rem rgb(0 0 0 / 0.6);
+  }
+  /* Inside a padded screen the band also covers the padding above it. */
+  .screen-head-padded {
+    --head-top: -4rem;
+    padding-bottom: 0.75rem;
+  }
+
+  /* A card round the question, only where the phone is tall enough to keep the answers in view. */
+  @media (min-height: 760px) {
+    .question-card {
+      padding: 0.75rem;
+      border-radius: var(--radius-3xl);
+      background: color-mix(in srgb, var(--mood-base) 55%, rgb(255 255 255 / 0.12));
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 0.9rem 1.5rem -1.1rem rgb(0 0 0 / 0.6);
+    }
+  }
+
   /* A bar that stays at the top while the page scrolls under it. */
   .bg-bar {
     background-color: color-mix(in srgb, var(--mood-base) 78%, transparent);
@@ -280,6 +327,33 @@
   ::selection {
     background: #ff8247;
     color: #1a1420;
+  }
+}
+
+/*
+ * PHONES: the size of an app. Everything set in rem (type, spacing, most heights) is scaled to
+ * 14px, small print has a floor, and buttons keep the 44px a thumb needs. This also wins over the
+ * shared-screen text size, which a few setup screens set on the page itself.
+ */
+@media (max-width: 640px) {
+  html {
+    font-size: 87.5% !important;
+  }
+  :root {
+    --text-xs: 0.857rem;
+    --text-sm: 0.929rem;
+  }
+  .font-display {
+    font-stretch: 108%;
+  }
+  /* Under 16px, iPhone zooms the whole page in when a box is tapped. */
+  input:not(.number-plate-input),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .screen-head::before {
+    border-radius: 0 0 1.4rem 1.4rem;
   }
 }
 

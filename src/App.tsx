@@ -386,6 +386,7 @@ export default function App() {
         <ProfileView
           onExitHome={navigateHome}
           onOpenDailyChallenge={() => navigatePath('/daily', { view: 'daily' })}
+          onOpenEvents={() => navigatePath('/host', { view: 'where' })}
         />
       );
     }

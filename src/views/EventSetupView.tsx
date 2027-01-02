@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CategoryGrid } from '../components/CategoryGrid';
-import { ArrowLeft, ArrowRight, Pencil, Save, Trash2 } from '../components/icons';
+import { ScreenHeader } from '../components/kit/ScreenHeader';
+import { SETUP_STEPS, StepTrail } from '../components/kit/StepTrail';
+import { ArrowRight, Pencil, Save, Trash2 } from '../components/icons';
 import { OwnQuestionsDialog } from '../components/OwnQuestionsDialog';
 import { moodVars } from '../lib/mood';
 import { newOwnLinkId, useOwnLink } from '../lib/ownLink';
@@ -41,7 +43,7 @@ interface EventSetupViewProps {
 const MIX_PICTURES: RoundFormat[] = ['guess_reference', 'football', 'movies'];
 
 function chipClass(on: boolean): string {
-  return `min-h-[2.75rem] rounded-lg text-lg font-bold cursor-pointer ${
+  return `min-h-[2.75rem] lg:min-h-[2.5rem] rounded-lg text-lg font-bold cursor-pointer ${
     on ? 'bg-fg text-ground' : 'bg-well text-soft hover:text-fg'
   }`;
 }
@@ -63,22 +65,22 @@ function gameCard({ key, title, line, length, pictures, primary, onOpen }: GameC
       type="button"
       data-tv-primary={primary ? '' : undefined}
       onClick={onOpen}
-      className="p-2 rounded-xl bg-panel text-left cursor-pointer flex sm:block items-center gap-3"
+      className="p-1.5 sm:p-2 rounded-xl bg-panel text-left cursor-pointer flex flex-col min-w-0"
     >
       <span
-        className="mood-card flex justify-center w-24 sm:w-full h-20 sm:h-[5.4rem] shrink-0 rounded-lg overflow-hidden"
+        className="mood-card flex justify-center w-full h-16 sm:h-[5.4rem] shrink-0 rounded-lg overflow-hidden"
         style={moodVars(ROUND_MOOD[pictures[0]])}
       >
         {pictures.map((p, i) => (
           <img key={p} src={ROUND_PHOTOS[p].src} alt="" className={`cutout min-w-0 flex-1 sm:max-w-[9rem] h-full object-contain p-1.5 ${i > 0 ? 'hidden sm:block' : ''}`} />
         ))}
       </span>
-      <span className="block flex-1 min-w-0 px-2 sm:pt-2 pb-1.5">
+      <span className="block min-w-0 px-1.5 sm:px-2 pt-1.5 sm:pt-2 pb-1">
         <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between gap-x-3">
-          <span className="text-xl sm:text-2xl font-display leading-tight">{title}</span>
+          <span className="text-base sm:text-2xl font-display leading-tight">{title}</span>
           {length && <span className="text-base font-bold text-accent whitespace-nowrap">{length}</span>}
         </span>
-        <span className="block text-base text-soft leading-snug mt-0.5">{line}</span>
+        <span className="block text-sm sm:text-base text-soft leading-snug mt-0.5 max-sm:line-clamp-2">{line}</span>
       </span>
     </button>
   );
@@ -142,20 +144,12 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
   if (!draft) {
     return (
       <main className="tv-root min-h-dvh text-fg tv-safe-zone flex flex-col gap-5">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={onExitHome}
-            className="min-h-[3rem] px-4 rounded-lg bg-raised text-lg font-bold flex items-center gap-2 cursor-pointer"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Home
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-3xl sm:text-[2.2rem] font-display leading-tight">Pick a game to host</h1>
-            <p className="text-lg text-soft leading-snug">You can change the categories on the next screen.</p>
-          </div>
-        </div>
+        <ScreenHeader
+          title="Pick a game to host"
+          line="You can change the categories on the next screen."
+          back={{ label: 'Home', onPress: onExitHome }}
+          aside={<StepTrail steps={SETUP_STEPS} at={1} />}
+        />
 
         {saved.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
@@ -173,7 +167,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
           </div>
         )}
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {EVENT_TEMPLATES.map((t, i) =>
             gameCard({
               key: t.id,
@@ -279,7 +273,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
       data-tv-primary
       disabled={empty || opening}
       onClick={handleOpen}
-      className={`w-full min-h-[3.9rem] rounded-xl bg-gold text-ink text-2xl font-bold cursor-pointer disabled:opacity-40 items-center justify-center gap-2.5 ${className}`}
+      className={`w-full min-h-[3.4rem] sm:min-h-[3.9rem] lg:min-h-[3.4rem] rounded-xl bg-gold text-ink text-lg sm:text-2xl font-bold cursor-pointer disabled:opacity-40 items-center justify-center gap-2.5 ${className}`}
     >
       {opening ? 'Getting the code...' : 'Get the room code'}
       {!opening && <ArrowRight className="w-6 h-6" />}
@@ -287,22 +281,21 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
   );
 
   return (
-    <main className="tv-root min-h-dvh text-fg tv-safe-zone grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start">
-      <div className="space-y-4 min-w-0">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(null);
-              setLinkId(null);
-            }}
-            className="min-h-[3rem] px-4 rounded-lg bg-raised text-lg font-bold flex items-center gap-2 shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Back
-          </button>
-          <h1 className="text-2xl sm:text-3xl font-display leading-tight min-w-0 break-words">{name}</h1>
-        </div>
+    <main className="tv-root min-h-dvh text-fg tv-safe-zone grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-x-6 gap-y-3 items-start">
+      <ScreenHeader
+        className="lg:col-span-2"
+        title={name}
+        line="Press a picture to add or remove it."
+        back={{
+          label: 'Back',
+          onPress: () => {
+            setDraft(null);
+            setLinkId(null);
+          },
+        }}
+        aside={<StepTrail steps={SETUP_STEPS} at={2} />}
+      />
+      <div className="space-y-3 min-w-0">
         <CategoryGrid
           chosen={draft.formats}
           onChange={(formats) => change({ formats })}
@@ -311,9 +304,9 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
         />
       </div>
 
-      <section aria-label="Game settings" className="bg-panel rounded-xl p-5 flex flex-col gap-4 lg:sticky lg:top-[clamp(1rem,3vw,2.75rem)]">
+      <section aria-label="Game settings" className="bg-panel rounded-3xl p-5 lg:px-4 lg:py-3 flex flex-col gap-4 lg:gap-2.5 lg:sticky lg:top-4">
         <fieldset>
-          <legend className="text-lg font-bold mb-2">{inRounds ? 'How many rounds' : 'How many questions'}</legend>
+          <legend className="text-lg font-bold mb-2 lg:mb-1">{inRounds ? 'How many rounds' : 'How many questions'}</legend>
           <div className={`grid gap-2 ${lengths.length > 4 ? 'grid-cols-3' : 'grid-cols-4'}`}>
             {lengths.map((n) => (
               <button
@@ -329,7 +322,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
           </div>
         </fieldset>
         <fieldset>
-          <legend className="text-lg font-bold mb-2">How hard</legend>
+          <legend className="text-lg font-bold mb-2 lg:mb-1">How hard</legend>
           <div className="grid grid-cols-3 gap-2">
             {(['easy', 'mixed', 'hard'] as const).map((d) => (
               <button
@@ -345,7 +338,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
           </div>
         </fieldset>
         <fieldset>
-          <legend className="text-lg font-bold mb-2">Language</legend>
+          <legend className="text-lg font-bold mb-2 lg:mb-1">Language</legend>
           <div className="grid grid-cols-2 gap-2">
             {(['english', 'swahili'] as const).map((l) => (
               <button
@@ -361,7 +354,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
           </div>
         </fieldset>
 
-        <div className="space-y-2 pt-4 border-t border-fg/10">
+        <div className="space-y-2 pt-4 lg:pt-2.5 border-t border-fg/10">
           <button
             type="button"
             onClick={openWriting}

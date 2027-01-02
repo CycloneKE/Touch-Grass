@@ -368,7 +368,7 @@ export function DailyChallengeView({
   return (
     <div className="min-h-screen text-fg flex flex-col">
       {/* Strict 3-Zone Top Bar */}
-      <header className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4 border-b border-fg/10">
+      <header className="screen-head max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 sm:px-6 py-2 sm:py-4">
         <button
           type="button"
           onClick={onExitHome}
@@ -417,7 +417,7 @@ export function DailyChallengeView({
         </div>
       </header>
 
-      <main className="max-w-5xl w-full mx-auto px-6 py-8 sm:py-10 flex-1 space-y-8">
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-10 flex-1 space-y-4 sm:space-y-8">
         {/* Top Streak & Player Bar */}
         <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-fg/10">
           <div className="space-y-1">

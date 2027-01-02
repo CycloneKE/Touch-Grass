@@ -18,7 +18,10 @@ import {
   BeerBottleIcon,
   BookOpenIcon,
   CalendarPlusIcon,
+  CalendarCheckIcon,
   CameraIcon,
+  HouseIcon,
+  UserIcon,
   CaretDoubleRightIcon,
   CaretDownIcon,
   ChatCircleIcon,
@@ -110,6 +113,9 @@ export const Ban = withWeight(ProhibitIcon, 'fill');
 export const Beer = withWeight(BeerBottleIcon, 'fill');
 export const BookOpen = withWeight(BookOpenIcon, 'fill');
 export const Camera = withWeight(CameraIcon, 'fill');
+export const CalendarCheck = withWeight(CalendarCheckIcon, 'fill');
+export const House = withWeight(HouseIcon, 'fill');
+export const Person = withWeight(UserIcon, 'fill');
 export const Check = withWeight(CheckIcon, 'bold');
 export const CheckCircle2 = withWeight(CheckCircleIcon, 'fill');
 export const ChevronDown = withWeight(CaretDownIcon, 'bold');

@@ -26,7 +26,7 @@ export function AnswerOptionTile({
       data-answer
       disabled={disabled}
       onClick={onClick}
-      className={`w-full min-h-[64px] py-2.5 px-5 rounded-xl text-left flex items-center justify-between gap-3 transition-transform duration-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+      className={`w-full min-h-[52px] sm:min-h-[64px] py-2 sm:py-2.5 px-4 sm:px-5 rounded-xl text-left flex items-center justify-between gap-3 transition-transform duration-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         tone ? TONES[tone] : ''
       } ${tone === 'picked' ? '' : 'bg-panel'} ${
         !disabled ? 'hover:bg-raised active:translate-y-0.5' : tone ? 'cursor-default' : 'opacity-55 cursor-not-allowed'

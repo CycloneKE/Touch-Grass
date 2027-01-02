@@ -310,7 +310,7 @@ export function ReferenceRoundView({
   return (
     <div className="min-h-screen text-fg flex flex-col">
       {/* Header */}
-      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-5 py-4 border-b border-fg/10">
+      <header className="screen-head w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-5 py-4">
         <button
           type="button"
           onClick={onExitHome}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, Smartphone, Tv, Users } from '../components/icons';
+import { Smartphone, Tv, Users } from '../components/icons';
+import { ScreenHeader } from '../components/kit/ScreenHeader';
 import { useTvTextSize } from '../lib/useTvTextSize';
 
 interface WhereToPlayViewProps {
@@ -35,17 +36,7 @@ export function WhereToPlayView({ onSharedScreen, onPhones, onOnePhone, onExitHo
 
   return (
     <main className="tv-root min-h-dvh text-fg tv-safe-zone flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onExitHome}
-          className="min-h-[3rem] px-4 rounded-lg bg-raised text-lg font-bold flex items-center gap-2 cursor-pointer shrink-0"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Home
-        </button>
-        <h1 className="text-2xl sm:text-[2.2rem] font-display leading-tight">Where are you playing?</h1>
-      </div>
+      <ScreenHeader title="Where are you playing?" back={{ label: 'Home', onPress: onExitHome }} />
       <div className="grid lg:grid-cols-3 gap-4 max-w-[80rem]">
         {choices.map((c, i) => (
           <button

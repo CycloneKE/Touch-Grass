@@ -64,7 +64,7 @@ interface GroupsViewProps {
 export function GroupsView({ id, onOpenGroup, onOpenBoard, onRoom, onExitHome }: GroupsViewProps) {
   return (
     <div className="min-h-dvh text-fg flex flex-col">
-      <header className="max-w-3xl w-full mx-auto px-4 h-16 flex items-center gap-3">
+      <header className="screen-head max-w-3xl w-full mx-auto px-4 h-16 flex items-center gap-3">
         <button
           type="button"
           onClick={id ? onOpenBoard : onExitHome}

@@ -1,7 +1,11 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { checkRoom, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { UserCircle2 } from '../components/icons';
+import { ArrowRight, UserCircle2 } from '../components/icons';
+import { PhoneNav } from '../components/kit/PhoneNav';
+import { moodVars } from '../lib/mood';
+import { ROUND_PHOTOS } from '../shared/gamePhotos';
+import { ROUND_MOOD } from '../shared/moods';
 import { AvatarMark } from '../components/AvatarMark';
 import { BrandLogo } from '../components/BrandMark';
 import { InstallCard } from '../components/PWAInstallButton';
@@ -192,8 +196,9 @@ export function LandingHub({
 
   return (
     <div className="min-h-screen text-fg flex flex-col">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-8 px-6 py-5 border-b border-fg/10">
+      {/* The band: top bar and headline. The cards below it overlap its lower edge. */}
+      <div className="screen-head pb-16 sm:pb-20">
+      <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 py-4 sm:py-5">
         <a
           href="/"
           className="whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
@@ -246,71 +251,87 @@ export function LandingHub({
         </div>
       </header>
 
-      {/* Hero: host a game, or type a code to join one. Both fit a small phone without scrolling. */}
-      <section className="overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-center">
-          <div className="lg:col-span-7 lg:pb-14 space-y-4 sm:space-y-6 relative z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2 sm:pt-8 lg:pt-12 space-y-3">
+          <h1 className="text-[1.75rem] sm:text-5xl lg:text-[3.6rem] font-display text-fg leading-[1.05] lg:max-w-[38rem]">
+            Game night, on a TV or just your phones.
+          </h1>
+          <p className="text-base sm:text-lg text-soft max-w-xl leading-snug">
+            Riddles, slang, old TV, music and the 47 counties. Questions every Kenyan has an opinion on.
+          </p>
+        </div>
+      </div>
+
+      {/* Hero: join with a code or host a game. Both fit a small phone without scrolling. */}
+      <section className="relative -mt-10 sm:-mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-x-6 items-start">
+          <div className="lg:col-span-7 flex flex-col gap-3 sm:gap-4 max-w-xl w-full max-lg:mx-auto">
             <FriendsHere onInvite={onOpenDuel} />
             {duelHour.on && (
               <button
                 type="button"
                 onClick={onOpenDuelHour}
-                className="w-full max-w-xl min-h-[48px] py-1.5 pl-4 pr-1.5 rounded-xl bg-pick ring-3 ring-gold flex items-center justify-between gap-3 text-left text-base font-bold cursor-pointer"
+                className="w-full min-h-[48px] py-1.5 pl-4 pr-1.5 rounded-xl bg-ground ring-3 ring-gold flex items-center justify-between gap-3 text-left text-base font-bold cursor-pointer"
               >
                 Duel hour is on: {describeWait(duelHour.msLeft, false)} left
                 <span className="px-4 py-1.5 rounded-lg bg-gold text-ink">Play</span>
               </button>
             )}
-            <h1 className="text-[2rem] sm:text-6xl lg:text-[4.1rem] font-display text-fg leading-[1.05]">
-              Game night, on a TV or just your phones.
-            </h1>
-            <p className="text-base sm:text-lg text-soft max-w-xl leading-snug sm:leading-relaxed">
-              Riddles, slang, old TV, music and the 47 counties. Questions every Kenyan has an opinion on.
-            </p>
-            <div className="max-w-xl space-y-3 sm:space-y-4">
-              <button
-                data-tv-primary
-                onClick={() => onOpenEvents()}
-                className="w-full min-h-[4rem] px-5 rounded-2xl bg-gold text-ink text-2xl font-bold hover:bg-gold-hi transition-colors cursor-pointer"
-              >
-                Host a game
-              </button>
-              <form onSubmit={handleJoinSubmit} className="bg-panel rounded-2xl p-4 sm:p-6 space-y-3">
-                <div>
-                  <label htmlFor="room-code-input" className="block text-xl sm:text-2xl font-display leading-tight">
-                    Got a room code?
-                  </label>
-                  <p className="text-base mt-0.5">Type the 4 letters your host sees.</p>
-                  {joinError && (
-                    <p className="mt-2 text-base font-bold text-bad" role="alert">
-                      {joinError}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-stretch gap-3">
-                  <input
-                id="room-code-input"
-                type="text"
-                maxLength={6}
-                value={joinCode}
-                autoComplete="off"
-                autoCapitalize="characters"
-                onChange={(e) => {
-                  setJoinCode(e.target.value.toUpperCase());
-                  setJoinError(null);
-                }}
-                placeholder="NBO4"
-                className="number-plate-input min-w-0 flex-1 h-14 sm:h-16 text-3xl sm:text-4xl"
-              />
-              <button
-                type="submit"
-                disabled={checkingJoin}
-                className="px-6 rounded-xl bg-gold text-ink font-bold text-lg whitespace-nowrap cursor-pointer hover:bg-gold-hi transition disabled:opacity-60"
-              >
-                {checkingJoin ? 'Checking...' : 'Join'}
-              </button>
-                </div>
-              </form>
+            <form onSubmit={handleJoinSubmit} className="bg-panel rounded-3xl p-4 sm:p-6 space-y-3">
+              <div>
+                <label htmlFor="room-code-input" className="block text-xl sm:text-2xl font-display leading-tight">
+                  Got a room code?
+                </label>
+                <p className="text-base mt-0.5">Type the 4 letters your host sees.</p>
+                {joinError && (
+                  <p className="mt-2 text-base font-bold text-bad" role="alert">
+                    {joinError}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-stretch gap-3">
+                <input
+                  id="room-code-input"
+                  type="text"
+                  maxLength={6}
+                  value={joinCode}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  onChange={(e) => {
+                    setJoinCode(e.target.value.toUpperCase());
+                    setJoinError(null);
+                  }}
+                  placeholder="NBO4"
+                  className="number-plate-input min-w-0 flex-1 h-14 sm:h-16 text-3xl sm:text-4xl"
+                />
+                <button
+                  type="submit"
+                  disabled={checkingJoin}
+                  className="px-6 rounded-xl bg-gold text-ink font-bold text-lg whitespace-nowrap cursor-pointer hover:bg-gold-hi transition disabled:opacity-60"
+                >
+                  {checkingJoin ? 'Checking...' : 'Join'}
+                </button>
+              </div>
+            </form>
+            <button
+              data-tv-primary
+              onClick={() => onOpenEvents()}
+              className="lg:order-first w-full min-h-[3.5rem] sm:min-h-[4rem] px-5 rounded-2xl bg-gold text-ink text-xl sm:text-2xl font-bold hover:bg-gold-hi transition-colors cursor-pointer flex items-center justify-center gap-2.5"
+            >
+              Host a game
+              <ArrowRight className="w-6 h-6" />
+            </button>
+            <div className="bg-panel rounded-3xl p-4 sm:p-5">
+              <h2 className="text-lg font-display leading-tight">How to play</h2>
+              <ol className="mt-2.5 space-y-2.5">
+                {['Host on a TV or just your phones', 'Friends scan the code and join', 'Answer on your own phone'].map((step, i) => (
+                  <li key={step} className="flex items-center gap-3 text-base">
+                    <span className="w-7 h-7 shrink-0 rounded-full bg-fg text-ground flex items-center justify-center text-sm font-extrabold">
+                      {i + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
 
@@ -330,6 +351,7 @@ export function LandingHub({
             {[
               {
                 title: 'Daily quiz',
+                picture: 'kcpe_revenge' as const,
                 text:
                   dailyStreak.streak > 0
                     ? dailyStreak.forgiven
@@ -342,27 +364,32 @@ export function LandingHub({
               },
               {
                 title: 'Guess the reference',
+                picture: 'guess_reference' as const,
                 text: 'Cartoons and adverts, from a clue and a photo.',
                 open: () => onOpenReference(),
               },
               {
                 title: 'Quiz duel',
+                picture: 'pop_culture' as const,
                 text: duelHour.on
                   ? 'Duel hour is on. Find somebody to play now.'
                   : 'A friend or anyone online. Duel hour is every night at 9.',
                 open: () => (duelHour.on ? onOpenDuelHour() : onOpenDuel()),
               },
-              { title: 'Pub bracket', text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
-              { title: 'Group boards', text: 'Your chama, office or WhatsApp group against the others.', open: onOpenGroups },
+              { title: 'Pub bracket', picture: 'sports' as const, text: 'A knockout for 4 to 16 teams.', open: onOpenBrackets },
+              { title: 'Group boards', picture: 'icebreaker' as const, text: 'Your chama, office or WhatsApp group against the others.', open: onOpenGroups },
             ].map((m) => (
               <button
                 key={m.title}
                 type="button"
                 onClick={m.open}
-                className="p-4 sm:p-5 rounded-xl bg-panel text-left flex flex-col cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5 max-lg:last:col-span-2"
+                className="p-2 pb-4 rounded-2xl bg-panel text-left flex flex-col cursor-pointer transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0.5 max-lg:last:col-span-2"
               >
-                <span className="block text-lg sm:text-xl font-display leading-tight">{m.title}</span>
-                <span className="block text-sm sm:text-base text-muted mt-1.5 leading-snug">{m.text}</span>
+                <span className="mood-card block w-full h-20 sm:h-24 rounded-xl overflow-hidden" style={moodVars(ROUND_MOOD[m.picture])}>
+                  <img src={ROUND_PHOTOS[m.picture].src} alt="" loading="lazy" className="cutout w-full h-full object-contain p-2" />
+                </span>
+                <span className="block px-2 mt-2.5 text-lg sm:text-xl font-display leading-tight">{m.title}</span>
+                <span className="block px-2 text-sm sm:text-base text-muted mt-1.5 leading-snug">{m.text}</span>
               </button>
             ))}
           </div>
@@ -632,6 +659,13 @@ export function LandingHub({
           </button>
         </div>
       </footer>
+      <PhoneNav
+        at="home"
+        onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onHost={() => onOpenEvents()}
+        onDaily={onOpenDailyChallenge}
+        onProfile={onOpenProfile}
+      />
     </div>
   );
 }

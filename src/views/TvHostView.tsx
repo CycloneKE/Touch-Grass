@@ -42,6 +42,7 @@ import { BRAND_NAME } from '../shared/brand';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { matchCountyLandmark } from '../components/art/CountyClashArt';
 import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
+import { SETUP_STEPS, StepTrail } from '../components/kit/StepTrail';
 import { NumberPlate } from '../components/kit/NumberPlate';
 import { RankedNightNote, RankedNightSettings } from '../components/RankedNight';
 import { RoomEnded } from '../components/RoomEnded';
@@ -315,6 +316,12 @@ interface TvHostViewProps {
   roomCode: string;
   hostSecret: string;
   onExitHome: () => void;
+}
+
+/** The empty seats to draw: enough to finish the row of four, and one whole row before anyone joins. */
+function openSeats(taken: number, most: number): number {
+  const shown = Math.min(most, Math.max(4, Math.ceil(taken / 4) * 4));
+  return Math.max(0, shown - taken);
 }
 
 export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps) {
@@ -887,7 +894,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
       )}
 
       {/* Top bar: what game this is, where we are, and how to join. */}
-      <header className="relative z-10 flex items-center justify-between flex-wrap sm:flex-nowrap gap-x-6 gap-y-3 pb-3 border-b border-fg/10 shrink-0">
+      <header className="screen-head screen-head-padded z-10 flex items-center justify-between flex-wrap sm:flex-nowrap gap-x-6 gap-y-3 shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={handleExitPress}
@@ -902,7 +909,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             {exitArmed ? 'Press again to leave' : 'Exit'}
           </button>
           {roomState.phase === 'LOBBY' ? (
-            <BrandLogo size="xl" />
+            <BrandLogo size="lg" />
           ) : roomState.phase === 'GAME_OVER' ? (
             // People photograph this screen, so it says what the game is and where to find it.
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-w-0">
@@ -925,6 +932,8 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
             </span>
           )}
         </div>
+
+        {roomState.phase === 'LOBBY' && <StepTrail steps={SETUP_STEPS} at={3} className="max-xl:hidden" />}
 
         <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between sm:shrink-0">
           {roomState.phase !== 'LOBBY' && (
@@ -982,53 +991,47 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
 
       {/* LOBBY: how to join, who is in, start. */}
       {roomState.phase === 'LOBBY' && (
-        <main className="relative z-10 flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 items-start py-4">
+        <main className="relative z-10 flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 items-start py-2">
           {/* Left: how to join. Stays in view while the host scrolls through the settings. */}
-          <section className="space-y-8 lg:sticky lg:top-4">
-            <div className="space-y-2">
-              <h1 className="text-5xl font-display leading-tight">Join on your phone</h1>
-              <p className="text-xl text-soft">No app needed. Any phone browser works.</p>
+          <section className="bg-panel rounded-3xl p-4 flex flex-col items-center text-center gap-2.5 lg:sticky lg:top-4">
+            <div>
+              <h1 className="text-[2rem] font-display leading-tight">Join on your phone</h1>
+              <p className="text-lg text-soft">No app needed. Any phone browser works.</p>
             </div>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 sm:gap-8">
-              <div className="p-3 bg-fg rounded-xl shrink-0">
-                <QRCodeSVG
-                  value={joinUrl}
-                  size={256}
-                  bgColor="#ffffff"
-                  fgColor="#1a1420"
-                  className="size-48 lg:max-[1360px]:size-40"
-                />
-              </div>
-              <ol className="@container w-full sm:flex-1 min-w-0 space-y-4 text-xl text-soft">
-                <li>
-                  <span className="text-muted">1.</span> Scan the code, or go to{' '}
-                  <span className="text-fg font-semibold">
-                    {/* A long address may break after a dot, never in the middle of a word. */}
-                    {joinHost.split('.').map((part, i) => (
-                      <Fragment key={i}>
-                        {i > 0 && (
-                          <>
-                            .<wbr />
-                          </>
-                        )}
-                        {part}
-                      </Fragment>
-                    ))}
-                  </span>
-                </li>
-                <li>
-                  <span className="text-muted">2.</span> Enter the room code
-                </li>
-                <li>
-                  {/* Sized to the space beside the QR code, so that even WMWM stays clear of the panel. */}
-                  <NumberPlate code={roomState.code} className="mt-1 text-[min(4.5rem,22cqw)]" />
-                </li>
-              </ol>
+            <div className="p-3 bg-fg rounded-2xl">
+              <QRCodeSVG
+                value={joinUrl}
+                size={256}
+                bgColor="#ffffff"
+                fgColor="#1a1420"
+                className="size-48 lg:max-[1360px]:size-40"
+              />
+            </div>
+            <p className="text-xl text-soft">
+              Scan the code, or go to{' '}
+              <span className="text-fg font-semibold">
+                {/* A long address may break after a dot, never in the middle of a word. */}
+                {joinHost.split('.').map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && (
+                      <>
+                        .<wbr />
+                      </>
+                    )}
+                    {part}
+                  </Fragment>
+                ))}
+              </span>{' '}
+              and enter
+            </p>
+            {/* Sized to the card, so that even WMWM stays inside it. */}
+            <div className="@container w-full">
+              <NumberPlate code={roomState.code} className="text-[min(4.5rem,20cqw)]" />
             </div>
           </section>
 
           {/* Right: players, start, settings */}
-          <section className="flex flex-col gap-6 rounded-2xl bg-panel p-5 sm:p-8">
+          <section className="flex flex-col gap-5 rounded-3xl bg-panel p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-3xl font-display">
                 {roomState.players.length === 0
@@ -1061,28 +1064,22 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
               </div>
             )}
 
-            {roomState.players.length === 0 ? (
-              <p className="py-10 text-center text-xl text-muted border border-dashed border-fg/15 rounded-xl">
-                Names appear here as people join.
-              </p>
-            ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                {roomState.players.map((p) => {
-                  const team = roomState.teamMode?.assignments[p.id];
-                  return (
-                    <div
-                      key={p.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl bg-well ${
-                        roomState.teamMode?.enabled
-                          ? team === 'B'
-                            ? 'ring-1 ring-info/60'
-                            : 'ring-1 ring-accent/60'
-                          : ''
-                      }`}
-                    >
-                      <AvatarMark avatarId={p.avatarId} size={64} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-lg font-semibold truncate">{p.name}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {roomState.players.map((p) => {
+                const team = roomState.teamMode?.assignments[p.id];
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex flex-col items-center justify-center text-center gap-1 p-2 min-h-[7.5rem] rounded-2xl bg-well min-w-0 ${
+                      roomState.teamMode?.enabled
+                        ? team === 'B'
+                          ? 'ring-2 ring-info/60'
+                          : 'ring-2 ring-accent/60'
+                        : ''
+                    }`}
+                  >
+                    <AvatarMark avatarId={p.avatarId} size={56} />
+                    <p className="w-full text-lg font-bold leading-tight truncate">{p.name}</p>
                         {roomState.teamMode?.enabled ? (
                           <button
                             type="button"
@@ -1101,17 +1098,25 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                             {team === 'B' ? roomState.teamMode.names.B : roomState.teamMode.names.A} · Swap
                           </button>
                         ) : (
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted leading-tight">
                             {gamesInScores > 0 && <span className="font-bold text-fg tabular-nums">{p.score} · </span>}
                             {p.connected ? (p.spiceOptIn ? 'Spicy questions on' : 'Ready') : 'Reconnecting...'}
                           </p>
                         )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                );
+              })}
+              {/* Seats still free, a row at a time, so that the start button stays in sight. */}
+              {Array.from({ length: openSeats(roomState.players.length, roomState.mode === 'couples' ? 2 : 8) }, (_, i) => (
+                <div
+                  key={`open-${i}`}
+                  aria-hidden="true"
+                  className="flex items-center justify-center min-h-[7.5rem] rounded-2xl border-2 border-dashed border-fg/25 text-base text-muted"
+                >
+                  Open
+                </div>
+              ))}
+            </div>
 
             {gamesInScores > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-well">
