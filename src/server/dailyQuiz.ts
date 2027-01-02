@@ -13,6 +13,9 @@ import { SPORTS_CLASSICS_DECK } from '../shared/sportsDeck.ts';
 import { TWIST_DECK } from '../shared/twistDeck.ts';
 import type { PromptItem, RoundFormat } from '../shared/types.ts';
 import { kenyaDate } from '../shared/weekly.ts';
+import { KEEP_APART, LEFT_OUT, VERY_HARD } from './dailyPicks.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 export interface DealtDaily {
   id: string;
@@ -53,9 +56,17 @@ function seededShuffle<T>(items: readonly T[], rng: () => number): T[] {
 }
 
 /**
- * The daily quiz asks one question from each of these groups. The bigger a group, the longer
- * before any of its questions comes back.
+ * The first day of ten hard questions. It must be a Monday that is still to come when this is
+ * deployed: a day that changes after people have played it drops them from the weekly board, and
+ * everybody on a week's board must have had the same chances.
  */
+export const HARD_QUIZ_FROM = '2027-01-04';
+/** Each day asks this many hard questions, then this many very hard ones. */
+export const HARD_A_DAY = 6;
+export const VERY_HARD_A_DAY = 4;
+const MOST_OF_ONE_CATEGORY = 3;
+
+/** Before HARD_QUIZ_FROM the quiz asked one question from each of these six groups. */
 const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
   ['sheng_bluff'],
   ['county_clash'],
@@ -65,12 +76,9 @@ const DAILY_GROUPS: readonly (readonly RoundFormat[])[] = [
   ['kcpe_revenge', 'matatu_madness', 'mama_mboga', 'roots', 'made_in_africa'],
 ];
 
-let cachedDecks: PromptItem[][] | null = null;
-
-/** Each group in one fixed, mixed-up order that is the same for every player. */
-function getDailyDecks(): PromptItem[][] {
-  if (cachedDecks) return cachedDecks;
-  const playable = [
+/** Every question with one right answer and Kiswahili wording. */
+function playableQuestions(): PromptItem[] {
+  return [
     ...CURATED_DECK,
     ...PUB_NOSTALGIA_DECK,
     ...SPORTS_CLASSICS_DECK,
@@ -87,12 +95,72 @@ function getDailyDecks(): PromptItem[][] {
       (item.options?.length ?? 0) >= 2 &&
       Boolean(item.swahiliPrompt)
   );
-  cachedDecks = DAILY_GROUPS.map((formats) =>
-    playable
-      .filter((item) => formats.includes(item.format))
-      .sort((a, b) => hashString(`daily:${a.id}`) - hashString(`daily:${b.id}`))
-  );
+}
+
+const mixedUp = (items: PromptItem[]) =>
+  [...items].sort((a, b) => hashString(`daily:${a.id}`) - hashString(`daily:${b.id}`));
+
+let cachedDecks: PromptItem[][] | null = null;
+
+/** Each group in one fixed, mixed-up order that is the same for every player. */
+function getDailyDecks(): PromptItem[][] {
+  if (cachedDecks) return cachedDecks;
+  const playable = playableQuestions();
+  cachedDecks = DAILY_GROUPS.map((formats) => mixedUp(playable.filter((item) => formats.includes(item.format))));
   return cachedDecks;
+}
+
+/** One order in which every category turns up evenly, from the first day to the last. */
+function spreadOut(items: PromptItem[]): PromptItem[] {
+  const place = new Map<PromptItem, number>();
+  for (const format of new Set(items.map((item) => item.format))) {
+    const same = mixedUp(items.filter((item) => item.format === format));
+    const start = (hashString(`start:${format}`) % 1000) / 1000;
+    same.forEach((item, i) => place.set(item, (i + start) / same.length));
+  }
+  return [...items].sort((a, b) => place.get(a)! - place.get(b)!);
+}
+
+const sameSubject = (a: PromptItem, b: PromptItem) =>
+  KEEP_APART.some((group) => group.includes(a.id) && group.includes(b.id));
+
+let cachedHardDays: PromptItem[][] | null = null;
+
+/** The days of the hard quiz. After the last one they start again. */
+function getHardDays(): PromptItem[][] {
+  if (cachedHardDays) return cachedHardDays;
+  const hard = playableQuestions().filter((item) => getPromptEasiness(item).score <= 2 && !LEFT_OUT.has(item.id));
+  const isVeryHard = (item: PromptItem) => VERY_HARD.has(item.id) || getPromptEasiness(item).score === 1;
+  const waiting = [
+    { aDay: HARD_A_DAY, items: spreadOut(hard.filter((item) => !isVeryHard(item))).map((item) => ({ ...item, easinessScore: 2 as const })) },
+    { aDay: VERY_HARD_A_DAY, items: spreadOut(hard.filter(isVeryHard)).map((item) => ({ ...item, easinessScore: 1 as const })) },
+  ];
+  // What the old quiz asked in its last two weeks waits for two weeks.
+  const start = Date.parse(HARD_QUIZ_FROM);
+  const justAsked = new Set(
+    Array.from({ length: 14 }, (_, i) => buildDailyChallenge(new Date(start - (i + 1) * DAY).toISOString().slice(0, 10)))
+      .flat()
+      .map((q) => q.id)
+  );
+  const days: PromptItem[][] = [];
+  while (waiting.every(({ aDay, items }) => items.length >= aDay)) {
+    const day: PromptItem[] = [];
+    for (const { aDay, items } of waiting) {
+      for (let n = 0; n < aDay; n++) {
+        // A question that does not fit beside today's others waits for tomorrow.
+        const at = items.findIndex(
+          (item) =>
+            !(days.length < 14 && justAsked.has(item.id)) &&
+            day.filter((other) => other.format === item.format).length < MOST_OF_ONE_CATEGORY &&
+            !day.some((other) => sameSubject(item, other))
+        );
+        day.push(...items.splice(Math.max(0, at), 1));
+      }
+    }
+    days.push(day);
+  }
+  cachedHardDays = days;
+  return days;
 }
 
 function deal(prompt: PromptItem, dateKey: string): DealtDaily {
@@ -110,21 +178,23 @@ function deal(prompt: PromptItem, dateKey: string): DealtDaily {
 }
 
 /**
- * The six questions for a day, the same for every player on that date, easiest first.
+ * The questions for a day, the same for every player on that date, easiest first.
  *
- * Each group is dealt in order, one question a day, and starts again only when it runs out,
- * so a question comes back after as many days as its group has questions. Adding or removing
- * questions moves that group to a new place in its order.
+ * Everything is dealt in a fixed order and starts again only when it runs out. Adding, removing or
+ * rating questions changes that order, and so the questions of days to come and of today.
  */
 export function buildDailyChallenge(dateKey: string): DealtDaily[] {
   const day = getChallengeNumber(dateKey) - 1;
+  if (dateKey >= HARD_QUIZ_FROM) {
+    const days = getHardDays();
+    return days[(day - getChallengeNumber(HARD_QUIZ_FROM) + 1) % days.length].map((item) => deal(item, dateKey));
+  }
   return getDailyDecks()
     .map((deck) => deck[day % deck.length])
     .sort((a, b) => getPromptEasiness(b).score - getPromptEasiness(a).score)
     .map((item) => deal(item, dateKey));
 }
 
-const DAY = 24 * 60 * 60 * 1000;
 /** A phone's clock can be a little ahead. */
 const CLOCK_SLACK = 2 * 60 * 1000;
 

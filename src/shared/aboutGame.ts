@@ -25,7 +25,7 @@ export const QUESTIONS_AND_ANSWERS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Can I play alone?',
-    a: 'Yes. The daily quiz has six new questions every day, and Guess the reference has ten questions on cartoons and adverts.',
+    a: 'Yes. The daily quiz has ten hard questions every day, the same for everybody, and Guess the reference has ten questions on cartoons and adverts.',
   },
   {
     q: 'Do we need a TV?',

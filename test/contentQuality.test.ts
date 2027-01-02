@@ -24,7 +24,8 @@ import { REFERENCE_DECK } from '../src/shared/referenceDeck.ts';
 import { REFERENCE_PHOTOS } from '../src/shared/referencePhotos.ts';
 import { toDailyQuestion } from '../src/shared/daily.ts';
 import { getShengWordLabel } from '../src/shared/promptText.ts';
-import { buildDailyChallenge } from '../src/server/dailyQuiz.ts';
+import { buildDailyChallenge, HARD_QUIZ_FROM } from '../src/server/dailyQuiz.ts';
+import { KEEP_APART, LEFT_OUT, VERY_HARD } from '../src/server/dailyPicks.ts';
 import { SPORTS_CLASSICS_DECK } from '../src/shared/sportsDeck.ts';
 import { TWIST_DECK } from '../src/shared/twistDeck.ts';
 import {
@@ -336,7 +337,7 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   const scoreSet = new Set(words.map((w) => getPromptEasiness(w).score));
   ok(
     ([1, 2, 3, 4, 5] as const).every((s) => scoreSet.has(s)),
-    'slang words span all 5 easiness levels (1/5 Hardcore to 5/5 Very Easy)'
+    'slang words span all 5 easiness levels (1/5 Very Hard to 5/5 Very Easy)'
   );
   ok(words.every((w) => getShengWordLabel(w).length > 0), 'every slang question is labelled with its word');
 
@@ -356,14 +357,45 @@ section('Daily solo Sheng & Trivia challenge + easiness ratings');
   for (let day = 0; day < 365; day++) {
     const key = new Date(Date.UTC(2026, 11, 1 + day)).toISOString().slice(0, 10);
     const questions = buildDailyChallenge(key);
-    if (new Set(questions.map((q) => q.id)).size !== 6) shortestGap = 0;
+    if (new Set(questions.map((q) => q.id)).size !== (key < HARD_QUIZ_FROM ? 6 : 10)) shortestGap = 0;
     for (const q of questions) {
       if (!q.sourcePrompt.swahiliPrompt) missingKiswahili++;
       shortestGap = Math.min(shortestGap, day - (lastDay.get(q.id) ?? -Infinity));
       lastDay.set(q.id, day);
     }
   }
-  ok(shortestGap >= 60, `no daily question comes back within 60 days (soonest: ${shortestGap})`);
+  ok(shortestGap >= 14, `no daily question comes back within two weeks (soonest: ${shortestGap})`);
+
+  // From HARD_QUIZ_FROM: ten a day, hard to very hard
+  ok(
+    new Date(`${HARD_QUIZ_FROM}T00:00:00Z`).getUTCDay() === 1 && buildDailyChallenge('2027-01-03').length === 6,
+    'the hard quiz starts on a Monday, and the week before it stays as it was'
+  );
+  const hardDays = Array.from({ length: 120 }, (_, i) =>
+    buildDailyChallenge(new Date(Date.parse(HARD_QUIZ_FROM) + i * 86_400_000).toISOString().slice(0, 10))
+  );
+  ok(
+    hardDays.every((day) => day.map((q) => q.pointsWorth).join() === '200,200,200,200,200,200,250,250,250,250'),
+    'every day asks six hard questions, then four very hard ones'
+  );
+  const askedOn = new Map<string, number>();
+  let soonest = Infinity;
+  hardDays.forEach((day, i) => day.forEach((q) => {
+    soonest = Math.min(soonest, i - (askedOn.get(q.id) ?? -Infinity));
+    askedOn.set(q.id, i);
+  }));
+  ok(soonest >= 28, `a hard question comes back after four weeks or more (soonest: ${soonest})`);
+  ok(
+    hardDays.every((day) =>
+      KEEP_APART.every((group) => day.filter((q) => group.includes(q.id)).length < 2) &&
+      day.every((q) => !LEFT_OUT.has(q.id) && (q.sourcePrompt.options?.length ?? 0) === 4) &&
+      new Set(day.map((q) => q.sourcePrompt.format)).size >= 5
+    ),
+    'no day repeats a subject, has a true or false question, or has fewer than five categories'
+  );
+  const everyId = new Set(hardDays.flat().map((q) => q.id));
+  const unused = [...VERY_HARD].filter((id) => !everyId.has(id));
+  ok(unused.length < 4, `the very hard list names real questions (not dealt: ${unused.join(' ') || 'none'})`);
   ok(missingKiswahili === 0, 'every daily question has Kiswahili wording');
   ok(
     dayA1.map((q) => `${q.id}:${q.correctDisplayIndex}`).join(',') ===

@@ -336,7 +336,7 @@ export function LandingHub({
                       : `${dailyStreak.streak} day streak. Keep it going.`
                     : dailyStreak.completedToday
                     ? 'Done for today. New questions tomorrow.'
-                    : 'Six new questions every day.',
+                    : 'Ten hard questions every day.',
                 open: () => onOpenDailyChallenge(),
               },
               {

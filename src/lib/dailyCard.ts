@@ -65,23 +65,28 @@ export function glass(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
 }
 
 /** A tick or a cross, so the result does not depend on colour. */
-function mark(ctx: CanvasRenderingContext2D, cx: number, cy: number, right: boolean) {
+/** A tick or a cross. `size` is 1 on a box 110 wide or more. */
+function mark(ctx: CanvasRenderingContext2D, x: number, y: number, right: boolean, size: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
   ctx.strokeStyle = right ? INK : TEXT;
   ctx.lineWidth = 9;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
   if (right) {
-    ctx.moveTo(cx - 24, cy + 2);
-    ctx.lineTo(cx - 7, cy + 19);
-    ctx.lineTo(cx + 25, cy - 17);
+    ctx.moveTo(-24, 2);
+    ctx.lineTo(-7, 19);
+    ctx.lineTo(25, -17);
   } else {
-    ctx.moveTo(cx - 18, cy - 18);
-    ctx.lineTo(cx + 18, cy + 18);
-    ctx.moveTo(cx + 18, cy - 18);
-    ctx.lineTo(cx - 18, cy + 18);
+    ctx.moveTo(-18, -18);
+    ctx.lineTo(18, 18);
+    ctx.moveTo(18, -18);
+    ctx.lineTo(-18, 18);
   }
   ctx.stroke();
+  ctx.restore();
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
@@ -184,20 +189,21 @@ export async function renderDailyCard({
   const points = attempt.score.toLocaleString('en-GB');
   ctx.fillText(isSwahili ? `Alama ${points}` : `${points} points`, MARGIN, 516);
 
-  const gap = 20;
+  const gap = attempt.answers.length > 7 ? 12 : 20;
   const count = attempt.answers.length;
   const tile = (INNER - gap * (count - 1)) / count;
+  const corner = Math.min(26, tile / 4);
   attempt.answers.forEach((answer, i) => {
     const x = MARGIN + i * (tile + gap);
     const y = 590;
     if (answer.isCorrect) {
-      roundedBox(ctx, x, y, tile, tile, 26);
+      roundedBox(ctx, x, y, tile, tile, corner);
       ctx.fillStyle = GOLD;
       ctx.fill();
     } else {
-      glass(ctx, x, y, tile, tile, 26);
+      glass(ctx, x, y, tile, tile, corner);
     }
-    mark(ctx, x + tile / 2, y + tile / 2, answer.isCorrect);
+    mark(ctx, x + tile / 2, y + tile / 2, answer.isCorrect, Math.min(1, tile / 110));
   });
 
   const quip = getDailyQuip(attempt.correctCount, attempt.totalQuestions, streak, languageMix);
@@ -211,7 +217,7 @@ export async function renderDailyCard({
   ctx.fillStyle = SOFT;
   ctx.font = label(36);
   ctx.fillText(
-    isSwahili ? 'Zamu yako: maswali sita mapya kila siku.' : 'Your turn: six new questions every day.',
+    isSwahili ? 'Zamu yako: maswali kumi magumu kila siku.' : 'Your turn: ten hard questions every day.',
     MARGIN,
     HEIGHT - 112
   );

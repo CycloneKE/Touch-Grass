@@ -82,6 +82,10 @@ assert.equal(betterThan([5, 0, 0, 0, 0, 0, 6], 6), 50);
   assert.equal(markDay(played('2026-12-30', 2))!.points, q[0].pointsWorth + q[1].pointsWorth + 25);
   assert.equal(markDay({ ...played('2026-12-30', 6), day: '2026-12-29' }), null, 'answers to another day');
   assert.equal(markDay({ day: '2026-12-30', picks: [] }), null);
+  // Ten hard questions from Monday 4 January 2027. Days of the week before are still marked as they were played.
+  assert.equal(markDay(played('2027-01-04', 10))!.right, 10);
+  assert.equal(markDay(played('2027-01-04', 10))!.points, 6 * 200 + 4 * 250 + 45 * 25);
+  assert.equal(markDay(played('2027-01-03', 6))!.right, 6);
   for (const junk of [null, 5, 'x', {}, { day: '2026-12-30', picks: [null, null, null, null, null, null] }]) assert.equal(markDay(junk), null);
 }
 
