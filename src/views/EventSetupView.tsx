@@ -65,22 +65,22 @@ function gameCard({ key, title, line, length, pictures, primary, onOpen }: GameC
       type="button"
       data-tv-primary={primary ? '' : undefined}
       onClick={onOpen}
-      className="p-2 rounded-xl bg-panel text-left cursor-pointer flex sm:block items-center gap-3"
+      className="p-1.5 sm:p-2 rounded-xl bg-panel text-left cursor-pointer flex flex-col min-w-0"
     >
       <span
-        className="mood-card flex justify-center w-24 sm:w-full h-20 sm:h-[5.4rem] shrink-0 rounded-lg overflow-hidden"
+        className="mood-card flex justify-center w-full h-16 sm:h-[5.4rem] shrink-0 rounded-lg overflow-hidden"
         style={moodVars(ROUND_MOOD[pictures[0]])}
       >
         {pictures.map((p, i) => (
           <img key={p} src={ROUND_PHOTOS[p].src} alt="" className={`cutout min-w-0 flex-1 sm:max-w-[9rem] h-full object-contain p-1.5 ${i > 0 ? 'hidden sm:block' : ''}`} />
         ))}
       </span>
-      <span className="block flex-1 min-w-0 px-2 sm:pt-2 pb-1.5">
+      <span className="block min-w-0 px-1.5 sm:px-2 pt-1.5 sm:pt-2 pb-1">
         <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between gap-x-3">
-          <span className="text-xl sm:text-2xl font-display leading-tight">{title}</span>
+          <span className="text-base sm:text-2xl font-display leading-tight">{title}</span>
           {length && <span className="text-base font-bold text-accent whitespace-nowrap">{length}</span>}
         </span>
-        <span className="block text-base text-soft leading-snug mt-0.5">{line}</span>
+        <span className="block text-sm sm:text-base text-soft leading-snug mt-0.5 max-sm:line-clamp-2">{line}</span>
       </span>
     </button>
   );
@@ -167,7 +167,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
           </div>
         )}
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {EVENT_TEMPLATES.map((t, i) =>
             gameCard({
               key: t.id,
@@ -273,7 +273,7 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
       data-tv-primary
       disabled={empty || opening}
       onClick={handleOpen}
-      className={`w-full min-h-[3.9rem] lg:min-h-[3.4rem] rounded-xl bg-gold text-ink text-2xl font-bold cursor-pointer disabled:opacity-40 items-center justify-center gap-2.5 ${className}`}
+      className={`w-full min-h-[3.4rem] sm:min-h-[3.9rem] lg:min-h-[3.4rem] rounded-xl bg-gold text-ink text-lg sm:text-2xl font-bold cursor-pointer disabled:opacity-40 items-center justify-center gap-2.5 ${className}`}
     >
       {opening ? 'Getting the code...' : 'Get the room code'}
       {!opening && <ArrowRight className="w-6 h-6" />}

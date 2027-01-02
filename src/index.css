@@ -330,6 +330,33 @@
   }
 }
 
+/*
+ * PHONES: the size of an app. Everything set in rem (type, spacing, most heights) is scaled to
+ * 14px, small print has a floor, and buttons keep the 44px a thumb needs. This also wins over the
+ * shared-screen text size, which a few setup screens set on the page itself.
+ */
+@media (max-width: 640px) {
+  html {
+    font-size: 87.5% !important;
+  }
+  :root {
+    --text-xs: 0.857rem;
+    --text-sm: 0.929rem;
+  }
+  .font-display {
+    font-stretch: 108%;
+  }
+  /* Under 16px, iPhone zooms the whole page in when a box is tapped. */
+  input:not(.number-plate-input),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .screen-head::before {
+    border-radius: 0 0 1.4rem 1.4rem;
+  }
+}
+
 /* TV overscan safe-zone margin for 3-meter living room legibility */
 .tv-safe-zone {
   padding: clamp(1rem, 3vw, 2.75rem);

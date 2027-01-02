@@ -6,31 +6,6 @@ import { ROUND_MOOD } from '../shared/moods';
 import { EVENT_CATEGORIES, nameCategories } from '../shared/events';
 import { formatLabel, type LanguageMix, type RoundFormat } from '../shared/types';
 
-/** A few words under each picture on a phone, where the full description would not fit. */
-const LINES: Record<RoundFormat, string> = {
-  kitendawili: 'Old and new',
-  sheng_bluff: 'Which one is real',
-  kcpe_revenge: 'Class 8 again',
-  matatu_madness: 'Routes and stages',
-  mama_mboga: 'Market and jiko',
-  name_the_jam: 'Know the hit',
-  county_clash: 'All 47 of them',
-  una_uhakika: 'Look twice',
-  music_history: 'The stories behind songs',
-  roots: 'Names and languages',
-  made_in_africa: 'Brands from home',
-  think_twice: 'Short puzzles',
-  bluff_facts: 'Make them believe',
-  guess_reference: 'Spot the clue',
-  pub_nostalgia: 'Old shows and adverts',
-  football: 'Clubs and legends',
-  sports: 'Records and heroes',
-  movies: 'Scenes and stars',
-  pop_culture: 'What everyone talked about',
-  online_life: 'Memes and apps',
-  icebreaker: 'About your people',
-};
-
 interface CategoryGridProps {
   chosen: RoundFormat[];
   onChange: (next: RoundFormat[]) => void;
@@ -54,21 +29,18 @@ export function CategoryGrid({ chosen, onChange, languageMix, forTwo = false }: 
         type="button"
         aria-pressed={on}
         onClick={() => onChange(on ? chosen.filter((f) => f !== format) : [...chosen, format])}
-        className={`relative p-1.5 pb-2 lg:pb-1 rounded-2xl bg-panel flex flex-col min-w-0 cursor-pointer ${
+        className={`relative p-1 sm:p-1.5 pb-1.5 lg:pb-1 rounded-xl sm:rounded-2xl bg-panel flex flex-col min-w-0 cursor-pointer ${
           on ? 'ring-4 ring-gold' : ''
         }`}
       >
-        <span className="mood-card block w-full h-24 lg:h-[3.9rem] rounded-xl overflow-hidden" style={moodVars(ROUND_MOOD[format])}>
+        <span className="mood-card block w-full h-16 sm:h-24 lg:h-[3.9rem] rounded-lg sm:rounded-xl overflow-hidden" style={moodVars(ROUND_MOOD[format])}>
           <img src={photo.src} alt="" decoding="async" className="cutout w-full h-full object-contain p-1.5 lg:p-1" />
         </span>
-        <span className="flex-1 w-full lg:min-h-[2.4rem] flex flex-col items-center justify-center text-center pt-1.5 lg:pt-0.5">
-          <span className="text-base lg:text-sm xl:text-base font-bold leading-tight">{labelOf(format)}</span>
-          {languageMix === 'english' && !(forTwo && format === 'icebreaker') && (
-            <span className="lg:hidden text-sm text-muted leading-tight">{LINES[format]}</span>
-          )}
+        <span className="flex-1 w-full min-h-[2.4rem] flex flex-col items-center justify-center text-center pt-1 lg:pt-0.5">
+          <span className="text-sm sm:text-base lg:text-sm xl:text-base font-bold leading-tight">{labelOf(format)}</span>
         </span>
         {on && (
-          <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-gold text-ink flex items-center justify-center">
+          <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gold text-ink flex items-center justify-center">
             <Check className="w-4 h-4" />
           </span>
         )}
@@ -79,7 +51,7 @@ export function CategoryGrid({ chosen, onChange, languageMix, forTwo = false }: 
   return (
     <div className="space-y-4 lg:space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="text-lg text-soft">
+        <p aria-live="polite" className="text-sm sm:text-lg text-soft">
           {chosen.length === 0
             ? 'Press a picture to add it.'
             : `Chosen: ${nameCategories(chosen, labelOf)}.${chosen.length > 1 ? ' To play just one, press Clear all, then that one.' : ''}`}
@@ -110,7 +82,7 @@ export function CategoryGrid({ chosen, onChange, languageMix, forTwo = false }: 
           className="grid lg:grid-cols-[6.5rem_minmax(0,1fr)] gap-2 lg:gap-3 lg:items-center"
         >
           <h2 className="text-lg font-display leading-tight">{group.title}</h2>
-          <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${group.formats.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>{group.formats.map(tile)}</div>
+          <div className={`grid grid-cols-3 gap-2 sm:gap-3 ${group.formats.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>{group.formats.map(tile)}</div>
         </section>
       ))}
     </div>

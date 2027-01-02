@@ -252,7 +252,7 @@ export function LandingHub({
       </header>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2 sm:pt-8 lg:pt-12 space-y-3">
-          <h1 className="text-[2rem] sm:text-5xl lg:text-[3.6rem] font-display text-fg leading-[1.05] lg:max-w-[38rem]">
+          <h1 className="text-[1.75rem] sm:text-5xl lg:text-[3.6rem] font-display text-fg leading-[1.05] lg:max-w-[38rem]">
             Game night, on a TV or just your phones.
           </h1>
           <p className="text-base sm:text-lg text-soft max-w-xl leading-snug">
@@ -315,7 +315,7 @@ export function LandingHub({
             <button
               data-tv-primary
               onClick={() => onOpenEvents()}
-              className="lg:order-first w-full min-h-[4rem] px-5 rounded-2xl bg-gold text-ink text-2xl font-bold hover:bg-gold-hi transition-colors cursor-pointer flex items-center justify-center gap-2.5"
+              className="lg:order-first w-full min-h-[3.5rem] sm:min-h-[4rem] px-5 rounded-2xl bg-gold text-ink text-xl sm:text-2xl font-bold hover:bg-gold-hi transition-colors cursor-pointer flex items-center justify-center gap-2.5"
             >
               Host a game
               <ArrowRight className="w-6 h-6" />
