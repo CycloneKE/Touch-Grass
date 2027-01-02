@@ -41,8 +41,8 @@ export const PUBLIC_PAGES: PublicPage[] = [
   {
     path: '/daily',
     name: 'Daily quiz',
-    title: 'Daily Kenya quiz: six new questions every day',
-    description: 'Six questions about Kenya every day: slang, music, counties and old TV. Play alone, keep your streak and share your score.',
+    title: 'Daily Kenya quiz: ten hard questions every day',
+    description: 'Ten hard questions about Kenya every day: slang, music, counties and old TV. Play alone, keep your streak and share your score.',
   },
   {
     path: '/duel',

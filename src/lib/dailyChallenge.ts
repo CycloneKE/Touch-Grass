@@ -252,17 +252,17 @@ export function getDailyQuip(
     }
     return isSwahili
       ? 'Alama kamili! Leo unastahili chai na mandazi ya bure.'
-      : 'Clean 6/6 sweep! Zero misses, marking scheme energy.';
+      : `Clean ${correctCount}/${totalQuestions} sweep! Zero misses, marking scheme energy.`;
   }
   if (correctCount >= Math.ceil(totalQuestions * 0.65)) {
     return isSwahili
       ? 'Kazi nzuri! Umepiga mitaa na maswali ya nyumbani kwa ujasiri.'
       : 'Solid Nairobi credentials. Only a narrow slip kept it from perfection.';
   }
-  if (correctCount >= 2) {
+  if (correctCount >= Math.ceil(totalQuestions * 0.3)) {
     return isSwahili
       ? 'Leo mitaa ilikuwasha moto kidogo, kesho tunarudi tena!'
-      : 'The slang was tough today, but the streak lives on!';
+      : 'Tough questions today, but the streak lives on!';
   }
   return isSwahili
     ? 'Leo tumeteleza, lakini kesho ni siku mpya ya Sheng!'
@@ -294,9 +294,14 @@ export function formatDailyShareText(params: {
     } (${isSwahili ? 'Bora' : 'Best'}: ${bestStreak})`,
     '',
     grid,
-    `Sheng: ${attempt.shengCorrect}/${attempt.shengTotal} · ${
-      isSwahili ? 'Maarifa' : 'Trivia'
-    }: ${attempt.triviaCorrect}/${attempt.triviaTotal}`,
+    // Some days ask about no slang word.
+    ...(attempt.shengTotal > 0
+      ? [
+          `Sheng: ${attempt.shengCorrect}/${attempt.shengTotal} · ${
+            isSwahili ? 'Maarifa' : 'Trivia'
+          }: ${attempt.triviaCorrect}/${attempt.triviaTotal}`,
+        ]
+      : []),
     '',
     `_"${quip}"_`,
   ];

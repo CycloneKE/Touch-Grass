@@ -215,7 +215,7 @@ export interface PromptItem {
   isAiGenerated?: boolean;
   reviewed?: boolean;
   reviewerNote?: string;
-  /** 1 (Hardcore) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
+  /** 1 (Very Hard) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
   easinessScore?: 1 | 2 | 3 | 4 | 5;
   mood?: QuestionMood;
   /** sheng_bluff only: the word being asked about, when the prompt does not have it in quotes. */
@@ -413,6 +413,8 @@ export interface PublicRoomState {
   /** What the host called this event, or empty. */
   eventName: string;
   totalRounds: number;
+  /** The length the host chose. A game can come out longer, or shorter when questions run out. */
+  gameLength: number;
   roundIndex: number;
   phase: GamePhase;
   /** How many earlier games the scores already include. 0 when this game started from zero. */

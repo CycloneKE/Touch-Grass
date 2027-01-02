@@ -17,7 +17,7 @@ interface LinkPreview {
 }
 
 /** WhatsApp and others keep a picture by its address. Raise this whenever the pictures change. */
-const PICTURE_VERSION = 2;
+const PICTURE_VERSION = 3;
 
 /** Finds who is waiting in a live duel. Null when there is no such duel. */
 type FindDuelHost = (code: string) => string | null;
@@ -27,7 +27,7 @@ function previewFor(url: URL, findDuelHost?: FindDuelHost): LinkPreview {
 
   if (path === '/daily' || url.searchParams.get('daily') === '1') {
     return {
-      title: 'Six questions about Kenya. How many can you get?',
+      title: 'Ten hard questions about Kenya. How many can you get?',
       description: 'Slang, music, counties and old TV. New questions every day.',
       image: 'daily',
     };

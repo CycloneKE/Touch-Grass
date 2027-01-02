@@ -18,7 +18,7 @@ import { getCuratedPackMeta, getPackPrompts, isValidPackId, packForMode, type Pa
 import { coupleRoundAt, coupleRoundsOf, isDoubleQuestion, roundLeaders, type CoupleRoundState } from '../shared/coupleRounds.ts';
 import { describePartner, partnerHeadline } from '../shared/partnerQuestions.ts';
 import { mergeSeen, noteSeen, withSameQuestions } from '../shared/repeats.ts';
-import { DEFAULT_ROUNDS, EVENT_TEMPLATES, normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
+import { DEFAULT_ROUNDS, EVENT_TEMPLATES, nameAfterChange, normalizeEventName, normalizeFormats, normalizeRounds } from '../shared/events.ts';
 import {
   canBeRated,
   fitNextQuestion,
@@ -1191,7 +1191,7 @@ export class GameEngine {
             keepScores: msg.keepScores,
             // Only these settings can be changed from a phone.
             ...(action === 'update_config'
-              ? { difficulty: msg.difficulty, languageMix: msg.languageMix }
+              ? { difficulty: msg.difficulty, languageMix: msg.languageMix, event: msg.event, formats: msg.formats, totalRounds: msg.totalRounds }
               : {}),
             ...(action === 'set_controller' && typeof msg.targetPlayerId === 'string'
               ? { playerId: msg.targetPlayerId }
@@ -1215,7 +1215,8 @@ export class GameEngine {
       }
 
       case 'host:update_config': {
-        if (msg.hostSecret !== room.hostSecret || room.phase !== 'LOBBY') return;
+        // Also from the final screen, to set up the next game.
+        if (msg.hostSecret !== room.hostSecret || (room.phase !== 'LOBBY' && room.phase !== 'GAME_OVER')) return;
         if (room.ranked) {
           // Every group plays the same game. Only the language is theirs to choose.
           if (msg.languageMix) room.languageMix = normalizeLanguageMix(msg.languageMix);
@@ -1237,11 +1238,8 @@ export class GameEngine {
               ? (msg.musicEra as MusicEraFilter)
               : 'all';
         }
-        const formats = normalizeFormats(msg.formats);
-        if (formats) room.formats = formats;
-        if (typeof msg.totalRounds === 'number') {
-          room.totalRounds = normalizeRounds(msg.totalRounds);
-        }
+        const problem = this.changeGame(room, msg);
+        if (problem) ws.send(JSON.stringify({ type: 'error', message: problem }));
         this.broadcastRoomState(room);
         break;
       }
@@ -1925,6 +1923,38 @@ export class GameEngine {
       room.controllerId = first.id;
       room.controlMode = 'auto';
     }
+  }
+
+  /** Another ready-made event, other categories or another length. Returns what stands in the way, if anything. */
+  private changeGame(room: InternalRoom, msg: Record<string, unknown>): string | null {
+    const template = EVENT_TEMPLATES.find((t) => t.id === msg.event);
+    const formats = normalizeFormats(msg.formats) ?? template?.formats;
+    const rounds = typeof msg.totalRounds === 'number' ? normalizeRounds(msg.totalRounds) : template?.totalRounds;
+    if (!formats && rounds === undefined) return null;
+    const active = this.getActivePlayers(room).length;
+    if (template?.mode === 'couples' && active > 2) return `${template.name} is for two players.`;
+
+    const game: PhoneGame = {
+      mode: template?.mode ?? room.mode,
+      occasion: template?.occasion ?? room.occasion,
+      formats: formats ?? room.formats,
+      totalRounds: rounds ?? room.totalRounds,
+    };
+    Object.assign(room, game);
+    if (room.phoneGames) {
+      // Kept with the two games on offer, or the next arrival would bring the old one back.
+      const pair: PairGame = game.mode === 'couples' ? 'couples' : 'quiz';
+      room.phoneGames[pair] = game;
+      if (active <= MIN_PHONE_PLAYERS) room.pairGame = pair;
+    }
+    if (template) {
+      room.energy = template.energy;
+      room.difficulty = template.difficulty;
+      // A pub quiz waits for the host to pick a phone. Here somebody is running the game already.
+      if (room.controllerId) room.controlMode = 'picked';
+    }
+    if (formats) room.eventName = nameAfterChange(room.eventName, template);
+    return null;
   }
 
   /** On phones, the number of players decides the game, until it starts. */
@@ -2757,7 +2787,9 @@ export class GameEngine {
       formats: room.formats,
       ownCategory: room.own ? { name: room.own.name, count: room.own.questions.length } : null,
       eventName: room.eventName,
-      totalRounds: room.deck.length > 0 ? room.deck.length : this.plannedRounds(room),
+      // In the lobby the deck is still the last game's.
+      totalRounds: room.deck.length > 0 && room.phase !== 'LOBBY' ? room.deck.length : this.plannedRounds(room),
+      gameLength: room.totalRounds,
       roundIndex: room.roundIndex,
       phase: room.phase,
       gamesInScores: room.gamesInScores,
