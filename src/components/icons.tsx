@@ -94,6 +94,10 @@ import {
   XIcon,
   XCircleIcon,
   type IconProps,
+  MoonIcon,
+  SunIcon,
+  CaretRightIcon,
+  TimerIcon,
 } from '@phosphor-icons/react';
 
 function withWeight(Icon: ComponentType<IconProps>, weight: 'fill' | 'bold') {
@@ -116,6 +120,9 @@ export const Camera = withWeight(CameraIcon, 'fill');
 export const CalendarCheck = withWeight(CalendarCheckIcon, 'fill');
 export const House = withWeight(HouseIcon, 'fill');
 export const Person = withWeight(UserIcon, 'fill');
+export const ChevronRight = withWeight(CaretRightIcon, 'bold');
+export const Moon = withWeight(MoonIcon, 'fill');
+export const Sun = withWeight(SunIcon, 'fill');
 export const Check = withWeight(CheckIcon, 'bold');
 export const CheckCircle2 = withWeight(CheckCircleIcon, 'fill');
 export const ChevronDown = withWeight(CaretDownIcon, 'bold');
@@ -186,5 +193,6 @@ export const Users = withWeight(UsersThreeIcon, 'fill');
 export const Volume2 = withWeight(SpeakerHighIcon, 'fill');
 export const VolumeX = withWeight(SpeakerSlashIcon, 'fill');
 export const WifiOff = withWeight(WifiSlashIcon, 'bold');
+export const Timer = withWeight(TimerIcon, 'fill');
 export const X = withWeight(XIcon, 'bold');
 export const XCircle = withWeight(XCircleIcon, 'fill');

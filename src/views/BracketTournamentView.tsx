@@ -679,7 +679,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
               </p>
             </div>
 
-            <div className="grid lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Tournament Settings & Team Seeding Roster */}
               <section className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-panel space-y-6">
                 {/* Title */}
@@ -842,7 +842,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
                     </button>
                   </div>
 
-                  <div className={`grid gap-2.5 ${size === 16 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
+                  <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${size === 16 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
                     {draftTeams.map((team, idx) => (
                       <div key={idx} className="flex items-center gap-1.5">
                         <span className="w-7 text-xs font-mono-tabular font-bold text-accent text-right shrink-0">

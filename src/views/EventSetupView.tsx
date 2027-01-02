@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { ScreenHeader } from '../components/kit/ScreenHeader';
 import { SETUP_STEPS, StepTrail } from '../components/kit/StepTrail';
-import { ArrowRight, Pencil, Save, Trash2 } from '../components/icons';
+import { ArrowLeft, ArrowRight, ChevronRight, Pencil, Save, Trash2 } from '../components/icons';
 import { OwnQuestionsDialog } from '../components/OwnQuestionsDialog';
 import { moodVars } from '../lib/mood';
 import { newOwnLinkId, useOwnLink } from '../lib/ownLink';
@@ -10,6 +10,7 @@ import { questionsIn, useQuestionCounts } from '../lib/questionCounts';
 import { createRoomRequest, SERVER_UNREACHABLE_MESSAGE } from '../lib/roomApi';
 import { useSavedEvents, type StoredEvent } from '../lib/savedEvents';
 import { useTvTextSize } from '../lib/useTvTextSize';
+import { useIsPhone } from '../lib/useIsPhone';
 import {
   DEFAULT_ROUNDS,
   describeMix,
@@ -89,6 +90,7 @@ function gameCard({ key, title, line, length, pictures, primary, onOpen }: GameC
 /** Host setup: pick an event, change its categories if wanted, open the room. */
 export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHome }: EventSetupViewProps) {
   useTvTextSize();
+  const phone = useIsPhone();
   const { events: saved, save, remove } = useSavedEvents();
   /** The event being set up, or null on the first screen. */
   const [draft, setDraft] = useState<EventSetup | null>(() =>
@@ -140,6 +142,68 @@ export function EventSetupView({ only, onPhones = false, onHostCreated, onExitHo
 
   const inRounds = draft !== null && playsInRounds(draft.mode, draft.formats);
   const lengths = roundChoices(openedLength, inRounds);
+
+  /* A phone gets a short list that fits one screen, in place of the TV's picture cards. */
+  if (!draft && phone) {
+    return (
+      <main className="tv-root min-h-dvh text-fg flex flex-col">
+        <header className="screen-head px-4 pt-3 pb-4 space-y-3">
+          <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center">
+            <button
+              type="button"
+              onClick={onExitHome}
+              aria-label="Back to home"
+              className="size-11 rounded-xl bg-raised flex items-center justify-center cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-lg font-display text-center">Pick a game</h1>
+          </div>
+          <StepTrail steps={SETUP_STEPS} at={1} />
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-ground/35 text-sm font-bold">
+            <span aria-current="page" className="min-h-[40px] rounded-xl bg-white text-ink flex items-center justify-center">
+              Ready-made
+            </span>
+            <button type="button" onClick={() => openDraft(EMPTY_EVENT, null)} className="min-h-[40px] rounded-xl cursor-pointer">
+              Choose your own
+            </button>
+          </div>
+        </header>
+        <div className="sheet -mt-1 flex-1 p-4 space-y-2">
+          {saved.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pb-1">
+              <h2 className="text-sm text-muted mr-1">Your saved games</h2>
+              {saved.map((e: StoredEvent) => (
+                <button key={e.id} type="button" onClick={() => openDraft(e, e.id)} className="min-h-[44px] px-4 rounded-xl bg-raised font-bold cursor-pointer">
+                  {e.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {EVENT_TEMPLATES.map((t, i) => (
+            <button
+              key={t.id}
+              type="button"
+              data-tv-primary={i === 0 ? '' : undefined}
+              onClick={() => openDraft(t, null)}
+              className="bg-panel w-full rounded-2xl p-2 pr-3 flex items-center gap-3 text-left cursor-pointer"
+            >
+              <span className="mood-card size-14 shrink-0 rounded-xl overflow-hidden" style={moodVars(ROUND_MOOD[t.picture])}>
+                <img src={ROUND_PHOTOS[t.picture].src} alt="" className="cutout w-full h-full object-contain p-1.5" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-bold leading-tight">{t.name}</span>
+                <span className="block text-sm text-muted leading-snug line-clamp-2">
+                  {t.totalRounds} questions · {t.line}
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0 text-accent" />
+            </button>
+          ))}
+        </div>
+      </main>
+    );
+  }
 
   if (!draft) {
     return (

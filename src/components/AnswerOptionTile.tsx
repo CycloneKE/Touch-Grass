@@ -33,8 +33,16 @@ export function AnswerOptionTile({
       }`}
     >
       <span className="min-w-0 text-[1.0625rem] font-bold text-fg leading-snug">{text}</span>
-      {badgeText && (
+      {badgeText ? (
         <span className="text-xs font-semibold text-muted shrink-0 whitespace-nowrap">{badgeText}</span>
+      ) : (
+        // A ring to press, filled once this is the answer picked.
+        <span
+          aria-hidden="true"
+          className={`size-5 shrink-0 rounded-full border-2 ${
+            tone === 'picked' ? 'border-gold bg-gold' : tone === 'right' ? 'border-good bg-good' : tone === 'wrong' ? 'border-bad' : 'border-fg/30'
+          }`}
+        />
       )}
     </button>
   );

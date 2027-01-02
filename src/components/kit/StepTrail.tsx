@@ -1,11 +1,23 @@
 import { Fragment } from 'react';
+import { useIsPhone } from '../../lib/useIsPhone';
 import { Check } from '../icons';
 
 /** The way through setting a game up. */
 export const SETUP_STEPS = ['Pick a game', 'Categories', 'Room code'];
 
-/** The numbered steps of setting a game up: done ones ticked, the present one in orange. */
+/** The steps of setting a game up: done ones ticked, the present one in orange. */
 export function StepTrail({ steps, at, className = '' }: { steps: string[]; at: number; className?: string }) {
+  const phone = useIsPhone();
+  // A phone has no room for the names, so it shows how far along you are as bars.
+  if (phone) {
+    return (
+      <div role="img" aria-label={`Step ${at} of ${steps.length}: ${steps[at - 1]}`} className={`flex w-full gap-1.5 ${className}`}>
+        {steps.map((step, i) => (
+          <span key={step} className={`h-1 flex-1 rounded-full ${i < at ? 'bg-gold' : 'bg-fg/30'}`} />
+        ))}
+      </div>
+    );
+  }
   return (
     <ol className={`flex items-start justify-center ${className}`}>
       {steps.map((step, i) => {

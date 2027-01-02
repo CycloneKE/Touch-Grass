@@ -252,6 +252,131 @@
   }
 }
 
+/*
+ * LIGHT: picked on a phone with the sun button (src/lib/theme.ts). The coloured bands keep their
+ * white lettering; the page and the sheets under them turn pale, with ink lettering.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+  background-color: #f3f5f8;
+  --color-ground: #f3f5f8;
+  --color-well: rgb(26 32 56 / 0.06);
+  --color-raised: rgb(26 32 56 / 0.1);
+  --color-pick: rgb(255 130 71 / 0.2);
+  --color-fg: #1a1420;
+  --color-soft: #2b2636;
+  --color-muted: #505a68;
+  --color-accent: #a3431a;
+  --color-good: #0b6b43;
+  --color-bad: #a81038;
+  --color-info: #1a4a9c;
+}
+/* What stays on colour in the light look, with the lettering of the dark one. */
+:root[data-theme='light'] :is(.screen-head, .on-mood, .mood-curtain) {
+  --color-ground: #10182a;
+  --color-well: rgb(255 255 255 / 0.08);
+  --color-raised: rgb(255 255 255 / 0.17);
+  --color-pick: rgb(255 130 71 / 0.24);
+  --color-fg: #ffffff;
+  --color-soft: rgb(255 255 255 / 0.93);
+  --color-muted: rgb(255 255 255 / 0.84);
+  --color-accent: #ffd0b6;
+  --color-good: #86f2bd;
+  --color-bad: #ffc6d0;
+  --color-info: #b3d6ff;
+  color: var(--color-fg);
+}
+:root[data-theme='light'] .mood-backdrop {
+  background: #f3f5f8;
+}
+:root[data-theme='light'] .mood-orb {
+  display: none;
+}
+:root[data-theme='light'] .bg-panel:not(:is(.screen-head, .on-mood, .mood-curtain) .bg-panel) {
+  background-color: #ffffff;
+  background-image: none;
+  box-shadow: inset 0 0 0 1px #dae0e8, 0 0.6rem 1.2rem -1rem rgb(20 30 50 / 0.4);
+}
+:root[data-theme='light'] .bg-panel::before {
+  display: none;
+}
+:root[data-theme='light'] .bg-panel .bg-panel {
+  background-color: var(--color-well);
+  box-shadow: none;
+}
+:root[data-theme='light'] .bg-bar:not(:is(.screen-head, .on-mood) .bg-bar) {
+  background-color: rgb(255 255 255 / 0.94);
+}
+
+/*
+ * A player's question and result: the round's colour at the top, and a sheet under it with the
+ * things to read and press.
+ */
+.stage {
+  background:
+    url("./components/kit/header-pattern.svg") 0 0 / 16rem 16rem,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mood-a) 88%, var(--mood-base)),
+      color-mix(in srgb, var(--mood-b) 74%, var(--mood-base)) 24rem
+    );
+}
+.stage-bar {
+  background:
+    url("./components/kit/header-pattern.svg") 0 0 / 16rem 16rem,
+    color-mix(in srgb, var(--mood-a) 88%, var(--mood-base));
+}
+.sheet {
+  --mood-base: #0a1c30;
+  background-color: var(--mood-base);
+  border-radius: 1.6rem 1.6rem 0 0;
+  box-shadow: 0 -0.6rem 1.4rem -0.9rem rgb(0 0 0 / 0.6);
+}
+:root[data-theme='light'] .sheet {
+  background-color: #f3f5f8;
+}
+/* The sheet is already a card. */
+.sheet .question-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* The bar along the bottom of a phone, and the ring that lifts its middle button out of it. */
+.phone-nav {
+  background-color: #112742;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.phone-nav-host {
+  box-shadow: 0 0 0 0.4rem #0a1c30;
+}
+:root[data-theme='light'] .phone-nav {
+  background-color: #ffffff;
+  box-shadow: inset 0 1px 0 #dae0e8;
+}
+:root[data-theme='light'] .phone-nav-host {
+  box-shadow: 0 0 0 0.4rem #f3f5f8;
+}
+
+/* A card on the coloured band that turns white in the light look. */
+.host-card {
+  background: linear-gradient(135deg, #123a5c, #0e2a47);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 0.9rem 1.5rem -1.1rem rgb(0 0 0 / 0.6);
+}
+:root[data-theme='light'] .paper-in-light.paper-in-light {
+  --color-well: rgb(26 32 56 / 0.06);
+  --color-raised: rgb(26 32 56 / 0.1);
+  --color-fg: #1a1420;
+  --color-soft: #2b2636;
+  --color-muted: #505a68;
+  --color-accent: #a3431a;
+  --color-bad: #a81038;
+  color: var(--color-fg);
+  background: #ffffff;
+  box-shadow: 0 0.9rem 1.4rem -1rem rgb(0 0 0 / 0.45);
+}
+
 /* People who ask their device for less transparency get solid panels. */
 @media (prefers-reduced-transparency: reduce) {
   .bg-panel,

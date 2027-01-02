@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PhoneNav } from '../components/kit/PhoneNav';
+import { ThemeSwitch } from '../components/kit/ThemeSwitch';
 import {
   ArrowLeft,
   Award,
@@ -30,9 +31,10 @@ interface ProfileViewProps {
   onExitHome: () => void;
   onOpenDailyChallenge: () => void;
   onOpenEvents: () => void;
+  onOpenGroups: () => void;
 }
 
-export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents }: ProfileViewProps) {
+export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents, onOpenGroups }: ProfileViewProps) {
   const { activeUser, firebaseUser, openAuthModal } = useAuth();
   const [matches, setMatches] = useState<MatchRecordView[]>(() => loadLocalMatchHistory());
   const [loadingCloud, setLoadingCloud] = useState(false);
@@ -113,6 +115,8 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents }: 
           <BrandLogo size="sm" />
         </div>
 
+        <div className="flex items-center gap-2">
+        <ThemeSwitch />
         <button
           type="button"
           onClick={openAuthModal}
@@ -130,6 +134,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents }: 
             </>
           )}
         </button>
+        </div>
       </header>
 
       <main className="max-w-5xl w-full mx-auto px-6 py-10 space-y-10 flex-1">
@@ -414,6 +419,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents }: 
         at="profile"
         onHome={onExitHome}
         onHost={onOpenEvents}
+        onBoards={onOpenGroups}
         onDaily={onOpenDailyChallenge}
         onProfile={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       />
