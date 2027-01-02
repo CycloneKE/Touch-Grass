@@ -3,9 +3,11 @@ import { REFERENCE_PHOTOS } from '../shared/referencePhotos';
 
 /**
  * Tells the browser how wide a question picture is drawn, so it picks the right file:
- * the small copy on a phone (still sharp, even on high-density screens), the large one on a TV or laptop.
+ * the small copy on a phone, the large one on a TV or laptop. The phone figure is narrower than the
+ * picture really is: phones multiply it by up to 3, and a true width made them fetch the large copy,
+ * three times the download, over mobile data.
  */
-export const RESPONSIVE_IMAGE_SIZES = '(min-width: 1024px) 60vw, 260px';
+export const RESPONSIVE_IMAGE_SIZES = '(min-width: 1024px) 60vw, 160px';
 
 const started = new Set<string>();
 

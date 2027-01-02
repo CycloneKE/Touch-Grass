@@ -1049,13 +1049,16 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 </span>
               </div>
 
-              {prompt.format !== 'county_clash' &&
+              {/* County questions with no photo of their own get the round's picture. */}
+              {!countyLandmark &&
                 prompt.format !== 'name_the_jam' &&
                 // Two steps of choices need the room on a small screen.
                 !twoSteps &&
                 !prompt.pictureId && (
                   <Suspense fallback={null}>
-                    <div className="hidden [@media(min-height:700px)]:block w-44 max-w-full mx-auto">
+                    {/* Sized by the height of the screen, so the answers still fit below it. Most phones
+                        show 560 to 670 pixels once the browser's own bars are on screen. */}
+                    <div className="[@media(max-height:480px)]:hidden w-44 max-w-full mx-auto" style={{ maxWidth: 'max(4.5rem, 80dvh - 22.5rem)' }}>
                       <RoundFormatIllustration format={prompt.format} />
                     </div>
                   </Suspense>
@@ -1074,11 +1077,6 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {prompt.format === 'county_clash' && countyLandmark && (
                     <div className="mx-auto w-full" style={{ maxWidth: '50dvh' }}>
                       <CountyLandmarkMedia landmarkId={countyLandmark.id} alt={countyLandmark.label} />
-                    </div>
-                  )}
-                  {prompt.format === 'county_clash' && !countyLandmark && prompt.category && (
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-sm text-muted">{prompt.category}</span>
                     </div>
                   )}
                   {prompt.format === 'name_the_jam' && (

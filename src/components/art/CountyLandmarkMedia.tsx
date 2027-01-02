@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
 import { getPlacePhoto, type CountyLandmarkId } from '../../shared/placePhotos';
 import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
+import { usePictureRetry } from '../../lib/usePictureRetry';
 
 interface CountyLandmarkMediaProps {
   landmarkId: CountyLandmarkId;
@@ -20,25 +20,7 @@ export function CountyLandmarkMedia({
   const photo = getPlacePhoto(landmarkId);
   const imageSrc = srcOverride ?? photo?.imageUrl ?? '';
   const altText = alt ?? photo?.alt ?? 'East African landmark';
-  const imgRef = useRef<HTMLImageElement | null>(null);
-
-  const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>(
-    imageSrc ? 'loading' : 'failed'
-  );
-
-  // Reset state whenever the active landmark or photo URL changes
-  useEffect(() => {
-    if (!imageSrc) {
-      setStatus('failed');
-      return;
-    }
-    const imgEl = imgRef.current;
-    if (imgEl && imgEl.complete) {
-      setStatus(imgEl.naturalWidth > 0 ? 'loaded' : 'failed');
-      return;
-    }
-    setStatus('loading');
-  }, [landmarkId, imageSrc]);
+  const { status, imgKey, onLoad, onError } = usePictureRetry(imageSrc);
 
   return (
     <div className={`flex flex-col ${className}`}>
@@ -51,25 +33,18 @@ export function CountyLandmarkMedia({
         )}
 
         {status !== 'failed' && imageSrc && (
-          <picture key={imageSrc} className="contents">
+          <picture key={imgKey} className="contents">
           {!srcOverride && photo?.webpSrcSet && (
             <source type="image/webp" srcSet={photo.webpSrcSet} sizes={RESPONSIVE_IMAGE_SIZES} />
           )}
           <img
-            ref={imgRef}
             src={imageSrc}
             alt={altText}
             loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
-            onLoad={(e) => {
-              if (e.currentTarget.naturalWidth > 0) {
-                setStatus('loaded');
-              } else {
-                setStatus('failed');
-              }
-            }}
-            onError={() => setStatus('failed')}
+            onLoad={onLoad}
+            onError={onError}
             style={photo?.focus ? { objectPosition: photo.focus } : undefined}
             className={`inset-0 w-full h-full object-cover transition-opacity duration-200 ${
               status === 'loaded' ? 'relative opacity-100' : 'absolute opacity-0 pointer-events-none'
