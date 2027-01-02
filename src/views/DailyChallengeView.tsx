@@ -436,8 +436,8 @@ export function DailyChallengeView({
                   ? 'Mazoezi ya Ziada ya Sheng na Maarifa'
                   : 'Bonus Solo Practice Run'
                 : isSwahili
-                ? 'Sheng na Maarifa ya Kenya ya Leo'
-                : 'Today’s Solo Sheng & Trivia Challenge'}
+                ? 'Maswali ya Kenya ya leo'
+                : 'Today’s Kenya quiz'}
             </h1>
           </div>
 
@@ -551,14 +551,17 @@ export function DailyChallengeView({
 
                   {/* Emoji Result Grid */}
                   <div className="bg-well border border-fg/10 rounded-xl p-4 space-y-2 shrink-0">
-                    <div className="text-2xl tracking-wider text-center" aria-label="Result grid">
+                    <div
+                      className={`text-2xl tracking-wider text-center mx-auto ${activeAttempt.totalQuestions > 6 ? 'max-w-[11rem]' : ''}`}
+                      aria-label="Result grid"
+                    >
                       {buildDailyEmojiGrid(activeAttempt.answers)}
                     </div>
-                    <div className="text-xs font-mono-tabular text-muted text-center">
+                    {activeAttempt.shengTotal > 0 && <div className="text-xs font-mono-tabular text-muted text-center">
                       Sheng {activeAttempt.shengCorrect}/{activeAttempt.shengTotal} ·{' '}
                       {isSwahili ? 'Maarifa' : 'Trivia'} {activeAttempt.triviaCorrect}/
                       {activeAttempt.triviaTotal}
-                    </div>
+                    </div>}
                   </div>
                 </div>
 
@@ -725,7 +728,7 @@ export function DailyChallengeView({
                       : ''}
                   </span>
                 </div>
-                <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
+                <div className="flex gap-1.5" aria-hidden="true">
                   {Array.from({ length: totalQuestions }, (_, idx) => {
                     const ans = runAnswers[idx];
                     const barColor = ans
@@ -735,7 +738,7 @@ export function DailyChallengeView({
                       : idx === questionIdx
                       ? 'bg-gold'
                       : 'bg-fg/10';
-                    return <div key={idx} className={`h-2 rounded-full ${barColor}`} />;
+                    return <div key={idx} className={`h-2 flex-1 rounded-full ${barColor}`} />;
                   })}
                 </div>
               </div>

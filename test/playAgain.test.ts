@@ -5,7 +5,9 @@
 import { GameEngine } from '../src/server/gameEngine.ts';
 import { phoneMainAction } from '../src/lib/phoneHelpers.ts';
 import { LEFT_ROOM_CLOSE_CODE } from '../src/shared/playerNames.ts';
-import { carryingOnLine, gamesTogetherLine, offersScoreChoice } from '../src/shared/playAgain.ts';
+import { EVENT_TEMPLATES, nameAfterChange } from '../src/shared/events.ts';
+import { formatLabel } from '../src/shared/types.ts';
+import { carryingOnLine, gamesTogetherLine, nextGameLine, offersScoreChoice } from '../src/shared/playAgain.ts';
 
 let passed = 0;
 let failed = 0;
@@ -159,6 +161,53 @@ section('7. a room the server no longer has');
   const ws = socket();
   engine.handleSocketMessage(ws, JSON.stringify({ type: 'host:attach', roomCode: 'ZZZZ', hostSecret: 'x' }));
   ok(ws.sent[0].type === 'error' && ws.sent[0].roomGone === true, 'the screen is told that it is gone');
+}
+
+section('8. another game in the same room');
+{
+  const g = setup(['A', 'B', 'C']);
+  g.host('start_game');
+  g.host('update_config', { event: 'gen_z' });
+  ok(g.room.occasion === 'squad' && g.room.eventName === '', 'nothing changes in the middle of a game');
+  g.finish(500, 300, 100);
+  g.host('update_config', { event: 'gen_z', formats: ['football', 'movies'], totalRounds: 7 });
+  ok(g.room.phase === 'GAME_OVER' && g.scores() === 'A500 B300 C100', 'the final screen and its scores stay');
+  ok(nextGameLine(g.state(), false) === 'Next game: Gen Z night, 2 categories', 'and it says what comes next');
+  g.host('play_again', { keepScores: true });
+  ok(g.state().totalRounds === 7, 'the lobby shows the new length, not the last one');
+  g.host('start_game');
+  ok(g.room.deck.length === 7 && g.room.deck.every((p: any) => ['football', 'movies'].includes(p.format)), 'only the new categories are dealt');
+  ok(g.scores() === 'A500 B300 C100', 'with the scores kept');
+  g.finish();
+  g.host('update_config', { event: 'date' });
+  ok(g.room.mode !== 'couples', 'Date night is refused with three players');
+  g.host('update_config', { event: 'pub' });
+  g.host('play_again', { keepScores: true });
+  ok(g.room.occasion === 'pub' && g.room.controllerId === g.phones[0].playerId, 'changing to a pub quiz does not take the controls away');
+}
+{
+  const g = setup(['A', 'B', 'C'], { onPhones: true, formats: ['kitendawili'], eventName: formatLabel('kitendawili') });
+  g.tap('start_game');
+  g.finish(500, 300, 100);
+  g.tap('update_config', { event: 'office', formats: ['made_in_africa'], totalRounds: 12 });
+  g.tap('play_again', { keepScores: false });
+  g.join('D');
+  ok(g.room.formats.join() === 'made_in_africa' && g.room.totalRounds === 12, 'no TV: the change lasts when somebody else joins');
+  ok(g.state().eventName === 'Office party', 'and the room is no longer named after the old category');
+  const two = setup(['A', 'B'], { onPhones: true, formats: ['football'] });
+  two.tap('update_config', { event: 'date' });
+  ok(two.room.mode === 'couples' && two.room.pairGame === 'couples', 'two phones can change to Date night');
+  two.tap('update_config', { event: 'family' });
+  ok(two.room.mode === 'big_room' && two.room.formats.includes('kitendawili'), 'and back to a quiz');
+}
+{
+  const g = setup(['A', 'B', 'C'], { group: { id: 'abcdefghjk', name: 'Table 5' } });
+  const before = JSON.stringify([g.room.formats, g.room.totalRounds, g.room.eventName]);
+  g.host('update_config', { event: 'gen_z', formats: ['football'], totalRounds: 7 });
+  ok(JSON.stringify([g.room.formats, g.room.totalRounds, g.room.eventName]) === before, 'a Ranked night cannot be changed');
+  const gen = EVENT_TEMPLATES.find((t) => t.id === 'gen_z');
+  ok(nameAfterChange('Pub quiz', gen) === 'Gen Z night' && nameAfterChange("Mary's 30th", gen) === "Mary's 30th", 'a name the host typed stays');
+  ok(nameAfterChange(formatLabel('football'), undefined) === '', 'a room named after one category loses that name');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

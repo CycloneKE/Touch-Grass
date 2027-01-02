@@ -37,7 +37,7 @@ export function PrivacyPolicy() {
           <span>What we keep, who sees it and how to have it removed</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-display">Privacy Policy</h1>
-        <p className="text-xs text-muted">Last updated: December 2026</p>
+        <p className="text-xs text-muted">Last updated: January 2027</p>
       </div>
 
       <div className="p-6 rounded-2xl bg-panel space-y-7 text-sm text-muted leading-relaxed">
@@ -94,7 +94,10 @@ export function PrivacyPolicy() {
         </Section>
 
         <Section title="4. If you sign in">
-          <p>Signing in is optional. It is mainly for hosts and for keeping your results.</p>
+          <p>
+            You can play every game without signing in. It is for hosts, for keeping your results and for
+            sending us riddles.
+          </p>
           <List>
             <li>
               <Term>Google:</Term> we save your name, email address, chosen animal, and the number of
@@ -129,7 +132,9 @@ export function PrivacyPolicy() {
 
         <Section title="6. Riddles and reports you send us">
           <p>
-            If you send a riddle, we save the riddle, its answer and explanation, your name, your
+            You need to sign in to send a riddle. We use your account to check that you are signed in
+            and to count the riddles you send in a day. That count is held in memory, and we do not save
+            your account with the riddle. We save the riddle, its answer and explanation, your name, your
             county, your phone number or email address, the time you agreed, a random number that
             identifies your device, and, if you add them, the community it comes from and who taught
             it to you. We also keep our review notes and how many of your riddles were accepted.
