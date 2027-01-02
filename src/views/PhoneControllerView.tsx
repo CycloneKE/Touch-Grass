@@ -26,6 +26,7 @@ import { CountyLandmarkMedia } from '../components/art/CountyLandmarkMedia';
 import { RoomEnded } from '../components/RoomEnded';
 import { RecapCardModal } from '../components/RecapCardModal';
 import { useAuth } from '../lib/authContext';
+import { hostAuthHeaders } from '../lib/hostAccount';
 import { generateEastAfricanNickname } from '../lib/nicknameGenerator';
 import { checkRoom, SERVER_UNREACHABLE_MESSAGE, type RoomCheckResult } from '../lib/roomApi';
 
@@ -188,7 +189,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   const savedName =
     typeof window !== 'undefined' ? window.localStorage.getItem('tg_nickname') ?? '' : '';
 
-  const { activeUser, openAuthModal } = useAuth();
+  const { activeUser, firebaseUser, openAuthModal } = useAuth();
   const [nickname, setNickname] = useState(savedName);
   const [avatarId, setAvatarId] = useState<string | null>(loadChosenEmblem);
   /** Set when this phone made the room, for a game without a TV. */
@@ -434,7 +435,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     try {
       const res = await fetch('/api/community-riddles', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await hostAuthHeaders(firebaseUser)) },
         body: JSON.stringify({
           riddle: newRiddle.trim(),
           answer: newAnswer.trim(),
@@ -1452,7 +1453,39 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       </main>
 
       {/* Bottom Sheet for Submitting Community Riddle */}
-      {showRiddleForm && (
+      {showRiddleForm && !activeUser && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="riddle-sign-in-title"
+        >
+          <div className="w-full max-w-md bg-panel rounded-t-3xl sm:rounded-2xl p-6 space-y-3.5 border-t border-fg/15">
+            <div className="w-10 h-1.5 bg-fg/20 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center justify-between">
+              <h3 id="riddle-sign-in-title" className="text-lg font-display">Sign in to send a riddle</h3>
+              <button
+                type="button"
+                onClick={() => setShowRiddleForm(false)}
+                className="text-xs text-muted min-h-[44px] px-2"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-sm text-muted">
+              You need an account to send a riddle. You stay in this game while you sign in.
+            </p>
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="w-full min-h-[48px] rounded-xl bg-gold text-ink font-bold text-sm"
+            >
+              Sign in
+            </button>
+          </div>
+        </div>
+      )}
+      {showRiddleForm && activeUser && (
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center"
           role="dialog"
@@ -1474,7 +1507,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
               </button>
             </div>
             <p className="text-xs text-muted">
-              Riddles are reviewed before going live (max 3 per device per day).
+              Riddles are reviewed before going live (max 3 per account per day).
             </p>
 
             <input
