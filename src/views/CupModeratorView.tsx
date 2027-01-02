@@ -373,7 +373,7 @@ export function CupModeratorView({ linkId }: { linkId: string }) {
 
   return (
     <main className="min-h-dvh max-w-md mx-auto text-fg px-4 pb-10 space-y-4">
-      <header className="sticky top-0 z-10 -mx-4 px-4 py-3 bg-bar space-y-3">
+      <header className="screen-head sticky top-0 z-10 -mx-4 px-4 py-3 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-lg font-bold min-w-0 truncate">{snapshot.title}</h1>
           <span role="status" className={`shrink-0 text-base font-bold ${online ? 'text-good' : 'text-bad'}`}>

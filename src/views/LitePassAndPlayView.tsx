@@ -978,7 +978,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
 
   return (
     <div className="min-h-screen text-fg flex flex-col max-w-2xl mx-auto p-5 sm:p-8 justify-between gap-6">
-      <header className="flex items-center justify-between gap-3 pb-4 border-b border-fg/10">
+      <header className="screen-head screen-head-padded flex items-center justify-between gap-3 pb-4">
         <button
           onClick={handleExit}
           className="min-h-[42px] px-3 rounded-xl bg-panel text-xs font-medium text-muted hover:text-fg flex items-center gap-1.5 whitespace-nowrap shrink-0"
@@ -986,7 +986,7 @@ export function LitePassAndPlayView({ initialConfig, onExitHome }: LitePassAndPl
           <ArrowLeft className="w-3.5 h-3.5" />
           Exit
         </button>
-        <BrandLogo size="sm" nameMayHide />
+        <BrandLogo size="sm" nameMayHide className={stage === 'SETUP' ? '' : 'max-sm:[&>span]:sr-only'} />
         <div className="flex items-center gap-2 shrink-0">
           <span className={`text-sm font-bold tabular-nums text-accent whitespace-nowrap mr-1 ${stage === 'SETUP' ? 'hidden sm:inline' : ''}`}>
             {stage === 'SETUP' ? copy.singleDeviceLabel : coupleRound ? `${languageMix === 'swahili' ? 'Raundi' : 'Round'} ${coupleRound.number}/${coupleRound.total}` : `${roundIdx + 1}/${deck.length}`}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PhoneNav } from '../components/kit/PhoneNav';
 import {
   ArrowLeft,
   Award,
@@ -28,9 +29,10 @@ import { buildWhatsAppChatHref } from '../lib/whatsappShare';
 interface ProfileViewProps {
   onExitHome: () => void;
   onOpenDailyChallenge: () => void;
+  onOpenEvents: () => void;
 }
 
-export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewProps) {
+export function ProfileView({ onExitHome, onOpenDailyChallenge, onOpenEvents }: ProfileViewProps) {
   const { activeUser, firebaseUser, openAuthModal } = useAuth();
   const [matches, setMatches] = useState<MatchRecordView[]>(() => loadLocalMatchHistory());
   const [loadingCloud, setLoadingCloud] = useState(false);
@@ -98,7 +100,7 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
 
   return (
     <div className="min-h-screen text-fg flex flex-col">
-      <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
+      <header className="screen-head max-w-5xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -408,6 +410,13 @@ export function ProfileView({ onExitHome, onOpenDailyChallenge }: ProfileViewPro
           )}
         </section>
       </main>
+      <PhoneNav
+        at="profile"
+        onHome={onExitHome}
+        onHost={onOpenEvents}
+        onDaily={onOpenDailyChallenge}
+        onProfile={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
     </div>
   );
 }

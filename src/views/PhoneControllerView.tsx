@@ -557,7 +557,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
     }
     return (
       <div className="min-h-dvh text-fg flex flex-col justify-between p-5 max-w-md mx-auto">
-        <header className="flex items-center justify-between h-12">
+        <header className="screen-head screen-head-padded flex items-center justify-between h-14">
           <button
             onClick={onExitHome}
             className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-muted hover:text-fg"
@@ -737,7 +737,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
   return (
     <div className="min-h-dvh text-fg flex flex-col justify-between max-w-md mx-auto">
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
-      <header className="sticky top-0 z-30 h-14 px-4 bg-bar border-b border-fg/10 flex items-center justify-between gap-3">
+      <header className="screen-head sticky top-0 z-30 h-14 px-4 flex items-center justify-between gap-3">
         <div className="flex flex-1 items-center gap-2 min-w-0">
           <button
             onClick={onExitHome}
@@ -808,7 +808,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
         {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
-          <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-1 px-4 py-2.5 bg-bar">
+          <div className="sticky top-[3.75rem] z-20 -mx-2 -mt-3 mb-0 px-3 py-2 rounded-2xl bg-bar">
             {roomState.isPaused ? (
               <div role="status" className="py-1.5 px-3 rounded-xl bg-gold text-ink text-center">
                 <p className="text-lg font-bold">{copy.pausedTitle}</p>
@@ -956,7 +956,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {/* BLUFF WRITE */}
         {roomState?.phase === 'BLUFF_WRITE' && prompt && (
           <div className="flex-1 flex flex-col justify-between gap-4">
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2 pt-2 question-card">
               <div className="flex items-center justify-between">
                 <p className="text-sm text-accent font-semibold">{copy.bluffKicker}</p>
                 {prompt.isAiGenerated && (
@@ -1021,7 +1021,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
         {/* QUESTION ACTIVE */}
         {roomState?.phase === 'QUESTION_ACTIVE' && prompt && (
           <div className="flex-1 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 question-card">
               {roomState.coupleRound && (
                 <p className="text-sm font-semibold text-soft">
                   {coupleRoundProgress(roomState.coupleRound, copy.lang === 'swahili')}

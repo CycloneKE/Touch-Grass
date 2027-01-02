@@ -565,7 +565,7 @@ export function BracketTournamentView({ onBack }: BracketTournamentViewProps) {
       </div>
 
       {/* Top Bar Contract: 3 clean single-line zones */}
-      <header className="relative z-10 sticky top-0 bg-bar border-b border-fg/10">
+      <header className="screen-head z-10 sticky top-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 shrink-0">
             {!phoneControl && (

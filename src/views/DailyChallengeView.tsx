@@ -368,7 +368,7 @@ export function DailyChallengeView({
   return (
     <div className="min-h-screen text-fg flex flex-col">
       {/* Strict 3-Zone Top Bar */}
-      <header className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4 border-b border-fg/10">
+      <header className="screen-head max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4">
         <button
           type="button"
           onClick={onExitHome}

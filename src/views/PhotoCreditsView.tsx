@@ -48,7 +48,7 @@ function CreditList({ photos }: { photos: typeof GAME_PHOTO_CREDITS }) {
 export function PhotoCreditsView({ onExitHome, onOpenLegal }: PhotoCreditsViewProps) {
   return (
     <div className="min-h-screen text-fg flex flex-col">
-      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
+      <header className="screen-head max-w-6xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5">
         <div className="flex items-center gap-3">
           <button
             type="button"

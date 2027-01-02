@@ -17,7 +17,7 @@ const sentence = (text: string) => (text.endsWith('?') ? text : `${text}.`);
 export function AboutView() {
   return (
     <div className="min-h-screen text-fg flex flex-col">
-      <header className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5 border-b border-fg/10">
+      <header className="screen-head max-w-4xl w-full mx-auto flex items-center justify-between gap-4 px-6 py-5">
         <a href={HOME_PAGE.path} aria-label={`${BRAND_NAME} home`} className="rounded-lg">
           <BrandLogo size="md" />
         </a>
