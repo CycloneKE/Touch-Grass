@@ -412,6 +412,8 @@ export interface PublicRoomState {
   /** What the host called this event, or empty. */
   eventName: string;
   totalRounds: number;
+  /** The length the host chose. A game can come out longer, or shorter when questions run out. */
+  gameLength: number;
   roundIndex: number;
   phase: GamePhase;
   /** How many earlier games the scores already include. 0 when this game started from zero. */
