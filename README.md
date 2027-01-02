@@ -157,7 +157,7 @@ scored. The rules are in `src/server/gameEngine.ts` (look for `onPhones`), and
 
 Players meet a question only when a game asks it, and see its answer only once it is revealed. All questions stay on the server: no file that holds them may be imported by the app. `test/hiddenQuestions.test.ts` follows every import from `src/main.tsx` and fails if one does; it also plays every question through a room and reads what is sent.
 
-- **The daily quiz** arrives one question at a time from `POST /api/daily`, and each answer after the choice. It needs internet. A refresh carries on where the player was.
+- **The daily quiz** arrives one question at a time from `POST /api/daily`, and each answer after the choice. It needs internet. A refresh carries on where the player was. Each day asks 6 hard and 4 very hard questions, hardest last, about a month before any comes back (`src/server/dailyQuiz.ts`). `src/server/dailyPicks.ts` says which questions are left out, which count as very hard, and which must not share a day. Changing the questions or these lists changes the quiz from the moment it is deployed, and days already played this week then no longer match, so deploy such a change just after midnight on a Monday, Kenyan time, or give it a start date like `HARD_QUIZ_FROM`.
 - **Games on one device** ask `POST /api/deal` for one game's questions, scrambled (`src/shared/sealed.ts`).
 - **An installed game** keeps a small scrambled set for playing without internet, renewed every three days. Scrambling stops a curious player, not a determined programmer.
 - **A question shown in a picture or an example** on a public page must be taken out of its deck.

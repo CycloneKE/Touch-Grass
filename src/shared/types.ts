@@ -214,7 +214,7 @@ export interface PromptItem {
   isAiGenerated?: boolean;
   reviewed?: boolean;
   reviewerNote?: string;
-  /** 1 (Hardcore) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
+  /** 1 (Very Hard) to 5 (Very Easy) rating of how easy this prompt is to answer correctly. */
   easinessScore?: 1 | 2 | 3 | 4 | 5;
   mood?: QuestionMood;
   /** sheng_bluff only: the word being asked about, when the prompt does not have it in quotes. */

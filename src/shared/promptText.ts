@@ -102,15 +102,15 @@ export const EASINESS_RATING_META: Record<1 | 2 | 3 | 4 | 5, EasinessRatingInfo>
   2: {
     score: 2,
     difficulty: 4,
-    labelEn: 'Tricky',
-    labelSw: 'Ngumu Kiasi',
+    labelEn: 'Hard',
+    labelSw: 'Ngumu',
     hintEn: 'Deep neighborhood slang or razor-close distractors',
     hintSw: 'Sheng ya ndani au machaguo yanayokaribiana sana',
   },
   1: {
     score: 1,
     difficulty: 5,
-    labelEn: 'Hardcore',
+    labelEn: 'Very Hard',
     labelSw: 'Ngumu Sana',
     hintEn: 'Rare word or deep local trivia',
     hintSw: 'Mtihani mzito kwa wataalamu wa mitaa tu',
@@ -146,7 +146,7 @@ const SHENG_EASINESS_BY_ID: Record<string, 1 | 2 | 3 | 4 | 5> = {
 };
 
 /**
- * Rates any prompt item on a 1 (Hardcore) to 5 (Very Easy) "easiness to get correct" scale.
+ * Rates any prompt item on a 1 (Very Hard) to 5 (Very Easy) "easiness to get correct" scale.
  */
 export function getPromptEasiness(item: Pick<PromptItem, 'id' | 'tier' | 'easinessScore'>): EasinessRatingInfo {
   const mappedScore = item.easinessScore ?? SHENG_EASINESS_BY_ID[item.id];
