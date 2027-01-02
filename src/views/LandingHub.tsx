@@ -10,6 +10,7 @@ import { FriendsHere } from '../components/FriendsHere';
 import type { DuelFriend } from '../lib/duelFriends';
 import { useDuelHour } from '../lib/useDuelHour';
 import { useAuth } from '../lib/authContext';
+import { hostAuthHeaders } from '../lib/hostAccount';
 import { getEffectiveStreak, getQuizDay, isStreakForgiven, loadDailyStorage } from '../lib/dailyChallenge';
 import { getOrCreateDeviceId } from '../lib/deviceConsent';
 
@@ -78,7 +79,7 @@ export function LandingHub({
   const [submittingRiddle, setSubmittingRiddle] = useState(false);
 
   const duelHour = useDuelHour();
-  const { activeUser, openAuthModal } = useAuth();
+  const { activeUser, firebaseUser, openAuthModal } = useAuth();
   const [dailyStreak] = useState(() => {
     const s = loadDailyStorage();
     return {
@@ -155,7 +156,7 @@ export function LandingHub({
     try {
       const res = await fetch('/api/community-riddles', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await hostAuthHeaders(firebaseUser)) },
         body: JSON.stringify({
           riddle: riddleText.trim(),
           answer: riddleAnswer.trim(),
@@ -416,11 +417,27 @@ export function LandingHub({
               <p className="text-sm text-muted">
                 Contribute <em className="not-italic text-fg">vitendawili</em> from Coastal,
                 Kamba, Kikuyu, Luo, Luhya, or Kalenjin traditions, credited by your name and county.
-                All submissions are reviewed before going live (max 3 per device per day).
+                All submissions are reviewed before going live (max 3 per account per day).
               </p>
             </div>
 
+            {!activeUser && (
+              <div className="bg-panel rounded-2xl p-6 space-y-4">
+                <p className="text-sm text-fg">
+                  You need an account to send a riddle. Playing stays open to everyone.
+                </p>
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gold text-ink text-sm font-bold hover:bg-gold-hi transition-colors"
+                >
+                  Sign in to send a riddle
+                </button>
+              </div>
+            )}
+
             <form
+              hidden={!activeUser}
               onSubmit={handleSubmitCommunityRiddle}
               className="bg-panel rounded-2xl p-6 space-y-4"
             >

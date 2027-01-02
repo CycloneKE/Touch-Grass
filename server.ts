@@ -18,9 +18,11 @@ import {
 import {
   activePass,
   HostAccountStore,
+  hostAccountIdFor,
   isPassKind,
   PASS_LABELS,
   type HostAccount,
+  type HostIdentity,
 } from './src/server/hostAccounts.ts';
 import { normalizeSavedEvent } from './src/shared/events.ts';
 import {
@@ -159,32 +161,38 @@ async function bootstrap() {
   }
 
   /**
-   * The signed-in host's account (created on first visit), or null for guests.
+   * Who is signed in, or null for guests. Saves nothing.
    * Discord, Twitch and GitHub sign-ins arrive as a session cookie; Google sign-in
    * arrives as a Firebase proof in the Authorization header, checked with Firebase.
    */
-  async function getHostAccount(req: Request): Promise<HostAccount | null> {
+  async function getSignedIn(req: Request): Promise<HostIdentity | null> {
     const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
     const profile = getSocialSession(sid);
     if (profile) {
-      return hostAccounts.getOrCreate({
+      return {
         id: profile.id,
         provider: profile.provider,
         displayName: profile.displayName,
         email: profile.email,
-      });
+      };
     }
     const authHeader = req.headers.authorization ?? '';
     const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     if (!idToken) return null;
     const google = await engine.getStore().verifySignInToken(idToken);
     if (!google) return null;
-    return hostAccounts.getOrCreate({
+    return {
       id: google.uid,
       provider: 'google',
       displayName: google.name || google.email?.split('@')[0] || 'Host',
       email: google.email,
-    });
+    };
+  }
+
+  /** The signed-in host's account (created on first visit), or null for guests. */
+  async function getHostAccount(req: Request): Promise<HostAccount | null> {
+    const person = await getSignedIn(req);
+    return person && hostAccounts.getOrCreate(person);
   }
 
   function aiTierFor(account: HostAccount | null): AiTier {
@@ -750,7 +758,13 @@ async function bootstrap() {
     res.json({ ok, today: weekly.countsFor(req.body?.day) });
   });
 
-  app.post('/api/community-riddles', (req, res) => {
+  // Needs an account. The account is only checked, and counted in memory for the daily limit; it is not saved with the riddle.
+  app.post('/api/community-riddles', async (req, res) => {
+    const sender = await getSignedIn(req);
+    if (!sender) {
+      res.status(401).json({ error: 'Please sign in to send a riddle. If you were signed in, sign in again.' });
+      return;
+    }
     const {
       riddle,
       answer,
@@ -813,12 +827,12 @@ async function bootstrap() {
     }
 
     const rate = riddleRateLimiter.checkAndRecord(
-      typeof deviceId === 'string' ? deviceId : undefined,
+      crypto.createHash('sha256').update(hostAccountIdFor(sender)).digest('hex'),
       req.ip || 'unknown'
     );
     if (!rate.allowed) {
       res.status(429).json({
-        error: 'Daily limit reached: max 3 community riddle submissions per device per day.',
+        error: 'Daily limit reached: max 3 riddles per account per day.',
       });
       return;
     }
