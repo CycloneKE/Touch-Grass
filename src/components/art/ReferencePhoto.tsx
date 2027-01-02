@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { RESPONSIVE_IMAGE_SIZES } from '../../lib/imagePreload';
+import { usePictureRetry } from '../../lib/usePictureRetry';
 import { REFERENCE_PHOTOS } from '../../shared/referencePhotos';
 import type { LanguageMix } from '../../shared/types';
 
@@ -10,21 +10,22 @@ interface ReferencePhotoProps {
 
 /** The photo hint in a Guess the Reference question. */
 export function ReferencePhoto({ photoId, languageMix = 'english' }: ReferencePhotoProps) {
-  const [failedId, setFailedId] = useState<string | null>(null);
   const photo = REFERENCE_PHOTOS[photoId];
+  const { status, imgKey, onLoad, onError } = usePictureRetry(photo?.imageUrl ?? '');
   const isSw = languageMix === 'swahili';
 
   return (
     <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-raised">
-      {photo && failedId !== photoId ? (
+      {photo && status !== 'failed' ? (
         <img
-          key={photo.id}
+          key={imgKey}
           src={photo.imageUrl}
           srcSet={photo.webpSrcSet}
           sizes={RESPONSIVE_IMAGE_SIZES}
           alt={isSw ? photo.swahiliAlt : photo.alt}
           decoding="async"
-          onError={() => setFailedId(photoId)}
+          onLoad={onLoad}
+          onError={onError}
           className="absolute inset-0 w-full h-full object-cover"
         />
       ) : (
