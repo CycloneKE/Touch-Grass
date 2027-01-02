@@ -180,6 +180,7 @@ export function PrivacyPolicy() {
             the duel page. We do not save the codes or when you were here: they are gone from the
             server&rsquo;s memory when you leave.
           </p>
+          <p>If you pick the light or the dark look, that choice is kept on your phone.</p>
           <p>
             The result link contains both players&rsquo; names, animals, scores and right or wrong
             answers, and anyone who has the link can see them. Nothing is sent to WhatsApp unless you

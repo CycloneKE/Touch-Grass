@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChangeGameDialog } from './ChangeGameDialog';
+import { Eye, Pause, Play, Timer } from './icons';
 import { phoneMainAction } from '../lib/phoneHelpers';
 import { changeGameLabel, nextGameLine, offersScoreChoice, startFreshLabel } from '../shared/playAgain';
 import {
@@ -18,6 +19,8 @@ interface PhoneHostControlsProps {
 }
 
 const SMALL = 'min-h-[48px] px-3 rounded-xl bg-well text-sm font-semibold text-fg disabled:opacity-40';
+/** While a question is up the host's tools stay out of the way of the answers. */
+const QUIET = 'min-h-[48px] px-1 rounded-xl text-xs font-bold text-muted flex items-center justify-center gap-1.5 leading-tight';
 
 /**
  * Runs the game from a player's phone, for TVs whose remote only slides a cursor.
@@ -92,11 +95,13 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
   if (timed) {
     // The answers are on this screen too, so ending the question takes two taps.
     return (
-      <section aria-label={sw ? 'Ongoza mchezo' : 'Run the game'} className="pt-3 border-t border-fg/10 grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => send('pause_timer')} className={SMALL}>
+      <section aria-label={sw ? 'Ongoza mchezo' : 'Run the game'} className="pt-2 border-t border-fg/10 grid grid-cols-3 gap-1">
+        <button type="button" onClick={() => send('pause_timer')} className={QUIET}>
+          {room.isPaused ? <Play className="w-4 h-4 shrink-0" /> : <Pause className="w-4 h-4 shrink-0" />}
           {room.isPaused ? (sw ? 'Endelea' : 'Resume') : sw ? 'Simamisha' : 'Pause'}
         </button>
-        <button type="button" onClick={() => send('extend_timer')} className={SMALL}>
+        <button type="button" onClick={() => send('extend_timer')} className={QUIET}>
+          <Timer className="w-4 h-4 shrink-0" />
           {sw ? 'Sekunde +10' : '+10 sec'}
         </button>
         <button
@@ -109,8 +114,9 @@ export function PhoneHostControls({ room, me, sendMessage }: PhoneHostControlsPr
             setArmedStep(null);
             send(main.action);
           }}
-          className={armed ? `${SMALL} !bg-gold !text-ink` : SMALL}
+          className={armed ? `${QUIET} !bg-gold !text-ink` : QUIET}
         >
+          <Eye className="w-4 h-4 shrink-0" />
           {armed ? (sw ? 'Gusa tena' : 'Tap again') : main.label}
         </button>
       </section>

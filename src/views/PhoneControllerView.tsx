@@ -1,7 +1,7 @@
 import { BRAND_NAME, BRAND_TAGLINE } from '../shared/brand';
 import { ENERGY_LABELS, MODE_LABELS, isBluffFormat, tierLabel } from '../shared/types';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Crown, Dices, Flag, Heart, PlusCircle, Send, Share2, UserCircle2, WifiOff } from '../components/icons';
+import { ArrowLeft, Check, Crown, Dices, Flag, Heart, PlusCircle, Send, Share2, UserCircle2, WifiOff, X } from '../components/icons';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { AnswerOptionTile } from '../components/AnswerOptionTile';
 import { AvatarMark } from '../components/AvatarMark';
@@ -734,9 +734,57 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       </button>
     );
 
+  /** A question or its result: the round's colour on top, with a sheet to read and press. */
+  const stage =
+    roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE' || roomState?.phase === 'ROUND_REVEAL';
+  const timed = roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE';
+  const sw = copy.lang === 'swahili';
+
   return (
-    <div className="min-h-dvh text-fg flex flex-col justify-between max-w-md mx-auto">
+    <div className={`min-h-dvh text-fg flex flex-col justify-between max-w-md mx-auto ${stage ? 'stage' : ''}`}>
       {/* Compact Sticky Mobile Top Bar (<= 15% viewport height) */}
+      {stage && roomState ? (
+        <header className="on-mood stage-bar sticky top-0 z-30 px-4 pt-2 pb-2.5 space-y-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <button
+              onClick={onExitHome}
+              className="size-11 rounded-xl bg-raised flex items-center justify-center cursor-pointer"
+              aria-label="Leave room"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <span className="h-9 px-3 rounded-full bg-raised flex items-center gap-1.5 text-sm font-extrabold whitespace-nowrap">
+              <BrandSymbol className="size-5" label={BRAND_NAME} />
+              {roomState.roundIndex + 1} {sw ? 'kati ya' : 'of'} {roomState.totalRounds}
+            </span>
+            <div className="flex items-center justify-end gap-2 min-w-0">
+              <span className="text-xs text-muted">{roomCode}</span>
+              <span className="h-9 pl-1 pr-2.5 rounded-full bg-raised flex items-center gap-1.5 text-sm font-extrabold whitespace-nowrap">
+                <AvatarMark avatarId={me.avatarId} size={28} />
+                <span className="sr-only">{me.name}</span>
+                {!scoresHidden && (
+                  <span className="font-mono-tabular">
+                    {me.score} <span className="sr-only">{copy.ptsUnit}</span>
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+          {timed &&
+            (roomState.isPaused ? (
+              <div role="status" className="py-1.5 px-3 rounded-xl bg-gold text-ink text-center">
+                <p className="text-lg font-bold">{copy.pausedTitle}</p>
+                <p className="text-sm font-medium">
+                  {roomState.controllerId === me.id
+                    ? copy.pausedYou
+                    : copy.pausedOther(roomState.players.find((p) => p.id === roomState.controllerId)?.name)}
+                </p>
+              </div>
+            ) : (
+              <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
+            ))}
+        </header>
+      ) : (
       <header className="screen-head sticky top-0 z-30 h-14 px-4 flex items-center justify-between gap-3">
         <div className="flex flex-1 items-center gap-2 min-w-0">
           <button
@@ -761,6 +809,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           )}
         </div>
       </header>
+      )}
 
       {connectionStatus === 'reconnecting' && (
         <div
@@ -782,7 +831,38 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
       )}
 
       {/* Main Controller Body + Bottom Thumb Zone */}
-      <main className="flex-1 flex flex-col justify-between p-4 pb-6 gap-5">
+      <main className={stage ? 'flex-1 flex flex-col' : 'flex-1 flex flex-col justify-between p-4 pb-6 gap-5'}>
+        {roomState?.phase === 'ROUND_REVEAL' && (
+          <div className="on-mood px-4 pt-1 pb-4 text-center space-y-3">
+            <div
+              className={`mx-auto size-32 [@media(max-height:700px)]:size-24 rounded-full border-[0.6rem] flex flex-col items-center justify-center ${
+                outcome.kind === 'scored' ? 'border-gold' : 'border-fg/20'
+              }`}
+            >
+              <span className="text-4xl font-extrabold font-mono-tabular leading-none">
+                {outcome.kind === 'scored' ? `+${outcome.points}` : '0'}
+              </span>
+              <span className="text-xs text-soft">{copy.ptsUnit}</span>
+            </div>
+            <p className={`text-lg font-display leading-tight ${outcome.kind === 'scored' ? 'text-good' : ''}`}>
+              {outcome.kind === 'scored' ? outcome.reason || copy.niceOneFallback : copy.noPointsFallback}
+            </p>
+            <dl className={`grid ${scoresHidden ? 'grid-cols-2' : 'grid-cols-3'} divide-x divide-fg/20 rounded-2xl bg-ground/30 py-2`}>
+              {[
+                [copy.rankLabel, `#${myRank}`],
+                [copy.streakLabel, `${me.streak}`],
+                ...(scoresHidden ? [] : [[sw ? 'Jumla' : 'Total', `${me.score}`]]),
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs font-extrabold uppercase tracking-wide text-muted">{label}</dt>
+                  <dd className="text-lg font-extrabold font-mono-tabular leading-tight">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
+        <div className={stage ? 'sheet flex-1 flex flex-col justify-between p-4 pb-6 gap-4' : 'contents'}>
         {!roomState && (
           <div className="my-auto text-center text-sm text-muted">{copy.syncing}</div>
         )}
@@ -794,7 +874,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           const myTeamScore = myTeam === 'B' ? roomState.teamMode.scores.B : roomState.teamMode.scores.A;
           return (
             <div
-              className={`-mx-4 -mt-5 px-4 py-1.5 flex items-center justify-between text-xs font-semibold border-b ${
+              className={`${stage ? 'rounded-xl' : '-mx-4 -mt-5 border-b'} px-4 py-1.5 flex items-center justify-between text-xs font-semibold ${
                 myTeam === 'B'
                   ? 'bg-sky/15 border-info/35 text-info'
                   : 'bg-pick border-accent/35 text-accent'
@@ -805,24 +885,6 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
             </div>
           );
         })()}
-
-        {/* Countdown, pinned under the top bar so it stays in view if the page scrolls */}
-        {(roomState?.phase === 'QUESTION_ACTIVE' || roomState?.phase === 'BLUFF_WRITE') && (
-          <div className="sticky top-[3.75rem] z-20 -mx-2 -mt-3 mb-0 px-3 py-2 rounded-2xl bg-bar">
-            {roomState.isPaused ? (
-              <div role="status" className="py-1.5 px-3 rounded-xl bg-gold text-ink text-center">
-                <p className="text-lg font-bold">{copy.pausedTitle}</p>
-                <p className="text-sm font-medium">
-                  {roomState.controllerId === me.id
-                    ? copy.pausedYou
-                    : copy.pausedOther(roomState.players.find((p) => p.id === roomState.controllerId)?.name)}
-                </p>
-              </div>
-            ) : (
-              <PhoneTimer endsAt={roomState.timerEndsAt} durationMs={roomState.timerDurationMs} />
-            )}
-          </div>
-        )}
 
         {/* LOBBY */}
         {roomState?.phase === 'LOBBY' && (
@@ -1027,28 +1089,6 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   {coupleRoundProgress(roomState.coupleRound, copy.lang === 'swahili')}
                 </p>
               )}
-              <div className="flex items-start justify-between gap-3 text-sm text-muted">
-                <span className="text-accent font-semibold min-w-0">
-                  {prompt?.ownCategory ??
-                    (roomState.mode === 'couples' && prompt.icebreakerSubType
-                      ? coupleRoundName(prompt.icebreakerSubType, copy.lang === 'swahili')
-                      : formatMeta?.label)}
-                  {prompt.category ? ` · ${prompt.category}` : ''}
-                  {prompt.isAiGenerated && (
-                    <span className="ml-2 text-xs font-normal text-muted">· {copy.aiGeneratedTag}</span>
-                  )}
-                </span>
-                <span className="capitalize shrink-0 whitespace-nowrap">
-                  {prompt.format !== 'icebreaker' && `${tierLabel(prompt.tier, roomState.languageMix)} · `}
-                  {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
-                    ? 300
-                    : prompt.icebreakerSubType
-                    ? icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier], roomState.mode === 'couples')
-                    : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
-                  {copy.ptsUnit}
-                </span>
-              </div>
-
               {/* County questions with no photo of their own get the round's picture. */}
               {!countyLandmark &&
                 prompt.format !== 'name_the_jam' &&
@@ -1056,10 +1096,9 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                 !twoSteps &&
                 !prompt.pictureId && (
                   <Suspense fallback={null}>
-                    {/* Sized by the height of the screen, so the answers still fit below it. Most phones
-                        show 560 to 670 pixels once the browser's own bars are on screen. */}
-                    <div className="[@media(max-height:480px)]:hidden w-44 max-w-full mx-auto" style={{ maxWidth: 'max(4.5rem, 80dvh - 22.5rem)' }}>
-                      <RoundFormatIllustration format={prompt.format} />
+                    {/* As tall as the screen allows, so the answers still fit below it. */}
+                    <div className="[@media(max-height:480px)]:hidden w-full" style={{ height: 'clamp(4.5rem, 100dvh - 40rem, 11rem)' }}>
+                      <RoundFormatIllustration format={prompt.format} className="!aspect-auto h-full !rounded-2xl [&_img]:!py-2" />
                     </div>
                   </Suspense>
                 )}
@@ -1086,6 +1125,28 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   )}
                 </Suspense>
               )}
+
+              <div className="flex items-start justify-between gap-3 pt-1 text-xs font-extrabold uppercase tracking-wide text-muted">
+                <span className="text-accent min-w-0">
+                  {prompt?.ownCategory ??
+                    (roomState.mode === 'couples' && prompt.icebreakerSubType
+                      ? coupleRoundName(prompt.icebreakerSubType, copy.lang === 'swahili')
+                      : formatMeta?.label)}
+                  {prompt.category ? ` · ${prompt.category}` : ''}
+                  {prompt.isAiGenerated && (
+                    <span className="ml-2 text-xs font-normal text-muted">· {copy.aiGeneratedTag}</span>
+                  )}
+                </span>
+                <span className="shrink-0 whitespace-nowrap">
+                  {prompt.format !== 'icebreaker' && `${tierLabel(prompt.tier, roomState.languageMix)} · `}
+                  {(isBluffFormat(prompt.format) && roomState.bluffChoices.length > 0
+                    ? 300
+                    : prompt.icebreakerSubType
+                    ? icebreakerPoints(prompt.icebreakerSubType, TIER_POINTS[prompt.tier], roomState.mode === 'couples')
+                    : TIER_POINTS[prompt.tier]) * (roomState.isDoublePoints ? 2 : 1)}{' '}
+                  {copy.ptsUnit}
+                </span>
+              </div>
 
               {roomState.partnerPrompt && (
                 <p className="text-sm font-semibold text-soft">
@@ -1264,36 +1325,16 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
         {/* ROUND REVEAL: what happened to me, and the answer */}
         {roomState?.phase === 'ROUND_REVEAL' && (
-          <div className="my-auto space-y-4">
-            <div
-              className={`p-5 rounded-2xl bg-panel text-center space-y-1.5 ${
-                outcome.kind === 'scored' ? 'outline-4 -outline-offset-4 outline-gold' : ''
-              }`}
-            >
-              <p className="text-sm font-semibold text-accent">
-                {roomState.reveal?.category
-                  ? `${roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}${roomState.reveal.category}`
-                  : copy.roundUpdateFallback}
+          <div className="space-y-3">
+            {roomState.reveal?.category && (
+              <p className="text-xs font-extrabold uppercase tracking-wide text-accent">
+                {roomState.reveal.countyName ? `${roomState.reveal.countyName} · ` : ''}
+                {roomState.reveal.category}
               </p>
-              <p
-                className={`text-lg font-bold ${
-                  outcome.kind === 'scored' ? 'text-good' : 'text-muted'
-                }`}
-              >
-                {outcome.kind === 'scored' ? outcome.reason || copy.niceOneFallback : copy.noPointsFallback}
-              </p>
-              <p className="text-5xl font-extrabold font-mono-tabular text-fg">
-                {outcome.kind === 'scored' ? `+${outcome.points}` : '0'}
-                <span className="text-xl font-bold text-muted"> {copy.ptsUnit}</span>
-              </p>
-              <p className="text-sm text-muted">
-                {copy.rankLabel} <span className="text-fg font-bold">#{myRank}</span> · {copy.streakLabel}{' '}
-                <span className="text-fg font-bold">{me.streak}</span>
-              </p>
-            </div>
+            )}
 
             {(roomState.reveal?.correctAnswer || myPick) && (
-              <div className="p-4 rounded-2xl bg-panel space-y-2.5">
+              <div className="p-3 rounded-2xl bg-panel space-y-2.5">
                 {prompt?.format === 'county_clash' && countyLandmark && (
                   <Suspense fallback={null}>
                     <div className="mx-auto w-full" style={{ maxWidth: '46dvh' }}>
@@ -1309,11 +1350,16 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
                   </Suspense>
                 )}
                 {roomState.reveal?.correctAnswer && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted">
-                      {prompt?.format === 'icebreaker' ? (roomState.mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : copy.theAnswerLabel}
-                    </p>
-                    <p className="text-xl font-display leading-snug">{roomState.reveal.correctAnswer}</p>
+                  <div className="flex items-center gap-3">
+                    <span className="size-10 shrink-0 rounded-xl bg-leaf text-paper flex items-center justify-center">
+                      <Check className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-muted">
+                        {prompt?.format === 'icebreaker' ? (roomState.mode === 'couples' ? copy.coupleResultLabel : copy.theResultLabel) : copy.theAnswerLabel}
+                      </p>
+                      <p className="text-lg font-display leading-snug break-words">{roomState.reveal.correctAnswer}</p>
+                    </div>
                   </div>
                 )}
                 {myPick && (
@@ -1344,6 +1390,13 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
 
             {!roomState.reveal?.partners && roomState.reveal?.culturalNote && (
               <p className="text-sm text-muted leading-relaxed px-1">{roomState.reveal.culturalNote}</p>
+            )}
+
+            {!scoresHidden && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-display">{sw ? 'Msimamo' : 'Standings'}</h3>
+                <StandingsList players={roomState.players} meId={me.id} youLabel={sw ? 'wewe' : 'you'} />
+              </section>
             )}
 
             {/* Reports go to the game's makers, who have no business reading a host's own questions. */}
@@ -1448,6 +1501,7 @@ export function PhoneControllerView({ roomCode, onExitHome }: PhoneControllerVie
           </div>
         )}
         {roomState && !waitingForTv && <PhoneHostControls room={roomState} me={me} sendMessage={sendMessage} />}
+        </div>
       </main>
 
       {/* Bottom Sheet for Submitting Community Riddle */}

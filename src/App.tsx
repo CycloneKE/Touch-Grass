@@ -387,6 +387,7 @@ export default function App() {
           onExitHome={navigateHome}
           onOpenDailyChallenge={() => navigatePath('/daily', { view: 'daily' })}
           onOpenEvents={() => navigatePath('/host', { view: 'where' })}
+          onOpenGroups={() => navigatePath('/groups', { view: 'groups' })}
         />
       );
     }

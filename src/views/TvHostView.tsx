@@ -1,3 +1,4 @@
+import { useDarkOnly } from '../lib/theme';
 import { isBluffFormat } from '../shared/types';
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../lib/authContext';
@@ -325,6 +326,7 @@ function openSeats(taken: number, most: number): number {
 }
 
 export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps) {
+  useDarkOnly();
   const { roomState, connectionStatus, errorMsg, sendMessage } = useRoomSocket({
     roomCode,
     role: 'host',
