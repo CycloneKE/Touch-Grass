@@ -37,7 +37,7 @@ export function PrivacyPolicy() {
           <span>What we keep, who sees it and how to have it removed</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-display">Privacy Policy</h1>
-        <p className="text-xs text-muted">Last updated: December 2026</p>
+        <p className="text-xs text-muted">Last updated: January 2027</p>
       </div>
 
       <div className="p-6 rounded-2xl bg-panel space-y-7 text-sm text-muted leading-relaxed">
