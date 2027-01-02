@@ -16,7 +16,8 @@ type PartyAsk = { game: 'party'; packId: PackId } & Pick<
 >;
 type Ask = PartyAsk | { game: 'cup'; packId: PackId; count: number } | { game: 'reference' } | { game: 'practice' };
 
-const OFFLINE_KEY = 'tg_offline_set_v1';
+/** The number goes up when questions change category, so that no phone keeps the old ones. */
+const OFFLINE_KEY = 'tg_offline_set_v2';
 const OFFLINE_SET_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 /** On a connection this slow, the saved questions are the better choice. */
 const WAIT_MS = 12_000;
@@ -50,11 +51,11 @@ export async function keepOfflineSet(): Promise<void> {
   }
 }
 
-/** Before December 2026 whole packs were saved here, answers and all, for anybody to read. */
+/** Old saved questions: whole packs (before December 2026), and sets with questions in the wrong category. */
 export function clearOldOfflinePacks(): void {
   try {
     for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith('tg_offline_pack_')) window.localStorage.removeItem(key);
+      if (key.startsWith('tg_offline_pack_') || key === 'tg_offline_set_v1') window.localStorage.removeItem(key);
     }
   } catch {
     // Storage is blocked, so there is nothing in it either.
@@ -67,8 +68,11 @@ export function dealOffline(kept: readonly PromptItem[], ask: Ask, recentIds: re
 
   const packId = ask.game === 'party' ? packForMode(ask.packId, ask.mode) : ask.packId;
   const { formats } = getCuratedPackMeta(packId);
-  const pack = packId === 'all_star' ? [] : kept.filter((p) => formats.includes(p.format));
-  if (ask.game === 'cup') return pickFresh(cupPool(pack.length > 0 ? pack : kept), ask.count, recentIds);
+  const everything = packId === 'all_star';
+  const pack = everything ? [] : kept.filter((p) => formats.includes(p.format));
+  // Better no game than one about something that was not chosen.
+  if (!everything && pack.length === 0) return [];
+  if (ask.game === 'cup') return pickFresh(cupPool(everything ? kept : pack), ask.count, recentIds);
 
   // The set has Kenyan songs only, so every one of them may be played whatever the music setting.
   const source = {

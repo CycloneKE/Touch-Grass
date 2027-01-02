@@ -116,8 +116,8 @@ console.log('\n5. Every round runs deep');
   ok(count('county_clash') >= 265, `${count('county_clash')} county questions`);
   ok(count('music_history') >= 59, `${count('music_history')} music history questions`);
   const deepest: Array<[string, number]> = [
-    ['matatu_madness', 30], ['mama_mboga', 29], ['bluff_facts', 34], ['kcpe_revenge', 50],
-    ['roots', 55], ['think_twice', 38], ['icebreaker', 46], ['una_uhakika', 73],
+    ['matatu_madness', 29], ['mama_mboga', 28], ['bluff_facts', 34], ['kcpe_revenge', 50],
+    ['roots', 55], ['think_twice', 38], ['icebreaker', 46], ['una_uhakika', 73], ['sports', 28],
   ];
   for (const [format, least] of deepest) ok(count(format) >= least, `${count(format)} ${format} questions`);
   const storyIds = EXTRA_DECKS.filter((q) => q.format === 'county_clash').map((q) => q.id);

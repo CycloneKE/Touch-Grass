@@ -2027,6 +2027,8 @@ export class GameEngine {
     };
     room.deck = buildCuratedDeck(deal);
     room.pool = suitablePrompts(deal);
+    // Written for this game only. The next one may be about something else.
+    room.customDeck = [];
     this.rememberShown(room, room.deck.slice(0, 1));
 
     this.startRound(room);

@@ -307,7 +307,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
 
   // Throwback: sport and screen
   hard({
-    id: 'hq-pub-1', format: 'pub_nostalgia', category: 'Kenyan Sports',
+    id: 'hq-pub-1', format: 'sports', category: 'Kenyan Sports',
     en: "In which sport did Kenya's first Winter Olympian, Philip Boit, compete?",
     sw: 'Philip Boit, Mkenya wa kwanza kwenye Olimpiki ya Majira ya Baridi, alishiriki mchezo gani?',
     options: ['Cross-country skiing', 'Downhill skiing', 'Speed skating', 'Bobsleigh'],
@@ -317,7 +317,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     check: `${WEB} olympics.com.`,
   }),
   hard({
-    id: 'hq-pub-2', format: 'pub_nostalgia', category: 'Kenyan Sports',
+    id: 'hq-pub-2', format: 'sports', category: 'Kenyan Sports',
     en: 'Who captained Kenya to the 2003 Cricket World Cup semi-final?',
     sw: 'Nani alikuwa nahodha wa Kenya ilipofika nusu fainali ya Kombe la Dunia la Kriketi 2003?',
     options: ['Steve Tikolo', 'Maurice Odumbe', 'Collins Obuya', 'Thomas Odoyo'],
@@ -326,7 +326,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     check: 'Web-checked December 2026: en.wikipedia.org/wiki/Kenya_at_the_Cricket_World_Cup',
   }),
   hard({
-    id: 'hq-pub-3', format: 'pub_nostalgia', category: 'Kenyan Sports',
+    id: 'hq-pub-3', format: 'sports', category: 'Kenyan Sports',
     en: 'Who was the first Kenyan woman to win an Olympic gold medal?',
     sw: 'Nani alikuwa mwanamke wa kwanza Mkenya kushinda dhahabu ya Olimpiki?',
     options: ['Pamela Jelimo', 'Catherine Ndereba', 'Tegla Loroupe', 'Vivian Cheruiyot'],
@@ -335,7 +335,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     check: 'Web-checked December 2026: en.wikipedia.org/wiki/Pamela_Jelimo',
   }),
   hard({
-    id: 'hq-pub-4', format: 'pub_nostalgia', category: 'Kenyan Sports',
+    id: 'hq-pub-4', format: 'sports', category: 'Kenyan Sports',
     en: 'In 1994, who became the first African woman to win the New York City Marathon?',
     sw: 'Mwaka 1994, nani alikuwa mwanamke wa kwanza Mwafrika kushinda New York City Marathon?',
     options: ['Tegla Loroupe', 'Catherine Ndereba', 'Joyce Chepchumba', 'Lornah Kiplagat'],
@@ -344,7 +344,7 @@ export const HARD_QUESTIONS: PromptItem[] = [
     check: 'Web-checked December 2026: en.wikipedia.org/wiki/Tegla_Loroupe',
   }),
   hard({
-    id: 'hq-pub-5', format: 'pub_nostalgia', category: 'Film',
+    id: 'hq-pub-5', format: 'movies', category: 'Films',
     en: 'How many Oscars did "Out of Africa", the 1985 film set in Kenya, win?',
     sw: 'Filamu ya 1985 "Out of Africa", iliyohusu Kenya, ilishinda tuzo ngapi za Oscar?',
     options: ['7', '3', '5', '11'],

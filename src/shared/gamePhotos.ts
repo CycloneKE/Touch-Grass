@@ -145,6 +145,11 @@ export const ROUND_PHOTOS: Record<RoundFormat, RoundPhoto> = {
     alt: 'a muddy, well-used football',
     credit: flickr('A well-used football.', 'Joe Lodge', 'joe57spike/4790758010'),
   },
+  sports: {
+    src: '/game/rounds/sports.webp',
+    alt: 'a silver cup won in a 1931 running race',
+    credit: flickr('trophycup7', 'Lamerie', 'lamerie/74771768'),
+  },
   movies: {
     src: '/game/rounds/movies.webp',
     alt: 'a striped box of popcorn',

@@ -209,15 +209,15 @@ const ROWS: Row[] = [
     'Walikuwa wamekula matunda mekundu. Huenda ni hadithi tu, lakini sote tumewahi kuwa mbuzi huyo.',
     'Web-checked December 2026: en.wikipedia.org/wiki/Kaldi'],
 
-  // Throwback TV: sports moments
-  ['dc-27', 'pub_nostalgia', 'ngumu', 'moving',
+  // Sports Legends
+  ['dc-27', 'sports', 'ngumu', 'moving',
     'Injured, John Akhwari of Tanzania came in last in the 1968 Olympic marathon. He said he was not sent to start the race, but to do what?',
     'Akiwa ameumia, John Akhwari wa Tanzania alikuwa wa mwisho kwenye marathoni ya 1968. Alisema hakutumwa kuanza mbio, bali kufanya nini?',
     ['Finish it', 'Win it', 'Enjoy it', 'Watch it'], ['Kuzimaliza', 'Kuzishinda', 'Kuzifurahia', 'Kuzitazama'],
     'He crossed the line in the dark with a bandaged leg, long after the winner.',
     'Alivuka mstari gizani akiwa na bandeji mguuni, muda mrefu baada ya mshindi.',
     'Web-checked December 2026: olympedia.org/athletes/76535', { category: 'East African Sports' }],
-  ['dc-28', 'pub_nostalgia', 'ngumu', 'proud',
+  ['dc-28', 'sports', 'ngumu', 'proud',
     'John Akii-Bua won the first Olympic gold medal for Uganda in 1972. In which event?',
     'John Akii-Bua alishindia Uganda dhahabu ya kwanza ya Olimpiki mwaka 1972. Katika mchezo gani?',
     ['400m hurdles', '800m', 'Steeplechase', 'Boxing'], ['Mita 400 kuruka viunzi', 'Mita 800', 'Mbio za viunzi na maji', 'Ndondi'],

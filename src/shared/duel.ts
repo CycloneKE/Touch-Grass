@@ -5,8 +5,8 @@
  */
 import { formatLabel, normalizeLanguageMix, type LanguageMix, type RoundFormat } from './types.ts';
 
-/** A round of the party game, or the Kenyan sports questions, which sit inside two other rounds. */
-export type DuelCategory = Exclude<RoundFormat, 'icebreaker'> | 'sports';
+/** A round of the party game. */
+export type DuelCategory = Exclude<RoundFormat, 'icebreaker'>;
 
 /** Order on the setup screen. Icebreakers are missing: they have no right answer to race for. */
 export const DUEL_CATEGORIES: DuelCategory[] = [
@@ -34,7 +34,6 @@ export const DUEL_CATEGORIES: DuelCategory[] = [
 
 /** Rounds that work differently in a duel: nobody writes a fake answer, both pick from a list. */
 const DUEL_NAMES: Partial<Record<DuelCategory, { en: string; sw: string }>> = {
-  sports: { en: 'Kenyan Sports', sw: 'Michezo ya Kenya' },
   sheng_bluff: { en: 'Street Slang', sw: 'Sheng ya Mtaa' },
   bluff_facts: { en: 'Strange but True', sw: 'Ajabu Lakini Kweli' },
 };
@@ -42,7 +41,7 @@ const DUEL_NAMES: Partial<Record<DuelCategory, { en: string; sw: string }>> = {
 export function duelCategoryLabel(category: DuelCategory, mix: LanguageMix): string {
   const own = DUEL_NAMES[category];
   if (own) return normalizeLanguageMix(mix) === 'swahili' ? own.sw : own.en;
-  return formatLabel(category as RoundFormat, mix);
+  return formatLabel(category, mix);
 }
 
 /** "Everything Mixed", "Football", "Football and Movies & Series" or "5 categories". An empty choice means everything. */

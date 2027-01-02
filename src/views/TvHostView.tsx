@@ -109,7 +109,7 @@ import { carryingOnLine, gamesTogetherLine, offersScoreChoice, startFreshLabel }
 import { joinNames, placeName } from '../lib/podiumText';
 import { coupleRoundEnding, coupleRoundProgress, phoneMainAction } from '../lib/phoneHelpers';
 import { coupleRoundCount } from '../shared/coupleRounds';
-import { playsInRounds } from '../shared/events';
+import { nameCategories, playsInRounds } from '../shared/events';
 import { coupleRoundName, icebreakerPoints } from '../shared/icebreakerRules';
 import { getUiCopy } from '../lib/uiCopy';
 import { gameMood, useMood } from '../lib/mood';
@@ -1192,7 +1192,7 @@ export function TvHostView({ roomCode, hostSecret, onExitHome }: TvHostViewProps
                       roomState.ownCategory && `${roomState.ownCategory.name} (${roomState.ownCategory.count})`,
                       !roomState.formats
                         ? getCuratedPackMeta(roomState.packId).titleEn
-                        : roomState.formats.length > 0 && `${roomState.formats.length} chosen`,
+                        : roomState.formats.length > 0 && nameCategories(roomState.formats, (f) => formatLabel(f, roomState.languageMix)),
                     ]
                       .filter(Boolean)
                       .join(' and ')}

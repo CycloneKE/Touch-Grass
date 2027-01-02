@@ -2,7 +2,7 @@ import { EXTRA_DECKS } from './extraDecks';
 import { buildCountyClashPrompts, COUNTY_FACTS } from './countyFacts';
 import { CURATED_DECK, getPromptEasiness } from './decks';
 import { MUSIC_CATALOG, songToPromptItem } from './musicCatalog';
-import type { PackId } from './packList';
+import { getCuratedPackMeta, type PackId } from './packList';
 import { PUB_NOSTALGIA_DECK } from './pubNostalgiaDeck';
 import { SPORTS_CLASSICS_DECK } from './sportsDeck';
 import { TWIST_DECK } from './twistDeck';
@@ -32,23 +32,11 @@ export function getPackPrompts(packId: PackId): PromptItem[] {
     case 'all_star':
       return allPrompts;
     case 'pub_night': {
-      const pubIds = new Set(PUB_NOSTALGIA_DECK.map((p) => p.id));
-      const sportsIds = new Set(
-        [...SPORTS_CLASSICS_DECK, ...EXTRA_DECKS.filter((p) => p.format === 'pub_nostalgia')].map((p) => p.id)
-      );
-      return allPrompts.filter(
-        (item) =>
-          pubIds.has(item.id) ||
-          sportsIds.has(item.id) ||
-          item.format === 'name_the_jam' ||
-          item.format === 'una_uhakika' ||
-          item.format === 'guess_reference' ||
-          item.format === 'music_history' ||
-          isBluffFormat(item.format)
-      );
+      const { formats } = getCuratedPackMeta('pub_night');
+      return allPrompts.filter((item) => formats.includes(item.format));
     }
     case 'sports_classics':
-      return [...SPORTS_CLASSICS_DECK, ...EXTRA_DECKS.filter((p) => p.category === 'Kenyan Sports')];
+      return allPrompts.filter((item) => item.format === 'sports');
     case 'guess_reference':
       return allPrompts.filter((item) => item.format === 'guess_reference');
     case 'sheng_street':

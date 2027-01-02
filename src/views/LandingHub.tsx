@@ -380,7 +380,7 @@ export function LandingHub({
           {CATEGORY_GROUPS.map((group) => (
             <div key={group.title} className="space-y-3">
               <h3 className="text-xl font-display">{group.title}</h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className={`grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 ${group.formats.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
                 {group.formats.map((format) => (
                   <button
                     key={format}
